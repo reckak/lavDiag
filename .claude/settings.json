@@ -1,0 +1,36 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(git status *)",
+      "Bash(git diff *)",
+      "Bash(git log *)",
+      "Bash(git show *)",
+      "Bash(git branch --show-current)",
+      "Bash(gh pr view *)",
+      "Bash(gh pr checks *)",
+      "Bash(gh issue view *)",
+      "Bash(gh issue list *)",
+      "Bash(gh run view *)",
+      "Bash(gh run list *)",
+      "Bash(Rscript -e \"devtools::document()\")",
+      "Bash(Rscript -e \"devtools::test()\")",
+      "Bash(Rscript -e \"spelling::spell_check_package()\")",
+      "Bash(Rscript -e \"rcmdcheck::rcmdcheck(args = c('--no-manual', '--as-cran'), env = c(MC_CORES = '2'), error_on = 'warning')\")",
+      "PowerShell(git status *)",
+      "PowerShell(git diff *)",
+      "PowerShell(git log *)",
+      "PowerShell(git show *)",
+      "PowerShell(git branch --show-current)",
+      "PowerShell(gh pr view *)",
+      "PowerShell(gh pr checks *)",
+      "PowerShell(gh issue view *)",
+      "PowerShell(gh issue list *)",
+      "PowerShell(gh run view *)",
+      "PowerShell(gh run list *)",
+      "PowerShell(Rscript -e \"devtools::document()\")",
+      "PowerShell(Rscript -e \"devtools::test()\")",
+      "PowerShell(Rscript -e \"spelling::spell_check_package()\")",
+      "PowerShell(Rscript -e \"rcmdcheck::rcmdcheck(args = c('--no-manual', '--as-cran'), env = c(MC_CORES = '2'), error_on = 'warning')\")"
+    ]
+  }
+}

@@ -1,0 +1,112 @@
+# Developing lavDiag
+
+Tooling, everyday commands, continuous integration and the CRAN release
+checklist. Rules for changing the code are in `AGENTS.md`; the structure of the
+package is in `dev/architecture.md`.
+
+## Toolchain
+
+- R >= 4.1 is required by `DESCRIPTION`; develop on the current R release.
+- Development packages:
+
+  ```r
+  install.packages(c("devtools", "roxygen2", "testthat", "rcmdcheck",
+                     "usethis", "spelling", "urlchecker"))
+  devtools::install_deps(dependencies = TRUE)  # Imports and Suggests of lavDiag
+  ```
+
+- Editor settings come from `lavDiag.Rproj`: 2-space indentation, UTF-8,
+  LF line endings, trailing whitespace stripped.
+
+## Everyday commands
+
+Run from the repository root.
+
+| Task | Command |
+|---|---|
+| Load the package for interactive work | `devtools::load_all()` |
+| Regenerate `man/` and `NAMESPACE` | `devtools::document()` |
+| Run all tests | `devtools::test()` |
+| Run one test file | `devtools::test(filter = "augment")` |
+| Full check as CRAN runs it | `rcmdcheck::rcmdcheck(args = c("--no-manual", "--as-cran"), env = c(MC_CORES = "2"), error_on = "warning")` |
+| Spelling | `spelling::spell_check_package()` |
+| URLs in docs | `urlchecker::url_check()` |
+
+`--as-cran` also runs the `\donttest{}` examples, as CRAN does.
+
+From a shell: `Rscript -e "devtools::test()"`. On Windows, `Rscript` may not be
+on `PATH`; call `bin/x64/Rscript.exe` from the R installation instead. Put
+longer code in a script file and run `Rscript file.R`; this avoids quoting
+problems in PowerShell. To save the output of a run from PowerShell, use
+`cmd /c "Rscript file.R > out.txt 2>&1"`, because PowerShell turns R's stderr
+lines into error records.
+
+`.claude/settings.json` lets Claude Code run the read-only git and gh commands
+and the exact `Rscript -e` one-liners for `document()`, `test()`, spelling and
+`rcmdcheck` from the table above without asking. The rules match only the
+command as written, with `Rscript` found on `PATH`; anything else still asks.
+
+### CPU limits: reproducing CRAN
+
+CRAN's check machines set `MC_CORES=2`. parallelly then reports 2 available
+cores and refuses to start a local cluster that would load them far above that
+(the error that got lavDiag archived, issue #16). `R CMD check --as-cran` alone
+is not enough: it sets `_R_CHECK_LIMIT_CORES_=TRUE`, which makes
+`parallelly::availableCores()` return 2 but does not trigger the refusal. On a
+12-core machine, a plain `--as-cran` check passes with 11 workers, while the
+same code fails as soon as `MC_CORES=2` is set. Always pass
+`env = c(MC_CORES = "2")` to `rcmdcheck()`, or set `MC_CORES=2` before
+`devtools::test()` when testing parallel code.
+
+GitHub runners have only 2 to 4 cores, so even with `MC_CORES=2` CI cannot show
+the overuse that a 32-core CRAN machine shows. The tests for parallel code must
+therefore check the chosen number of workers directly, not only that the code
+runs.
+
+### Parallel code and `load_all()`
+
+Parallel workers are separate R processes. They load the *installed* lavDiag,
+not the code loaded with `devtools::load_all()`. If lavDiag is not installed,
+workers fail with "there is no package called 'lavDiag'". If an older version
+is installed, workers silently run the old code. Before testing a parallel code
+path, run `devtools::install()`, or pass `plan = "sequential"`.
+`R CMD check` installs the package itself, so it is not affected.
+
+## Continuous integration
+
+- `.github/workflows/R-CMD-check.yaml` runs `R CMD check --as-cran` with
+  `MC_CORES=2` on every push to `main` and on every pull
+  request: Ubuntu
+  (R devel, release, oldrel-1), Windows (release) and macOS (release). A pull
+  request should be green before it is merged.
+- `.github/workflows/rhub.yaml` runs R-hub checks on more platforms. It starts
+  only manually (`rhub::rhub_check()` or from the Actions tab); the maintainer
+  decides when.
+
+## Releasing to CRAN
+
+lavDiag 0.1.0 was archived on 2026-05-15 for using more CPU cores than allowed.
+A resubmission is a new version reviewed by CRAN like a new package, and the
+check reports the archival in a NOTE. Steps (`usethis::use_release_issue()`
+can turn them into a GitHub issue):
+
+1. Fix the blocking problems in `dev/architecture.md` (Known issues), at
+   least issue #16, with regression tests.
+2. Bump the version: `usethis::use_version("patch")` (0.1.1) or `"minor"`.
+3. Update `NEWS.md`. Update `README.md` if installation instructions changed.
+4. Update `cran-comments.md`: say that this is a resubmission of a package
+   archived on 2026-05-15 for using more than 2 cores, how the problem was
+   fixed, the test environments and the check results.
+5. `devtools::document()`, `spelling::spell_check_package()`,
+   `urlchecker::url_check()`.
+6. Local `rcmdcheck` with `--as-cran` and `MC_CORES=2`: no ERROR or WARNING;
+   only explained NOTEs (the archival NOTE is expected).
+7. CI green on all platforms. Then `devtools::check_win_devel()` and
+   `rhub::rhub_check()`; both send results by e-mail to the maintainer.
+8. The maintainer submits with `devtools::submit_cran()` and confirms the
+   e-mail from CRAN.
+9. After acceptance: `usethis::use_github_release()` (tags the release and
+   removes `CRAN-SUBMISSION`), then `usethis::use_dev_version()`.
+
+Steps 7 and 8 send the package to external services; agents prepare them but
+the maintainer runs them.

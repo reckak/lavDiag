@@ -1,6 +1,14 @@
-^lavDiag\.Rproj$
-^\.Rproj\.user$
-^scripts$
-^old$
-.Rproj.user
+# RStudio and R session files
+.Rproj.user/
 .Rhistory
+.RData
+.Ruserdata
+
+# Check and build output
+*.Rcheck/
+lavDiag_*.tar.gz
+tests/testthat/_problems/
+Rplots.pdf
+
+# Local Claude Code settings (machine-specific)
+.claude/settings.local.json
