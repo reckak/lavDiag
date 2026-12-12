@@ -62,9 +62,6 @@
 #' @seealso \link{item_data}, \link{augment}, \link{prepare}
 #' @family lavDiag-visualization
 #' @export
-#' Plot model-implied vs empirical item curves by latent factor (single- or multi-group)
-#'
-#' @export
 item_plot <- function(
     x,
     latent,

@@ -157,8 +157,8 @@ prepare(fit_mix)
 Internal helpers .prepare_continuous() and .prepare_ordinal() (not exported);
 see also \code{model_info()} and \code{lavPredict_parallel()}.
 
-Other lavDiag-augmenters: 
-\code{\link{augment}()},
-\code{\link{item_data}()}
+Other lavDiag-augmenters:
+\code{\link[=augment]{augment()}},
+\code{\link[=item_data]{item_data()}}
 }
 \concept{lavDiag-augmenters}
