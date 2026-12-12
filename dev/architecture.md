@@ -199,8 +199,6 @@ Confirmed problems to fix in separate tasks. Remove an entry when it is fixed.
    "Neither continuous nor ordinal branch succeeded", not the real cause. The
    CRAN failure of `test-prepare.R` was issue 1 behind this message (reproduced
    locally with `MC_CORES=2`).
-4. **`augment()` does not pass `vcov_type` to `.augment_ordinal()`**, although
-   the ordinal branch accepts it; ordinal SEs/CIs always use the default vcov.
 5. **Documentation drift.** `man/` is out of date: `R CMD check` gives a
    codoc WARNING because `item_data.Rd` lacks `remove` and `max_cat` and
    `lavPredict_parallel.Rd` lacks `transform`. `item_data()` also has no

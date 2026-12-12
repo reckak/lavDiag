@@ -40,6 +40,13 @@
   `prepare()` instead of silently wrong predictions. An ordinal item with a
   non-positive residual variance (Heywood case) gets `NA` predictions with a
   warning instead of a residual standard deviation of 1.
+* `augment()` now passes `vcov_type` to the ordinal branch as well; before,
+  the ordinal SEs/CIs ignored it. `vcov_type` is the `type` argument of
+  `lavaan::vcov()`, which accepts `"free"` and `"user"` (both give the same
+  SEs of predictions). The documentation no longer suggests `"sandwich"`,
+  which lavaan rejects: the kind of standard errors (e.g., robust) is set
+  when the model is fitted. If `lavaan::vcov()` fails, the error message now
+  includes the reason given by lavaan.
 
 # lavDiag 0.1.0
 

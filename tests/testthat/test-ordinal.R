@@ -120,3 +120,24 @@ test_that("ordinal indicators in a regression are rejected with a clear error", 
   fit <- .fit_hs_ord(m)
   expect_error(.ordinal_params(fit), "x7")
 })
+
+test_that("augment() passes vcov_type to the ordinal branch", {
+  # Previously only the continuous branch received vcov_type; the ordinal
+  # branch silently used vcov(fit).
+  m <- '
+    visual =~ l1*x1 + l2*x2 + l3*x3
+    l12 := l1 * l2
+  '
+  fit <- .fit_hs_ord(m, std.lv = TRUE)
+  dat <- ord_fs_data(fit)
+
+  # An invalid type now reaches lavaan::vcov() and fails with its message.
+  expect_error(augment(fit, data = dat, vcov_type = "sandwich"), "sandwich")
+
+  # "user" adds rows for defined parameters after the free ones: same SEs.
+  a_def  <- augment(fit, data = dat)
+  a_user <- augment(fit, data = dat, vcov_type = "user")
+  se_cols <- grep("^\\.se_yhat_", names(a_def), value = TRUE)
+  expect_length(se_cols, 3L)
+  expect_equal(as.data.frame(a_user[se_cols]), as.data.frame(a_def[se_cols]))
+})

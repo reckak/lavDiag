@@ -52,8 +52,13 @@
 #' @param se_fs Logical; request factor-score SEs from \code{lavPredict_parallel()}
 #'   for continuous-only models. Ignored when the model contains any ordinal
 #'   indicators. Default \code{TRUE}.
-#' @param vcov_type Optional \code{\link[stats]{vcov}} type passed to the continuous
-#'   branch when computing robust SEs/CIs for predictions (e.g., \code{"sandwich"}).
+#' @param vcov_type Optional \code{type} argument of \code{lavaan::vcov()} for the
+#'   covariance matrix of the parameter estimates used in the delta-method SEs/CIs
+#'   of predictions, in both the continuous and the ordinal branch. \code{NULL}
+#'   (default) calls \code{vcov(fit)}. lavaan accepts \code{"free"} and
+#'   \code{"user"}; both give the same SEs here. The kind of standard errors
+#'   (e.g., robust) is set when the model is fitted (\code{se} argument of
+#'   \code{lavaan::lavaan()}); \code{vcov(fit)} returns that matrix.
 #'
 #' @param col_layout Column layout for the augmented output; either
 #'   \code{"by_type"} (observed, \code{y*}, \code{yhat}, CI lower/upper, \code{se_yhat},
@@ -327,7 +332,8 @@ augment <- function(fit,
       prefix_ci      = prefix_ci,
       prefix_resid   = prefix_resid,
       prefix_se_yhat = prefix_se_yhat,
-      sep            = sep
+      sep            = sep,
+      vcov_type      = vcov_type
     )
     out <- .reorder_augmented_columns(out, col_layout, info,
                                       prefix_ystar, prefix_yhat, prefix_ci,
@@ -371,7 +377,8 @@ augment <- function(fit,
     prefix_ci      = prefix_ci,
     prefix_resid   = prefix_resid,
     prefix_se_yhat = prefix_se_yhat,
-    sep            = sep
+    sep            = sep,
+    vcov_type      = vcov_type
   )
 
   # Split base vs augmentation parts (unchanged)

@@ -25,8 +25,8 @@
 #'   If provided, the function **uses this object directly** to compute ranges and
 #'   SE summaries and **does not** call `lavPredict_parallel()` again.
 #' @param level Confidence level for delta-method CIs; default `0.95`.
-#' @param vcov_type Optional character string forwarded to \code{\link[lavaan]{vcov}} as `type`
-#'   (e.g., `"robust.sem"`). If `NULL` (default), `vcov(fit)` is used.
+#' @param vcov_type Optional character string forwarded to `lavaan::vcov()` as `type`
+#'   (`"free"` or `"user"`). If `NULL` (default), `vcov(fit)` is used.
 #' @param length.out Integer; grid length per *(group × latent)* block. Default `100`.
 #' @param other_latents How to fill non-target latents when varying one latent:
 #'   `"zero"` (default) or `"mean"` (group-wise empirical means of factor scores).

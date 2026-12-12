@@ -188,11 +188,11 @@
 #' @param par One item element of `.ordinal_params()`.
 #' @param eta Numeric matrix of latent values (rows = cases or grid points) with
 #'   columns named by the latent variables in `names(par$lambda)`.
-#' @param scores Numeric category scores used for the expected score E[Y].
+#' @param scores Numeric category scores used for the expected score E(Y).
 #' @param se Logical; compute the delta-method SE (needs `par$Vloc`).
 #'
 #' @return A list with `ystar` (linear predictor nu + lambda' eta), `probs`
-#'   (N x m), `mu` (E[Y | eta]) and `se` (`NA` when not requested).
+#'   (N x m), `mu` (E(Y | eta)) and `se` (`NA` when not requested).
 #'   Factor scores or grid values are treated as fixed.
 #' @noRd
 #' @keywords internal

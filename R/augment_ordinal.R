@@ -83,8 +83,9 @@
         lavaan::vcov(fit, type = vcov_type)
       }
     }, error = function(e) {
-      stop("vcov(fit", if (!is.null(vcov_type)) paste0(", type = '", vcov_type, "'"),
-           ") is not available; cannot compute delta-method for E[Y].", call. = FALSE)
+      stop("vcov(fit", if (is.character(vcov_type)) paste0(", type = '", vcov_type[1L], "'"),
+           ") failed, so the delta-method SEs of E[Y] cannot be computed: ",
+           conditionMessage(e), call. = FALSE)
     })
   } else NULL
 
