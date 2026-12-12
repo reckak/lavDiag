@@ -9,6 +9,45 @@ test_that("item_data returns list with original_data + metrics", {
   expect_true(all(c("r2","rmse","mae") %in% names(res$metrics)))
 })
 
+# The metadata used to be the element `meta` and filled the console whenever
+# the result was printed; they now live in an attribute that print() omits.
+test_that("item_data stores the metadata in an attribute that print() omits", {
+  skip_on_cran() # mgcv + GAMs can be slower on CRAN
+  fit <- .fit_cont()
+  res <- item_data(fit, store_fits = FALSE, plan = "sequential",
+                   progress = FALSE, verbose = FALSE)
+  expect_s3_class(res, "lavdiag_item_data")
+  expect_true(is.list(res))
+  expect_identical(names(res), c("original_data", "metrics", "new_data"))
+
+  meta <- attr(res, "lavdiag_item_meta", exact = TRUE)
+  expect_type(meta, "list")
+  expect_identical(meta$.meta_version, 1L)
+  expect_setequal(meta$items, lavaan::lavNames(fit, "ov.ind"))
+  expect_setequal(meta$latent, lavaan::lavNames(fit, "lv"))
+  expect_identical(meta$prefixes$new_data$model,
+                   c(est = "m_est_", lwr = "m_lwr_", upr = "m_upr_"))
+
+  out <- utils::capture.output(ret <- withVisible(print(res)))
+  expect_false(ret$visible)
+  expect_identical(ret$value, res)
+  expect_true(any(grepl("$original_data", out, fixed = TRUE)))
+  expect_true(any(grepl("$metrics", out, fixed = TRUE)))
+  expect_true(any(grepl("$new_data", out, fixed = TRUE)))
+  expect_false(any(grepl("$meta", out, fixed = TRUE)))
+  expect_false(any(grepl("loads_overall|prefixes|ord_value_map", out)))
+  expect_false(any(grepl("attr(,", out, fixed = TRUE)))
+  expect_identical(utils::tail(out, 1L),
+                   "Metadata for item_plot(): attr(x, \"lavdiag_item_meta\")")
+  # new_data is NULL with store_fits = FALSE
+  expect_identical(out[which(out == "$new_data") + 1L], "NULL")
+
+  # Arguments reach the print methods of the elements (n: tibble rows)
+  out_n <- utils::capture.output(print(res, n = 2))
+  expect_true(any(grepl("more rows", out_n, fixed = TRUE)))
+  expect_lt(length(out_n), length(out))
+})
+
 test_that("item_data(plan = 'sequential') requests no local workers anywhere", {
   skip_on_cran() # mgcv + GAMs can be slower on CRAN
   local_mocked_bindings(.n_local_workers = function(...) stop("local workers requested"))

@@ -67,6 +67,24 @@ test_that("item_plot(sort = 'none') keeps the order of items", {
   }
 })
 
+test_that("item_plot reads the metadata from the attribute and from older results", {
+  skip_on_cran() # mgcv + GAMs can be slower on CRAN
+  fit  <- .fit_cont()
+  res  <- item_data(fit, plan = "sequential", progress = FALSE, verbose = FALSE)
+  meta <- attr(res, "lavdiag_item_meta", exact = TRUE)
+  p    <- item_plot(res, latent = "F2", sort = "r2")
+
+  # Structure of results from lavDiag <= 0.1.0: plain list with element `meta`
+  old <- unclass(res)
+  attr(old, "lavdiag_item_meta") <- NULL
+  old$meta <- meta
+  p_old <- item_plot(old, latent = "F2", sort = "r2")
+  expect_identical(.panel_items(p_old), .panel_items(p))
+
+  attr(res, "lavdiag_item_meta") <- NULL
+  expect_error(item_plot(res, latent = "F2"), "Missing metadata")
+})
+
 test_that("item_plot keeps items without metrics when sorting and puts them last", {
   skip_on_cran() # mgcv + GAMs can be slower on CRAN
   fit <- .fit_cont()

@@ -28,6 +28,17 @@
 * These changes affect speed and the number of R processes only; results are
   unchanged.
 
+### Changes in output
+
+* `item_data()` now stores its metadata (items, latent variables, loadings,
+  value maps, column prefixes) in the attribute `lavdiag_item_meta` instead of
+  the element `meta`, so printing the result no longer fills the console with
+  them. The result has class `lavdiag_item_data`; it is still a list with the
+  elements `original_data`, `metrics` and `new_data`, and its `print()` method
+  shows these three. Read the metadata with `attr(x, "lavdiag_item_meta")`
+  instead of `x$meta`. `item_plot()` reads the attribute and still accepts
+  results of older versions with the element `meta`. Results are unchanged.
+
 ### Bug fixes
 
 * `prepare()` no longer hides errors. It runs the continuous and ordinal
