@@ -64,7 +64,7 @@ Two patterns recur everywhere:
 | `augment()` | `augment.R` | `.augment_continuous()`, `.augment_ordinal()`, `ordinal_helpers.R` | tibble | `test-augment.R`, `test-ordinal.R` |
 | `prepare()` | `prepare.R` | `.prepare_continuous()`, `.prepare_ordinal()`, `ordinal_helpers.R`, `.set_future_plan()` | tibble | `test-prepare.R`, `test-ordinal.R` |
 | `item_data()` | `item_data.R` | `item_data_helpers.R`, `.set_future_plan()` | list: `original_data`, `metrics`, `new_data`, `meta` | `test-item_data.R` |
-| `item_plot()` | `item_plot.R` | | ggplot | none |
+| `item_plot()` | `item_plot.R` | | ggplot | `test-item_plot.R` |
 | `resid_cor()` | `resid_cor.R` | | tibble | `test-resid_cor.R` |
 | `resid_corrplot()` | `resid_corrplot.R` | | invisible `NULL`, or `recordedplot`(s) with `record = TRUE` | `test-resid_corrplot.R` |
 | `resid_qq()` | `resid_qq.R` | `resid_cor()`, `.is_single_group()` | ggplot | `test-resid_qq.R` |
@@ -143,6 +143,11 @@ CIs, ...) or `"by_item"` (each item's block together).
   `meta` (`.meta_version = 1`) records items, latents, loadings, value maps
   and the column prefixes; `item_plot()` reads prefixes from `meta` (falling
   back to the attribute `lavdiag_item_meta`) instead of guessing names.
+  `item_plot()` sets the panel order through factor levels: `item` in the order
+  of `items` (or of `sort`), `.group` in the order of `.gid`. Every layer
+  (curves, points, metric labels) must carry both as factors with the same
+  levels, because ggplot2 combines the facet variables of all layers and a
+  character column in one layer makes the panels alphabetical.
   `new_data` is `NULL` when `store_fits = FALSE` or when `prepare()` fails.
 - `lavPredict_parallel(diagnostics = TRUE)` sets the attribute
   `fs_n_corrected` (number of re-scored rows).

@@ -26,12 +26,15 @@
 #' @param point_shape Integer/character ggplot2 shape for points (choose a fast filled shape, default 16).
 #' @param ribbons Logical: draw CI ribbons when available (default `TRUE`).
 #' @param penalized Logical: use penalized metrics in facet captions (default `FALSE`).
-#' @param facet One of `"wrap"`, `"grid"`. Multi-group inputs always use grid.
+#' @param facet One of `"wrap"`, `"grid"`. Multi-group inputs always use grid,
+#'   with one column per group in the order of the groups in the model.
 #' @param ncol,nrow Optional layout hints used when `facet = "wrap"`.
 #' @param scales Facet scales (passed to ggplot2 facets). Default `"fixed"`.
 #' @param sort Item ordering by a metric; one of `"none"`, `"r2"`, `"r2_pen"`,
 #'   `"rmse"`, `"rmse_pen"`, `"mae"`, `"mae_pen"` (default `"none"`). For multi-group,
-#'   the metric is averaged across groups.
+#'   the metric is averaged across groups. Items without metrics are placed last.
+#'   With `"none"`, the panels follow the order of `items` (by default, the order
+#'   of the items in the model).
 #' @param sort_dir Direction of sort if `sort != "none"`; one of `"auto"`,
 #'   `"asc"`, `"desc"`. `auto` sorts R²-like metrics descending and error metrics ascending.
 #'
@@ -153,7 +156,8 @@ item_plot <- function(
     auto_desc <- grepl("^r2", metric)
     dir <- switch(sort_dir, auto = if (auto_desc) "desc" else "asc", asc = "asc", desc = "desc")
     agg <- if (identical(dir, "desc")) dplyr::arrange(agg, dplyr::desc(.data$score)) else dplyr::arrange(agg, .data$score)
-    items <- intersect(agg$item, items)
+    # Items without metrics are kept and drawn last
+    items <- c(agg$item, setdiff(items, agg$item))
   }
 
   # Only rows where the requested latent is the x-axis varied factor
@@ -201,7 +205,13 @@ item_plot <- function(
     if (length(ug) <= 1L) curves$.group <- NULL
   }
 
+  # Panel order is set by factor levels (see the metric labels below): items in
+  # the order of `items`, groups in the order of the model (.gid), not by label
   curves$item <- factor(curves$item, levels = items)
+  if (".group" %in% names(curves)) {
+    grp_levels    <- unique(curves$.group[order(curves$.gid)])
+    curves$.group <- factor(curves$.group, levels = grp_levels[!is.na(grp_levels)])
+  }
 
   # ---- raw points ----
   keep_items <- intersect(items, names(orig))
@@ -308,6 +318,14 @@ item_plot <- function(
 
     # Safety: drop rows where x_mid missing
     ann <- ann[is.finite(ann$x_mid), , drop = FALSE]
+
+    # ggplot2 combines the facet variables of all layers with vctrs::vec_rbind();
+    # a character `item` or `.group` here would turn the combined variable into
+    # character, and the panels would be ordered alphabetically.
+    ann$item <- factor(ann$item, levels = items)
+    if (".group" %in% names(curves) && ".group" %in% names(ann)) {
+      ann$.group <- factor(ann$.group, levels = levels(curves$.group))
+    }
   }
 
 

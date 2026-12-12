@@ -71,7 +71,8 @@ The applied jitter is truncated to ±3·SD to avoid extreme outliers.}
 
 \item{penalized}{Logical: use penalized metrics in facet captions (default \code{FALSE}).}
 
-\item{facet}{One of \code{"wrap"}, \code{"grid"}. Multi-group inputs always use grid.}
+\item{facet}{One of \code{"wrap"}, \code{"grid"}. Multi-group inputs always use grid,
+with one column per group in the order of the groups in the model.}
 
 \item{ncol, nrow}{Optional layout hints used when \code{facet = "wrap"}.}
 
@@ -79,7 +80,9 @@ The applied jitter is truncated to ±3·SD to avoid extreme outliers.}
 
 \item{sort}{Item ordering by a metric; one of \code{"none"}, \code{"r2"}, \code{"r2_pen"},
 \code{"rmse"}, \code{"rmse_pen"}, \code{"mae"}, \code{"mae_pen"} (default \code{"none"}). For multi-group,
-the metric is averaged across groups.}
+the metric is averaged across groups. Items without metrics are placed last.
+With \code{"none"}, the panels follow the order of \code{items} (by default, the order
+of the items in the model).}
 
 \item{sort_dir}{Direction of sort if \code{sort != "none"}; one of \code{"auto"},
 \code{"asc"}, \code{"desc"}. \code{auto} sorts R²-like metrics descending and error metrics ascending.}
