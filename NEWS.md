@@ -48,6 +48,16 @@
   fitted with `binomial(link = "logit")`, which is the two-category case of
   the `ocat` model. Results for items with three or more categories are
   unchanged.
+* `item_data()` no longer fails with the mgcv error "A term has fewer unique
+  covariate combinations than specified maximum degrees of freedom" when the
+  factor scores of a latent variable take fewer than 10 distinct values in a
+  group, as with a factor measured by three binary items (at most 8 response
+  patterns). The smooth of such a latent variable now uses a basis dimension
+  `k` equal to the number of distinct scores (the mgcv default is 10), or a
+  linear term with two or fewer, and `item_data()` warns. When each score
+  belongs to a single response pattern, the score determines the item
+  responses, so the empirical curves are unstable and of limited use. Results
+  are unchanged when every latent variable has at least 10 distinct scores.
 
 ### Bug fixes: ordinal indicators (results change)
 

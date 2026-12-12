@@ -19,7 +19,14 @@
 #'   \item Extracts factor loadings and thresholds per group.
 #'   \item Runs parallelized GAM fitting (`mgcv::gam`) for each item and group,
 #'         using either Gaussian, Beta, or ordinal (`ocat`) families; binary
-#'         items under `ocat` get a logistic (`binomial`) GAM.
+#'         items under `ocat` get a logistic (`binomial`) GAM. Each latent
+#'         variable enters as a smooth `s()` with the default basis dimension
+#'         of mgcv (`k = 10`); when its factor scores take fewer distinct
+#'         values in a group (e.g. a factor with three binary items has at most
+#'         8), `k` is reduced to that number, and with two or fewer distinct
+#'         values the latent variable enters linearly, with a warning. If each
+#'         such score belongs to a single response pattern, the score
+#'         determines the item responses and the empirical curves are unstable.
 #'   \item Produces empirical item curves and agreement metrics between
 #'         model-based and empirical predictions (R², RMSE, MAE, and penalized variants).
 #'   \item Optionally, predicts empirical curves for latent grids produced by `prepare()`.
@@ -185,6 +192,7 @@ item_data <- function(fit,
   sv_fn      <- .sv01
   clamp_fn   <- .clamp01
   bin_curve  <- .binary_gam_curve
+  gam_fml    <- .gam_formula
   if (is_ocat_any) pred_ocat <- .predict_ocat_ci_delta
 
   vmsg("Starting item_data()...")
@@ -368,6 +376,37 @@ item_data <- function(fit,
   eta_cols <- intersect(lats, names(out))
   if (!length(eta_cols)) stop("Factor scores missing in data; cannot build empirical curves.")
 
+  # Factor scores with fewer distinct values than the default basis dimension of
+  # s() get a smaller basis (.gam_formula()). This happens with few categorical
+  # items, e.g. three binary items give at most 8 response patterns. If each
+  # score belongs to one pattern, it determines the item responses, the
+  # empirical P(y | score) is 0 or 1 and the GAM fit is unstable: warn once.
+  used_lats <- intersect(eta_cols, unique(unlist(c(loads_by_item_overall, loads_by_item_by_group))))
+  few_scores <- unlist(lapply(seq_len(n_groups), function(g) {
+    rows_g <- rows_by_g[[as.character(g)]]
+    n_u <- vapply(used_lats, function(lv) {
+      x <- out[[lv]][rows_g]
+      length(unique(x[is.finite(x)]))
+    }, integer(1L))
+    n_u <- n_u[n_u < 10L]
+    if (!length(n_u)) return(character(0L))
+    where <- if (n_groups > 1L) {
+      sprintf(", group %s", info$group_labels[g] %||% g)
+    } else {
+      ""
+    }
+    sprintf("%s (%d%s)", names(n_u), n_u, where)
+  }))
+  if (length(few_scores)) {
+    warning(sprintf(paste0(
+      "item_data(): factor scores with fewer than 10 distinct values: %s. ",
+      "Their GAM smooths use a basis dimension k equal to the number of distinct ",
+      "values (a linear term with 2 or fewer). When each score belongs to a single ",
+      "response pattern, the item responses are determined by the score and the ",
+      "empirical curves are unstable and of limited use."),
+      paste(few_scores, collapse = ", ")), call. = FALSE)
+  }
+
   tasks <- expand.grid(g = seq_len(n_groups), j = ov_all, KEEP.OUT.ATTRS = FALSE, stringsAsFactors = FALSE)
 
   task_results <- furrr::future_map(
@@ -392,12 +431,10 @@ item_data <- function(fit,
       rj    <- rng_by_item[[j]]
       bin_vals <- NULL  # set when a two-category item gets a logistic GAM
 
-      key <- paste(rel_lats, collapse = "|")
-      sm_terms <- paste(sprintf("s(%s)", rel_lats), collapse = " + ")
-      fml <- stats::as.formula(paste("y_resp ~", sm_terms))
-
       ok    <- stats::complete.cases(df_g[, c(j, rel_lats), drop = FALSE])
       df_ok <- df_g[ok, , drop = FALSE]
+      # Smooth of each latent, with a basis no larger than its distinct scores
+      fml <- gam_fml(df_ok, rel_lats)
       if (!nrow(df_ok)) {
         n <- nrow(df_g)
         return(list(g = g, j = j,
@@ -623,6 +660,7 @@ item_data <- function(fit,
       seed     = TRUE,
       packages = c("mgcv","stats"),
       globals  = list(fit_fun = fit_fun, pred_fun = pred_fun, bin_curve = bin_curve,
+                      gam_fml = gam_fml,
                       rescale_fn = rescale_fn, sv_fn = sv_fn, clamp_fn = clamp_fn,
                       pred_ocat = if (is_ocat) pred_ocat else NULL,
                       is_ocat = is_ocat,

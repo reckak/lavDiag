@@ -96,8 +96,9 @@ Shared internal helpers:
   `.make_bin_data()` simulates one factor with six binary items (`b1`-`b6`,
   optionally two groups) and `.fit_bin()` fits them as ordinal or continuous
   (tests of binary items in `item_data()`). The binary items of `.make_data()`
-  (three per factor, the default `n_cat = 2`) give only 8 distinct factor
-  scores, too few for the default GAM basis of `item_data()`.
+  (three per factor, the default `n_cat = 2`) give at most 8 distinct factor
+  scores in `.fit_ord()`, which exercises the reduced GAM basis of
+  `item_data()`.
 - Not called anywhere: `.resolve_vcov()` (`resolve_vcov.R`) and `.case_ids()`
   (`lavPredict_helpers.R`).
 
@@ -180,6 +181,13 @@ tau_{c-1} < y* <= tau_c, so under both parameterizations
 
 One GAM per item and group, `y ~ s(lv1) + s(lv2) + ...` over the latent
 variables the item loads on, fitted to the factor scores in `original_data`.
+`.gam_formula()` builds the formula from the complete cases: a smooth needs
+at least as many distinct covariate values as its basis dimension k (mgcv's
+1-D default is 10, the minimum 3), so a latent variable with 3-9 distinct
+scores gets `s(lv, k = n)` and one with 2 or fewer a linear term. `item_data()`
+warns once, listing such latent variables per group. Few distinct scores come
+from few categorical items; when each score belongs to one response pattern,
+the empirical P(y | score) is 0 or 1 and the REML fit is unstable.
 The family depends on the item type and on `fam_ord`/`fam_cont`:
 
 - ordinal item, `fam_ord = "ocat"` (default): `mgcv::ocat(R = number of

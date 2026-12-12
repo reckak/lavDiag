@@ -25,6 +25,33 @@
   as.data.frame(out)
 }
 
+# -- GAM formula of an item --------------------------------------------------
+# y_resp ~ s(lv1) + s(lv2) + ... over the latent variables in `lats`, with the
+# basis dimension of each smooth limited by the number of distinct factor
+# scores in `data`. mgcv's 1-D thin-plate smooth has k = M + 8 = 10 by default
+# and at least M + 1 = 3, where M = 2 is the dimension of its null space
+# (mgcv:::smooth.construct.tp.smooth.spec(); see also ?mgcv::choose.k), and
+# mgcv stops with "A term has fewer unique covariate combinations than
+# specified maximum degrees of freedom" when a covariate has fewer than k
+# distinct values. Factor scores take few distinct values when a factor has
+# few categorical items (three binary items: 2^3 = 8 response patterns), so:
+#   >= k_max distinct values: s(lv)            (mgcv default, as before)
+#   3 .. k_max - 1:          s(lv, k = n)      (largest basis mgcv accepts)
+#   <= 2:                    lv                (linear term; no smooth possible)
+.gam_formula <- function(data, lats, k_max = 10L) {
+  terms <- vapply(lats, function(lv) {
+    n_u <- length(unique(data[[lv]][is.finite(data[[lv]])]))
+    if (n_u >= k_max) {
+      sprintf("s(%s)", lv)
+    } else if (n_u >= 3L) {
+      sprintf("s(%s, k = %d)", lv, n_u)
+    } else {
+      lv
+    }
+  }, character(1L))
+  stats::as.formula(paste("y_resp ~", paste(terms, collapse = " + ")))
+}
+
 # -- Helpers used in empirical curves ---------------------------------------
 .rescale_01 <- function(x) {
   r <- range(x, na.rm = TRUE, finite = TRUE)

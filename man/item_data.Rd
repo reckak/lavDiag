@@ -118,7 +118,14 @@ contains latent variables.
 \item Extracts factor loadings and thresholds per group.
 \item Runs parallelized GAM fitting (\code{mgcv::gam}) for each item and group,
 using either Gaussian, Beta, or ordinal (\code{ocat}) families; binary
-items under \code{ocat} get a logistic (\code{binomial}) GAM.
+items under \code{ocat} get a logistic (\code{binomial}) GAM. Each latent
+variable enters as a smooth \code{s()} with the default basis dimension
+of mgcv (\code{k = 10}); when its factor scores take fewer distinct
+values in a group (e.g. a factor with three binary items has at most
+8), \code{k} is reduced to that number, and with two or fewer distinct
+values the latent variable enters linearly, with a warning. If each
+such score belongs to a single response pattern, the score
+determines the item responses and the empirical curves are unstable.
 \item Produces empirical item curves and agreement metrics between
 model-based and empirical predictions (R², RMSE, MAE, and penalized variants).
 \item Optionally, predicts empirical curves for latent grids produced by \code{prepare()}.
