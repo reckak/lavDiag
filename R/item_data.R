@@ -8,8 +8,9 @@
 #'
 #' The function returns the augmented dataset containing model-based and
 #' empirical predictions (`original_data`), a table of item-level fit metrics
-#' (`metrics`), model-based and empirical curves on latent grids (`new_data`),
-#' and metadata used by [item_plot()] (`meta`).
+#' (`metrics`) and model-based and empirical curves on latent grids
+#' (`new_data`). Metadata used by [item_plot()] are stored in the attribute
+#' `lavdiag_item_meta`, so they do not clutter the printed result.
 #'
 #' @details
 #' Internally, the function:
@@ -43,7 +44,7 @@
 #'   when `fam_cont` is `"ocat"` (or an `mgcv::ocat()` family), i.e. when continuous
 #'   indicators are fitted as ordered categories: a continuous item with more than
 #'   `max_cat` distinct observed values is fitted with a Gaussian GAM instead, with
-#'   a warning. Stored in `meta$max_cat`.
+#'   a warning. Stored in `max_cat` of the attribute `lavdiag_item_meta`.
 #' @param fam_cont A `mgcv` family object for continuous indicators
 #'   (default = `mgcv::betar(link = "logit")`), or `"ocat"` to fit them as ordered
 #'   categories (see `max_cat` and, for items with two values, `fam_ord`).
@@ -67,7 +68,7 @@
 #'   predictions for latent grids via `prepare()` (default = `TRUE`).
 #'
 #' @return
-#' A list with four elements:
+#' A list of class `lavdiag_item_data` with three elements:
 #' \describe{
 #'   \item{`original_data`}{A `tibble` with one row per case: the output of [augment()]
 #'     with model-based predictions and CIs (`m_est_yhat_*`, `m_lwr_yhat_*`,
@@ -87,10 +88,13 @@
 #'     curves (`m_est_<item>_<latent>`, `m_lwr_*`, `m_upr_*`) and empirical curves
 #'     (`e_est_<item>_<latent>`, `e_lwr_*`, `e_upr_*`). `NULL` when
 #'     `store_fits = FALSE` or when [prepare()] fails (with a warning).}
-#'   \item{`meta`}{A list of metadata for [item_plot()] and other downstream code:
-#'     items and their types, latent variables, groups, loading patterns, item
-#'     ranges, category values, `max_cat` and the column prefixes used above.}
 #' }
+#' The attribute `lavdiag_item_meta`, read with
+#' `attr(x, "lavdiag_item_meta")`, holds a list of metadata for [item_plot()]
+#' and other downstream code: items and their types, latent variables, groups,
+#' loading patterns, item ranges, category values, `max_cat` and the column
+#' prefixes used above. Printing the result shows the three elements without
+#' this attribute.
 #'
 #' @section Parallelization:
 #' Factor scores ([lavPredict_parallel()], models with ordinal items), GAM fits
@@ -133,7 +137,11 @@
 #' fit <- lavaan::cfa(HS.model,
 #'                    data = lavaan::HolzingerSwineford1939,
 #'                    meanstructure = TRUE)
-#' item_data(fit)
+#' idata <- item_data(fit)
+#' idata
+#'
+#' # Metadata used by item_plot()
+#' str(attr(idata, "lavdiag_item_meta"), max.level = 1)
 #' }
 #' @export
 item_data <- function(fit,
@@ -1019,12 +1027,15 @@ item_data <- function(fit,
     )
   )
 
+  # The metadata go into an attribute, not an element, so that printing the
+  # result (see print.lavdiag_item_data()) does not dump them to the console.
   res <- list(
     original_data = tibble::as_tibble(out),
     metrics       = metrics_tbl,
-    new_data      = new_data,
-    meta          = meta
+    new_data      = new_data
   )
+  attr(res, "lavdiag_item_meta") <- meta
+  class(res) <- c("lavdiag_item_data", "list")
 
   return(res)
 }

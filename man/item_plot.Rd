@@ -35,7 +35,8 @@ item_plot(
 )
 }
 \arguments{
-\item{x}{A list returned by \code{item_data()}.}
+\item{x}{An object returned by \code{item_data()}. Results of older versions,
+which stored the metadata in the element \code{meta}, are accepted too.}
 
 \item{latent}{Character scalar: latent factor ID shown on x-axis.}
 

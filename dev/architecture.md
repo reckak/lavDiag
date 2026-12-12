@@ -63,7 +63,7 @@ Two patterns recur everywhere:
 | `lavPredict_parallel()` | `lavPredict_parallel.R` | `lavPredict_helpers.R`, `.set_future_plan()`, `.cast_like()` | tibble; multi-group: list of tibbles (`return_type = "list"`) or one tibble with the group column (`"data"`) | `test-lavPredict_parallel.R` |
 | `augment()` | `augment.R` | `.augment_continuous()`, `.augment_ordinal()`, `ordinal_helpers.R` | tibble | `test-augment.R`, `test-ordinal.R` |
 | `prepare()` | `prepare.R` | `.prepare_continuous()`, `.prepare_ordinal()`, `ordinal_helpers.R`, `.set_future_plan()` | tibble | `test-prepare.R`, `test-ordinal.R` |
-| `item_data()` | `item_data.R` | `item_data_helpers.R`, `.set_future_plan()` | list: `original_data`, `metrics`, `new_data`, `meta` | `test-item_data.R` |
+| `item_data()` | `item_data.R` | `item_data_helpers.R`, `.set_future_plan()` | list of class `lavdiag_item_data`: `original_data`, `metrics`, `new_data`; attribute `lavdiag_item_meta` | `test-item_data.R` |
 | `item_plot()` | `item_plot.R` | | ggplot | `test-item_plot.R` |
 | `resid_cor()` | `resid_cor.R` | | tibble | `test-resid_cor.R` |
 | `resid_corrplot()` | `resid_corrplot.R` | | invisible `NULL`, or `recordedplot`(s) with `record = TRUE` | `test-resid_corrplot.R` |
@@ -137,12 +137,17 @@ CIs, ...) or `"by_item"` (each item's block together).
 
 ## Return structures and attributes
 
-- `item_data()` returns `list(original_data, metrics, new_data, meta)`.
+- `item_data()` returns `list(original_data, metrics, new_data)` with class
+  `c("lavdiag_item_data", "list")` and the attribute `lavdiag_item_meta`.
   `metrics` has one row per group and item with `r2`, `rmse`, `mae`, their
   penalized variants `*_pen`, and the complexity terms `c_m`, `c_e`, `k_eff`.
-  `meta` (`.meta_version = 1`) records items, latents, loadings, value maps
-  and the column prefixes; `item_plot()` reads prefixes from `meta` (falling
-  back to the attribute `lavdiag_item_meta`) instead of guessing names.
+  The metadata (`.meta_version = 1`) record items, latents, loadings, value
+  maps and the column prefixes. They are an attribute, not an element, so that
+  `print.lavdiag_item_data()` (`print_lavdiag_item_data.R`) can print the three
+  elements without them; `print.default()` would print any attribute of a
+  plain list. `item_plot()` reads prefixes from the attribute (falling back to
+  the element `meta` of results from lavDiag <= 0.1.0) instead of guessing
+  names.
   `item_plot()` sets the panel order through factor levels: `item` in the order
   of `items` (or of `sort`), `.group` in the order of `.gid`. Every layer
   (curves, points, metric labels) must carry both as factors with the same

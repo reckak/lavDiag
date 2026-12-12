@@ -6,7 +6,8 @@
 #' latent factor (x-axis) and all items that load on it (y-axis). Works for
 #' continuous, ordinal, and mixed models; supports single- and multi-group fits.
 #'
-#' @param x A list returned by `item_data()`.
+#' @param x An object returned by `item_data()`. Results of older versions,
+#'   which stored the metadata in the element `meta`, are accepted too.
 #' @param latent Character scalar: latent factor ID shown on x-axis.
 #' @param items Optional character vector of item names to include; inferred if `NULL`.
 #' @param show_model,show_empirical,show_points Logical toggles to draw the model curve,
@@ -113,11 +114,10 @@ item_plot <- function(
   if (!latent %in% names(new)) stop(sprintf("Latent '%s' not found as a column in new_data.", latent))
   if (!".latent_var" %in% names(new)) stop("new_data must contain .latent_var (from prepare()).")
 
-  # ---- metadata (meta-first, attribute fallback) ----
-  meta <- NULL
-  if ("meta" %in% names(x)) meta <- x$meta
-  if (is.null(meta)) meta <- attr(x, "lavdiag_item_meta", exact = TRUE)
-  if (is.null(meta)) stop("Missing metadata (x$meta or attr(x,'lavdiag_item_meta')). Re-run item_data() with updated version.")
+  # ---- metadata (attribute first; element `meta` of results from older versions) ----
+  meta <- attr(x, "lavdiag_item_meta", exact = TRUE)
+  if (is.null(meta) && "meta" %in% names(x)) meta <- x$meta
+  if (is.null(meta)) stop("Missing metadata (attr(x, 'lavdiag_item_meta')). Re-run item_data().")
 
   # Prefixes for new_data prediction columns (no guessing)
   pref_m <- meta$prefixes$new_data$model
