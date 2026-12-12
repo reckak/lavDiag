@@ -10,7 +10,9 @@ Rosseel
 SEs
 Simko
 Slowikowski
+Slurm
 WLSMV
+cgroups
 corrplot
 deduplication
 doi
@@ -25,6 +27,7 @@ linewidth
 lv
 mgcv
 ov
+parallelly
 qq
 resid
 tibble
