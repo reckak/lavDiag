@@ -41,6 +41,13 @@
   `augment()` and `item_data()` failed for such models when only one worker
   was used (for example on a machine with two CPU cores), which became the
   default on CRAN with the fix above.
+* `item_data()` now works with binary items. With `fam_ord = "ocat"` (the
+  default), or `fam_cont = "ocat"`, an item with two observed categories in a
+  group stopped the call with the mgcv error "not enough finite derivatives",
+  because `mgcv::ocat()` needs at least three categories. Such items are now
+  fitted with `binomial(link = "logit")`, which is the two-category case of
+  the `ocat` model. Results for items with three or more categories are
+  unchanged.
 
 ### Bug fixes: ordinal indicators (results change)
 

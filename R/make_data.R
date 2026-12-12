@@ -123,6 +123,39 @@
   )
 }
 
+# Binary indicators -------------------------------------------------------------
+# One factor with six binary items b1-b6 (y* = lambda * eta + e cut at 0, as in
+# psych::sim.congeneric(cuts = 0)), coded 0/1. Six items give 2^6 response
+# patterns, i.e. enough distinct factor scores for the default GAM basis of
+# item_data() (k = 10). With groups = TRUE, rows alternate between groups 1, 2.
+.make_bin_data <- function(n = 500, load = seq(0.4, 0.9, by = 0.1),
+                           groups = FALSE, seed = 2025) {
+  set.seed(seed)
+  eta <- stats::rnorm(n)
+  d <- as.data.frame(lapply(load, function(l) {
+    as.integer(l * eta + stats::rnorm(n, sd = sqrt(1 - l^2)) > 0)
+  }))
+  names(d) <- paste0("b", seq_along(load))
+  if (isTRUE(groups)) d$group <- factor(rep(1:2, length.out = n))
+  d
+}
+
+.model_bin <- '
+  F =~ b1 + b2 + b3 + b4 + b5 + b6
+'
+
+# ordered = TRUE: WLSMV with ordinal items; FALSE: the 0/1 items as continuous.
+.fit_bin <- function(n = 500, ordered = TRUE, groups = FALSE) {
+  d <- .make_bin_data(n = n, groups = groups)
+  lavaan::cfa(
+    .model_bin,
+    data          = d,
+    ordered       = if (isTRUE(ordered)) paste0("b", 1:6) else NULL,
+    group         = if (isTRUE(groups)) "group" else NULL,
+    meanstructure = TRUE
+  )
+}
+
 # Real data for value tests of the ordinal branch -----------------------------
 # Holzinger & Swineford (1939) data shipped with lavaan, with x1-x9 cut at their
 # tertiles into three ordered categories coded 1, 2, 3.

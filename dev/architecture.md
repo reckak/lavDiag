@@ -93,6 +93,11 @@ Shared internal helpers:
   fit CFA models to it. `.hs_ord()` cuts x1-x9 of lavaan's
   `HolzingerSwineford1939` into three ordered categories and `.fit_hs_ord()`
   fits WLSMV models to it (real data for the value tests in `test-ordinal.R`).
+  `.make_bin_data()` simulates one factor with six binary items (`b1`-`b6`,
+  optionally two groups) and `.fit_bin()` fits them as ordinal or continuous
+  (tests of binary items in `item_data()`). The binary items of `.make_data()`
+  (three per factor, the default `n_cat = 2`) give only 8 distinct factor
+  scores, too few for the default GAM basis of `item_data()`.
 - Not called anywhere: `.resolve_vcov()` (`resolve_vcov.R`) and `.case_ids()`
   (`lavPredict_helpers.R`).
 
@@ -170,6 +175,29 @@ tau_{c-1} < y* <= tau_c, so under both parameterizations
 - Ordinal items that are outcomes of a regression (lavaan's phantom latent
   variables) are rejected with an error; an item with theta_jj <= 0 gets `NA`
   with a warning.
+
+## Empirical curves (`item_data()`)
+
+One GAM per item and group, `y ~ s(lv1) + s(lv2) + ...` over the latent
+variables the item loads on, fitted to the factor scores in `original_data`.
+The family depends on the item type and on `fam_ord`/`fam_cont`:
+
+- ordinal item, `fam_ord = "ocat"` (default): `mgcv::ocat(R = number of
+  categories)`; expected score from the category probabilities and the
+  category values in `meta$ord_value_map`, CI by the delta method
+  (`.predict_ocat_ci_delta()`);
+- ordinal item with two observed categories in the group under `"ocat"`, and
+  likewise a continuous item with two values under `fam_cont = "ocat"`:
+  `binomial(link = "logit")` (`.binary_gam_curve()`). `ocat` fixes the first
+  cut point at -1 and estimates the other R - 2, so it cannot be fitted with
+  R = 2 (mgcv: "not enough finite derivatives"); its two-category case is this
+  logistic model. The score is `lo + p * (hi - lo)` for the two category
+  values, CI on the logit scale (`.predict_binary_cols()`); the category
+  values are kept per group for scoring `new_data`;
+- ordinal item with another `fam_ord` family (and `fam_cont` not `"ocat"`):
+  the item rescaled to (0, 1);
+- continuous item: `fam_cont` (Beta on the rescaled item by default, Gaussian
+  on the raw item), or `ocat` for items with at most `max_cat` values.
 
 ## Parallelism
 
