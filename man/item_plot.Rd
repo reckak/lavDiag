@@ -79,7 +79,9 @@ The applied jitter is truncated to ±3·SD to avoid extreme outliers.}
 
 \item{sort}{Item ordering by a metric; one of \code{"none"}, \code{"r2"}, \code{"r2_pen"},
 \code{"rmse"}, \code{"rmse_pen"}, \code{"mae"}, \code{"mae_pen"} (default \code{"none"}). For multi-group,
-the metric is averaged across groups.}
+the metric is averaged across groups. Items without metrics are placed last.
+With \code{"none"}, the panels follow the order of \code{items} (by default, the order
+of the items in the model).}
 
 \item{sort_dir}{Direction of sort if \code{sort != "none"}; one of \code{"auto"},
 \code{"asc"}, \code{"desc"}. \code{auto} sorts R²-like metrics descending and error metrics ascending.}

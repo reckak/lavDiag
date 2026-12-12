@@ -58,6 +58,12 @@
   belongs to a single response pattern, the score determines the item
   responses, so the empirical curves are unstable and of limited use. Results
   are unchanged when every latent variable has at least 10 distinct scores.
+* `item_plot()` now orders the panels as `sort` and `sort_dir` request. With
+  `show_metrics = TRUE` (the default), the panels were always in alphabetical
+  order of the item names, and `sort = "none"` did not keep the order of
+  `items`. When sorting, items without metrics are now drawn last instead of
+  being left out of the plot. The plotted curves, points and metric values are
+  unchanged.
 
 ### Bug fixes: ordinal indicators (results change)
 
