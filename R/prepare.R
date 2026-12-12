@@ -2,18 +2,19 @@
 #'
 #' @description
 #' Unified, robust wrapper that constructs synthetic latent-score grids and
-#' model-based item curves for fitted `lavaan`/`blavaan` models. It tries both
-#' internal branches and returns whichever applies:
+#' model-based item curves for fitted `lavaan`/`blavaan` models. It runs the
+#' internal branch for each indicator type present in the model:
 #' - **Continuous branch** (for continuous indicators) and
 #' - **Ordinal branch** (for ordinal indicators).
 #'
-#' If both succeed (mixed models), their outputs are joined on shared ID columns.
+#' For mixed models both branches run and their outputs are joined on shared ID columns.
 #' The function is designed to avoid manual handling of factor-score data or group
 #' columns; that logic is delegated to sub-functions.
 #'
 #' @details
 #' **Routing**
-#' - Calls internal functions `.prepare_continuous()` and `.prepare_ordinal()` for continuous and ordinal items, respectively.
+#' - Calls internal functions `.prepare_continuous()` and `.prepare_ordinal()` for continuous and ordinal items, respectively,
+#'   each only if the model has indicators of that type (`info$ov_continuous`, `info$ov_ordinal`).
 #' - Reuses `info` (from `model_info()`) and `data` (from `lavPredict_parallel()`) when provided, so each is computed at most once.
 #'
 #' **Merging**
@@ -39,9 +40,17 @@
 #'   and forwarded to both branches.
 #' @param plan Parallelization backend for the **ordinal** branch; one of
 #'   `c("auto", "none", "multisession", "multicore", "sequential", "cluster")`.
-#'   The continuous branch is fast and does not use futures.
-#' @param workers Optional integer; number of workers used by future backends
-#'   (ignored unless `plan` uses a parallel backend). Forwarded to the ordinal branch.
+#'   The continuous branch is fast and does not use futures. `"auto"` (default)
+#'   uses a parallel plan you have set with [future::plan()] as is, and
+#'   otherwise `"multisession"` with `workers` local workers. lavDiag cannot
+#'   tell an explicit `future::plan(future::sequential)` from the default
+#'   sequential plan; to run sequentially use `plan = "sequential"`.
+#'   `"none"` keeps the current plan and computes the ordinal curves without futures.
+#' @param workers Optional integer; number of local workers for `"auto"`,
+#'   `"multisession"` and `"multicore"`. The default `NULL` uses
+#'   `parallelly::availableCores(omit = 1)`; larger values than
+#'   [parallelly::availableCores()] are reduced to it with a warning. If given
+#'   with `plan = "auto"`, a `"multisession"` plan with that many workers is used.
 #' @param cluster Optional external cluster object created by
 #'   `parallel::makeCluster()`; only used when `plan = "cluster"`. If supplied
 #'   with a different `plan`, it is ignored.
@@ -54,13 +63,15 @@
 #'   single applicable branch.
 #'
 #' @section Parallelization:
-#' - The function may set a safe fallback to `sequential` when executed inside a
-#'   worker to prevent nested futures. External clusters are respected only with
-#'   `plan = "cluster"`. `workers` is a hint for future backends and is ignored
-#'   otherwise.
+#' - The plan is set only for the duration of the call and the previous plan is
+#'   restored afterwards. External clusters are respected only with
+#'   `plan = "cluster"`. Local workers never exceed
+#'   [parallelly::availableCores()], which respects `mc.cores`, `MC_CORES` and
+#'   job schedulers.
 #'
 #' @section Errors and warnings:
-#' - If neither branch succeeds, the function aborts with a diagnostic message.
+#' - If a branch that applies to the model fails, `prepare()` stops with an
+#'   error that names the branch and includes the original error.
 #' - When continuous and ordinal outputs have no shared columns, a row bind is
 #'   returned with a `.source` column and a warning is issued.
 #'
@@ -142,21 +153,47 @@ prepare <- function(fit,
   # Model info
   if (is.null(info)) info <- model_info(fit)
   eta_cols <- info$latent_variables
-
-  # Branches
-  p_cont <- tryCatch(
-    .prepare_continuous(fit, data = data, info = info, ...),
-    error = function(e) NULL
-  )
-  p_ord <- tryCatch(
-    .prepare_ordinal(fit, data = data, info = info,
-                     plan = plan, workers = workers, cluster = cluster, ...),
-    error = function(e) NULL
-  )
-
-  if (is.null(p_cont) && is.null(p_ord)) {
-    rlang::abort("Neither continuous nor ordinal branch succeeded - check model/functions.")
+  has_cont <- length(info$ov_continuous) > 0L
+  has_ord  <- length(info$ov_ordinal)    > 0L
+  if (!has_cont && !has_ord) {
+    rlang::abort("The model has no observed indicators.")
   }
+
+  # Parallel plan: set once for the whole call; the factor scores and the
+  # ordinal branch run under it.
+  reset_plan <- .set_future_plan(plan = plan, workers = workers, cluster = cluster)
+  on.exit(reset_plan(), add = TRUE)
+  inner_plan <- .inner_plan()
+
+  # Factor scores, computed once for both branches. Only models with ordinal
+  # items are scored in parallel; both branches then request them without SEs.
+  if (is.null(data) && has_ord) {
+    data <- lavPredict_parallel(fit, return_type = "data", se = FALSE,
+                                prefix_se_fs = ".se_", plan = inner_plan)
+  }
+
+  # Branches: run only those that apply to the model. An error in a branch
+  # stops prepare() and keeps the original condition as its parent.
+  prepare_env <- rlang::current_env()
+  run_branch <- function(label, expr) {
+    tryCatch(expr, error = function(e) {
+      rlang::abort(
+        sprintf("Computing the model-implied curves of the %s indicators failed.", label),
+        parent = e,
+        call   = prepare_env
+      )
+    })
+  }
+
+  p_cont <- if (has_cont) {
+    run_branch("continuous", .prepare_continuous(fit, data = data, info = info, ...))
+  }
+  p_ord <- if (has_ord) {
+    run_branch("ordinal", .prepare_ordinal(fit, data = data, info = info,
+                                           plan = if (plan == "none") "none" else inner_plan,
+                                           ...))
+  }
+
   if (is.null(p_cont)) return(p_ord)
   if (is.null(p_ord))  return(p_cont)
 

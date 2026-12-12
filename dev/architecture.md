@@ -13,7 +13,8 @@ fitted lavaan model (fit)
 +-- model_info(fit) ............................ named list of metadata ("info")
 |
 +-- lavPredict_parallel(fit) ................... observed data + factor scores ("data")
-|     +-- continuous-only model, or workers <= 1: one lavaan::lavPredict() call
+|     +-- continuous-only model, or a plan with one worker: one lavaan::lavPredict() call
+|         (with ordinal items, columns laid out as in the chunked path: data, then scores)
 |     +-- model with ordinal items: chunked lavaan::lavPredict() via furrr,
 |         with dummy rows so every chunk sees all categories / non-zero variance
 |     +-- optional re-scoring of extreme factor scores (EMB/EBM fallback)
@@ -24,9 +25,12 @@ fitted lavaan model (fit)
 |     (mixed models: both branches, then merged on .rid/.gid)
 |
 +-- prepare(fit, data, info) ................... synthetic latent grid, one latent varied at a time
+|     +-- lavPredict_parallel() once, if data is NULL and the model has ordinal items
 |     +-- .prepare_continuous()  m_est/m_lwr/m_upr per item x latent
 |     +-- .prepare_ordinal()     same for ordinal items; parallel over (group x latent) via future.apply
-|     (mixed models: full join of both branches on .rid/.gid/.group/.latent_var)
+|     (each branch runs only if the model has that indicator type; an error in a
+|      branch stops prepare() with the original error as parent; mixed models:
+|      full join of both branches on .rid/.gid/.group/.latent_var)
 |
 +-- item_data(fit) ............................. augment() + one GAM per item and group (furrr)
 |     |                                          + prepare() grid scored by the GAMs
@@ -76,6 +80,8 @@ Shared internal helpers:
   `model_info()`.
 - `.set_future_plan()` (`set_future_plan.R`): sets a `future` plan and returns
   a function that restores the previous one; callers use `on.exit(reset())`.
+  Same file: `.n_local_workers()` (number of local workers),
+  `.is_sequential_plan()`, `.inner_plan()` (see Parallelism).
 - `%||%` (`null_coalescing.R`), `.is_single_group()`, `.fnum()`, `.ci()`,
   `.rescale()`, `.reorder_within()`, `.cast_like()`.
 - Test fixtures in `make_data.R`: `.make_data()` simulates two correlated
@@ -134,15 +140,32 @@ CIs, ...) or `"by_item"` (each item's block together).
 
 | Where | Mechanism | Plan set by |
 |---|---|---|
-| `lavPredict_parallel()` | `furrr::future_map()` over row chunks; only for models with ordinal items and `workers > 1` | `.set_future_plan(plan, workers)` |
-| `.prepare_ordinal()` | `future.apply::future_lapply()` over (group x latent) tasks | `.set_future_plan(plan, workers, cluster)` |
+| `lavPredict_parallel()` | `furrr::future_map()` over row chunks (one per worker); only for models with ordinal items and more than one worker | `.set_future_plan(plan, workers)` |
+| `.prepare_ordinal()` | `future.apply::future_lapply()` over (group x latent) tasks | `.set_future_plan(plan, workers, cluster)` in `prepare()` |
 | `item_data()` | `furrr::future_map()` over (group x item) GAM fits | `.set_future_plan(plan, workers, cluster)` |
 
-`plan = "auto"` currently means `multisession` with
-`parallel::detectCores() - 1` workers; this is what got the package archived
-(see Known issues). For models with ordinal items, one call to `item_data()`
-sets up worker pools several times, because `lavPredict_parallel()` and
-`.prepare_ordinal()` set their own plans.
+Rules, all implemented in `set_future_plan.R` (CRAN policy, issue #16):
+
+- The number of local workers comes from `.n_local_workers()`: by default
+  `parallelly::availableCores(omit = 1)`, which honours `mc.cores`/`MC_CORES`,
+  `_R_CHECK_LIMIT_CORES_`, job schedulers and cgroups (1 on CRAN). An explicit
+  `workers` above `parallelly::availableCores()` is capped with a warning.
+  `parallel::detectCores()` is never used. One worker means a sequential plan.
+- `plan = "auto"` (the default) keeps a parallel plan that the user set with
+  `future::plan()` and starts no workers. Only when the current plan is
+  sequential (the default, or an explicit `future::plan(sequential)`, which
+  cannot be told apart) does it use `multisession` with `.n_local_workers()`
+  workers. With an explicit `workers`, `"auto"` means `multisession` with that
+  many workers. `plan = "none"` keeps the current plan.
+- A function sets its plan once and passes `.inner_plan()` (`"auto"` if the
+  current plan is parallel, `"sequential"` otherwise) to the lavDiag functions
+  it calls, so they run under the same plan instead of starting their own
+  workers. `item_data()` sets its plan, then computes the factor scores itself
+  (`lavPredict_parallel()`, passed to `augment(data = )`), fits the GAMs and
+  calls `prepare()`: one pool of workers per call. `prepare()` likewise sets
+  its plan and computes the factor scores once for both branches.
+- Tests simulate the CRAN machine (32 cores, `mc.cores = 2`) with
+  `local_cran_cores()` in `tests/testthat/helper-cores.R`.
 
 The worker functions of `item_data()` and `.prepare_ordinal()` call lavDiag's
 internal helpers, so workers must load lavDiag itself: they get the installed
@@ -151,19 +174,10 @@ version, not code loaded with `devtools::load_all()` (see
 
 ## Known issues
 
-Confirmed problems to fix in separate tasks. Remove an entry when it is fixed.
+Confirmed problems to fix in separate tasks. Remove an entry when it is fixed,
+and keep the numbers of the others, because notes and pull requests refer to
+them.
 
-1. **CPU overuse (CRAN archival, issue #16).** `.set_future_plan()`
-   (`set_future_plan.R`) and `lavPredict_parallel()` default to
-   `parallel::detectCores() - 1` workers. With `MC_CORES=2`, as on CRAN,
-   parallelly refuses to start them on a machine with many cores, which broke
-   the examples of `augment()` and the tests for `augment()`,
-   `lavPredict_parallel()` and `prepare()` on CRAN.
-2. **`prepare()` hides branch errors.** Each branch runs in
-   `tryCatch(..., error = function(e) NULL)`; if both fail, the user sees only
-   "Neither continuous nor ordinal branch succeeded", not the real cause. The
-   CRAN failure of `test-prepare.R` was issue 1 behind this message (reproduced
-   locally with `MC_CORES=2`).
 3. **Ordinal items under `parameterization = "delta"` use a residual SD of 1.**
    `.augment_ordinal()` and `.prepare_ordinal()` compute category probabilities
    as `pnorm(tau - y*)` and divide by `sqrt(theta_jj)` only under `"theta"`.

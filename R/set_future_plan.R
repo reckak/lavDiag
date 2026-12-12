@@ -1,20 +1,34 @@
 #' Safely set and restore a future::plan()
 #'
-#' Internal helper that sets up a \code{future} plan with a safe default
-#' (\code{"multisession"}) and returns a reset function to restore the
-#' previous plan. Supports sequential, multisession, multicore, cluster,
-#' or auto selection.
+#' Internal helper that sets up a \code{future} plan for the duration of a call
+#' and returns a function that restores the previous plan.
+#'
+#' Local workers are never more than \code{parallelly::availableCores()}, which
+#' honours \code{mc.cores}/\code{MC_CORES}, \code{_R_CHECK_LIMIT_CORES_}, job
+#' schedulers and cgroups (CRAN policy; never \code{parallel::detectCores()}).
 #'
 #' @param plan Character scalar, one of \code{c("auto","multisession","multicore",
-#'   "sequential","cluster","none")}. "auto" chooses a cross-platform safe default
-#'   (multisession). "none" does not change the current plan.
-#' @param workers Integer number of workers. If \code{NULL}, defaults to
-#'   \code{parallel::detectCores() - 1}.
-#' @param cluster Optional cluster object or host specification, used only if
+#'   "sequential","cluster","none")}.
+#'   \itemize{
+#'     \item \code{"auto"}: if \code{workers} is \code{NULL} and the current plan
+#'       (set by the user with \code{future::plan()}) is not sequential, keep it.
+#'       Otherwise use \code{"multisession"}. An explicit
+#'       \code{future::plan(future::sequential)} cannot be told apart from the
+#'       default plan; callers run sequentially only with \code{plan = "sequential"}.
+#'     \item \code{"multisession"}, \code{"multicore"}: local workers, see
+#'       \code{workers}. One worker means a sequential plan.
+#'     \item \code{"none"}: do not change the current plan.
+#'   }
+#' @param workers Number of local workers for \code{"multisession"} and
+#'   \code{"multicore"} (and \code{"auto"} when it falls back to
+#'   \code{"multisession"}). \code{NULL} means
+#'   \code{parallelly::availableCores(omit = 1)}; see \code{.n_local_workers()}.
+#' @param cluster Cluster object or host specification, used only if
 #'   \code{plan = "cluster"}.
 #'
-#' @return A function with no arguments. Calling it restores the previous plan.
-#'   The function is usually invoked via \code{on.exit()}.
+#' @return A function with no arguments. Calling it restores the previous plan
+#'   (a no-op when the plan was not changed). The function is usually invoked
+#'   via \code{on.exit()}.
 #'
 #' @keywords internal
 #' @noRd
@@ -22,46 +36,96 @@
                              workers = NULL,
                              cluster = NULL) {
   plan <- match.arg(plan)
-  old <- future::plan()  # capture previous plan
+  keep_plan <- function() invisible(NULL)
 
-  # Helper to compute safe default number of workers
-  pick_workers <- function(w) {
-    if (is.null(w) || !is.finite(w)) {
-      pmax(1L, as.integer(parallel::detectCores(logical = TRUE) - 1L))
-    } else {
-      pmax(1L, as.integer(w))
-    }
-  }
+  if (plan == "none") return(keep_plan)
 
-  if (plan == "none") {
-    # Do not touch plan; keep sequential behavior
-    return(function() try(future::plan(old), silent = TRUE))
-  }
-
-  # Choose a safe default when plan == "auto"
   if (plan == "auto") {
-    # 'multisession' is the safest cross-platform default (works on Windows, macOS, Linux, RStudio).
+    # Respect a parallel plan the user set with future::plan(); start no workers.
+    if (is.null(workers) && !.is_sequential_plan()) return(keep_plan)
     plan <- "multisession"
   }
 
-  # Apply the chosen plan
-  if (plan == "multisession") {
-    future::plan(future::multisession, workers = pick_workers(workers))
-  } else if (plan == "multicore") {
-    # Note: multicore (forking) is not available on Windows and can misbehave in RStudio.
-    # Use only if user explicitly asks for it.
-    future::plan(future::multicore, workers = pick_workers(workers))
-  } else if (plan == "sequential") {
-    future::plan(future::sequential)
-  } else if (plan == "cluster") {
-    if (is.null(cluster)) {
-      stop("For plan = 'cluster', please provide a 'cluster' object or hosts.", call. = FALSE)
+  # future::plan(<new>) returns the previous plan stack invisibly
+  old <- switch(
+    plan,
+    multisession = ,
+    multicore = {
+      n <- .n_local_workers(workers)
+      if (n <= 1L) {
+        future::plan(future::sequential)
+      } else if (plan == "multisession") {
+        future::plan(future::multisession, workers = n)
+      } else {
+        # multicore (forking) is not available on Windows and in RStudio;
+        # future then falls back to sequential processing.
+        future::plan(future::multicore, workers = n)
+      }
+    },
+    sequential = future::plan(future::sequential),
+    cluster = {
+      if (is.null(cluster)) {
+        stop("For plan = 'cluster', please provide a 'cluster' object or hosts.", call. = FALSE)
+      }
+      future::plan(future::cluster, workers = cluster)
     }
-    future::plan(cluster, workers = cluster)
-  } else {
-    stop("Unknown plan: ", plan, call. = FALSE)
-  }
+  )
 
-  # Return reset function
-  function() try(future::plan(old), silent = TRUE)
+  function() future::plan(old)
+}
+
+#' Is the current future plan sequential?
+#'
+#' @return Logical scalar.
+#' @keywords internal
+#' @noRd
+.is_sequential_plan <- function() {
+  inherits(future::plan(), "sequential")
+}
+
+#' Plan for nested lavDiag calls that should run under the current plan
+#'
+#' After a function has set its plan with \code{.set_future_plan()}, the
+#' lavDiag functions it calls (e.g. \code{lavPredict_parallel()}) should reuse
+#' that plan instead of starting their own workers: \code{"auto"} keeps a
+#' parallel plan, \code{"sequential"} keeps a sequential one.
+#'
+#' @return \code{"sequential"} or \code{"auto"}.
+#' @keywords internal
+#' @noRd
+.inner_plan <- function() {
+  if (.is_sequential_plan()) "sequential" else "auto"
+}
+
+#' Number of local workers lavDiag may start
+#'
+#' The default is \code{parallelly::availableCores(omit = 1)}: one less than the
+#' CPU cores available to this R process, at least 1. A requested number above
+#' \code{parallelly::availableCores()} is reduced to it with a warning.
+#'
+#' @param workers \code{NULL} or a single number. \code{NULL}, \code{NA} and
+#'   non-finite values mean the default; values below 1 mean 1.
+#'
+#' @return Integer scalar >= 1.
+#' @keywords internal
+#' @noRd
+.n_local_workers <- function(workers = NULL) {
+  use_default <- is.null(workers) ||
+    (length(workers) == 1L && (is.na(workers) || (is.numeric(workers) && is.infinite(workers))))
+  if (use_default) {
+    return(max(1L, as.integer(parallelly::availableCores(omit = 1L))))
+  }
+  if (!is.numeric(workers) || length(workers) != 1L) {
+    rlang::abort("`workers` must be NULL or a single number.")
+  }
+  avail <- as.integer(parallelly::availableCores())
+  if (workers > avail) {
+    rlang::warn(sprintf(
+      paste0("Requested %s workers, but only %d CPU cores are available to this ",
+             "R process (parallelly::availableCores()); using %d."),
+      format(workers), avail, avail
+    ))
+    return(avail)
+  }
+  max(1L, as.integer(workers))
 }

@@ -44,9 +44,12 @@
 #' @param gam_args_cont A named list of arguments passed to GAM fitting for continuous items.
 #' @param gam_args_ord A named list of arguments passed to GAM fitting for ordinal items.
 #' @param plan Parallelization backend; one of `"auto"`, `"multisession"`, `"multicore"`,
-#'   `"sequential"`, `"cluster"`, or `"none"`.
-#' @param workers Optional integer; number of parallel workers to use.
-#' @param cluster Optional external cluster object (e.g., from `parallel::makeCluster()`).
+#'   `"sequential"`, `"cluster"`, or `"none"`. See section *Parallelization*.
+#' @param workers Optional integer; number of local parallel workers. The default
+#'   `NULL` uses `parallelly::availableCores(omit = 1)`; larger values than
+#'   [parallelly::availableCores()] are reduced to it with a warning.
+#' @param cluster Optional external cluster object (e.g., from `parallel::makeCluster()`);
+#'   used only with `plan = "cluster"`.
 #' @param progress Logical; whether to display a progress bar (default = `FALSE`).
 #' @param verbose Logical; whether to print progress messages (default = `TRUE`).
 #' @param store_fits Logical; whether to store fitted GAM models and use them to compute
@@ -79,9 +82,22 @@
 #' }
 #'
 #' @section Parallelization:
-#' Parallel execution is handled via `furrr::future_map()` and controlled by `plan`,
-#' `workers`, and `cluster`. Default is `"auto"`, which attempts to use an optimal backend
-#' based on the operating system.
+#' Factor scores ([lavPredict_parallel()], models with ordinal items), GAM fits
+#' (`furrr::future_map()` over groups and items) and latent grids ([prepare()])
+#' all run under one plan, set once per call and restored afterwards:
+#' \itemize{
+#'   \item `"auto"` (default): a parallel plan you have set with [future::plan()]
+#'     is used as is. Otherwise `"multisession"` with `workers` local workers.
+#'     lavDiag cannot tell an explicit `future::plan(future::sequential)` from
+#'     the default sequential plan; to run sequentially use `plan = "sequential"`.
+#'     If `workers` is given, `"auto"` means `"multisession"` with that many workers.
+#'   \item `"multisession"`, `"multicore"`: local workers, at most
+#'     [parallelly::availableCores()] (which respects `mc.cores`, `MC_CORES`
+#'     and job schedulers); one worker means sequential processing.
+#'   \item `"sequential"`: no parallel processing.
+#'   \item `"cluster"`: the cluster given in `cluster`.
+#'   \item `"none"`: keep the current plan, whatever it is.
+#' }
 #'
 #' @section Agreement Metrics:
 #' \itemize{
@@ -196,10 +212,28 @@ item_data <- function(fit,
   n_groups <- info$n_groups %||% 1L
   gvar     <- info$group_var %||% ".group"
 
+  # Set the plan once for the whole call. The factor scores (lavPredict_parallel()),
+  # the GAM fits and the latent grids (prepare()) all run under it, so at most
+  # one pool of workers is started.
+  reset_plan <- .set_future_plan(plan = plan, workers = workers, cluster = cluster)
+  on.exit(reset_plan(), add = TRUE)
+  inner_plan <- .inner_plan()
+
   vmsg("Computing model-based curves (augment)...")
+  aug_data <- data
+  if (is.null(aug_data)) {
+    # Same call as inside augment(), but under the plan set above
+    aug_data <- lavPredict_parallel(
+      fit,
+      return_type  = "list",
+      se           = length(info$ov_ordinal) == 0L,
+      prefix_se_fs = ".se_",
+      plan         = inner_plan
+    )
+  }
   out <- augment(
     fit            = fit,
-    data           = data,
+    data           = aug_data,
     info           = info,
     yhat = TRUE, ci = TRUE, resid = TRUE,
     se_yhat        = FALSE, ystar = FALSE, pr = FALSE,
@@ -322,8 +356,6 @@ item_data <- function(fit,
   }
 
   vmsg(sprintf("Fitting empirical GAM curves (%d group%s)...", n_groups, ifelse(n_groups > 1, "s", "")))
-  reset_plan <- .set_future_plan(plan = plan, workers = workers, cluster = cluster)
-  on.exit(reset_plan(), add = TRUE)
 
   rows_by_g <- if (".gid" %in% names(out)) lapply(seq_len(n_groups), function(g) which(out$.gid == g)) else list(seq_len(nrow(out)))
   names(rows_by_g) <- as.character(seq_len(n_groups))
@@ -748,8 +780,7 @@ item_data <- function(fit,
         info  = info,
         data  = out,
         level = level,
-        plan    = plan,
-        workers = workers
+        plan  = inner_plan
       ),
       error = function(e) {
         warning(sprintf("prepare() failed inside item_data(): %s", conditionMessage(e)))

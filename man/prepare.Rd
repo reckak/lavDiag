@@ -26,10 +26,18 @@ and forwarded to both branches.}
 
 \item{plan}{Parallelization backend for the \strong{ordinal} branch; one of
 \code{c("auto", "none", "multisession", "multicore", "sequential", "cluster")}.
-The continuous branch is fast and does not use futures.}
+The continuous branch is fast and does not use futures. \code{"auto"} (default)
+uses a parallel plan you have set with \code{\link[future:plan]{future::plan()}} as is, and
+otherwise \code{"multisession"} with \code{workers} local workers. lavDiag cannot
+tell an explicit \code{future::plan(future::sequential)} from the default
+sequential plan; to run sequentially use \code{plan = "sequential"}.
+\code{"none"} keeps the current plan and computes the ordinal curves without futures.}
 
-\item{workers}{Optional integer; number of workers used by future backends
-(ignored unless \code{plan} uses a parallel backend). Forwarded to the ordinal branch.}
+\item{workers}{Optional integer; number of local workers for \code{"auto"},
+\code{"multisession"} and \code{"multicore"}. The default \code{NULL} uses
+\code{parallelly::availableCores(omit = 1)}; larger values than
+\code{\link[parallelly:availableCores]{parallelly::availableCores()}} are reduced to it with a warning. If given
+with \code{plan = "auto"}, a \code{"multisession"} plan with that many workers is used.}
 
 \item{cluster}{Optional external cluster object created by
 \code{parallel::makeCluster()}; only used when \code{plan = "cluster"}. If supplied
@@ -46,21 +54,22 @@ single applicable branch.
 }
 \description{
 Unified, robust wrapper that constructs synthetic latent-score grids and
-model-based item curves for fitted \code{lavaan}/\code{blavaan} models. It tries both
-internal branches and returns whichever applies:
+model-based item curves for fitted \code{lavaan}/\code{blavaan} models. It runs the
+internal branch for each indicator type present in the model:
 \itemize{
 \item \strong{Continuous branch} (for continuous indicators) and
 \item \strong{Ordinal branch} (for ordinal indicators).
 }
 
-If both succeed (mixed models), their outputs are joined on shared ID columns.
+For mixed models both branches run and their outputs are joined on shared ID columns.
 The function is designed to avoid manual handling of factor-score data or group
 columns; that logic is delegated to sub-functions.
 }
 \details{
 \strong{Routing}
 \itemize{
-\item Calls internal functions \code{.prepare_continuous()} and \code{.prepare_ordinal()} for continuous and ordinal items, respectively.
+\item Calls internal functions \code{.prepare_continuous()} and \code{.prepare_ordinal()} for continuous and ordinal items, respectively,
+each only if the model has indicators of that type (\code{info$ov_continuous}, \code{info$ov_ordinal}).
 \item Reuses \code{info} (from \code{model_info()}) and \code{data} (from \code{lavPredict_parallel()}) when provided, so each is computed at most once.
 }
 
@@ -86,17 +95,19 @@ branch before the join.
 \section{Parallelization}{
 
 \itemize{
-\item The function may set a safe fallback to \code{sequential} when executed inside a
-worker to prevent nested futures. External clusters are respected only with
-\code{plan = "cluster"}. \code{workers} is a hint for future backends and is ignored
-otherwise.
+\item The plan is set only for the duration of the call and the previous plan is
+restored afterwards. External clusters are respected only with
+\code{plan = "cluster"}. Local workers never exceed
+\code{\link[parallelly:availableCores]{parallelly::availableCores()}}, which respects \code{mc.cores}, \code{MC_CORES} and
+job schedulers.
 }
 }
 
 \section{Errors and warnings}{
 
 \itemize{
-\item If neither branch succeeds, the function aborts with a diagnostic message.
+\item If a branch that applies to the model fails, \code{prepare()} stops with an
+error that names the branch and includes the original error.
 \item When continuous and ordinal outputs have no shared columns, a row bind is
 returned with a \code{.source} column and a warning is issued.
 }

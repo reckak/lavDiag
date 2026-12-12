@@ -64,11 +64,14 @@ Default tries \code{"EMB"} first, then \code{"EBM"} if that fails.}
 
 \item{diagnostics}{Logical; if \code{TRUE}, attach diagnostic columns and attribute \code{fs_n_corrected}.}
 
-\item{workers}{Integer; number of parallel workers
-(default = \code{max(1, parallel::detectCores() - 1)}).}
+\item{workers}{Optional integer; number of local parallel workers. The
+default \code{NULL} uses \code{parallelly::availableCores(omit = 1)}, one less than
+the CPU cores available to the R session (at least 1). Larger values than
+\code{\link[parallelly:availableCores]{parallelly::availableCores()}} are reduced to it with a warning. See
+\emph{Parallel processing}.}
 
 \item{plan}{One of \code{"auto"}, \code{"multisession"}, \code{"multicore"}, \code{"sequential"}.
-\code{"auto"} selects \code{"multisession"} cross-platform.}
+See \emph{Parallel processing}.}
 
 \item{chunk_size}{Optional integer; number of rows per chunk (default computed adaptively).}
 
@@ -129,6 +132,30 @@ If \code{flag_column = TRUE}, a logical column \code{.fs_corrected} marks correc
 If \code{diagnostics = TRUE}, columns \code{.fs_rule} and \code{.fs_metric} are attached and an
 attribute \code{fs_n_corrected} is added.  The internal \code{"mixed"} rule is always
 reported as \code{"auto"} for user clarity.
+}
+
+\subsection{Parallel processing}{
+
+Only models with ordinal indicators are scored in parallel (in row chunks,
+one per worker); continuous-only models need a single \code{lavaan::lavPredict()}
+call. The backend is chosen by \code{plan}:
+\itemize{
+\item \code{"auto"} (default): if you have set a parallel plan with
+\code{\link[future:plan]{future::plan()}} (for example \code{future::plan(future::multisession, workers = 4)}),
+it is used as is and lavDiag starts no workers of its own. Otherwise
+lavDiag uses \code{"multisession"} for the duration of the call and then
+restores the previous plan. lavDiag cannot tell an explicit
+\code{future::plan(future::sequential)} from the default sequential plan, so
+to run sequentially use \code{plan = "sequential"}. If \code{workers} is given,
+\code{"auto"} means \code{"multisession"} with that many workers.
+\item \code{"multisession"}, \code{"multicore"}: local workers, see \code{workers}.
+\item \code{"sequential"}: no parallel processing.
+}
+
+The number of local workers never exceeds \code{\link[parallelly:availableCores]{parallelly::availableCores()}},
+which respects the CPU limits of the R session (\code{mc.cores}, \code{MC_CORES},
+job schedulers such as Slurm, cgroups). With one worker the model is scored
+sequentially.
 }
 }
 \examples{

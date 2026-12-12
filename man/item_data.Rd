@@ -54,11 +54,14 @@ In mixed models, the function automatically selects the appropriate branch for e
 \item{gam_args_ord}{A named list of arguments passed to GAM fitting for ordinal items.}
 
 \item{plan}{Parallelization backend; one of \code{"auto"}, \code{"multisession"}, \code{"multicore"},
-\code{"sequential"}, \code{"cluster"}, or \code{"none"}.}
+\code{"sequential"}, \code{"cluster"}, or \code{"none"}. See section \emph{Parallelization}.}
 
-\item{workers}{Optional integer; number of parallel workers to use.}
+\item{workers}{Optional integer; number of local parallel workers. The default
+\code{NULL} uses \code{parallelly::availableCores(omit = 1)}; larger values than
+\code{\link[parallelly:availableCores]{parallelly::availableCores()}} are reduced to it with a warning.}
 
-\item{cluster}{Optional external cluster object (e.g., from \code{parallel::makeCluster()}).}
+\item{cluster}{Optional external cluster object (e.g., from \code{parallel::makeCluster()});
+used only with \code{plan = "cluster"}.}
 
 \item{progress}{Logical; whether to display a progress bar (default = \code{FALSE}).}
 
@@ -119,9 +122,22 @@ model-based and empirical predictions (R², RMSE, MAE, and penalized variants).
 }
 \section{Parallelization}{
 
-Parallel execution is handled via \code{furrr::future_map()} and controlled by \code{plan},
-\code{workers}, and \code{cluster}. Default is \code{"auto"}, which attempts to use an optimal backend
-based on the operating system.
+Factor scores (\code{\link[=lavPredict_parallel]{lavPredict_parallel()}}, models with ordinal items), GAM fits
+(\code{furrr::future_map()} over groups and items) and latent grids (\code{\link[=prepare]{prepare()}})
+all run under one plan, set once per call and restored afterwards:
+\itemize{
+\item \code{"auto"} (default): a parallel plan you have set with \code{\link[future:plan]{future::plan()}}
+is used as is. Otherwise \code{"multisession"} with \code{workers} local workers.
+lavDiag cannot tell an explicit \code{future::plan(future::sequential)} from
+the default sequential plan; to run sequentially use \code{plan = "sequential"}.
+If \code{workers} is given, \code{"auto"} means \code{"multisession"} with that many workers.
+\item \code{"multisession"}, \code{"multicore"}: local workers, at most
+\code{\link[parallelly:availableCores]{parallelly::availableCores()}} (which respects \code{mc.cores}, \code{MC_CORES}
+and job schedulers); one worker means sequential processing.
+\item \code{"sequential"}: no parallel processing.
+\item \code{"cluster"}: the cluster given in \code{cluster}.
+\item \code{"none"}: keep the current plan, whatever it is.
+}
 }
 
 \section{Agreement Metrics}{

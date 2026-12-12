@@ -31,11 +31,35 @@
 #' attribute `fs_n_corrected` is added.  The internal `"mixed"` rule is always
 #' reported as `"auto"` for user clarity.
 #'
+#' ## Parallel processing
+#' Only models with ordinal indicators are scored in parallel (in row chunks,
+#' one per worker); continuous-only models need a single `lavaan::lavPredict()`
+#' call. The backend is chosen by `plan`:
+#'
+#' * `"auto"` (default): if you have set a parallel plan with
+#'   [future::plan()] (for example `future::plan(future::multisession, workers = 4)`),
+#'   it is used as is and lavDiag starts no workers of its own. Otherwise
+#'   lavDiag uses `"multisession"` for the duration of the call and then
+#'   restores the previous plan. lavDiag cannot tell an explicit
+#'   `future::plan(future::sequential)` from the default sequential plan, so
+#'   to run sequentially use `plan = "sequential"`. If `workers` is given,
+#'   `"auto"` means `"multisession"` with that many workers.
+#' * `"multisession"`, `"multicore"`: local workers, see `workers`.
+#' * `"sequential"`: no parallel processing.
+#'
+#' The number of local workers never exceeds [parallelly::availableCores()],
+#' which respects the CPU limits of the R session (`mc.cores`, `MC_CORES`,
+#' job schedulers such as Slurm, cgroups). With one worker the model is scored
+#' sequentially.
+#'
 #' @param fit lavaan model object.
-#' @param workers Integer; number of parallel workers
-#'   (default = `max(1, parallel::detectCores() - 1)`).
+#' @param workers Optional integer; number of local parallel workers. The
+#'   default `NULL` uses `parallelly::availableCores(omit = 1)`, one less than
+#'   the CPU cores available to the R session (at least 1). Larger values than
+#'   [parallelly::availableCores()] are reduced to it with a warning. See
+#'   *Parallel processing*.
 #' @param plan One of `"auto"`, `"multisession"`, `"multicore"`, `"sequential"`.
-#'   `"auto"` selects `"multisession"` cross-platform.
+#'   See *Parallel processing*.
 #' @param chunk_size Optional integer; number of rows per chunk (default computed adaptively).
 #' @param return_type `"list"` or `"data"`; determines multi-group return format.
 #' @param progress Logical; show `furrr` progress bar.
@@ -146,8 +170,6 @@ lavPredict_parallel <- function(fit,
   has_ord  <- length(ov_ord)  > 0L
   has_cont <- length(ov_cont) > 0L
 
-  if (is.null(workers)) workers <- max(1L, parallel::detectCores(logical = TRUE) - 1L)
-
   if (!is_mg) {
     dat_original <- tibble::as_tibble(lavaan::lavInspect(fit, "data"))
   } else {
@@ -238,7 +260,17 @@ lavPredict_parallel <- function(fit,
     out_tbl
   }
 
-  if (!has_ord || workers <= 1L) {
+  # Only models with ordinal items are scored in parallel. The plan (and with it
+  # the number of workers) is resolved once here; one worker means one
+  # lavPredict() call in this process.
+  n_workers <- 1L
+  if (has_ord) {
+    reset_plan <- .set_future_plan(plan = plan, workers = workers)
+    on.exit(reset_plan(), add = TRUE)
+    n_workers <- future::nbrOfWorkers()
+  }
+
+  if (!has_ord || n_workers <= 1L) {
     args_base <- list(
       object      = fit,
       newdata     = dat_original,
@@ -251,6 +283,15 @@ lavPredict_parallel <- function(fit,
     args_base <- c(args_base, dots)
     base <- do.call(lavaan::lavPredict, args_base)
     out  <- tibble::as_tibble(base)
+    if (has_ord) {
+      # Same layout as the chunked path below (the usual path for these models):
+      # observed data first, as plain vectors (lavPredict() returns them with a
+      # dimensionless "lavaan.matrix" class, which breaks unique()), then the
+      # factor scores.
+      obs_cols <- intersect(names(dat_original), names(out))
+      out[obs_cols] <- lapply(out[obs_cols], as.vector)
+      out <- dplyr::relocate(out, dplyr::all_of(obs_cols))
+    }
 
 
 
@@ -430,7 +471,7 @@ lavPredict_parallel <- function(fit,
   n_rows <- nrow(dat_driver)
   if (n_rows == 0L) return(dat_original)
   if (is.null(chunk_size)) {
-    n_chunks   <- max(1L, workers)
+    n_chunks   <- max(1L, min(n_workers, n_rows))
     chunk_size <- ceiling(n_rows / n_chunks)
   }
   idx <- split(seq_len(n_rows), ceiling(seq_along(seq_len(n_rows)) / chunk_size))
@@ -439,9 +480,6 @@ lavPredict_parallel <- function(fit,
   if (nrow(dummy) > 0L) {
     chunked <- lapply(chunked, function(x) dplyr::bind_rows(dummy, x))
   }
-
-  reset_plan <- .set_future_plan(plan = plan, workers = workers)
-  on.exit(reset_plan(), add = TRUE)
 
   fopts <- list(append.data = TRUE, assemble = TRUE, method = method,
                 transform   = FALSE)
