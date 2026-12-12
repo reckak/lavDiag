@@ -122,3 +122,39 @@
     meanstructure    = TRUE
   )
 }
+
+# Real data for value tests of the ordinal branch -----------------------------
+# Holzinger & Swineford (1939) data shipped with lavaan, with x1-x9 cut at their
+# tertiles into three ordered categories coded 1, 2, 3.
+.hs_ord <- function() {
+  d <- lavaan::HolzingerSwineford1939
+  for (v in paste0("x", 1:9)) {
+    br <- unique(stats::quantile(d[[v]], probs = c(0, 1/3, 2/3, 1)))
+    d[[v]] <- as.integer(cut(d[[v]], breaks = br, include.lowest = TRUE))
+  }
+  d
+}
+
+.model_hs_ord <- '
+  visual  =~ x1 + x2 + x3
+  textual =~ x4 + x5 + x6
+  speed   =~ x7 + x8 + x9
+'
+
+# WLSMV fit of `model` to .hs_ord(); all x1-x9 in the model are ordinal.
+.fit_hs_ord <- function(model = .model_hs_ord, parameterization = "delta",
+                        group = NULL, group.equal = "", std.lv = FALSE) {
+  d   <- .hs_ord()
+  ov  <- lavaan::lavNames(lavaan::lavaanify(model), "ov")
+  ord <- intersect(paste0("x", 1:9), ov)
+  lavaan::cfa(
+    model,
+    data             = d,
+    ordered          = ord,
+    estimator        = "WLSMV",
+    parameterization = parameterization,
+    group            = group,
+    group.equal      = group.equal,
+    std.lv           = std.lv
+  )
+}

@@ -5,7 +5,8 @@
 #'
 #' Speed keys:
 #' - Pre-index rows per (group, latent) only once.
-#' - Pre-map parameter IDs (nu, lambda, thresholds) from `parTable()`.
+#' - Measurement parameters and their delta-method covariances per item come
+#'   from `.ordinal_params()` (ordinal_helpers.R), computed once.
 #' - Align measurement pieces once per group.
 #' - Scoped writes: compute in chunks and write to output in one pass.
 #' - Optional parallelization over (group × item) via `future.apply` and your
@@ -65,13 +66,11 @@
 
   # -- Model info --------------------------------------------------------------
   if (is.null(info)) info <- model_info(fit)
-  ov_all       <- info$observed_variables
   ov_ord       <- info$ov_ordinal
   latent_names <- info$latent_variables
   n_groups     <- info$n_groups %||% 1L
   gvar         <- info$group_var %||% ".group"
   g_labels     <- info$group_labels %||% as.character(seq_len(n_groups))
-  param        <- info$parameterization %||% "delta"
 
   if (length(ov_ord) == 0L) rlang::abort("No ordinal indicators in the model.")
   if (length(latent_names) == 0L) rlang::abort("No latent variables detected.")
@@ -221,56 +220,21 @@
     })
   }
 
-  # -- Aligned measurement pieces ---------------------------------------------
-  est   <- lavaan::lavInspect(fit, "est")
-  est_l <- if (is.list(est) && "lambda" %in% names(est)) list(est) else est
-  th0   <- tryCatch(lavaan::lavInspect(fit, "th"), error = function(e) NULL)
-  th_l  <- if (is.null(th0)) replicate(n_groups, stats::setNames(numeric(0), character(0)), simplify = FALSE)
-  else if (is.list(th0)) th0 else list(th0)
-  if (length(th_l) == 1L && n_groups > 1L) th_l <- rep(th_l, n_groups)
-
-  # -- vcov & parTable for delta-method ---------------------------------------
+  # -- vcov for delta-method ---------------------------------------------------
   if (compute_se) {
     V <- tryCatch({ if (is.null(vcov_type)) lavaan::vcov(fit) else lavaan::vcov(fit, type = vcov_type) }, error = function(e) NULL)
     if (is.null(V)) rlang::abort("vcov(fit) is not available; cannot compute delta-method CIs for ordinals.")
-    pt <- lavaan::parTable(fit)
-    npar_V   <- ncol(V)
-    max_free <- suppressWarnings(max(pt$free[pt$free > 0], 0L))
-    if (is.finite(max_free) && max_free > npar_V) {
-      rlang::warn("Some free parameter indices exceed vcov dimension; those IDs will be ignored in SE computation.")
-    }
   } else {
-    V <- NULL; pt <- NULL
+    V <- NULL
   }
 
   zcrit <- if (compute_se) stats::qnorm(1 - (1 - level)/2) else NA_real_
 
-  # -- Align loadings/nu, residual scales if needed ---------------------------
-  align_by_g <- vector("list", n_groups)
-  sig_eps_by_g <- vector("list", n_groups)
-  for (g in seq_len(n_groups)) {
-    est_g <- est_l[[g]]
-    lam_g <- est_g$lambda
-    nu_g  <- est_g$nu %||% numeric(0)
-
-    if (!is.null(colnames(lam_g))) lam_g <- lam_g[, latent_names, drop = FALSE]
-    if (!is.null(rownames(lam_g))) lam_g <- lam_g[ov_ord, , drop = FALSE] else lam_g <- lam_g[match(ov_ord, ov_all), , drop = FALSE]
-    if (is.null(nu_g) || length(nu_g) == 0L) { nu_g <- rep(0, length(ov_ord)); names(nu_g) <- ov_ord }
-    else if (!is.null(names(nu_g))) nu_g <- nu_g[ov_ord] else nu_g <- nu_g[match(ov_ord, ov_all)]
-
-    align_by_g[[g]] <- list(lambda = lam_g, nu = nu_g)
-
-    if (identical(param, "theta")) {
-      theta_g <- est_g$theta
-      if (!is.null(theta_g)) {
-        if (!is.null(rownames(theta_g))) sig_eps <- sqrt(diag(theta_g)[ov_ord]) else sig_eps <- sqrt(diag(theta_g)[match(ov_ord, ov_all)])
-        sig_eps[!is.finite(sig_eps) | sig_eps <= 0] <- 1
-      } else sig_eps <- rep(1, length(ov_ord))
-      sig_eps_by_g[[g]] <- sig_eps
-    } else {
-      sig_eps_by_g[[g]] <- rep(1, length(ov_ord))
-    }
-  }
+  # -- Measurement parameters of the ordinal items (see ordinal_helpers.R) -----
+  # Thresholds tau, intercepts nu, loadings and residual SD sqrt(theta_jj) of y*
+  # per group and item (under both parameterizations), and with `V` the
+  # covariance matrix of each item's parameters for the delta method.
+  par_by_g <- .ordinal_params(fit, info = info, V = V)
 
   base_eta_by_g <- lapply(seq_len(n_groups), function(g) {
     base <- stats::setNames(rep(0, length(latent_names)), latent_names)
@@ -280,59 +244,6 @@
     }
     base
   })
-
-  # -- Map free-parameter IDs for delta-method --------------------------------
-  id_map <- NULL
-  if (compute_se) {
-    id_map <- vector("list", n_groups)
-    for (g in seq_len(n_groups)) {
-      id_nu  <- stats::setNames(integer(length(ov_ord)), ov_ord)
-      id_lam <- array(0L, dim = c(length(ov_ord), length(latent_names)), dimnames = list(ov_ord, latent_names))
-      id_tau <- lapply(ov_ord, function(j) integer(0))
-
-      for (jj in seq_along(ov_ord)) {
-        j <- ov_ord[jj]
-        ii <- which(pt$lhs == j & pt$op == "~1" & pt$group == g & pt$free > 0)
-        id_val <- if (length(ii)) pt$free[ii][1] else 0L
-        if (id_val > 0L && id_val <= ncol(V)) id_nu[j] <- id_val
-
-        for (k in seq_along(latent_names)) {
-          kname <- latent_names[k]
-          ii <- which(pt$lhs == kname & pt$op == "=~" & pt$rhs == j & pt$group == g & pt$free > 0)
-          id_val <- if (length(ii)) pt$free[ii][1] else 0L
-          id_lam[j, kname] <- if (id_val > 0L && id_val <= ncol(V)) id_val else 0L
-        }
-
-        rows_tau <- which(pt$lhs == j & pt$op == "|" & pt$group == g & pt$free > 0)
-        ids_tau  <- if (length(rows_tau)) pt$free[rows_tau] else integer(0)
-        if (length(ids_tau)) ids_tau <- ids_tau[ids_tau > 0L & ids_tau <= ncol(V)]
-        id_tau[[j]] <- ids_tau
-      }
-
-      id_map[[g]] <- list(id_nu = id_nu, id_lam = id_lam, id_tau = id_tau)
-    }
-  }
-
-  # -- Threshold helpers & cached V[ids,ids] ----------------------------------
-  get_tau_for <- function(th_vec, j) {
-    nm <- names(th_vec); if (is.null(nm)) return(numeric(0))
-    sel <- startsWith(nm, paste0(j, "|"))
-    tau <- th_vec[sel]
-    if (!length(tau)) return(numeric(0))
-    idx <- suppressWarnings(as.integer(gsub("^.*\\|t(\\d+)$", "\\1", names(tau))))
-    idx[is.na(idx)] <- seq_along(tau)
-    as.numeric(tau[order(idx)])
-  }
-  .V_cache <- new.env(parent = emptyenv())
-  .get_Vsub <- function(V, ids) {
-    key <- paste0(ids, collapse = ",")
-    v   <- .V_cache[[key]]
-    if (!is.null(v)) return(v)
-    v <- V[ids, ids, drop = FALSE]
-    v <- (v + t(v)) * 0.5
-    .V_cache[[key]] <- v
-    v
-  }
 
   # -- Parallel plan -----------------------------------------------------------
   reset_plan <- NULL
@@ -344,7 +255,11 @@
   # -- Precompute non-zero loading sets per (g,k) ------------------------------
   nz_j_by_gk <- vector("list", n_groups)
   for (g in seq_len(n_groups)) {
-    lam_g <- align_by_g[[g]]$lambda
+    lam_g <- t(vapply(ov_ord, function(j) {
+      p <- par_by_g[[g]][[j]]
+      if (is.null(p)) rep(0, length(latent_names)) else unname(p$lambda)
+    }, numeric(length(latent_names))))
+    lam_g <- matrix(lam_g, nrow = length(ov_ord), ncol = length(latent_names))
     nz_j_by_k <- vector("list", length(latent_names))
     for (k in seq_along(latent_names)) {
       nz_j_by_k[[k]] <- which(is.finite(lam_g[, k]) & lam_g[, k] != 0)
@@ -363,11 +278,12 @@
     rows_k <- rows_idx[[g]][[k_name]]
     if (!length(rows_k)) return(NULL)
 
+    # Grid of latent values: the focal latent varies, the others stay at base
     eta_k    <- out[[k_name]][rows_k]
     base_eta <- base_eta_by_g[[g]]
-
-    lam_g <- align_by_g[[g]]$lambda
-    nu_g  <- align_by_g[[g]]$nu
+    eta_mat  <- matrix(base_eta, nrow = length(rows_k), ncol = length(latent_names),
+                       byrow = TRUE, dimnames = list(NULL, latent_names))
+    eta_mat[, k_name] <- eta_k
 
     jj_vec <- nz_j_by_gk[[g]][[k]]
     if (!length(jj_vec)) return(NULL)
@@ -378,94 +294,14 @@
       jj <- jj_vec[idx_j]
       j  <- ov_ord[jj]
 
-      tau_j <- get_tau_for(th_l[[g]], j)
-      if (!length(tau_j)) { out_chunks[[idx_j]] <- NULL; next }
-      m       <- length(tau_j) + 1L
-      scores  <- seq_len(m)
-      tau_pad <- c(-Inf, tau_j, Inf)
+      par_j <- par_by_g[[g]][[j]]
+      if (is.null(par_j)) { out_chunks[[idx_j]] <- NULL; next }
+      scores <- seq_len(length(par_j$tau) + 1L)
 
-      sig_eps <- sig_eps_by_g[[g]][jj]
-
-      lam_row <- lam_g[jj, , drop = TRUE]
-      nz_idx  <- which(is.finite(lam_row) & lam_row != 0)
-
-      ystar0 <- (nu_g[jj] %||% 0) + sum(lam_row[nz_idx] * base_eta[nz_idx])
-      ystar  <- ystar0 + lam_row[k] * (eta_k - base_eta[k_name])
-
-      if (identical(param, "theta")) {
-        zmat  <- outer(ystar, tau_pad, function(y, t) (t - y) / sig_eps)
-        inv_s <- 1 / sig_eps
-      } else {
-        zmat  <- outer(ystar, tau_pad, function(y, t) (t - y))
-        inv_s <- 1
-      }
-
-      L   <- stats::pnorm(zmat, log.p = TRUE)
-      L2  <- L[, -1, drop = FALSE]
-      L1  <- L[, -ncol(L), drop = FALSE]
-      probs_j <- exp(L2) * (-expm1(L1 - L2))
-      mu_vec  <- as.numeric(probs_j %*% scores)
-
-      if (!compute_se) {
-        se_mu <- rep(NA_real_, length(rows_k))
-      } else {
-        phi_mat   <- stats::dnorm(zmat)
-        phi_inner <- phi_mat[, -1, drop = FALSE]
-        phi_prev  <- phi_mat[, -ncol(phi_mat), drop = FALSE]
-        B <- as.numeric((phi_inner[, 1:m, drop = FALSE] - phi_prev[, 1:m, drop = FALSE]) %*% matrix(scores, ncol = 1))
-
-        d_nu   <- (-inv_s)       * B
-        d_lamk <- (-eta_k*inv_s) * B
-        d_tau  <- matrix(0, nrow = length(rows_k), ncol = m - 1L)
-        if (m > 1L) {
-          score_diff <- scores[1:(m-1)] - scores[2:m]
-          d_tau <- sweep(phi_mat[, 2:(ncol(phi_mat)-1), drop = FALSE], 2, score_diff, `*`) * inv_s
-        }
-
-        A_mats <- list(); A_ids <- integer(0)
-        id_nu     <- id_map[[g]]$id_nu[j]
-        id_lamk   <- id_map[[g]]$id_lam[j, k_name]
-        ids_tau_all <- id_map[[g]]$id_tau[[j]]
-        ids_tau   <- if (length(ids_tau_all)) ids_tau_all[seq_len(min(length(ids_tau_all), m-1))] else integer(0)
-
-        if (id_nu > 0L)   { A_mats[[length(A_mats)+1L]] <- matrix(d_nu,   ncol = 1L); A_ids <- c(A_ids, id_nu) }
-        if (id_lamk > 0L) { A_mats[[length(A_mats)+1L]] <- matrix(d_lamk, ncol = 1L); A_ids <- c(A_ids, id_lamk) }
-        if (length(ids_tau)) { A_mats[[length(A_mats)+1L]] <- d_tau; A_ids <- c(A_ids, ids_tau) }
-
-        if (identical(other_latents, "mean")) {
-          other_r <- setdiff(nz_idx, k)
-          if (length(other_r)) {
-            add_cols <- list(); add_ids <- integer(0)
-            for (r in other_r) {
-              id_lr <- id_map[[g]]$id_lam[j, latent_names[r]]
-              if (id_lr > 0L) {
-                add_cols[[length(add_cols)+1L]] <- (-B*inv_s) * base_eta[ latent_names[r] ]
-                add_ids  <- c(add_ids, id_lr)
-              }
-            }
-            if (length(add_ids)) {
-              A_mats[[length(A_mats)+1L]] <- do.call(cbind, add_cols)
-              A_ids  <- c(A_ids, add_ids)
-            }
-          }
-        }
-
-        if (length(A_ids)) {
-          uniq <- unique(A_ids)
-          A_raw <- if (length(A_mats)) do.call(cbind, A_mats) else NULL
-          if (!is.null(A_raw) && ncol(A_raw) > 0L) {
-            gid <- match(A_ids, uniq)
-            A <- t(rowsum(t(A_raw), gid, reorder = FALSE))
-            Vsub <- .get_Vsub(V, uniq)
-            VsubA <- A %*% Vsub
-            se_mu <- sqrt(pmax(rowSums(VsubA * A), 0))
-          } else {
-            se_mu <- rep(0, length(rows_k))
-          }
-        } else {
-          se_mu <- rep(0, length(rows_k))
-        }
-      }
+      # E[Y | eta] on the grid and its delta-method SE (ordinal_helpers.R)
+      pred_j <- .ordinal_predict(par_j, eta_mat, scores = scores, se = compute_se)
+      mu_vec <- pred_j$mu
+      se_mu  <- pred_j$se
 
       base  <- paste0(j, "_", k_name)
       nm_e  <- paste0("m_est_", base)

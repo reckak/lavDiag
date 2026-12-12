@@ -57,8 +57,8 @@ Two patterns recur everywhere:
 |---|---|---|---|---|
 | `model_info()` | `model_info.R` | `.assert_lavaan_fit()` | named list | `test-model_fit.R` |
 | `lavPredict_parallel()` | `lavPredict_parallel.R` | `lavPredict_helpers.R`, `.set_future_plan()`, `.cast_like()` | tibble; multi-group: list of tibbles (`return_type = "list"`) or one tibble with the group column (`"data"`) | `test-lavPredict_parallel.R` |
-| `augment()` | `augment.R` | `.augment_continuous()`, `.augment_ordinal()` | tibble | `test-augment.R` |
-| `prepare()` | `prepare.R` | `.prepare_continuous()`, `.prepare_ordinal()`, `.set_future_plan()` | tibble | `test-prepare.R` |
+| `augment()` | `augment.R` | `.augment_continuous()`, `.augment_ordinal()`, `ordinal_helpers.R` | tibble | `test-augment.R`, `test-ordinal.R` |
+| `prepare()` | `prepare.R` | `.prepare_continuous()`, `.prepare_ordinal()`, `ordinal_helpers.R`, `.set_future_plan()` | tibble | `test-prepare.R`, `test-ordinal.R` |
 | `item_data()` | `item_data.R` | `item_data_helpers.R`, `.set_future_plan()` | list: `original_data`, `metrics`, `new_data`, `meta` | `test-item_data.R` |
 | `item_plot()` | `item_plot.R` | | ggplot | none |
 | `resid_cor()` | `resid_cor.R` | | tibble | `test-resid_cor.R` |
@@ -78,10 +78,15 @@ Shared internal helpers:
   a function that restores the previous one; callers use `on.exit(reset())`.
 - `%||%` (`null_coalescing.R`), `.is_single_group()`, `.fnum()`, `.ci()`,
   `.rescale()`, `.reorder_within()`, `.cast_like()`.
+- `.ordinal_params()` and `.ordinal_predict()` (`ordinal_helpers.R`): the
+  measurement model of ordinal indicators, shared by `.augment_ordinal()` and
+  `.prepare_ordinal()` (see "Ordinal indicators" below).
 - Test fixtures in `make_data.R`: `.make_data()` simulates two correlated
   factors with three ordinal (`o1`-`o3`) and three continuous (`c1`-`c3`)
   indicators; `.fit_cont()`, `.fit_ord()`, `.fit_mixed()`, `.fit_mixed_mg()`
-  fit CFA models to it.
+  fit CFA models to it. `.hs_ord()` cuts x1-x9 of lavaan's
+  `HolzingerSwineford1939` into three ordered categories and `.fit_hs_ord()`
+  fits WLSMV models to it (real data for the value tests in `test-ordinal.R`).
 - Not called anywhere: `.resolve_vcov()` (`resolve_vcov.R`) and `.case_ids()`
   (`lavPredict_helpers.R`).
 
@@ -130,6 +135,36 @@ CIs, ...) or `"by_item"` (each item's block together).
 - `lavPredict_parallel(diagnostics = TRUE)` sets the attribute
   `fs_n_corrected` (number of re-scored rows).
 
+## Ordinal indicators
+
+`.augment_ordinal()` and `.prepare_ordinal()` get every model quantity of an
+ordinal item from `ordinal_helpers.R`. lavaan's model for item j in group g
+is y* = nu_j + lambda_j' eta + eps_j with eps_j ~ N(0, theta_jj) and Y = c iff
+tau_{c-1} < y* <= tau_c, so under both parameterizations
+
+    P(Y = c | eta) = Phi((tau_c - nu_j - lambda_j' eta) / sqrt(theta_jj))
+                   - Phi((tau_{c-1} - nu_j - lambda_j' eta) / sqrt(theta_jj))
+
+- `.ordinal_params(fit, info, V)` reads tau, nu, lambda and theta per group
+  from `lavInspect(fit, "est")`. Not from `lavInspect(fit, "th")`: those are
+  the model-implied standardized marginal thresholds
+  Delta_j (tau - nu - Lambda alpha). The scale factors Delta cancel from
+  P(Y = c | eta).
+- Under `"theta"`, theta_jj is a parameter. Under `"delta"`, lavaan computes
+  it as Delta_j^-2 - [Lambda (I - B)^-1 Psi (I - B)^-T Lambda']_jj
+  (`lav_lisrel_residual_variances()`), so its gradient comes from the chain
+  rule (formulas in `ordinal_helpers.R`). With `V = vcov(fit)` each item gets
+  `Vloc = J V J'`, the covariance of its parameters (thresholds, nu,
+  loadings, theta_jj); `J` maps matrix elements to free parameters through
+  `lavInspect(fit, "free")`, which also handles multiple groups and equality
+  constraints.
+- `.ordinal_predict(par, eta, scores, se)` returns y*, the category
+  probabilities, E[Y | eta] and its delta-method SE. Factor scores and grid
+  values are treated as fixed.
+- Ordinal items that are outcomes of a regression (lavaan's phantom latent
+  variables) are rejected with an error; an item with theta_jj <= 0 gets `NA`
+  with a warning.
+
 ## Parallelism
 
 | Where | Mechanism | Plan set by |
@@ -164,17 +199,6 @@ Confirmed problems to fix in separate tasks. Remove an entry when it is fixed.
    "Neither continuous nor ordinal branch succeeded", not the real cause. The
    CRAN failure of `test-prepare.R` was issue 1 behind this message (reproduced
    locally with `MC_CORES=2`).
-3. **Ordinal items under `parameterization = "delta"` use a residual SD of 1.**
-   `.augment_ordinal()` and `.prepare_ordinal()` compute category probabilities
-   as `pnorm(tau - y*)` and divide by `sqrt(theta_jj)` only under `"theta"`.
-   Under `"delta"`, lavaan's `theta_jj = 1 - lambda^2 * psi`, so the conditional
-   SD of y* given eta is below 1 and the probability curves come out too flat.
-   Check (HolzingerSwineford1939, x1-x3 cut into three categories, WLSMV):
-   integrating the model over eta reproduces the observed category proportions
-   of x1 (.3488, .3555, .2957) with `sqrt(theta_jj)`, but gives .3679, .3115,
-   .3205 with SD 1. This affects `.pr_*`, `.yhat_*` and `.resid_*` of ordinal items in
-   `augment()`, the ordinal `m_*` curves of `prepare()`, and the model curves
-   and metrics of `item_data()`.
 4. **`augment()` does not pass `vcov_type` to `.augment_ordinal()`**, although
    the ordinal branch accepts it; ordinal SEs/CIs always use the default vcov.
 5. **Documentation drift.** `man/` is out of date: `R CMD check` gives a
@@ -190,4 +214,5 @@ Confirmed problems to fix in separate tasks. Remove an entry when it is fixed.
 6. **`lavPredict_parallel()` suppresses all warnings** from
    `lavaan::lavPredict()` in the parallel path.
 7. **Tests check structure, not values.** Most tests only assert column names
-   and classes; none compares numbers with lavaan.
+   and classes; only `test-ordinal.R` compares numbers with lavaan and with
+   analytic identities.
