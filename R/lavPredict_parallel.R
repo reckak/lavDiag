@@ -48,11 +48,22 @@
 #'   only if `nrow(data) >= distinct_threshold` (default = 5e4). Ignored for mixed models.
 #' @param method Character; estimation method passed to `lavaan::lavPredict()`
 #'   (e.g., `"ml"`, `"regression"`, `"EBM"`, `"EMB"`).
+#' @param transform Logical (default `FALSE`). If `TRUE` and factor scores are
+#'   returned (no `type` other than `"lv"` in `...`), the final scores (after any
+#'   extreme-score correction) are linearly transformed within each group so that
+#'   their sample means and covariance matrix equal the model-implied latent means
+#'   and covariances (`lavInspect(fit, "mean.lv")`, `lavInspect(fit, "cov.lv")`).
+#'   This serves the same purpose as `transform = TRUE` in `lavaan::lavPredict()`,
+#'   but lavDiag applies it after prediction (using Cholesky factors of both
+#'   covariance matrices), also for ordinal models; `lavaan::lavPredict()` itself is
+#'   always called with `transform = FALSE`. If a covariance matrix is not positive
+#'   definite, the scores are left unchanged. SE columns are not transformed.
 #' @param correct_extremes Logical; if `TRUE`, re-score only flagged rows via `fallback_method`.
+#'   Applies only to models with ordinal indicators and `method = "ml"`.
 #' @param extreme_rule One of `"auto"`, `"abs"`, `"z_by_se"`, `"mad"`.  See details above.
 #' @param extreme_by One of `"auto"`, `"group"`, `"global"`.  If `"group"`, thresholds
 #'   are computed within groups.
-#' @param extreme_k Numeric; rule-dependent threshold (default = 3.5).
+#' @param extreme_k Numeric; rule-dependent threshold (default = 4).
 #' @param extreme_eps Small numeric to guard division by zero in z-scores (default = 1e-8).
 #' @param fallback_method Character; fallback method(s) for corrected rows.
 #'   Default tries `"EMB"` first, then `"EBM"` if that fails.

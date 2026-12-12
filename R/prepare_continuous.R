@@ -5,7 +5,7 @@
 #' For every latent \eqn{k} and group \eqn{g}, it takes the empirical range of
 #' factor scores \eqn{\eta_k} (estimated from the original data, but not returned),
 #' creates an evenly spaced sequence of length `length.out`, and sets all *other*
-#' latents to zero (or to their empirical group means). For each indicator–latent
+#' latents to their empirical group means (default) or to zero. For each indicator–latent
 #' pair \eqn{(j,k)}, the function computes one-latent-at-a-time expectations
 #' \deqn{\hat{y}_{jk} = \nu_j + \lambda_{jk}\,\eta_k}
 #' and delta-method CIs using `vcov(fit)`. The output contains no original observed
@@ -29,7 +29,7 @@
 #'   (e.g., `"robust.sem"`). If `NULL` (default), `vcov(fit)` is used.
 #' @param length.out Integer; grid length per *(group × latent)* block. Default `100`.
 #' @param other_latents How to fill non-target latents when varying one latent:
-#'   `"zero"` (default) or `"mean"` (group-wise empirical means of factor scores).
+#'   `"mean"` (default; group-wise empirical means of factor scores) or `"zero"`.
 #' @param latent_var_as_factor Logical; if `TRUE` (default) `.latent_var` is a factor
 #'   with levels ordered as in the model's latent names. If `FALSE`, it remains character.
 #' @param se Logical; if `TRUE` (default), attach factor-score SE columns using

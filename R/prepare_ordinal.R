@@ -17,7 +17,7 @@
 #' @param level CI level (default 0.95)
 #' @param vcov_type Optional `lavaan::vcov()` type
 #' @param length.out Grid length per latent (default 100)
-#' @param other_latents Baseline for non-focal latents: "zero" or "mean"
+#' @param other_latents Baseline for non-focal latents: "mean" (default) or "zero"
 #' @param latent_var_as_factor Encode `.latent_var` as factor
 #' @param se Compute delta-method SEs for expectations (default TRUE)
 #' @param se_summary Summary for FS SEs across individuals: "median" or "mean"

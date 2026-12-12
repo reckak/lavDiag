@@ -6,10 +6,10 @@
 #' For each item, smooth GAM curves are estimated as functions of the latent
 #' variables on which the item loads, optionally in a multi-group setup.
 #'
-#' The function returns both the augmented dataset containing model-based and
+#' The function returns the augmented dataset containing model-based and
 #' empirical predictions (`original_data`), a table of item-level fit metrics
-#' (`metrics`), and optionally predicted empirical values for latent grids
-#' (`new_data`).
+#' (`metrics`), model-based and empirical curves on latent grids (`new_data`),
+#' and metadata used by [item_plot()] (`meta`).
 #'
 #' @details
 #' Internally, the function:
@@ -27,14 +27,18 @@
 #' @param fit A fitted `lavaan` or `blavaan` model object. Must include latent variables.
 #' @param data Optional data frame with observed indicators used in the model.
 #'   If `NULL`, data are taken from the fitted model.
-#' @param info Optional output of
+#' @param info Optional output of \code{\link{model_info}}. If `NULL`, it will be computed automatically.
 #' @param remove Optional character vector of indicator names to exclude from the analysis.
 #'   Useful when you want to omit specific items from empirical curve estimation and metrics.
-#'
-#' @param info Optional output of \code{\link{model_info}}. If `NULL`, it will be computed automatically.
 #' @param level Numeric; confidence level for prediction intervals (default = 0.95).
+#' @param max_cat Single number >= 2 (default `10`), coerced to integer. Used only
+#'   when `fam_cont` is `"ocat"` (or an `mgcv::ocat()` family), i.e. when continuous
+#'   indicators are fitted as ordered categories: a continuous item with more than
+#'   `max_cat` distinct observed values is fitted with a Gaussian GAM instead, with
+#'   a warning. Stored in `meta$max_cat`.
 #' @param fam_cont A `mgcv` family object for continuous indicators
-#'   (default = `mgcv::betar(link = "logit")`).
+#'   (default = `mgcv::betar(link = "logit")`), or `"ocat"` to fit them as ordered
+#'   categories (see `max_cat`).
 #' @param fam_ord Accepts either the string `"ocat"` or any valid `mgcv` family object for ordinal indicators.
 #'   In mixed models, the function automatically selects the appropriate branch for each indicator type.
 #' @param gam_args_cont A named list of arguments passed to GAM fitting for continuous items.
@@ -49,18 +53,29 @@
 #'   predictions for latent grids via `prepare()` (default = `TRUE`).
 #'
 #' @return
-#' A list with three elements:
+#' A list with four elements:
 #' \describe{
-#'   \item{`original_data`}{A `tibble` containing the augmented original dataset with both
-#'     model-based (`m_est_yhat_*`) and empirical (`e_est_yhat_*`) predictions for each item.}
-#'   \item{`metrics`}{A `tibble` summarizing item-level fit indices for each group and item:
+#'   \item{`original_data`}{A `tibble` with one row per case: the output of [augment()]
+#'     with model-based predictions and CIs (`m_est_yhat_*`, `m_lwr_yhat_*`,
+#'     `m_upr_yhat_*`) and residuals, plus empirical GAM predictions and CIs
+#'     (`e_est_yhat_*`, `e_lwr_yhat_*`, `e_upr_yhat_*`) for each item.}
+#'   \item{`metrics`}{A `tibble` with one row per group and item (columns `.gid`,
+#'     `.group`, `item`, `type`, `n_eff`) and the agreement between model-based and
+#'     empirical predictions:
 #'     \itemize{
 #'       \item `r2`, `rmse`, `mae`: agreement between model and empirical fits.
 #'       \item `r2_pen`, `rmse_pen`, `mae_pen`: penalized variants accounting for model complexity.
-#'       \item `c_m`, `c_e`, `k_eff`: effective model and empirical complexity measures.
+#'       \item `c_m`, `c_e`, `k_eff`: model complexity (number of loadings plus the
+#'         intercept or the thresholds of the item), empirical complexity (effective
+#'         degrees of freedom of the GAM) and their sum.
 #'     }}
-#'   \item{`new_data`}{Optional `tibble` of latent-grid predictions including empirical
-#'     estimates (`e_est_*` etc.); present only when `store_fits = TRUE`.}
+#'   \item{`new_data`}{A `tibble` with the latent grids from [prepare()]: model-based
+#'     curves (`m_est_<item>_<latent>`, `m_lwr_*`, `m_upr_*`) and empirical curves
+#'     (`e_est_<item>_<latent>`, `e_lwr_*`, `e_upr_*`). `NULL` when
+#'     `store_fits = FALSE` or when [prepare()] fails (with a warning).}
+#'   \item{`meta`}{A list of metadata for [item_plot()] and other downstream code:
+#'     items and their types, latent variables, groups, loading patterns, item
+#'     ranges, category values, `max_cat` and the column prefixes used above.}
 #' }
 #'
 #' @section Parallelization:
@@ -142,7 +157,7 @@ item_data <- function(fit,
   missing_helpers <- required_helpers[!vapply(required_helpers, function(nm) exists(nm, mode = "function", inherits = TRUE), logical(1))]
   if (length(missing_helpers)) {
     stop("Missing helper functions: ", paste(missing_helpers, collapse = ", "),
-         ". Please source/load them before calling item_fit_data().")
+         ". Please source/load them before calling item_data().")
   }
   fit_fun    <- .fit_gam_models
   pred_fun   <- .predict_gam_cols
@@ -151,7 +166,7 @@ item_data <- function(fit,
   clamp_fn   <- .clamp01
   if (is_ocat_any) pred_ocat <- .predict_ocat_ci_delta
 
-  vmsg("Starting item_fit_data()...")
+  vmsg("Starting item_data()...")
   .assert_lavaan_fit(fit, require_converged = TRUE, require_latent = TRUE, forbid_multilevel = TRUE)
   if (is.null(info)) info <- model_info(fit)
 
@@ -737,7 +752,7 @@ item_data <- function(fit,
         workers = workers
       ),
       error = function(e) {
-        warning(sprintf("prepare() failed inside item_fit_data(): %s", conditionMessage(e)))
+        warning(sprintf("prepare() failed inside item_data(): %s", conditionMessage(e)))
         NULL
       }
     )
