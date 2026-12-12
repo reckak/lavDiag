@@ -96,8 +96,11 @@
   if (need_dm_glob) {
     V <- tryCatch({
       if (is.null(vcov_type)) lavaan::vcov(fit) else lavaan::vcov(fit, type = vcov_type)
-    }, error = function(e) NULL)
-    if (is.null(V)) stop("vcov(fit) is not available; cannot compute delta-method for yhat.", call. = FALSE)
+    }, error = function(e) {
+      stop("vcov(fit", if (is.character(vcov_type)) paste0(", type = '", vcov_type[1L], "'"),
+           ") failed, so the delta-method SEs of yhat cannot be computed: ",
+           conditionMessage(e), call. = FALSE)
+    })
     PT          <- lavaan::parTable(fit)
     single_grp  <- (n_groups == 1L)
     zcrit       <- if (isTRUE(ci)) stats::qnorm((1 + level) / 2) else NA_real_
