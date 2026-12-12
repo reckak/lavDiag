@@ -71,7 +71,8 @@ The applied jitter is truncated to ±3·SD to avoid extreme outliers.}
 
 \item{penalized}{Logical: use penalized metrics in facet captions (default \code{FALSE}).}
 
-\item{facet}{One of \code{"wrap"}, \code{"grid"}. Multi-group inputs always use grid.}
+\item{facet}{One of \code{"wrap"}, \code{"grid"}. Multi-group inputs always use grid,
+with one column per group in the order of the groups in the model.}
 
 \item{ncol, nrow}{Optional layout hints used when \code{facet = "wrap"}.}
 

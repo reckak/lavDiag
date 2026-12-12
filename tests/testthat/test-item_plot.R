@@ -97,3 +97,45 @@ test_that("item_plot sorts multi-group rows by the metric averaged over groups",
     expect_identical(length(unique(lay$COL)), 2L)
   }
 })
+
+test_that("item_plot orders the group columns as the groups in lavaan", {
+  skip_on_cran() # mgcv + GAMs can be slower on CRAN
+  # Group 1 in lavaan (first in the data) is "zeta": alphabetical order differs
+  d <- .make_bin_data(n = 1000, groups = TRUE)
+  d$group <- ifelse(d$group == 1, "zeta", "alpha")
+  fit <- lavaan::cfa(.model_bin, data = d, ordered = paste0("b", 1:6),
+                     group = "group", meanstructure = TRUE)
+  expect_identical(lavaan::lavInspect(fit, "group.label"), c("zeta", "alpha"))
+  res <- item_data(fit, plan = "sequential", progress = FALSE, verbose = FALSE)
+  m   <- res$metrics
+  n_g <- table(res$original_data$.group)
+
+  for (sm in c(TRUE, FALSE)) {
+    p   <- item_plot(res, latent = "F", show_metrics = sm)
+    b   <- ggplot2::ggplot_build(p)
+    lay <- b$layout$layout
+    lay <- lay[order(lay$COL, lay$ROW), , drop = FALSE]
+    expect_identical(unique(as.character(lay$.group)), c("zeta", "alpha"),
+                     info = paste("show_metrics =", sm))
+    expect_identical(unique(as.character(lay$item)), paste0("b", 1:6))
+
+    # Every panel shows the points of its own group
+    k   <- which(vapply(p$layers, function(l) inherits(l$geom, "GeomPoint"), logical(1L)))
+    pts <- b$data[[k]]
+    grp <- as.character(lay$.group[match(pts$PANEL, lay$PANEL)])
+    expect_equal(as.vector(table(grp)[c("zeta", "alpha")]),
+                 6 * as.vector(n_g[c("zeta", "alpha")]))
+
+    # ... and the metric labels of its own item and group
+    if (sm) {
+      k   <- which(vapply(p$layers, function(l) inherits(l$geom, "GeomText"), logical(1L)))
+      txt <- b$data[[k]]
+      i   <- match(txt$PANEL, lay$PANEL)
+      expect_equal(nrow(txt), 12L)
+      for (r in seq_len(nrow(txt))) {
+        r2 <- m$r2[m$item == lay$item[i[r]] & m$.group == lay$.group[i[r]]]
+        expect_true(grepl(sprintf("%.3f", r2), txt$label[r], fixed = TRUE))
+      }
+    }
+  }
+})

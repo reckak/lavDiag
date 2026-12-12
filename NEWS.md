@@ -62,7 +62,10 @@
   `show_metrics = TRUE` (the default), the panels were always in alphabetical
   order of the item names, and `sort = "none"` did not keep the order of
   `items`. When sorting, items without metrics are now drawn last instead of
-  being left out of the plot. The plotted curves, points and metric values are
+  being left out of the plot. In multi-group plots, the group columns now
+  follow the order of the groups in the model (as in
+  `lavaan::lavInspect(fit, "group.label")`) instead of the alphabetical order
+  of the group labels. The plotted curves, points and metric values are
   unchanged.
 
 ### Bug fixes: ordinal indicators (results change)

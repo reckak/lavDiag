@@ -143,9 +143,10 @@ CIs, ...) or `"by_item"` (each item's block together).
   `meta` (`.meta_version = 1`) records items, latents, loadings, value maps
   and the column prefixes; `item_plot()` reads prefixes from `meta` (falling
   back to the attribute `lavdiag_item_meta`) instead of guessing names.
-  `item_plot()` sets the panel order through the factor levels of `item`; every
-  layer (curves, points, metric labels) must carry `item` as a factor with the
-  same levels, because ggplot2 combines the facet variables of all layers and a
+  `item_plot()` sets the panel order through factor levels: `item` in the order
+  of `items` (or of `sort`), `.group` in the order of `.gid`. Every layer
+  (curves, points, metric labels) must carry both as factors with the same
+  levels, because ggplot2 combines the facet variables of all layers and a
   character column in one layer makes the panels alphabetical.
   `new_data` is `NULL` when `store_fits = FALSE` or when `prepare()` fails.
 - `lavPredict_parallel(diagnostics = TRUE)` sets the attribute
