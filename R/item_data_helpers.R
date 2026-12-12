@@ -25,6 +25,33 @@
   as.data.frame(out)
 }
 
+# -- GAM formula of an item --------------------------------------------------
+# y_resp ~ s(lv1) + s(lv2) + ... over the latent variables in `lats`, with the
+# basis dimension of each smooth limited by the number of distinct factor
+# scores in `data`. mgcv's 1-D thin-plate smooth has k = M + 8 = 10 by default
+# and at least M + 1 = 3, where M = 2 is the dimension of its null space
+# (mgcv:::smooth.construct.tp.smooth.spec(); see also ?mgcv::choose.k), and
+# mgcv stops with "A term has fewer unique covariate combinations than
+# specified maximum degrees of freedom" when a covariate has fewer than k
+# distinct values. Factor scores take few distinct values when a factor has
+# few categorical items (three binary items: 2^3 = 8 response patterns), so:
+#   >= k_max distinct values: s(lv)            (mgcv default, as before)
+#   3 .. k_max - 1:          s(lv, k = n)      (largest basis mgcv accepts)
+#   <= 2:                    lv                (linear term; no smooth possible)
+.gam_formula <- function(data, lats, k_max = 10L) {
+  terms <- vapply(lats, function(lv) {
+    n_u <- length(unique(data[[lv]][is.finite(data[[lv]])]))
+    if (n_u >= k_max) {
+      sprintf("s(%s)", lv)
+    } else if (n_u >= 3L) {
+      sprintf("s(%s, k = %d)", lv, n_u)
+    } else {
+      lv
+    }
+  }, character(1L))
+  stats::as.formula(paste("y_resp ~", paste(terms, collapse = " + ")))
+}
+
 # -- Helpers used in empirical curves ---------------------------------------
 .rescale_01 <- function(x) {
   r <- range(x, na.rm = TRUE, finite = TRUE)
@@ -41,6 +68,50 @@
 .clamp01 <- function(p, eps = 1e-6) pmin(pmax(p, eps), 1 - eps)
 
 .linkinv_fun <- function(fam) if (!is.null(fam$linkinv)) fam$linkinv else stop("Family lacks linkinv.")
+
+
+# -- Binary items under "ocat" -----------------------------------------------
+# mgcv::ocat() fixes the first cut point at -1 and estimates the other R - 2
+# (see ?mgcv::ocat). With R = 2 categories nothing is left to estimate and
+# mgcv::gam() stops with "not enough finite derivatives". For two categories
+# the ocat model is P(y = 2 | eta) = plogis(eta + 1), a logistic regression
+# whose intercept absorbs the fixed cut point, so item_data() fits items with
+# two observed categories with binomial(link = "logit") instead: the same
+# model under another parameterization of the (unpenalized) intercept.
+
+# Fit the logistic GAM of a two-category item and predict it for `newdata`.
+# `y_code` holds category codes (indices into `values`) with exactly two
+# distinct observed codes; `values` maps codes to the item's scale. Returns the
+# fit, the two category values used (lower, upper), the expected item score
+# and its CI, and the effective degrees of freedom.
+.binary_gam_curve <- function(y_code, values, X, newdata, formula,
+                              args = list(), level = 0.95) {
+  codes <- sort(unique(y_code))
+  if (length(codes) != 2L) stop("internal error: .binary_gam_curve() needs exactly two observed categories.")
+  fit <- .fit_gam_models(
+    data    = cbind(y_resp = as.integer(y_code == codes[2L]), X),
+    formula = formula,
+    family  = stats::binomial(link = "logit"),
+    args    = args
+  )
+  vals <- values[codes]
+  pr <- .predict_binary_cols(dat = newdata, fit = fit, values = vals,
+                             prefixes = c("est", "lwr", "upr"), suffix = "",
+                             level = level)
+  list(fit = fit, values = vals,
+       mu = pr[[1L]], lwr = pr[[2L]], upr = pr[[3L]],
+       ce = sum(fit$edf, na.rm = TRUE))
+}
+
+# Expected item score of a binary-item GAM: values[1] + p * (values[2] - values[1]),
+# where p = P(upper category) and its CI come from .predict_gam_cols() (interval
+# on the logit scale, back-transformed). The map is increasing, so lwr <= upr.
+.predict_binary_cols <- function(dat, fit, values, prefixes, suffix, level = 0.95) {
+  out <- .predict_gam_cols(dat = dat, fit = fit, prefixes = prefixes,
+                           suffix = suffix, level = level)
+  out[] <- lapply(out, function(p) values[1L] + p * (values[2L] - values[1L]))
+  out
+}
 
 
 .predict_ocat_ci_delta <- function(fit, newdata, level = 0.95) {

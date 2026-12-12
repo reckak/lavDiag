@@ -44,10 +44,13 @@ a warning. Stored in \code{meta$max_cat}.}
 
 \item{fam_cont}{A \code{mgcv} family object for continuous indicators
 (default = \code{mgcv::betar(link = "logit")}), or \code{"ocat"} to fit them as ordered
-categories (see \code{max_cat}).}
+categories (see \code{max_cat} and, for items with two values, \code{fam_ord}).}
 
 \item{fam_ord}{Accepts either the string \code{"ocat"} or any valid \code{mgcv} family object for ordinal indicators.
-In mixed models, the function automatically selects the appropriate branch for each indicator type.}
+In mixed models, the function automatically selects the appropriate branch for each indicator type.
+With \code{"ocat"}, an item with only two observed categories in a group is fitted
+with \code{binomial(link = "logit")} instead: \code{\link[mgcv:ocat]{mgcv::ocat()}} needs at least three
+categories, and with two categories its model is a logistic regression.}
 
 \item{gam_args_cont}{A named list of arguments passed to GAM fitting for continuous items.}
 
@@ -114,7 +117,15 @@ Internally, the function:
 contains latent variables.
 \item Extracts factor loadings and thresholds per group.
 \item Runs parallelized GAM fitting (\code{mgcv::gam}) for each item and group,
-using either Gaussian, Beta, or ordinal (\code{ocat}) families.
+using either Gaussian, Beta, or ordinal (\code{ocat}) families; binary
+items under \code{ocat} get a logistic (\code{binomial}) GAM. Each latent
+variable enters as a smooth \code{s()} with the default basis dimension
+of mgcv (\code{k = 10}); when its factor scores take fewer distinct
+values in a group (e.g. a factor with three binary items has at most
+8), \code{k} is reduced to that number, and with two or fewer distinct
+values the latent variable enters linearly, with a warning. If each
+such score belongs to a single response pattern, the score
+determines the item responses and the empirical curves are unstable.
 \item Produces empirical item curves and agreement metrics between
 model-based and empirical predictions (R², RMSE, MAE, and penalized variants).
 \item Optionally, predicts empirical curves for latent grids produced by \code{prepare()}.

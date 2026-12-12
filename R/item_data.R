@@ -18,7 +18,15 @@
 #'         contains latent variables.
 #'   \item Extracts factor loadings and thresholds per group.
 #'   \item Runs parallelized GAM fitting (`mgcv::gam`) for each item and group,
-#'         using either Gaussian, Beta, or ordinal (`ocat`) families.
+#'         using either Gaussian, Beta, or ordinal (`ocat`) families; binary
+#'         items under `ocat` get a logistic (`binomial`) GAM. Each latent
+#'         variable enters as a smooth `s()` with the default basis dimension
+#'         of mgcv (`k = 10`); when its factor scores take fewer distinct
+#'         values in a group (e.g. a factor with three binary items has at most
+#'         8), `k` is reduced to that number, and with two or fewer distinct
+#'         values the latent variable enters linearly, with a warning. If each
+#'         such score belongs to a single response pattern, the score
+#'         determines the item responses and the empirical curves are unstable.
 #'   \item Produces empirical item curves and agreement metrics between
 #'         model-based and empirical predictions (R², RMSE, MAE, and penalized variants).
 #'   \item Optionally, predicts empirical curves for latent grids produced by `prepare()`.
@@ -38,9 +46,12 @@
 #'   a warning. Stored in `meta$max_cat`.
 #' @param fam_cont A `mgcv` family object for continuous indicators
 #'   (default = `mgcv::betar(link = "logit")`), or `"ocat"` to fit them as ordered
-#'   categories (see `max_cat`).
+#'   categories (see `max_cat` and, for items with two values, `fam_ord`).
 #' @param fam_ord Accepts either the string `"ocat"` or any valid `mgcv` family object for ordinal indicators.
 #'   In mixed models, the function automatically selects the appropriate branch for each indicator type.
+#'   With `"ocat"`, an item with only two observed categories in a group is fitted
+#'   with `binomial(link = "logit")` instead: [mgcv::ocat()] needs at least three
+#'   categories, and with two categories its model is a logistic regression.
 #' @param gam_args_cont A named list of arguments passed to GAM fitting for continuous items.
 #' @param gam_args_ord A named list of arguments passed to GAM fitting for ordinal items.
 #' @param plan Parallelization backend; one of `"auto"`, `"multisession"`, `"multicore"`,
@@ -180,6 +191,8 @@ item_data <- function(fit,
   rescale_fn <- .rescale_01
   sv_fn      <- .sv01
   clamp_fn   <- .clamp01
+  bin_curve  <- .binary_gam_curve
+  gam_fml    <- .gam_formula
   if (is_ocat_any) pred_ocat <- .predict_ocat_ci_delta
 
   vmsg("Starting item_data()...")
@@ -363,6 +376,37 @@ item_data <- function(fit,
   eta_cols <- intersect(lats, names(out))
   if (!length(eta_cols)) stop("Factor scores missing in data; cannot build empirical curves.")
 
+  # Factor scores with fewer distinct values than the default basis dimension of
+  # s() get a smaller basis (.gam_formula()). This happens with few categorical
+  # items, e.g. three binary items give at most 8 response patterns. If each
+  # score belongs to one pattern, it determines the item responses, the
+  # empirical P(y | score) is 0 or 1 and the GAM fit is unstable: warn once.
+  used_lats <- intersect(eta_cols, unique(unlist(c(loads_by_item_overall, loads_by_item_by_group))))
+  few_scores <- unlist(lapply(seq_len(n_groups), function(g) {
+    rows_g <- rows_by_g[[as.character(g)]]
+    n_u <- vapply(used_lats, function(lv) {
+      x <- out[[lv]][rows_g]
+      length(unique(x[is.finite(x)]))
+    }, integer(1L))
+    n_u <- n_u[n_u < 10L]
+    if (!length(n_u)) return(character(0L))
+    where <- if (n_groups > 1L) {
+      sprintf(", group %s", info$group_labels[g] %||% g)
+    } else {
+      ""
+    }
+    sprintf("%s (%d%s)", names(n_u), n_u, where)
+  }))
+  if (length(few_scores)) {
+    warning(sprintf(paste0(
+      "item_data(): factor scores with fewer than 10 distinct values: %s. ",
+      "Their GAM smooths use a basis dimension k equal to the number of distinct ",
+      "values (a linear term with 2 or fewer). When each score belongs to a single ",
+      "response pattern, the item responses are determined by the score and the ",
+      "empirical curves are unstable and of limited use."),
+      paste(few_scores, collapse = ", ")), call. = FALSE)
+  }
+
   tasks <- expand.grid(g = seq_len(n_groups), j = ov_all, KEEP.OUT.ATTRS = FALSE, stringsAsFactors = FALSE)
 
   task_results <- furrr::future_map(
@@ -385,13 +429,12 @@ item_data <- function(fit,
       df_g <- out[rows_g, c(j, rel_lats), drop = FALSE]
       fam_j <- fam_for_item(j)
       rj    <- rng_by_item[[j]]
-
-      key <- paste(rel_lats, collapse = "|")
-      sm_terms <- paste(sprintf("s(%s)", rel_lats), collapse = " + ")
-      fml <- stats::as.formula(paste("y_resp ~", sm_terms))
+      bin_vals <- NULL  # set when a two-category item gets a logistic GAM
 
       ok    <- stats::complete.cases(df_g[, c(j, rel_lats), drop = FALSE])
       df_ok <- df_g[ok, , drop = FALSE]
+      # Smooth of each latent, with a basis no larger than its distinct scores
+      fml <- gam_fml(df_ok, rel_lats)
       if (!nrow(df_ok)) {
         n <- nrow(df_g)
         return(list(g = g, j = j,
@@ -426,7 +469,14 @@ item_data <- function(fit,
         if (use_ocat_cont_j) {
           y_fit <- match(df_ok[[j]], vals)
           X_fit <- df_ok[, rel_lats, drop = FALSE]
-          if (nrow(X_fit) >= length(rel_lats) + 2L) {
+          if (nrow(X_fit) >= length(rel_lats) + 2L && length(unique(y_fit)) == 2L) {
+            # Two observed values: ocat cannot be fitted, use the logistic GAM
+            bc <- bin_curve(y_code = y_fit, values = vals, X = X_fit,
+                            newdata = out[rows_g, rel_lats, drop = FALSE],
+                            formula = fml, args = gam_args_cont, level = level)
+            fit_gam <- bc$fit; bin_vals <- bc$values
+            mu <- bc$mu; lwr <- bc$lwr; upr <- bc$upr; ce <- bc$ce
+          } else if (nrow(X_fit) >= length(rel_lats) + 2L) {
             fam_use <- mgcv::ocat(link = "identity", R = length(vals))
             fit_gam <- fit_fun(
               data    = cbind(y_resp = y_fit, X_fit),
@@ -513,8 +563,25 @@ item_data <- function(fit,
         if (!is.ordered(y_ord)) y_ord <- ordered(y_ord)
         y_fit <- as.integer(y_ord)
         X_fit <- df_ok[, rel_lats, drop = FALSE]
+        binary_j <- length(unique(y_fit)) == 2L && (
+          (is.character(fam_j) && identical(fam_j, "ocat")) ||
+            (isTRUE(inherits(fam_j, "family")) && identical(fam_j$family, "ocat"))
+        )
 
-        if (nrow(X_fit) >= length(rel_lats) + 2L) {
+        if (nrow(X_fit) >= length(rel_lats) + 2L && binary_j) {
+          # Two observed categories: ocat cannot be fitted, use the logistic GAM.
+          # Category values on the item's scale, as in ord_value_map.
+          lev_vals <- suppressWarnings(as.numeric(levels(y_ord)))
+          if (!all(is.finite(lev_vals))) lev_vals <- seq_len(nlevels(y_ord))
+          bc <- bin_curve(y_code = y_fit, values = lev_vals, X = X_fit,
+                          newdata = out[rows_g, rel_lats, drop = FALSE],
+                          formula = fml, args = gam_args_ord, level = level)
+          fit_gam <- bc$fit; bin_vals <- bc$values
+          mu  <- pmin(rj[2], pmax(rj[1], bc$mu))
+          lwr <- pmin(rj[2], pmax(rj[1], bc$lwr))
+          upr <- pmin(rj[2], pmax(rj[1], bc$upr))
+          ce  <- bc$ce
+        } else if (nrow(X_fit) >= length(rel_lats) + 2L) {
           fam_use <- fam_j
           if ((is.character(fam_j) && identical(fam_j, "ocat")) ||
               (isTRUE(inherits(fam_j, "family")) && identical(fam_j$family, "ocat"))) {
@@ -586,12 +653,14 @@ item_data <- function(fit,
         }
       }
 
-      list(g = g, j = j, mu = as.numeric(mu), lwr = as.numeric(lwr), upr = as.numeric(upr), ce = ce, fit = if (store_fits) fit_gam else NULL)
+      list(g = g, j = j, mu = as.numeric(mu), lwr = as.numeric(lwr), upr = as.numeric(upr), ce = ce,
+           fit = if (store_fits) fit_gam else NULL, bin_vals = bin_vals)
     },
     .options  = furrr::furrr_options(
       seed     = TRUE,
       packages = c("mgcv","stats"),
-      globals  = list(fit_fun = fit_fun, pred_fun = pred_fun,
+      globals  = list(fit_fun = fit_fun, pred_fun = pred_fun, bin_curve = bin_curve,
+                      gam_fml = gam_fml,
                       rescale_fn = rescale_fn, sv_fn = sv_fn, clamp_fn = clamp_fn,
                       pred_ocat = if (is_ocat) pred_ocat else NULL,
                       is_ocat = is_ocat,
@@ -613,6 +682,8 @@ item_data <- function(fit,
 
   ce_map   <- vector("list", n_groups); names(ce_map) <- as.character(seq_len(n_groups))
   gam_fits <- vector("list", n_groups); names(gam_fits) <- as.character(seq_len(n_groups))
+  # Category values of items fitted with the logistic GAM (two categories), by group
+  bin_map  <- vector("list", n_groups); names(bin_map) <- as.character(seq_len(n_groups))
 
   for (res in task_results) {
     if (is.null(res)) next
@@ -630,6 +701,7 @@ item_data <- function(fit,
       if (is.null(gam_fits[[g]])) gam_fits[[g]] <- stats::setNames(vector("list", length(ov_all)), ov_all)
       gam_fits[[g]][[j]] <- res$fit
     }
+    if (!is.null(res$bin_vals)) bin_map[[g]][[j]] <- res$bin_vals
   }
 
   vmsg("Empirical GAM curves done.")
@@ -835,7 +907,18 @@ item_data <- function(fit,
               isTRUE(inherits(fam, "family")) && is.function(fam$getTheta)
             }
 
-            if (is_ocat_fit(fit_gj)) {
+            bin_vals <- bin_map[[as.character(g)]][[j]]
+            if (!is.null(bin_vals)) {
+              # Two-category item fitted with the logistic GAM
+              pred_df <- .predict_binary_cols(
+                dat      = nd_pred,
+                fit      = fit_gj,
+                values   = bin_vals,
+                prefixes = c("e_est_", "e_lwr_", "e_upr_"),
+                suffix   = paste0(j, "_", k),
+                level    = level
+              )
+            } else if (is_ocat_fit(fit_gj)) {
               oc <- pred_ocat(fit_gj, newdata = nd_pred, level = level)
               pr_mat <- try(suppressWarnings(stats::predict(fit_gj, newdata = nd_pred, type = "response")), silent = TRUE)
               vals <- ord_value_map[[j]]

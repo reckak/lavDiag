@@ -18,3 +18,136 @@ test_that("item_data(plan = 'sequential') requests no local workers anywhere", {
   expect_false(is.null(res$new_data))  # prepare() ran inside item_data()
   expect_true(inherits(future::plan(), "sequential"))
 })
+
+# Binary items: mgcv::ocat() cannot be fitted with two categories ("not enough
+# finite derivatives"), so item_data() fits them with a logistic GAM.
+
+test_that("item_data fits binary ordinal items with a logistic GAM", {
+  skip_on_cran() # mgcv + GAMs can be slower on CRAN
+  fit <- .fit_bin(n = 500)
+  # Six items: enough distinct factor scores for the default basis, no warning
+  expect_no_warning(
+    res <- item_data(fit, plan = "sequential", progress = FALSE, verbose = FALSE)
+  )
+  od  <- res$original_data
+  items <- paste0("b", 1:6)
+
+  # augment() codes the two categories 1 and 2. The empirical curve is
+  # 1 + P(y = 2 | F) from a logistic GAM with the arguments of gam_args_ord.
+  g <- mgcv::gam(I(b1 - 1) ~ s(F), data = od, family = stats::binomial(),
+                 method = "REML", select = TRUE)
+  expect_equal(od$e_est_yhat_b1, 1 + as.numeric(stats::fitted(g)), tolerance = 1e-8)
+
+  # The intercept is not penalized, so the mean fitted probability equals the
+  # observed proportion: mean(e_est) = mean(y) for every item.
+  for (j in items) {
+    expect_equal(mean(od[[paste0("e_est_yhat_", j)]]), mean(od[[j]]), tolerance = 1e-6)
+    expect_true(all(od[[paste0("e_lwr_yhat_", j)]] <= od[[paste0("e_est_yhat_", j)]] &
+                      od[[paste0("e_est_yhat_", j)]] <= od[[paste0("e_upr_yhat_", j)]]))
+  }
+  expect_true(all(is.finite(res$metrics$r2)))
+  expect_true(all(is.finite(res$metrics$c_e)))
+
+  # The latent grid is scored with the same GAM
+  nd <- res$new_data
+  expect_false(is.null(nd))
+  expect_equal(nd$e_est_b1_F,
+               1 + as.numeric(stats::predict(g, newdata = data.frame(F = nd$F), type = "response")),
+               tolerance = 1e-8)
+  expect_true(all(nd$e_lwr_b1_F <= nd$e_est_b1_F & nd$e_est_b1_F <= nd$e_upr_b1_F))
+})
+
+test_that("item_data fits binary ordinal items in each group", {
+  skip_on_cran() # mgcv + GAMs can be slower on CRAN
+  fit <- .fit_bin(n = 1000, groups = TRUE)
+  res <- item_data(fit, plan = "sequential", progress = FALSE, verbose = FALSE)
+  od  <- res$original_data
+  expect_equal(nrow(res$metrics), 12L)
+  for (g in 1:2) {
+    rows <- od$.gid == g
+    for (j in paste0("b", 1:6)) {
+      expect_equal(mean(od[[paste0("e_est_yhat_", j)]][rows]), mean(od[[j]][rows]),
+                   tolerance = 1e-6)
+    }
+  }
+})
+
+test_that("item_data(fam_cont = 'ocat') fits two-valued continuous items with a logistic GAM", {
+  skip_on_cran() # mgcv + GAMs can be slower on CRAN
+  fit <- .fit_bin(n = 500, ordered = FALSE)  # 0/1 items fitted as continuous
+  res <- item_data(fit, fam_cont = "ocat", plan = "sequential",
+                   progress = FALSE, verbose = FALSE)
+  od  <- res$original_data
+
+  # Continuous items keep their 0/1 values: the curve is P(y = 1 | F)
+  g <- mgcv::gam(b1 ~ s(F), data = od, family = stats::binomial(), method = "REML")
+  expect_equal(od$e_est_yhat_b1, as.numeric(stats::fitted(g)), tolerance = 1e-8)
+  for (j in paste0("b", 1:6)) {
+    expect_equal(mean(od[[paste0("e_est_yhat_", j)]]), mean(od[[j]]), tolerance = 1e-6)
+  }
+  nd <- res$new_data
+  expect_equal(nd$e_est_b1_F,
+               as.numeric(stats::predict(g, newdata = data.frame(F = nd$F), type = "response")),
+               tolerance = 1e-8)
+})
+
+# Few distinct factor scores: a smooth needs at least as many distinct
+# covariate values as its basis dimension (mgcv default k = 10).
+
+test_that(".gam_formula limits the basis dimension to the distinct scores", {
+  d <- data.frame(F1 = rep(1:20, 2), F2 = rep(c(-1, 0, 0.5, 1, 2), 8),
+                  F3 = rep(c(-1, 1), 20), F4 = rep(1:3, length.out = 40))
+  f <- .gam_formula(d, c("F1", "F2", "F3", "F4"))
+  expect_equal(deparse(f[[3L]]), "s(F1) + s(F2, k = 5) + F3 + s(F4, k = 3)")
+  expect_equal(deparse(f[[2L]]), "y_resp")
+  # Missing and non-finite scores do not count as distinct values
+  d$F2[1:3] <- c(NA, Inf, NaN)
+  expect_equal(deparse(.gam_formula(d, "F2")[[3L]]), "s(F2, k = 5)")
+})
+
+test_that("item_data works with a factor of three binary items (8 distinct scores)", {
+  skip_on_cran() # mgcv + GAMs can be slower on CRAN
+  fit <- .fit_ord(n = 500)  # o1-o3 binary: at most 2^3 = 8 distinct factor scores
+  # Collect warnings: lavDiag's, and mgcv's about the unstable REML fits
+  w <- character(0L)
+  res <- withCallingHandlers(
+    item_data(fit, plan = "sequential", progress = FALSE, verbose = FALSE),
+    warning = function(cnd) {
+      w <<- c(w, conditionMessage(cnd))
+      invokeRestart("muffleWarning")
+    }
+  )
+  od  <- res$original_data
+  n_u <- length(unique(od$F1))
+  expect_lt(n_u, 10L)
+  expect_true(any(grepl(sprintf("fewer than 10 distinct values: F1 (%d)", n_u), w, fixed = TRUE)))
+
+  g <- suppressWarnings(mgcv::gam(I(o1 - 1) ~ s(F1, k = n_u), data = od,
+                                  family = stats::binomial(), method = "REML", select = TRUE))
+  expect_equal(od$e_est_yhat_o1, 1 + as.numeric(stats::fitted(g)), tolerance = 1e-8)
+  for (j in c("o1", "o2", "o3")) {
+    expect_equal(mean(od[[paste0("e_est_yhat_", j)]]), mean(od[[j]]), tolerance = 1e-6)
+  }
+  expect_true(all(is.finite(res$metrics$c_e)))
+  expect_equal(res$new_data$e_est_o1_F1,
+               1 + as.numeric(stats::predict(g, newdata = data.frame(F1 = res$new_data$F1),
+                                             type = "response")),
+               tolerance = 1e-8)
+})
+
+test_that("item_data works with binary and continuous items in one model", {
+  skip_on_cran() # mgcv + GAMs can be slower on CRAN
+  fit <- .fit_mixed(n = 500)  # o1-o3 binary on F1, c1-c3 continuous on F2
+  res <- item_data(fit, plan = "sequential", progress = FALSE, verbose = FALSE)
+  od  <- res$original_data
+  expect_equal(nrow(res$metrics), 6L)
+  expect_true(all(is.finite(res$metrics$r2)))
+  # Rows without factor scores get no prediction; over the fitted rows the
+  # logistic GAM reproduces the observed proportion
+  for (j in c("o1", "o2", "o3")) {
+    e  <- od[[paste0("e_est_yhat_", j)]]
+    ok <- is.finite(e)
+    expect_identical(ok, is.finite(od$F1))
+    expect_equal(mean(e[ok]), mean(od[[j]][ok]), tolerance = 1e-6)
+  }
+})

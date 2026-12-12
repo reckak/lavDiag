@@ -41,6 +41,23 @@
   `augment()` and `item_data()` failed for such models when only one worker
   was used (for example on a machine with two CPU cores), which became the
   default on CRAN with the fix above.
+* `item_data()` now works with binary items. With `fam_ord = "ocat"` (the
+  default), or `fam_cont = "ocat"`, an item with two observed categories in a
+  group stopped the call with the mgcv error "not enough finite derivatives",
+  because `mgcv::ocat()` needs at least three categories. Such items are now
+  fitted with `binomial(link = "logit")`, which is the two-category case of
+  the `ocat` model. Results for items with three or more categories are
+  unchanged.
+* `item_data()` no longer fails with the mgcv error "A term has fewer unique
+  covariate combinations than specified maximum degrees of freedom" when the
+  factor scores of a latent variable take fewer than 10 distinct values in a
+  group, as with a factor measured by three binary items (at most 8 response
+  patterns). The smooth of such a latent variable now uses a basis dimension
+  `k` equal to the number of distinct scores (the mgcv default is 10), or a
+  linear term with two or fewer, and `item_data()` warns. When each score
+  belongs to a single response pattern, the score determines the item
+  responses, so the empirical curves are unstable and of limited use. Results
+  are unchanged when every latent variable has at least 10 distinct scores.
 
 ### Bug fixes: ordinal indicators (results change)
 
