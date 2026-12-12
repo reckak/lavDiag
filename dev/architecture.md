@@ -176,8 +176,7 @@ version, not code loaded with `devtools::load_all()` (see
 
 Confirmed problems to fix in separate tasks. Remove an entry when it is fixed,
 and keep the numbers of the others, because notes and pull requests refer to
-them (1: CPU overuse, issue #16, and 2: `prepare()` hiding branch errors, are
-fixed).
+them.
 
 3. **Ordinal items under `parameterization = "delta"` use a residual SD of 1.**
    `.augment_ordinal()` and `.prepare_ordinal()` compute category probabilities
@@ -192,16 +191,6 @@ fixed).
    and metrics of `item_data()`.
 4. **`augment()` does not pass `vcov_type` to `.augment_ordinal()`**, although
    the ordinal branch accepts it; ordinal SEs/CIs always use the default vcov.
-5. **Documentation drift.** `man/` is out of date: `R CMD check` gives a
-   codoc WARNING because `item_data.Rd` lacks `remove` and `max_cat` and
-   `lavPredict_parallel.Rd` lacks `transform`. `item_data()` also has no
-   roxygen text for `max_cat` (and an incomplete first `@param info`), its
-   `@return` lists three elements instead of four, and its messages still say
-   `item_fit_data()`. `.prepare_continuous()` documents
-   `other_latents` default `"zero"` but the code defaults to `"mean"`.
-   `NEWS.md` describes `hopper_plot()` as summarizing fit and modification
-   indices across models; it plots the largest residual correlations of one
-   model.
 6. **`lavPredict_parallel()` suppresses all warnings** from
    `lavaan::lavPredict()` in the parallel path.
 7. **Tests check structure, not values.** Most tests only assert column names

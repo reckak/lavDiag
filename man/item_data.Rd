@@ -36,8 +36,15 @@ Useful when you want to omit specific items from empirical curve estimation and 
 
 \item{level}{Numeric; confidence level for prediction intervals (default = 0.95).}
 
+\item{max_cat}{Single number >= 2 (default \code{10}), coerced to integer. Used only
+when \code{fam_cont} is \code{"ocat"} (or an \code{mgcv::ocat()} family), i.e. when continuous
+indicators are fitted as ordered categories: a continuous item with more than
+\code{max_cat} distinct observed values is fitted with a Gaussian GAM instead, with
+a warning. Stored in \code{meta$max_cat}.}
+
 \item{fam_cont}{A \code{mgcv} family object for continuous indicators
-(default = \code{mgcv::betar(link = "logit")}).}
+(default = \code{mgcv::betar(link = "logit")}), or \code{"ocat"} to fit them as ordered
+categories (see \code{max_cat}).}
 
 \item{fam_ord}{Accepts either the string \code{"ocat"} or any valid \code{mgcv} family object for ordinal indicators.
 In mixed models, the function automatically selects the appropriate branch for each indicator type.}
@@ -64,18 +71,29 @@ used only with \code{plan = "cluster"}.}
 predictions for latent grids via \code{prepare()} (default = \code{TRUE}).}
 }
 \value{
-A list with three elements:
+A list with four elements:
 \describe{
-\item{\code{original_data}}{A \code{tibble} containing the augmented original dataset with both
-model-based (\verb{m_est_yhat_*}) and empirical (\verb{e_est_yhat_*}) predictions for each item.}
-\item{\code{metrics}}{A \code{tibble} summarizing item-level fit indices for each group and item:
+\item{\code{original_data}}{A \code{tibble} with one row per case: the output of \code{\link[=augment]{augment()}}
+with model-based predictions and CIs (\verb{m_est_yhat_*}, \verb{m_lwr_yhat_*},
+\verb{m_upr_yhat_*}) and residuals, plus empirical GAM predictions and CIs
+(\verb{e_est_yhat_*}, \verb{e_lwr_yhat_*}, \verb{e_upr_yhat_*}) for each item.}
+\item{\code{metrics}}{A \code{tibble} with one row per group and item (columns \code{.gid},
+\code{.group}, \code{item}, \code{type}, \code{n_eff}) and the agreement between model-based and
+empirical predictions:
 \itemize{
 \item \code{r2}, \code{rmse}, \code{mae}: agreement between model and empirical fits.
 \item \code{r2_pen}, \code{rmse_pen}, \code{mae_pen}: penalized variants accounting for model complexity.
-\item \code{c_m}, \code{c_e}, \code{k_eff}: effective model and empirical complexity measures.
+\item \code{c_m}, \code{c_e}, \code{k_eff}: model complexity (number of loadings plus the
+intercept or the thresholds of the item), empirical complexity (effective
+degrees of freedom of the GAM) and their sum.
 }}
-\item{\code{new_data}}{Optional \code{tibble} of latent-grid predictions including empirical
-estimates (\verb{e_est_*} etc.); present only when \code{store_fits = TRUE}.}
+\item{\code{new_data}}{A \code{tibble} with the latent grids from \code{\link[=prepare]{prepare()}}: model-based
+curves (\verb{m_est_<item>_<latent>}, \verb{m_lwr_*}, \verb{m_upr_*}) and empirical curves
+(\verb{e_est_<item>_<latent>}, \verb{e_lwr_*}, \verb{e_upr_*}). \code{NULL} when
+\code{store_fits = FALSE} or when \code{\link[=prepare]{prepare()}} fails (with a warning).}
+\item{\code{meta}}{A list of metadata for \code{\link[=item_plot]{item_plot()}} and other downstream code:
+items and their types, latent variables, groups, loading patterns, item
+ranges, category values, \code{max_cat} and the column prefixes used above.}
 }
 }
 \description{
@@ -84,10 +102,10 @@ High-level wrapper that combines model-based (from \code{augment()}) and empiric
 For each item, smooth GAM curves are estimated as functions of the latent
 variables on which the item loads, optionally in a multi-group setup.
 
-The function returns both the augmented dataset containing model-based and
+The function returns the augmented dataset containing model-based and
 empirical predictions (\code{original_data}), a table of item-level fit metrics
-(\code{metrics}), and optionally predicted empirical values for latent grids
-(\code{new_data}).
+(\code{metrics}), model-based and empirical curves on latent grids (\code{new_data}),
+and metadata used by \code{\link[=item_plot]{item_plot()}} (\code{meta}).
 }
 \details{
 Internally, the function:

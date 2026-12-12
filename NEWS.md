@@ -60,8 +60,8 @@
 * `resid_cor()` — computes residual (co)relations and z-statistics.
 * `resid_corrplot()` — visualizes residual correlations using `corrplot`.
 * `resid_qq()` — draws Q–Q plots of residual correlation z-statistics.
+* `hopper_plot()` — plots the largest absolute residual correlations of a fitted model (per group in multi-group models).
 
 ### Model summaries and utilities
 * `parameter_estimates()` — enhanced extraction of standardized parameter estimates with robust SEs.
 * `model_info()` — extracts compact model metadata (grouping, variables, parameterization, etc.).
-* `hopper_plot()` — summarizes fit indices and modification indices across multiple models.
