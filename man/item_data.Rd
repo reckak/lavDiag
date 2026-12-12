@@ -8,7 +8,9 @@ item_data(
   fit,
   data = NULL,
   info = NULL,
+  remove = NULL,
   level = 0.95,
+  max_cat = 10L,
   fam_cont = mgcv::betar(link = "logit"),
   fam_ord = "ocat",
   gam_args_cont = list(method = "REML"),
@@ -29,10 +31,20 @@ If \code{NULL}, data are taken from the fitted model.}
 
 \item{info}{Optional output of \code{\link{model_info}}. If \code{NULL}, it will be computed automatically.}
 
+\item{remove}{Optional character vector of indicator names to exclude from the analysis.
+Useful when you want to omit specific items from empirical curve estimation and metrics.}
+
 \item{level}{Numeric; confidence level for prediction intervals (default = 0.95).}
 
+\item{max_cat}{Single number >= 2 (default \code{10}), coerced to integer. Used only
+when \code{fam_cont} is \code{"ocat"} (or an \code{mgcv::ocat()} family), i.e. when continuous
+indicators are fitted as ordered categories: a continuous item with more than
+\code{max_cat} distinct observed values is fitted with a Gaussian GAM instead, with
+a warning. Stored in \code{meta$max_cat}.}
+
 \item{fam_cont}{A \code{mgcv} family object for continuous indicators
-(default = \code{mgcv::betar(link = "logit")}).}
+(default = \code{mgcv::betar(link = "logit")}), or \code{"ocat"} to fit them as ordered
+categories (see \code{max_cat}).}
 
 \item{fam_ord}{Accepts either the string \code{"ocat"} or any valid \code{mgcv} family object for ordinal indicators.
 In mixed models, the function automatically selects the appropriate branch for each indicator type.}
@@ -42,11 +54,14 @@ In mixed models, the function automatically selects the appropriate branch for e
 \item{gam_args_ord}{A named list of arguments passed to GAM fitting for ordinal items.}
 
 \item{plan}{Parallelization backend; one of \code{"auto"}, \code{"multisession"}, \code{"multicore"},
-\code{"sequential"}, \code{"cluster"}, or \code{"none"}.}
+\code{"sequential"}, \code{"cluster"}, or \code{"none"}. See section \emph{Parallelization}.}
 
-\item{workers}{Optional integer; number of parallel workers to use.}
+\item{workers}{Optional integer; number of local parallel workers. The default
+\code{NULL} uses \code{parallelly::availableCores(omit = 1)}; larger values than
+\code{\link[parallelly:availableCores]{parallelly::availableCores()}} are reduced to it with a warning.}
 
-\item{cluster}{Optional external cluster object (e.g., from \code{parallel::makeCluster()}).}
+\item{cluster}{Optional external cluster object (e.g., from \code{parallel::makeCluster()});
+used only with \code{plan = "cluster"}.}
 
 \item{progress}{Logical; whether to display a progress bar (default = \code{FALSE}).}
 
@@ -56,18 +71,29 @@ In mixed models, the function automatically selects the appropriate branch for e
 predictions for latent grids via \code{prepare()} (default = \code{TRUE}).}
 }
 \value{
-A list with three elements:
+A list with four elements:
 \describe{
-\item{\code{original_data}}{A \code{tibble} containing the augmented original dataset with both
-model-based (\verb{m_est_yhat_*}) and empirical (\verb{e_est_yhat_*}) predictions for each item.}
-\item{\code{metrics}}{A \code{tibble} summarizing item-level fit indices for each group and item:
+\item{\code{original_data}}{A \code{tibble} with one row per case: the output of \code{\link[=augment]{augment()}}
+with model-based predictions and CIs (\verb{m_est_yhat_*}, \verb{m_lwr_yhat_*},
+\verb{m_upr_yhat_*}) and residuals, plus empirical GAM predictions and CIs
+(\verb{e_est_yhat_*}, \verb{e_lwr_yhat_*}, \verb{e_upr_yhat_*}) for each item.}
+\item{\code{metrics}}{A \code{tibble} with one row per group and item (columns \code{.gid},
+\code{.group}, \code{item}, \code{type}, \code{n_eff}) and the agreement between model-based and
+empirical predictions:
 \itemize{
 \item \code{r2}, \code{rmse}, \code{mae}: agreement between model and empirical fits.
 \item \code{r2_pen}, \code{rmse_pen}, \code{mae_pen}: penalized variants accounting for model complexity.
-\item \code{c_m}, \code{c_e}, \code{k_eff}: effective model and empirical complexity measures.
+\item \code{c_m}, \code{c_e}, \code{k_eff}: model complexity (number of loadings plus the
+intercept or the thresholds of the item), empirical complexity (effective
+degrees of freedom of the GAM) and their sum.
 }}
-\item{\code{new_data}}{Optional \code{tibble} of latent-grid predictions including empirical
-estimates (\verb{e_est_*} etc.); present only when \code{store_fits = TRUE}.}
+\item{\code{new_data}}{A \code{tibble} with the latent grids from \code{\link[=prepare]{prepare()}}: model-based
+curves (\verb{m_est_<item>_<latent>}, \verb{m_lwr_*}, \verb{m_upr_*}) and empirical curves
+(\verb{e_est_<item>_<latent>}, \verb{e_lwr_*}, \verb{e_upr_*}). \code{NULL} when
+\code{store_fits = FALSE} or when \code{\link[=prepare]{prepare()}} fails (with a warning).}
+\item{\code{meta}}{A list of metadata for \code{\link[=item_plot]{item_plot()}} and other downstream code:
+items and their types, latent variables, groups, loading patterns, item
+ranges, category values, \code{max_cat} and the column prefixes used above.}
 }
 }
 \description{
@@ -76,10 +102,10 @@ High-level wrapper that combines model-based (from \code{augment()}) and empiric
 For each item, smooth GAM curves are estimated as functions of the latent
 variables on which the item loads, optionally in a multi-group setup.
 
-The function returns both the augmented dataset containing model-based and
+The function returns the augmented dataset containing model-based and
 empirical predictions (\code{original_data}), a table of item-level fit metrics
-(\code{metrics}), and optionally predicted empirical values for latent grids
-(\code{new_data}).
+(\code{metrics}), model-based and empirical curves on latent grids (\code{new_data}),
+and metadata used by \code{\link[=item_plot]{item_plot()}} (\code{meta}).
 }
 \details{
 Internally, the function:
@@ -96,9 +122,22 @@ model-based and empirical predictions (R², RMSE, MAE, and penalized variants).
 }
 \section{Parallelization}{
 
-Parallel execution is handled via \code{furrr::future_map()} and controlled by \code{plan},
-\code{workers}, and \code{cluster}. Default is \code{"auto"}, which attempts to use an optimal backend
-based on the operating system.
+Factor scores (\code{\link[=lavPredict_parallel]{lavPredict_parallel()}}, models with ordinal items), GAM fits
+(\code{furrr::future_map()} over groups and items) and latent grids (\code{\link[=prepare]{prepare()}})
+all run under one plan, set once per call and restored afterwards:
+\itemize{
+\item \code{"auto"} (default): a parallel plan you have set with \code{\link[future:plan]{future::plan()}}
+is used as is. Otherwise \code{"multisession"} with \code{workers} local workers.
+lavDiag cannot tell an explicit \code{future::plan(future::sequential)} from
+the default sequential plan; to run sequentially use \code{plan = "sequential"}.
+If \code{workers} is given, \code{"auto"} means \code{"multisession"} with that many workers.
+\item \code{"multisession"}, \code{"multicore"}: local workers, at most
+\code{\link[parallelly:availableCores]{parallelly::availableCores()}} (which respects \code{mc.cores}, \code{MC_CORES}
+and job schedulers); one worker means sequential processing.
+\item \code{"sequential"}: no parallel processing.
+\item \code{"cluster"}: the cluster given in \code{cluster}.
+\item \code{"none"}: keep the current plan, whatever it is.
+}
 }
 
 \section{Agreement Metrics}{
@@ -127,8 +166,8 @@ item_data(fit)
 \code{\link{augment}}, \code{\link{prepare}}, \code{\link{model_info}},
 \code{\link[mgcv]{gam}}, \code{\link[furrr]{future_map}}
 
-Other lavDiag-augmenters: 
-\code{\link{augment}()},
-\code{\link{prepare}()}
+Other lavDiag-augmenters:
+\code{\link[=augment]{augment()}},
+\code{\link[=prepare]{prepare()}}
 }
 \concept{lavDiag-augmenters}

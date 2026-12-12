@@ -188,8 +188,8 @@ augment(fit_mix)
 }
 }
 \seealso{
-Other lavDiag-augmenters: 
-\code{\link{item_data}()},
-\code{\link{prepare}()}
+Other lavDiag-augmenters:
+\code{\link[=item_data]{item_data()}},
+\code{\link[=prepare]{prepare()}}
 }
 \concept{lavDiag-augmenters}

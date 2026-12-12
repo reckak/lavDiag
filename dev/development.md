@@ -61,7 +61,11 @@ same code fails as soon as `MC_CORES=2` is set. Always pass
 GitHub runners have only 2 to 4 cores, so even with `MC_CORES=2` CI cannot show
 the overuse that a 32-core CRAN machine shows. The tests for parallel code must
 therefore check the chosen number of workers directly, not only that the code
-runs.
+runs. `local_cran_cores()` in `tests/testthat/helper-cores.R` simulates the
+CRAN machine on any computer: it mocks `parallel::detectCores()` to return 32
+and sets `mc.cores = 2` and `MC_CORES=2` for one test. To check that a code path
+starts no local workers at all, mock `.n_local_workers()` to throw an error
+(see `test-prepare.R`).
 
 ### Parallel code and `load_all()`
 
