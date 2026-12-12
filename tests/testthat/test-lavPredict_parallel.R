@@ -67,3 +67,47 @@ test_that("chunked parallel scoring equals sequential scoring and lavaan", {
   ref <- lavaan::lavPredict(fit_m, method = "ml")
   expect_equal(unname(as.matrix(out_seq[lv])), unname(unclass(ref)[, lv]), tolerance = 1e-6)
 })
+
+test_that("chunks that lack a category of an ordinal item are scored as by lavaan", {
+  # lavaan::lavPredict(newdata = ) counts and recodes the categories of ordinal
+  # items from the values present in newdata and stops when their number
+  # differs from the fitted data. lavPredict_parallel() therefore prepends
+  # "all-categories" dummy rows to every chunk. The data are sorted by x1 here,
+  # so that every chunk of 50 rows lacks at least one category of x1.
+  skip_on_cran()  # starts two background R processes
+  local_restore_plan()
+  withr::local_options(mc.cores = 2L)
+  chunk_size <- 50L
+  ord <- c("x1", "x2", "x3")
+  lacks_category <- function(x) {
+    chunks <- split(x, ceiling(seq_along(x) / chunk_size))
+    vapply(chunks, function(ch) length(unique(ch)) < 3L, logical(1))
+  }
+
+  # Single group
+  d <- .hs_ord()
+  d <- d[order(d$x1), ]
+  expect_true(all(lacks_category(d$x1)))
+  fit <- lavaan::cfa("visual =~ x1 + x2 + x3", data = d, ordered = ord)
+  # lavaan itself refuses such a chunk
+  expect_error(lavaan::lavPredict(fit, newdata = d[seq_len(chunk_size), ord]),
+               "number of categories")
+
+  out <- lavPredict_parallel(fit, return_type = "data", workers = 2,
+                             chunk_size = chunk_size, correct_extremes = FALSE)
+  ref <- lavaan::lavPredict(fit, method = "ml")
+  expect_equal(as.matrix(out[ord]), as.matrix(d[ord]), ignore_attr = TRUE)
+  expect_equal(out$visual, as.numeric(ref), tolerance = 1e-8)
+
+  # Two groups: the dummy rows are built per group. The chunk that spans the
+  # border between the groups can contain all categories; the others do not.
+  d <- d[order(d$school, d$x1), ]
+  expect_gte(sum(lacks_category(d$x1)), 5L)
+  fit_mg <- lavaan::cfa("visual =~ x1 + x2 + x3", data = d, ordered = ord,
+                        group = "school")
+  out_mg <- lavPredict_parallel(fit_mg, return_type = "data", workers = 2,
+                                chunk_size = chunk_size, correct_extremes = FALSE)
+  ref_mg <- lavaan::lavPredict(fit_mg, method = "ml")
+  expect_equal(as.matrix(out_mg[ord]), as.matrix(d[ord]), ignore_attr = TRUE)
+  expect_equal(out_mg$visual, as.numeric(unlist(ref_mg)), tolerance = 1e-8)
+})
