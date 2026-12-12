@@ -38,7 +38,7 @@ hopper_plot(fit, n_max = 10)
 \seealso{
 \link{resid_cor}, \link{resid_corrplot}
 
-Other lavDiag-visualization: 
-\code{\link{item_plot}()}
+Other lavDiag-visualization:
+\code{\link[=item_plot]{item_plot()}}
 }
 \concept{lavDiag-visualization}

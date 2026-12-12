@@ -8,3 +8,13 @@ test_that("item_data returns list with original_data + metrics", {
   expect_s3_class(res$metrics, "data.frame")
   expect_true(all(c("r2","rmse","mae") %in% names(res$metrics)))
 })
+
+test_that("item_data(plan = 'sequential') requests no local workers anywhere", {
+  skip_on_cran() # mgcv + GAMs can be slower on CRAN
+  local_mocked_bindings(.n_local_workers = function(...) stop("local workers requested"))
+  local_restore_plan()
+  fit <- .fit_mixed(n = 300, n_cat = 4, thr = c(-1, 0, 1))
+  res <- item_data(fit, plan = "sequential", progress = FALSE, verbose = FALSE)
+  expect_false(is.null(res$new_data))  # prepare() ran inside item_data()
+  expect_true(inherits(future::plan(), "sequential"))
+})

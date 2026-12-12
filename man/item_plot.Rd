@@ -119,7 +119,7 @@ item_plot(idata_mg, latent = 'visual', facet = 'grid', sort = 'r2')
 \seealso{
 \link{item_data}, \link{augment}, \link{prepare}
 
-Other lavDiag-visualization: 
-\code{\link{hopper_plot}()}
+Other lavDiag-visualization:
+\code{\link[=hopper_plot]{hopper_plot()}}
 }
 \concept{lavDiag-visualization}

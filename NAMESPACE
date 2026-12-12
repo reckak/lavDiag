@@ -12,7 +12,9 @@ export(prepare)
 export(resid_cor)
 export(resid_corrplot)
 export(resid_qq)
-importFrom(lavaan,parameterEstimates)
-importFrom(lavaan,standardizedSolution)
+importFrom(lavaan,
+  parameterEstimates,
+  standardizedSolution
+)
 importFrom(rlang,.data)
 importFrom(stringr,str_pad)

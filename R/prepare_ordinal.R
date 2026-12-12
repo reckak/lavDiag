@@ -21,8 +21,9 @@
 #' @param latent_var_as_factor Encode `.latent_var` as factor
 #' @param se Compute delta-method SEs for expectations (default TRUE)
 #' @param se_summary Summary for FS SEs across individuals: "median" or "mean"
-#' @param plan Future plan: one of c("auto","none","multisession","multicore","sequential","cluster")
-#' @param workers Optional number of workers for parallel plans
+#' @param plan Future plan: one of c("auto","none","multisession","multicore","sequential","cluster"),
+#'   see `.set_future_plan()`. `"none"` keeps the current plan and computes without futures.
+#' @param workers Optional number of local workers (default `parallelly::availableCores(omit = 1)`)
 #' @param cluster Optional cluster (for plan = "cluster")
 #'
 #' @return tibble like the original `prepare_ordinal()`
@@ -76,10 +77,17 @@
   if (length(ov_ord) == 0L) rlang::abort("No ordinal indicators in the model.")
   if (length(latent_names) == 0L) rlang::abort("No latent variables detected.")
 
+  # -- Parallel plan (before the factor scores, which reuse it) ----------------
+  if (plan != "none") {
+    reset_plan <- .set_future_plan(plan = plan, workers = workers, cluster = cluster)
+    on.exit(reset_plan(), add = TRUE)
+  }
+
   # -- Factor scores for ranges (and optional SE summaries) --------------------
   fs_df <- if (is.null(data)) {
     lavPredict_parallel(fit, return_type = "data",
-                        se = FALSE, prefix_se_fs = prefix_se)
+                        se = FALSE, prefix_se_fs = prefix_se,
+                        plan = .inner_plan())
   } else data
 
   # Allow per-group list input
@@ -332,13 +340,6 @@
     v <- (v + t(v)) * 0.5
     .V_cache[[key]] <- v
     v
-  }
-
-  # -- Parallel plan -----------------------------------------------------------
-  reset_plan <- NULL
-  if (plan != "none") {
-    reset_plan <- .set_future_plan(plan = plan, workers = workers, cluster = cluster)
-    on.exit({ if (!is.null(reset_plan)) reset_plan() }, add = TRUE)
   }
 
   # -- Precompute non-zero loading sets per (g,k) ------------------------------
