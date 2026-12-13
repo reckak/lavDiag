@@ -5,7 +5,36 @@
 .fit_gam_models <- function(data, formula, family, args = list()) {
   # Lock fields we control to avoid accidental overrides
   args$formula <- NULL; args$data <- NULL; args$family <- NULL
-  do.call(mgcv::gam, c(list(formula = formula, data = data, family = family), args))
+  # An error of mgcv::gam() is re-signalled with the class
+  # "lavdiag_gam_fit_error" and mgcv's message, so that item_data() can tell a
+  # GAM that could not be estimated (reported per item, see .gam_fit_warning())
+  # from an error in lavDiag's own code (not caught).
+  tryCatch(
+    do.call(mgcv::gam, c(list(formula = formula, data = data, family = family), args)),
+    error = function(e) {
+      stop(structure(
+        class = c("lavdiag_gam_fit_error", "error", "condition"),
+        list(message = conditionMessage(e), call = NULL)
+      ))
+    }
+  )
+}
+
+# Text of the warning of item_data() about items whose GAM could not be fitted.
+# `failed` is a list with one element per failed fit: list(j = item,
+# group = group label or NULL, message = mgcv's error message).
+.gam_fit_warning <- function(failed) {
+  what <- vapply(failed, function(f) {
+    where <- if (is.null(f$group)) "" else sprintf(", group %s", f$group)
+    sprintf("%s%s (mgcv: %s)", f$j, where, f$message)
+  }, character(1L))
+  sprintf(paste0(
+    "item_data(): the GAM of the empirical curve could not be fitted for: %s. ",
+    "The empirical curve and the agreement metrics of these items are NA. ",
+    "A common cause is that the factor scores separate the response categories ",
+    "of the item (almost) perfectly, as for an item that dominates its factor: ",
+    "the fitted curve would be a step function, which has no finite estimate."),
+    paste(what, collapse = "; "))
 }
 
 
@@ -23,6 +52,64 @@
     stats::setNames(list(as.numeric(upr_resp)), paste0(prefixes[3], suffix))
   )
   as.data.frame(out)
+}
+
+# -- Separation check of a fitted categorical GAM -----------------------------
+# When the factor scores (almost) determine the responses to an item, the
+# ordered-categorical or logistic GAM is (close to) a step function and gives
+# the observed category of most cases a probability of 1. With complete
+# separation it has no finite estimate: mgcv sometimes stops (see
+# .fit_gam_models()) and sometimes reports convergence at huge coefficients.
+# With a few cases out of order the estimate is finite but very steep. This
+# is the situation of the stats::glm.fit() warning
+# "fitted probabilities numerically 0 or 1 occurred". That warning fires for
+# a single such case, which also happens in the tails of a well-estimated
+# curve of a discriminating item, so lavDiag uses the share of cases instead.
+#
+# Returns the share of cases whose observed category has a fitted probability
+# above 1 - eps, for mgcv::ocat() and binomial fits; NA for other families.
+# item_data() warns when the share exceeds .gam_separation_share. Both numbers
+# are lavDiag's rule of thumb, not a published criterion: in the package's test
+# models, step-like fits (linear predictors beyond +-40) had shares of 0.73
+# to 1 and the other fits 0 to 0.24.
+.gam_separation_share <- 0.5
+
+.gam_separation <- function(fit, eps = 1e-8) {
+  if (is.null(fit) || !inherits(fit, "gam")) return(NA_real_)
+  fam <- fit$family
+  y   <- as.numeric(fit$y)
+  if (is.function(fam$getTheta) && grepl("^Ordered Categorical", fam$family)) {
+    P <- stats::predict(fit, type = "response")
+    if (!is.matrix(P) || !all(y %in% seq_len(ncol(P)))) return(NA_real_)
+    p <- P[cbind(seq_along(y), y)]
+  } else if (identical(fam$family, "binomial") && all(y %in% c(0, 1))) {
+    mu <- as.numeric(fit$fitted.values)
+    p  <- ifelse(y == 1, mu, 1 - mu)
+  } else {
+    return(NA_real_)
+  }
+  mean(p > 1 - eps)
+}
+
+# Text of the warning of item_data() about such fits. `separated` is a list
+# with one element per fit: list(j = item, group = group label or NULL,
+# share = .gam_separation()).
+.gam_separation_warning <- function(separated) {
+  what <- vapply(separated, function(f) {
+    where <- if (is.null(f$group)) "" else sprintf(", group %s", f$group)
+    sprintf("%s%s (%.0f%% of cases)", f$j, where, 100 * f$share)
+  }, character(1L))
+  sprintf(paste0(
+    "item_data(): the factor scores (almost) determine the responses to: %s. ",
+    "The GAM of these items gives the observed category a fitted probability ",
+    "of 1 (within 1e-08) for more than half of the cases (share in parentheses): ",
+    "the empirical curve is close to a step function. With complete separation ",
+    "the GAM has no finite estimate, and the curve between the steps and its CI ",
+    "are arbitrary. This happens for an item that dominates its factor and for ",
+    "factors with few categorical items; the factor scores then mostly reflect ",
+    "the item itself, so the agreement of the empirical and the model-based ",
+    "curve says little about model fit."),
+    paste(what, collapse = "; "))
 }
 
 # -- GAM formula of an item --------------------------------------------------

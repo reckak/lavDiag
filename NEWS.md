@@ -104,6 +104,28 @@
 
 ### Bug fixes
 
+* `item_data()` no longer stops when mgcv cannot fit the GAM of one item. It
+  stopped with the mgcv error "inner loop 1; can't correct step size" for the
+  three-factor ordinal model of the nine Holzinger-Swineford items cut into
+  three categories: `x9` dominates its factor, the factor scores separate its
+  categories for all cases but one, and the ordered-categorical GAM then has
+  no finite estimate (the curve would be a step function). `item_data()` now
+  gives one warning that names such items (and groups) with mgcv's message.
+  Their empirical curves (`e_est_yhat_*`, `e_lwr_yhat_*`, `e_upr_yhat_*` in
+  `original_data` and `e_est_<item>_<latent>` etc. in `new_data`) and their
+  agreement metrics are `NA`; the model-based curves and the other items are
+  computed as before. Results of models that did not stop are unchanged.
+* `item_data()` now warns when the factor scores (almost) determine the
+  responses to an ordinal or binary item although mgcv fitted its GAM: the
+  empirical curve is then close to a step function, and with complete
+  separation the fit has no finite estimate (the same model as above with
+  `parameterization = "theta"` "converges" with a cut point near 270). The
+  warning names the items (and groups) for which the GAM gives the observed
+  category a fitted probability of 1 (within 1e-8) for more than half of the
+  cases, with that share. This threshold is a rule of thumb. The results are
+  not changed: the curves and metrics of these items are returned as before,
+  but their agreement with the model-based curve says little about model
+  fit, because the factor scores mostly reflect the item itself.
 * `prepare()` no longer hides errors. It runs the continuous and ordinal
   branches only for indicator types present in the model, and an error in a
   branch stops it with the original error message instead of "Neither
