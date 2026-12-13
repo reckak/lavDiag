@@ -23,6 +23,12 @@
 #' * `"mad"`: robust Z: `abs(FS - median)/(1.4826 × MAD) > extreme_k`.
 #' * `"abs"`: simple absolute threshold: `abs(FS) > extreme_k`.
 #'
+#' Whatever the rule, a row is also flagged when its ML score of any latent
+#' variable is not finite (`NA`, `NaN`, `Inf` or `-Inf`). lavaan returns such
+#' scores for response patterns in which every indicator of a factor is in its
+#' lowest or highest category. Their `.fs_metric` is `Inf`. Rows with all
+#' indicators missing are not re-scored.
+#'
 #' The re-scoring uses the first `fallback_method` supplied (default `"EMB"`),
 #' and then automatically retries the other (e.g. `"EBM"`) if needed.
 #'
@@ -82,7 +88,8 @@
 #'   covariance matrices), also for ordinal models; `lavaan::lavPredict()` itself is
 #'   always called with `transform = FALSE`. If a covariance matrix is not positive
 #'   definite, the scores are left unchanged. SE columns are not transformed.
-#' @param correct_extremes Logical; if `TRUE`, re-score only flagged rows via `fallback_method`.
+#' @param correct_extremes Logical; if `TRUE`, re-score only flagged rows via `fallback_method`:
+#'   rows with extreme or non-finite ML scores (see Details).
 #'   Applies only to models with ordinal indicators and `method = "ml"`.
 #' @param extreme_rule One of `"auto"`, `"abs"`, `"z_by_se"`, `"mad"`.  See details above.
 #' @param extreme_by One of `"auto"`, `"group"`, `"global"`.  If `"group"`, thresholds
@@ -378,10 +385,12 @@ lavPredict_parallel <- function(fit,
       if (!length(lv_cols)) return(out_in)
 
       res_m <- .metric_extreme(out_in, lv_cols, extreme_rule, extreme_k, extreme_eps, prefix_se_fs, by = extreme_by, gvar = gvar, is_mg = is_mg)
-      flag  <- is.finite(res_m$metric) & (res_m$metric > extreme_k)
+      # also flags rows with non-finite ML scores (NA metric otherwise)
+      res_f <- .flag_extremes(out_in, lv_cols, intersect(ov_all, names(out_in)), res_m$metric, extreme_k)
+      flag  <- res_f$flag
       if (diagnostics) {
         out_in$.fs_rule   <- if (identical(res_m$rule, "mixed")) "auto" else res_m$rule
-        out_in$.fs_metric <- res_m$metric
+        out_in$.fs_metric <- res_f$metric
       }
       if (!any(flag)) {
         if (diagnostics) attr(out_in, "fs_n_corrected") <- 0L
@@ -566,10 +575,12 @@ lavPredict_parallel <- function(fit,
     if (!length(lv_cols)) return(out_in)
 
     res_m <- .metric_extreme(out_in, lv_cols, extreme_rule, extreme_k, extreme_eps, prefix_se_fs, by = extreme_by, gvar = gvar, is_mg = is_mg)
-    flag  <- is.finite(res_m$metric) & (res_m$metric > extreme_k)
+    # also flags rows with non-finite ML scores (NA metric otherwise)
+    res_f <- .flag_extremes(out_in, lv_cols, intersect(ov_all, names(out_in)), res_m$metric, extreme_k)
+    flag  <- res_f$flag
     if (diagnostics) {
       out_in$.fs_rule   <- if (identical(res_m$rule, "mixed")) "auto" else res_m$rule
-      out_in$.fs_metric <- res_m$metric
+      out_in$.fs_metric <- res_f$metric
     }
     if (!any(flag)) {
       if (diagnostics) attr(out_in, "fs_n_corrected") <- 0L

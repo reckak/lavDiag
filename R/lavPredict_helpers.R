@@ -154,3 +154,32 @@
 
   list(metric = metric, rule = rule_eff)
 }
+
+#' Rows to re-score with the fallback method
+#'
+#' A row is flagged when its extreme metric exceeds `k`, or when the score of
+#' any latent variable is not finite (NA, NaN or +-Inf) although the row has at
+#' least one observed indicator. lavaan's ML scores are NA or infinite for
+#' response patterns with all indicators of a factor in an extreme category,
+#' and `.metric_core()` gives such rows an NA metric, so the threshold alone
+#' never flags them. The metric of these rows is set to `Inf`, which is what
+#' `diagnostics = TRUE` reports in `.fs_metric`.
+#'
+#' @param df Factor-score table (observed columns and latent scores).
+#' @param lv_cols,ov_cols Names of the latent and observed columns in `df`.
+#' @param metric Extreme metric per row from `.metric_extreme()`.
+#' @param k Threshold (`extreme_k`).
+#' @return list(flag = logical per row, metric = numeric per row).
+#' @keywords internal
+#' @noRd
+.flag_extremes <- function(df, lv_cols, ov_cols, metric, k) {
+  lv_mat   <- as.matrix(df[lv_cols])
+  observed <- if (length(ov_cols)) {
+    rowSums(!is.na(as.data.frame(df[ov_cols]))) > 0
+  } else {
+    rep(TRUE, nrow(df))
+  }
+  nonfinite <- rowSums(!is.finite(lv_mat)) > 0 & observed
+  metric[nonfinite] <- Inf
+  list(flag = nonfinite | (is.finite(metric) & metric > k), metric = metric)
+}

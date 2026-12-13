@@ -126,6 +126,22 @@
   which lavaan rejects: the kind of standard errors (e.g., robust) is set
   when the model is fitted. If `lavaan::vcov()` fails, the error message now
   includes the reason given by lavaan.
+* `lavPredict_parallel()` with `correct_extremes = TRUE` (the default) now
+  re-scores rows whose ML factor scores are not finite. The ML scores from
+  lavaan are `NA` (or infinite) for response patterns in which every indicator
+  of a factor is in its lowest or highest category. The extreme-score metric of
+  these rows was `NA`, so they were never flagged, although they are the rows
+  the correction is meant for. They now get the scores of the fallback method
+  (`"EBM"`), are marked in `.fs_corrected`, and `diagnostics = TRUE` reports their
+  `.fs_metric` as `Inf`; rows with all indicators missing keep `NA`. This
+  changes results: these cases had `NA` factor scores and predictions in
+  `augment()`, were left out of the GAM fits and metrics of `item_data()`, and
+  were dropped from `item_plot()` with the ggplot2 warning "Removed rows
+  containing missing values". In a CFA of x1-x9 of `HolzingerSwineford1939`
+  cut into three categories, 3 of 301 cases are affected; in a simulated
+  two-factor model with four 4-category items per factor, 15 of 500; with
+  three binary items for one factor of a simulated two-group model, 229 of
+  2000.
 
 # lavDiag 0.1.0
 
