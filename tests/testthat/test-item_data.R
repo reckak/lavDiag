@@ -203,14 +203,16 @@ test_that("item_data works with binary and continuous items in one model", {
 
 test_that("item_data warns and returns NA curves for an item whose GAM cannot be fitted", {
   skip_on_cran() # mgcv + GAMs can be slower on CRAN
-  # x9 dominates the factor speed (standardized loading 0.90; x7, x8 below 0.6),
-  # so the factor scores separate its three categories but for one case and the
-  # ordered-categorical GAM has no finite estimate. mgcv stopped item_data()
-  # with "inner loop 1; can't correct step size".
+  # With the factor scores of extreme_rule = "mad" (the default before the rule
+  # "se"), which keeps the arbitrary ML values of many cases without an ML
+  # estimate, the scores of speed separate the three categories of x9 but for
+  # one case, and the ordered-categorical GAM has no finite estimate. mgcv
+  # stopped item_data() with "inner loop 1; can't correct step size".
   fit <- .fit_hs_ord()
+  fs  <- factor_scores(fit, extreme_rule = "mad", workers = 1)
   w <- character(0L)
   res <- withCallingHandlers(
-    item_data(fit, plan = "sequential", progress = FALSE, verbose = FALSE),
+    item_data(fit, data = fs, plan = "sequential", progress = FALSE, verbose = FALSE),
     warning = function(cnd) {
       w <<- c(w, conditionMessage(cnd))
       invokeRestart("muffleWarning")
@@ -328,12 +330,14 @@ test_that(".gam_separation gives the share of cases with fitted probability 1", 
 test_that("item_data warns when a fitted GAM is a step function of the factor scores", {
   skip_on_cran() # mgcv + GAMs can be slower on CRAN
   # With parameterization = "theta" mgcv fits the GAM of x9 that it cannot fit
-  # with "delta" (see the test above): the scores separate the categories of
-  # x9 in the same way and the fit has a second cut point above 100.
+  # with "delta" (see the test above): the "mad" scores separate the
+  # categories of x9 in the same way and the fit has a second cut point above
+  # 100.
   fit <- .fit_hs_ord(parameterization = "theta")
+  fs  <- factor_scores(fit, extreme_rule = "mad", workers = 1)
   w <- character(0L)
   res <- withCallingHandlers(
-    item_data(fit, plan = "sequential", progress = FALSE, verbose = FALSE),
+    item_data(fit, data = fs, plan = "sequential", progress = FALSE, verbose = FALSE),
     warning = function(cnd) {
       w <<- c(w, conditionMessage(cnd))
       invokeRestart("muffleWarning")

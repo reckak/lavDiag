@@ -9,7 +9,7 @@ lavPredict_parallel(
   transform = FALSE,
   method = "ml",
   correct_extremes = TRUE,
-  extreme_rule = c("auto", "abs", "z_by_se", "mad"),
+  extreme_rule = c("auto", "se", "abs", "z_by_se", "mad"),
   extreme_by = c("auto", "group", "global"),
   extreme_k = 4,
   extreme_eps = 1e-08,
@@ -51,15 +51,17 @@ unchanged. Standard errors are not transformed.}
 extreme or non-finite ML scores. Applies only to models with ordinal
 indicators and \code{method = "ml"}. See \emph{Extreme-score handling}.}
 
-\item{extreme_rule}{One of \code{"auto"}, \code{"abs"}, \code{"z_by_se"}, \code{"mad"}; see
+\item{extreme_rule}{One of \code{"auto"}, \code{"se"}, \code{"abs"}, \code{"z_by_se"}, \code{"mad"}; see
 \code{\link[=factor_scores]{factor_scores()}}.}
 
 \item{extreme_by}{One of \code{"auto"}, \code{"group"}, \code{"global"}; whether the metric
-is computed within groups or over all cases. \code{"auto"} means \code{"group"} for
-multi-group models.}
+of the rules \code{"mad"}, \code{"z_by_se"} and \code{"abs"} is computed within groups
+or over all cases. \code{"auto"} means \code{"group"} for multi-group models. The
+rule \code{"se"} always uses the latent standard deviations of the case's
+group.}
 
 \item{extreme_k}{Single number; cases with a metric above it are flagged
-(default 4).}
+(default 4; for the rule \code{"se"}, four latent standard deviations).}
 
 \item{extreme_eps}{Small positive number; lower bound of the standard error
 in the \code{"z_by_se"} rule (default \code{1e-8}).}

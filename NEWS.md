@@ -64,13 +64,42 @@
   too, with any number of workers (they come from lavaan and are `NA` where
   lavaan returns none). Re-scored cases get the standard errors of the
   fallback method.
-* `extreme_rule = "auto"` now always means `"mad"`, so the re-scored cases
-  no longer depend on `se`. Before, it meant `"z_by_se"` when standard errors
-  were available, which for models with ordinal indicators happened only with
-  `se = TRUE`, one worker and lavaan 0.7. An explicit
-  `extreme_rule = "z_by_se"` now works for these models with any number of
-  workers; in the chunked computation it had no standard errors and flagged
-  only non-finite scores.
+* New rule `extreme_rule = "se"`, now the default (`"auto"`). A response
+  pattern with every indicator of a factor in its lowest or its highest
+  category has no ML factor score: the likelihood is monotone, and lavaan
+  returns `NA` or the value at which its optimizer stopped, with a standard
+  error of tens or hundreds of latent standard deviations. `"se"` flags a
+  case when the standard error of a score exceeds `extreme_k` (4)
+  model-implied standard deviations of the latent variable; other cases stay
+  below about three. Before, `"auto"` meant `"mad"`, a robust z-score of
+  the scores themselves (or `"z_by_se"` when standard errors were
+  available, which for models with ordinal indicators happened only with
+  `se = TRUE`, one worker and lavaan 0.7). `"mad"` never flagged a case
+  that has an ML estimate, but it missed many that have none, and these kept
+  the arbitrary values where the optimizer stopped. **This changes results**
+  for models with ordinal indicators: more cases get EBM scores, and with
+  them their predictions in `augment()`, the data of the GAMs of
+  `item_data()` and the grids of `prepare()`. In a three-factor model of x1-x9
+  of `HolzingerSwineford1939` cut into three categories, `"se"` re-scores
+  170 of 301 cases, exactly those with an all-extreme pattern on a factor,
+  where `"mad"` re-scored 110 of them; with five categories, 93 instead of
+  57; under `parameterization = "theta"`, `"mad"` re-scored 102 cases of
+  the same model and `"se"` again 170, so the scores no longer depend on the
+  parameterization. In the two-group mixed fixture one case more is
+  re-scored (408 to 409 of 1200), and in the other test models the same
+  cases as before. The GAM of `x9` in that three-factor model, which mgcv
+  could not fit (see "Bug fixes"), is now fitted (R^2 0.95).
+  The re-scored cases do not depend on `se`. `extreme_rule = "mad"` gives
+  the former results. The rule needs lavaan's standard errors, which for
+  ordinal models are computed per response pattern: with 8000 distinct
+  patterns, scoring took 44 s instead of 28 s sequentially and 16.5 s
+  instead of 11 s with four workers; with 623 patterns the difference was
+  0.2-0.3 s. An explicit `extreme_rule = "z_by_se"` now works for
+  ordinal models with any number of workers; in the chunked computation it
+  had no standard errors and flagged only non-finite scores.
+* When more than a fifth of the cases were re-scored, printing the table of
+  `factor_scores()` adds a line saying that the scores mix two methods and
+  that `method = "EBM"` scores all cases with one.
 * `transform = TRUE` no longer reorders the rows of multi-group models. With
   `return_type = "data"`, `lavPredict_parallel()` returned the groups in
   alphabetical order of their labels when `transform = TRUE` and in the order
@@ -107,9 +136,12 @@
 * `item_data()` no longer stops when mgcv cannot fit the GAM of one item. It
   stopped with the mgcv error "inner loop 1; can't correct step size" for the
   three-factor ordinal model of the nine Holzinger-Swineford items cut into
-  three categories: `x9` dominates its factor, the factor scores separate its
-  categories for all cases but one, and the ordered-categorical GAM then has
-  no finite estimate (the curve would be a step function). `item_data()` now
+  three categories: the factor scores separated the categories of `x9` for
+  all cases but one, and the ordered-categorical GAM then has no finite
+  estimate (the curve would be a step function). The separation came from
+  the arbitrary ML scores that the former default `extreme_rule = "mad"`
+  kept for cases without an ML estimate; with the new default `"se"` (see
+  above) this model fits, but the same can happen in other data. `item_data()` now
   gives one warning that names such items (and groups) with mgcv's message.
   Their empirical curves (`e_est_yhat_*`, `e_lwr_yhat_*`, `e_upr_yhat_*` in
   `original_data` and `e_est_<item>_<latent>` etc. in `new_data`) and their
@@ -118,8 +150,9 @@
 * `item_data()` now warns when the factor scores (almost) determine the
   responses to an ordinal or binary item although mgcv fitted its GAM: the
   empirical curve is then close to a step function, and with complete
-  separation the fit has no finite estimate (the same model as above with
-  `parameterization = "theta"` "converges" with a cut point near 270). The
+  separation the fit has no finite estimate (the same model and scores as
+  above with `parameterization = "theta"` "converge" with a cut point near
+  270). The
   warning names the items (and groups) for which the GAM gives the observed
   category a fitted probability of 1 (within 1e-8) for more than half of the
   cases, with that share. This threshold is a rule of thumb. The results are
