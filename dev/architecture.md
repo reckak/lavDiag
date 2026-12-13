@@ -17,7 +17,8 @@ fitted lavaan model (fit)
 |         (with ordinal items, columns laid out as in the chunked path: data, then scores)
 |     +-- model with ordinal items: chunked lavaan::lavPredict() via furrr,
 |         with dummy rows so every chunk sees all categories / non-zero variance
-|     +-- optional re-scoring of extreme factor scores (EMB/EBM fallback)
+|     +-- optional re-scoring (EBM fallback) of rows with extreme or non-finite ML
+|         scores; .flag_extremes() in lavPredict_helpers.R picks the rows
 |
 +-- augment(fit, data, info) ................... one row per case
 |     +-- .augment_continuous()  yhat = nu + Lambda * eta, residuals, delta-method SE/CI
@@ -264,3 +265,8 @@ them.
 7. **Tests check structure, not values.** Most tests only assert column names
    and classes; only `test-ordinal.R` compares numbers with lavaan and with
    analytic identities.
+8. **`fallback_method = "EMB"` does not exist in lavaan.** The default
+   `fallback_method = c("EMB", "EBM")` of `lavPredict_parallel()` first calls
+   `lavaan::lavPredict(method = "EMB")`, which fails with "unknown method:
+   emb", and then uses `"EBM"`. Results are those of EBM; the documentation
+   says EMB is tried first.

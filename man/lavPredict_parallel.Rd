@@ -45,7 +45,8 @@ definite, the scores are left unchanged. SE columns are not transformed.}
 \item{method}{Character; estimation method passed to \code{lavaan::lavPredict()}
 (e.g., \code{"ml"}, \code{"regression"}, \code{"EBM"}, \code{"EMB"}).}
 
-\item{correct_extremes}{Logical; if \code{TRUE}, re-score only flagged rows via \code{fallback_method}.
+\item{correct_extremes}{Logical; if \code{TRUE}, re-score only flagged rows via \code{fallback_method}:
+rows with extreme or non-finite ML scores (see Details).
 Applies only to models with ordinal indicators and \code{method = "ml"}.}
 
 \item{extreme_rule}{One of \code{"auto"}, \code{"abs"}, \code{"z_by_se"}, \code{"mad"}.  See details above.}
@@ -124,6 +125,12 @@ the threshold; the maximum across latents is used.
 \item \code{"mad"}: robust Z: \verb{abs(FS - median)/(1.4826 × MAD) > extreme_k}.
 \item \code{"abs"}: simple absolute threshold: \code{abs(FS) > extreme_k}.
 }
+
+Whatever the rule, a row is also flagged when its ML score of any latent
+variable is not finite (\code{NA}, \code{NaN}, \code{Inf} or \code{-Inf}). lavaan returns such
+scores for response patterns in which every indicator of a factor is in its
+lowest or highest category. Their \code{.fs_metric} is \code{Inf}. Rows with all
+indicators missing are not re-scored.
 
 The re-scoring uses the first \code{fallback_method} supplied (default \code{"EMB"}),
 and then automatically retries the other (e.g. \code{"EBM"}) if needed.
