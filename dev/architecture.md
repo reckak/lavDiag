@@ -17,7 +17,7 @@ fitted lavaan model (fit)
 |         (with ordinal items, columns laid out as in the chunked path: data, then scores)
 |     +-- model with ordinal items: chunked lavaan::lavPredict() via furrr,
 |         with dummy rows so every chunk sees all categories / non-zero variance
-|     +-- optional re-scoring of extreme factor scores (EMB/EBM fallback)
+|     +-- optional re-scoring of extreme factor scores (EBM fallback)
 |
 +-- augment(fit, data, info) ................... one row per case
 |     +-- .augment_continuous()  yhat = nu + Lambda * eta, residuals, delta-method SE/CI

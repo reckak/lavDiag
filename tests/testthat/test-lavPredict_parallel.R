@@ -111,3 +111,36 @@ test_that("chunks that lack a category of an ordinal item are scored as by lavaa
   expect_equal(as.matrix(out_mg[ord]), as.matrix(d[ord]), ignore_attr = TRUE)
   expect_equal(out_mg$visual, as.numeric(unlist(ref_mg)), tolerance = 1e-8)
 })
+
+test_that("the extreme-score correction calls lavaan with method EBM only", {
+  # lavaan has no method "EMB": the old default fallback_method = c("EMB", "EBM")
+  # made every correction call lavaan::lavPredict(method = "EMB"), which failed
+  # with "unknown method: emb", before it used "EBM".
+  fit <- .fit_hs_ord()
+  expect_identical(eval(formals(lavPredict_parallel)$fallback_method), "EBM")
+
+  called <- character()
+  real   <- lavaan::lavPredict
+  local_mocked_bindings(
+    lavPredict = function(object, ..., method = "EBM") {
+      called <<- c(called, method)
+      real(object, ..., method = method)
+    },
+    .package = "lavaan"
+  )
+  # a low threshold flags many rows
+  out <- lavPredict_parallel(fit, plan = "sequential", extreme_rule = "abs",
+                             extreme_k = 0.5, flag_column = TRUE)
+  expect_gt(sum(out$.fs_corrected), 0L)
+  expect_true("EBM" %in% called)
+  expect_false("EMB" %in% toupper(called))
+
+  # "EMB" still works as a deprecated name of "EBM"
+  expect_warning(
+    out_emb <- lavPredict_parallel(fit, plan = "sequential", extreme_rule = "abs",
+                                   extreme_k = 0.5, flag_column = TRUE,
+                                   fallback_method = "EMB"),
+    "EBM"
+  )
+  expect_equal(out_emb, out)
+})

@@ -13,7 +13,7 @@ lavPredict_parallel(
   extreme_by = c("auto", "group", "global"),
   extreme_k = 4,
   extreme_eps = 1e-08,
-  fallback_method = c("EMB", "EBM"),
+  fallback_method = "EBM",
   flag_column = FALSE,
   diagnostics = FALSE,
   workers = NULL,
@@ -43,7 +43,7 @@ always called with \code{transform = FALSE}. If a covariance matrix is not posit
 definite, the scores are left unchanged. SE columns are not transformed.}
 
 \item{method}{Character; estimation method passed to \code{lavaan::lavPredict()}
-(e.g., \code{"ml"}, \code{"regression"}, \code{"EBM"}, \code{"EMB"}).}
+(e.g., \code{"ml"}, \code{"regression"}, \code{"EBM"}).}
 
 \item{correct_extremes}{Logical; if \code{TRUE}, re-score only flagged rows via \code{fallback_method}.
 Applies only to models with ordinal indicators and \code{method = "ml"}.}
@@ -57,8 +57,10 @@ are computed within groups.}
 
 \item{extreme_eps}{Small numeric to guard division by zero in z-scores (default = 1e-8).}
 
-\item{fallback_method}{Character; fallback method(s) for corrected rows.
-Default tries \code{"EMB"} first, then \code{"EBM"} if that fails.}
+\item{fallback_method}{Character; method of \code{lavaan::lavPredict()} for
+re-scoring flagged rows. Only \code{"EBM"} (the default) is supported. \code{"EMB"},
+the first element of the former default \code{c("EMB", "EBM")}, is not a lavaan
+method; it is accepted with a deprecation warning and replaced by \code{"EBM"}.}
 
 \item{flag_column}{Logical; if \code{TRUE}, add column \code{.fs_corrected} marking corrected rows.}
 
@@ -125,8 +127,8 @@ the threshold; the maximum across latents is used.
 \item \code{"abs"}: simple absolute threshold: \code{abs(FS) > extreme_k}.
 }
 
-The re-scoring uses the first \code{fallback_method} supplied (default \code{"EMB"}),
-and then automatically retries the other (e.g. \code{"EBM"}) if needed.
+Flagged rows are re-scored with \code{lavaan::lavPredict(method = "EBM")}
+(empirical Bayes modal estimates; \code{fallback_method}).
 
 If \code{flag_column = TRUE}, a logical column \code{.fs_corrected} marks corrected rows.
 If \code{diagnostics = TRUE}, columns \code{.fs_rule} and \code{.fs_metric} are attached and an
