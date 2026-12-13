@@ -78,6 +78,13 @@
   `lavaan::lavInspect(fit, "group.label")`) instead of the alphabetical order
   of the group labels. The plotted curves, points and metric values are
   unchanged.
+* The default `fallback_method` of `lavPredict_parallel()` is now `"EBM"`
+  instead of `c("EMB", "EBM")`. lavaan has no method `"EMB"`, so every
+  correction of extreme factor scores first called
+  `lavaan::lavPredict(method = "EMB")`, which failed with an "unknown method"
+  error, and then used `"EBM"`; the documentation said that `"EMB"` was tried
+  first. `fallback_method = "EMB"` still works, with a deprecation warning, and
+  means `"EBM"`. Results are unchanged.
 * The documentation of `item_data(data = )` now says what the argument
   accepts: the output of `lavPredict_parallel()` (for multi-group models, its
   per-group list). It described raw data, which `item_data()` cannot use

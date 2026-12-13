@@ -29,8 +29,8 @@
 #' lowest or highest category. Their `.fs_metric` is `Inf`. Rows with all
 #' indicators missing are not re-scored.
 #'
-#' The re-scoring uses the first `fallback_method` supplied (default `"EMB"`),
-#' and then automatically retries the other (e.g. `"EBM"`) if needed.
+#' Flagged rows are re-scored with `lavaan::lavPredict(method = "EBM")`
+#' (empirical Bayes modal estimates; `fallback_method`).
 #'
 #' If `flag_column = TRUE`, a logical column `.fs_corrected` marks corrected rows.
 #' If `diagnostics = TRUE`, columns `.fs_rule` and `.fs_metric` are attached and an
@@ -77,7 +77,7 @@
 #' @param distinct_threshold Numeric; when `distinct = "auto"`, apply `distinct()`
 #'   only if `nrow(data) >= distinct_threshold` (default = 5e4). Ignored for mixed models.
 #' @param method Character; estimation method passed to `lavaan::lavPredict()`
-#'   (e.g., `"ml"`, `"regression"`, `"EBM"`, `"EMB"`).
+#'   (e.g., `"ml"`, `"regression"`, `"EBM"`).
 #' @param transform Logical (default `FALSE`). If `TRUE` and factor scores are
 #'   returned (no `type` other than `"lv"` in `...`), the final scores (after any
 #'   extreme-score correction) are linearly transformed within each group so that
@@ -96,8 +96,10 @@
 #'   are computed within groups.
 #' @param extreme_k Numeric; rule-dependent threshold (default = 4).
 #' @param extreme_eps Small numeric to guard division by zero in z-scores (default = 1e-8).
-#' @param fallback_method Character; fallback method(s) for corrected rows.
-#'   Default tries `"EMB"` first, then `"EBM"` if that fails.
+#' @param fallback_method Character; method of `lavaan::lavPredict()` for
+#'   re-scoring flagged rows. Only `"EBM"` (the default) is supported. `"EMB"`,
+#'   the first element of the former default `c("EMB", "EBM")`, is not a lavaan
+#'   method; it is accepted with a deprecation warning and replaced by `"EBM"`.
 #' @param flag_column Logical; if `TRUE`, add column `.fs_corrected` marking corrected rows.
 #' @param diagnostics Logical; if `TRUE`, attach diagnostic columns and attribute `fs_n_corrected`.
 #' @param ... Additional arguments passed to `lavaan::lavPredict()`.
@@ -150,7 +152,7 @@ lavPredict_parallel <- function(fit,
                                 extreme_by         = c("auto","group","global"),
                                 extreme_k          = 4,
                                 extreme_eps        = 1e-8,
-                                fallback_method    = c("EMB","EBM"),
+                                fallback_method    = "EBM",
                                 flag_column        = FALSE,
                                 diagnostics        = FALSE,
                                 workers            = NULL,
@@ -164,7 +166,15 @@ lavPredict_parallel <- function(fit,
                                 distinct_threshold = 5e4,
                                 ...
 ) {
-  fallback_method <- match.arg(fallback_method)
+  # lavaan has no method "EMB": the former default c("EMB", "EBM") always ended
+  # up with "EBM" after a failed call
+  if (is.character(fallback_method) && length(fallback_method) >= 1L &&
+      identical(toupper(fallback_method[1L]), "EMB")) {
+    warning("`fallback_method = \"EMB\"` is deprecated: lavaan has no method \"EMB\". ",
+            "Using \"EBM\".", call. = FALSE)
+    fallback_method <- "EBM"
+  }
+  fallback_method <- match.arg(fallback_method, "EBM")
   extreme_rule    <- match.arg(extreme_rule)
   extreme_by      <- match.arg(extreme_by)
 
@@ -419,7 +429,7 @@ lavPredict_parallel <- function(fit,
       dummy <- dummy[, names(sub_df), drop = FALSE]; dummy$.ix <- NA_integer_
       nd <- dplyr::bind_rows(dummy, sub_df)
 
-      try_methods <- c(fallback_method, setdiff(c("EMB","EBM"), fallback_method))
+      try_methods <- fallback_method
       pred_ok <- NULL; last_err <- NULL
       for (mth in try_methods) {
         args_f <- list(object = fit, newdata = nd, append.data = TRUE, assemble = TRUE, method = mth,
@@ -612,7 +622,7 @@ lavPredict_parallel <- function(fit,
     dummy <- dummy[, names(sub_df), drop = FALSE]; dummy$.ix <- NA_integer_
     nd <- dplyr::bind_rows(dummy, sub_df)
 
-    try_methods <- c(fallback_method, setdiff(c("EMB","EBM"), fallback_method))
+    try_methods <- fallback_method
     pred_ok <- NULL; last_err <- NULL
     for (mth in try_methods) {
       args_f <- list(object = fit, newdata = nd, append.data = TRUE, assemble = TRUE, method = mth,
