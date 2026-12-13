@@ -279,7 +279,7 @@ Such an item has `NA` empirical columns in `original_data` and `new_data` and
 Errors raised elsewhere in a task are not caught. The known case is
 separation: when the factor scores order the cases (almost) exactly by the
 item's categories, the ordinal model has no finite maximum-likelihood
-estimate (slope and cut points diverge) and `gam.fit3` stops with "inner loop
+estimate (slope and cut points diverge) and mgcv (`gam.fit4`) stops with "inner loop
 1; can't correct step size". `.fit_hs_ord()` shows it for x9 (standardized
 loading 0.90 on `speed`, x7 and x8 below 0.6; one case out of order). mgcv
 does not always stop in this situation: the same data with
