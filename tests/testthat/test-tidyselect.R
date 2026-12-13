@@ -16,24 +16,22 @@ test_that("resid_cor() and resid_qq() use no deprecated tidyselect syntax", {
 })
 
 # `rlang::.data$col` (with the namespace) is not the data-mask pronoun and
-# fails inside dplyr verbs: lavPredict_parallel(distinct = "always"), and
-# distinct = "auto" with at least distinct_threshold rows, stopped with
-# "Can't subset `.data` outside of a data mask context".
-test_that("lavPredict_parallel(distinct = 'always') scores as without distinct", {
-  skip_on_cran()  # starts two background R processes
-  local_restore_plan()
-  withr::local_options(mc.cores = 2L)
+# fails inside dplyr verbs: lavPredict_parallel(distinct = "always") of lavDiag
+# 0.1.0 stopped with "Can't subset `.data` outside of a data mask context".
+# factor_scores() leaves duplicated response patterns to lavaan, which scores
+# each pattern once; its own dplyr code builds the dummy rows for re-scoring
+# extreme scores, per group with `.data[[group_var]]`.
+test_that("factor_scores() uses no deprecated tidyselect syntax", {
+  withr::local_options(lifecycle_verbosity = "error")
   fit <- .fit_hs_ord("visual =~ x1 + x2 + x3")   # 301 rows, 27 response patterns
-  out_d <- lavPredict_parallel(fit, return_type = "data", workers = 2,
-                               distinct = "always", correct_extremes = FALSE)
-  out_n <- lavPredict_parallel(fit, return_type = "data", workers = 2,
-                               distinct = "never", correct_extremes = FALSE)
-  expect_equal(out_d, out_n, tolerance = 1e-10)
+  expect_no_error(out <- factor_scores(fit, flag_column = TRUE))
+  expect_gt(sum(out$.fs_corrected), 0L)
+  # each response pattern has one score
+  key <- paste(out$x1, out$x2, out$x3)
+  expect_true(all(tapply(out$visual, key, function(x) length(unique(x))) == 1L))
 
-  fit_mg <- .fit_hs_ord("visual =~ x1 + x2 + x3", group = "school")
-  mg_d <- lavPredict_parallel(fit_mg, return_type = "data", workers = 2,
-                              distinct = "always", correct_extremes = FALSE)
-  mg_n <- lavPredict_parallel(fit_mg, return_type = "data", workers = 2,
-                              distinct = "never", correct_extremes = FALSE)
-  expect_equal(mg_d, mg_n, tolerance = 1e-10)
+  fit_mg <- .fit_hs_ord("visual =~ x1 + x2 + x3\n textual =~ x4 + x5 + x6",
+                        ordinal = c("x1", "x2", "x3"), group = "school")
+  expect_no_error(out_mg <- factor_scores(fit_mg, flag_column = TRUE))
+  expect_gt(sum(out_mg$.fs_corrected), 0L)
 })

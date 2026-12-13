@@ -14,16 +14,16 @@
 #' In addition, if `se = TRUE`, group-wise summaries of factor-score standard errors
 #' are attached: for each *(group × latent)* block, the SE column is filled by a
 #' summary (default **median**) of the original factor-score SEs obtained from
-#' lavPredict_parallel(se = TRUE). This provides a practical SE reference on the
+#' factor_scores(se = TRUE). This provides a practical SE reference on the
 #' grid, even though the grid rows are synthetic and not tied to real observations.
 #'
 #' @param fit A converged [`lavaan`] object with a mean structure and measurement
 #'   parameters (lambda + nu).
 #' @param info Optional list returned by model_info(). If `NULL`, it is computed.
 #' @param data Optional precomputed factor-score data (a data.frame/tibble)
-#'   as returned by `lavPredict_parallel(fit, return_type = "data", se = TRUE)`.
+#'   as returned by `factor_scores(fit, se = TRUE)`.
 #'   If provided, the function **uses this object directly** to compute ranges and
-#'   SE summaries and **does not** call `lavPredict_parallel()` again.
+#'   SE summaries and **does not** call `factor_scores()` again.
 #' @param level Confidence level for delta-method CIs; default `0.95`.
 #' @param vcov_type Optional character string forwarded to `lavaan::vcov()` as `type`
 #'   (`"free"` or `"user"`). If `NULL` (default), `vcov(fit)` is used.
@@ -51,7 +51,7 @@
 #'
 #' @section Notes:
 #' * Only **continuous** indicators are used; ordinal indicators (if present) are ignored.
-#' * Empirical ranges are computed from factor scores via [lavPredict_parallel()], but the
+#' * Empirical ranges are computed from factor scores via [factor_scores()], but the
 #'   original observed data are not returned.
 #' * If a latent's empirical range in a group is degenerate (`min == max`) or non-finite,
 #'   a fallback range `[-3, 3]` is used.
@@ -103,9 +103,10 @@
   # -- Factor scores only for ranges (and optional SE summaries) ---------------
   fs_df <- if (is.null(data)) {
     if (isTRUE(length(ov_ord))) se <- FALSE
-    lavPredict_parallel(fit, return_type = "data",
-                        se = isTRUE(se), prefix_se_fs = prefix_se)
+    factor_scores(fit, se = isTRUE(se), prefix_se_fs = prefix_se, info = info)
   } else data
+  # Plain table: the class and metadata of factor_scores() are not needed here
+  fs_df <- .fs_plain(fs_df)
 
   # Mini-normalization: allow `data` to be a per-group list
   if (is.list(fs_df) && !is.data.frame(fs_df)) {

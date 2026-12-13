@@ -65,7 +65,9 @@ runs. `local_cran_cores()` in `tests/testthat/helper-cores.R` simulates the
 CRAN machine on any computer: it mocks `parallel::detectCores()` to return 32
 and sets `mc.cores = 2` and `MC_CORES=2` for one test. To check that a code path
 starts no local workers at all, mock `.n_local_workers()` to throw an error
-(see `test-prepare.R`).
+(see `test-prepare.R`); for `factor_scores()`, which starts its own cluster
+instead of a `future` plan, also mock `.fs_start_cluster()` (see
+`test-factor_scores.R`).
 
 ### Parallel code and `load_all()`
 
@@ -75,6 +77,14 @@ workers fail with "there is no package called 'lavDiag'". If an older version
 is installed, workers silently run the old code. Before testing a parallel code
 path, run `devtools::install()`, or pass `plan = "sequential"`.
 `R CMD check` installs the package itself, so it is not affected.
+
+`factor_scores()` is the exception: its workers run lavaan's code only
+(`lavaan::lavPredict(parallel = )`), so they do not need lavDiag. Which kind
+of workers it uses depends on the platform: forked processes where
+`parallelly::supportsMulticore()` is `TRUE` (Linux and macOS outside RStudio),
+a PSOCK cluster elsewhere (Windows, RStudio). A local run therefore exercises
+one of the two paths only; CI covers the other one (the tests with
+`workers = 2` are skipped on CRAN, not on CI).
 
 ## Continuous integration
 

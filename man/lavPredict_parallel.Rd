@@ -2,7 +2,7 @@
 % Please edit documentation in R/lavPredict_parallel.R
 \name{lavPredict_parallel}
 \alias{lavPredict_parallel}
-\title{Fast & robust parallel wrapper for lavaan::lavPredict()}
+\title{Deprecated: factor scores of a lavaan model}
 \usage{
 lavPredict_parallel(
   fit,
@@ -29,177 +29,118 @@ lavPredict_parallel(
 )
 }
 \arguments{
-\item{fit}{lavaan model object.}
+\item{fit}{A fitted \code{lavaan} model object with at least one latent variable.
+Multilevel models are not supported.}
 
-\item{transform}{Logical (default \code{FALSE}). If \code{TRUE} and factor scores are
-returned (no \code{type} other than \code{"lv"} in \code{...}), the final scores (after any
-extreme-score correction) are linearly transformed within each group so that
-their sample means and covariance matrix equal the model-implied latent means
-and covariances (\code{lavInspect(fit, "mean.lv")}, \code{lavInspect(fit, "cov.lv")}).
-This serves the same purpose as \code{transform = TRUE} in \code{lavaan::lavPredict()},
-but lavDiag applies it after prediction (using Cholesky factors of both
-covariance matrices), also for ordinal models; \code{lavaan::lavPredict()} itself is
-always called with \code{transform = FALSE}. If a covariance matrix is not positive
-definite, the scores are left unchanged. SE columns are not transformed.}
+\item{transform}{Logical (default \code{FALSE}). If \code{TRUE}, the final scores
+(after any extreme-score correction) are linearly transformed within each
+group so that their sample means and covariance matrix equal the
+model-implied latent means and covariances (\code{lavInspect(fit, "mean.lv")},
+\code{lavInspect(fit, "cov.lv")}). This serves the same purpose as
+\code{transform = TRUE} in \code{lavaan::lavPredict()}, but lavDiag applies it after
+prediction, using Cholesky factors of both covariance matrices;
+\code{lavaan::lavPredict()} itself is called without \code{transform}. If a
+covariance matrix is not positive definite, the scores are left
+unchanged. Standard errors are not transformed.}
 
-\item{method}{Character; estimation method passed to \code{lavaan::lavPredict()}
-(e.g., \code{"ml"}, \code{"regression"}, \code{"EBM"}).}
+\item{method}{Character; \code{method} of \code{\link[lavaan:lavPredict]{lavaan::lavPredict()}}, e.g. \code{"ml"}
+(the default; Bartlett scores for continuous indicators), \code{"EBM"} or
+\code{"regression"}.}
 
-\item{correct_extremes}{Logical; if \code{TRUE}, re-score only flagged rows via \code{fallback_method}:
-rows with extreme or non-finite ML scores (see Details).
-Applies only to models with ordinal indicators and \code{method = "ml"}.}
+\item{correct_extremes}{Logical; if \code{TRUE} (default), re-score cases with
+extreme or non-finite ML scores. Applies only to models with ordinal
+indicators and \code{method = "ml"}. See \emph{Extreme-score handling}.}
 
-\item{extreme_rule}{One of \code{"auto"}, \code{"abs"}, \code{"z_by_se"}, \code{"mad"}.  See details above.}
+\item{extreme_rule}{One of \code{"auto"}, \code{"abs"}, \code{"z_by_se"}, \code{"mad"}; see
+\code{\link[=factor_scores]{factor_scores()}}.}
 
-\item{extreme_by}{One of \code{"auto"}, \code{"group"}, \code{"global"}.  If \code{"group"}, thresholds
-are computed within groups.}
+\item{extreme_by}{One of \code{"auto"}, \code{"group"}, \code{"global"}; whether the metric
+is computed within groups or over all cases. \code{"auto"} means \code{"group"} for
+multi-group models.}
 
-\item{extreme_k}{Numeric; rule-dependent threshold (default = 4).}
+\item{extreme_k}{Single number; cases with a metric above it are flagged
+(default 4).}
 
-\item{extreme_eps}{Small numeric to guard division by zero in z-scores (default = 1e-8).}
+\item{extreme_eps}{Small positive number; lower bound of the standard error
+in the \code{"z_by_se"} rule (default \code{1e-8}).}
 
 \item{fallback_method}{Character; method of \code{lavaan::lavPredict()} for
 re-scoring flagged rows. Only \code{"EBM"} (the default) is supported. \code{"EMB"},
 the first element of the former default \code{c("EMB", "EBM")}, is not a lavaan
 method; it is accepted with a deprecation warning and replaced by \code{"EBM"}.}
 
-\item{flag_column}{Logical; if \code{TRUE}, add column \code{.fs_corrected} marking corrected rows.}
+\item{flag_column}{Logical; if \code{TRUE}, add the logical column
+\code{.fs_corrected}, \code{TRUE} for re-scored cases.}
 
-\item{diagnostics}{Logical; if \code{TRUE}, attach diagnostic columns and attribute \code{fs_n_corrected}.}
+\item{diagnostics}{Logical; if \code{TRUE}, add the column \code{.fs_metric} with the
+metric of each case (\code{NA} when no correction applies to the model).}
 
-\item{workers}{Optional integer; number of local parallel workers. The
-default \code{NULL} uses \code{parallelly::availableCores(omit = 1)}, one less than
-the CPU cores available to the R session (at least 1). Larger values than
-\code{\link[parallelly:availableCores]{parallelly::availableCores()}} are reduced to it with a warning. See
+\item{workers}{\code{NULL} or a single number; number of parallel workers. See
 \emph{Parallel processing}.}
 
-\item{plan}{One of \code{"auto"}, \code{"multisession"}, \code{"multicore"}, \code{"sequential"}.
-See \emph{Parallel processing}.}
+\item{plan}{One of \code{"auto"}, \code{"multisession"}, \code{"multicore"},
+\code{"sequential"}. Only \code{"sequential"} has an effect: it computes the scores
+without parallel workers.}
 
-\item{chunk_size}{Optional integer; number of rows per chunk (default computed adaptively).}
+\item{chunk_size, progress, distinct, distinct_threshold}{Ignored, with a
+warning when a value other than the default is supplied.}
 
-\item{return_type}{\code{"list"} or \code{"data"}; determines multi-group return format.}
+\item{return_type}{\code{"list"} (default) or \code{"data"}; for multi-group models,
+return a list with one tibble per group, named by the group labels, or
+one tibble. Single-group models always give one tibble.}
 
-\item{progress}{Logical; show \code{furrr} progress bar.}
+\item{se}{Logical; if \code{TRUE}, add the standard errors of the factor scores
+as columns \verb{.se_<latent>} (see \code{prefix_se_fs}). These are lavaan's
+standard errors for the chosen \code{method}
+(\code{lavaan::lavPredict(se = "standard")}), which treat the model parameters
+as known. \code{NA} where lavaan returns none.}
 
-\item{se}{Logical; if \code{TRUE} and model is continuous-only, attach standard-error
-columns for factor scores.}
+\item{prefix_se_fs}{Character; prefix of the standard-error columns
+(default \code{".se_"}).}
 
-\item{prefix_se_fs}{Character; prefix for SE columns (default = \code{".se_"}).}
-
-\item{distinct}{One of \code{"never"}, \code{"auto"}, \code{"always"}; controls use of \code{distinct()}
-to shrink duplicated rows.}
-
-\item{distinct_threshold}{Numeric; when \code{distinct = "auto"}, apply \code{distinct()}
-only if \code{nrow(data) >= distinct_threshold} (default = 5e4). Ignored for mixed models.}
-
-\item{...}{Additional arguments passed to \code{lavaan::lavPredict()}.}
+\item{...}{Further arguments passed to \code{\link[lavaan:lavPredict]{lavaan::lavPredict()}}, for example
+\code{optim_method}. Arguments that \code{factor_scores()} sets itself (\code{newdata},
+\code{type}, \code{se}, \code{parallel}, \code{ncpus}, \code{cl} and others) are not accepted.
+In \code{print()}: arguments passed on to the print method of tibbles, for
+example \code{n} for the number of rows shown.}
 }
 \value{
-A tibble (single-group) or a list/tibble (multi-group, depending on \code{return_type}),
-containing the observed indicators, predicted factor scores and optionally SEs
-and diagnostics. Ordinal indicators keep the numeric codes of the data the
-model was fitted to (e.g. 0, 1, 2 for items coded from 0), although lavaan
-stores them as 1, ..., K; items whose categories have non-numeric labels
-(e.g. an ordered factor with levels \code{"low"}, \code{"mid"}, \code{"high"}) are numbered
-1, ..., K. The values used are in \code{model_info(fit)$ov_ordinal_scores}.
+For \code{return_type = "data"} and for single-group models, the tibble
+of \code{\link[=factor_scores]{factor_scores()}}. For multi-group models with \code{return_type = "list"},
+a list of tibbles, one per group in the order of the model, with the
+attribute \code{lavdiag_fs_meta}.
 }
 \description{
-Parallel, ordinal-aware, and mixed-safe implementation of \code{lavaan::lavPredict()}.
+\code{lavPredict_parallel()} is deprecated; use \code{\link[=factor_scores]{factor_scores()}} instead. It now
+calls \code{factor_scores()} and returns its result, so the output has the
+columns of \code{factor_scores()}: \code{.rid}, \code{.gid}, \code{.group}, the factor scores,
+their standard errors, the observed variables, and the columns requested
+with \code{flag_column} and \code{diagnostics}.
 }
 \details{
-\subsection{Model-type behavior}{
+Differences from lavDiag 0.1.0:
 \itemize{
-\item \strong{Purely ordinal models:}
-Optionally reduces duplicated work via \code{dplyr::distinct()} on full rows.
-Prepends “all-categories” dummy rows per group to stabilize chunk predictions.
-\item \strong{Mixed models (ordinal + continuous):}
-No deduplication (predictions depend on continuous values).
-Additionally prepends “variance-insurance” dummy rows to ensure non-zero variance
-of all continuous variables within each group.
-}
-}
-
-\subsection{Robust extreme-score handling}{
-
-If \code{correct_extremes = TRUE}, only flagged rows are re-scored using a fallback method.
-The flagging rule is controlled by \code{extreme_rule}:
-\itemize{
-\item \code{"auto"} (default): per-latent mixed metric — uses \code{"z_by_se"} where SE columns exist
-for that latent, otherwise robust \code{"mad"}. A row is flagged if \strong{any} latent exceeds
-the threshold; the maximum across latents is used.
-\item \code{"z_by_se"}: flags rows where \code{abs(FS) / pmax(SE, eps) > extreme_k} for any latent.
-\item \code{"mad"}: robust Z: \verb{abs(FS - median)/(1.4826 × MAD) > extreme_k}.
-\item \code{"abs"}: simple absolute threshold: \code{abs(FS) > extreme_k}.
-}
-
-Whatever the rule, a row is also flagged when its ML score of any latent
-variable is not finite (\code{NA}, \code{NaN}, \code{Inf} or \code{-Inf}). lavaan returns such
-scores for response patterns in which every indicator of a factor is in its
-lowest or highest category. Their \code{.fs_metric} is \code{Inf}. Rows with all
-indicators missing are not re-scored.
-
-Flagged rows are re-scored with \code{lavaan::lavPredict(method = "EBM")}
-(empirical Bayes modal estimates; \code{fallback_method}).
-
-If \code{flag_column = TRUE}, a logical column \code{.fs_corrected} marks corrected rows.
-If \code{diagnostics = TRUE}, columns \code{.fs_rule} and \code{.fs_metric} are attached and an
-attribute \code{fs_n_corrected} is added.  The internal \code{"mixed"} rule is always
-reported as \code{"auto"} for user clarity.
-}
-
-\subsection{Parallel processing}{
-
-Only models with ordinal indicators are scored in parallel (in row chunks,
-one per worker); continuous-only models need a single \code{lavaan::lavPredict()}
-call. The backend is chosen by \code{plan}:
-\itemize{
-\item \code{"auto"} (default): if you have set a parallel plan with
-\code{\link[future:plan]{future::plan()}} (for example \code{future::plan(future::multisession, workers = 4)}),
-it is used as is and lavDiag starts no workers of its own. Otherwise
-lavDiag uses \code{"multisession"} for the duration of the call and then
-restores the previous plan. lavDiag cannot tell an explicit
-\code{future::plan(future::sequential)} from the default sequential plan, so
-to run sequentially use \code{plan = "sequential"}. If \code{workers} is given,
-\code{"auto"} means \code{"multisession"} with that many workers.
-\item \code{"multisession"}, \code{"multicore"}: local workers, see \code{workers}.
-\item \code{"sequential"}: no parallel processing.
-}
-
-The number of local workers never exceeds \code{\link[parallelly:availableCores]{parallelly::availableCores()}},
-which respects the CPU limits of the R session (\code{mc.cores}, \code{MC_CORES},
-job schedulers such as Slurm, cgroups). With one worker the model is scored
-sequentially.
+\item The scores are computed by lavaan's own parallel scoring instead of row
+chunks under a \code{future} plan. \code{plan = "sequential"} still means no
+parallel processing; \code{"multisession"} and \code{"multicore"} have no effect
+(the backend is chosen as in \code{\link[=factor_scores]{factor_scores()}}). \code{chunk_size}, \code{progress},
+\code{distinct} and \code{distinct_threshold} are ignored.
+\item The group of a case is in \code{.gid} and \code{.group} instead of a column named
+after the group variable.
+\item The rule used to detect extreme scores and the number of re-scored cases
+are in the attribute \code{lavdiag_fs_meta} instead of the column \code{.fs_rule}
+and the attribute \code{fs_n_corrected}.
+\item \code{type} other than \code{"lv"} in \code{...} is an error; call
+\code{\link[lavaan:lavPredict]{lavaan::lavPredict()}} for other kinds of predictions.
 }
 }
 \examples{
-\donttest{
-# Convert selected indicators to ordinal
-ord_items <- paste0("x", 1:9)
-HS_ord <- lavaan::HolzingerSwineford1939
-for (v in ord_items) {
-  q <- stats::quantile(HS_ord[[v]], probs = seq(0, 1, length.out = 6), na.rm = TRUE)
-  q <- unique(q)  # guard against duplicate cut points
-  HS_ord[[v]] <- as.ordered(cut(HS_ord[[v]], breaks = q, include.lowest = TRUE))
-}
-
-HS.model <- '
-  visual  =~ x1 + x2 + x3
-  textual =~ x4 + x5 + x6
-  speed   =~ x7 + x8 + x9
-'
-
-# Fit ordinal CFA model
-fit_ord <- lavaan::cfa(
-  HS.model,
-  data             = HS_ord,
-  ordered          = ord_items,
-  estimator        = "WLSMV",
-  parameterization = "delta",
-  meanstructure    = TRUE
-)
-
-# Parallel prediction with automatic extreme-score handling
-lavPredict_parallel(fit_ord, correct_extremes = TRUE)
-}
+HS.model <- 'visual  =~ x1 + x2 + x3
+             textual =~ x4 + x5 + x6
+             speed   =~ x7 + x8 + x9'
+fit <- lavaan::cfa(HS.model,
+                   data = lavaan::HolzingerSwineford1939,
+                   meanstructure = TRUE)
+# Deprecated; the replacement is factor_scores(fit)
+suppressWarnings(lavPredict_parallel(fit))
 }

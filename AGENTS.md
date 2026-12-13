@@ -8,7 +8,7 @@ repository (code, comments, docs, commit messages, PRs) in English.
 ## Project
 
 lavDiag is an R package with diagnostics and visualizations for latent variable
-models fitted with lavaan: factor-score prediction (`lavPredict_parallel()`),
+models fitted with lavaan: factor-score prediction (`factor_scores()`),
 data augmentation with model predictions, residuals and delta-method SEs/CIs
 (`augment()`), model-based latent grids (`prepare()`), empirical (GAM) versus
 model-implied item curves (`item_data()`, `item_plot()`), residual diagnostics
@@ -90,7 +90,7 @@ These follow the existing code; match the surrounding file when in doubt.
   described in `dev/architecture.md`. Keep exported argument names, defaults and
   output column names stable.
 - Optional heavy inputs follow the reuse pattern: `info` (from `model_info()`)
-  and `data` (from `lavPredict_parallel()`) are computed once and passed down.
+  and `data` (from `factor_scores()`) are computed once and passed down.
 - Strings in R code must be ASCII; write other characters as `\u` escapes.
   Comments and roxygen text may use UTF-8.
 - Do not catch errors and silently return `NULL` in new code. If a fallback is

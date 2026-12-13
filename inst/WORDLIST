@@ -3,10 +3,12 @@ Bentler
 CFA
 Corrplot
 Dancho
+EBM
 FS
 Parallelization
 RJ
 Rosseel
+RStudio
 SEs
 Simko
 Slowikowski
@@ -23,6 +25,7 @@ jss
 latents
 lavPredict
 lavaan
+lavaan's
 linewidth
 lv
 mgcv

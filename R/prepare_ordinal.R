@@ -76,18 +76,20 @@
   if (length(ov_ord) == 0L) rlang::abort("No ordinal indicators in the model.")
   if (length(latent_names) == 0L) rlang::abort("No latent variables detected.")
 
-  # -- Parallel plan (before the factor scores, which reuse it) ----------------
+  # -- Factor scores for ranges (and optional SE summaries) --------------------
+  # Computed without futures (factor_scores()), before the plan is set
+  fs_df <- if (is.null(data)) {
+    factor_scores(fit, se = FALSE, prefix_se_fs = prefix_se, info = info,
+                  workers = .fs_workers(plan, workers))
+  } else data
+  # Plain table: the class and metadata of factor_scores() are not needed here
+  fs_df <- .fs_plain(fs_df)
+
+  # -- Parallel plan -----------------------------------------------------------
   if (plan != "none") {
     reset_plan <- .set_future_plan(plan = plan, workers = workers, cluster = cluster)
     on.exit(reset_plan(), add = TRUE)
   }
-
-  # -- Factor scores for ranges (and optional SE summaries) --------------------
-  fs_df <- if (is.null(data)) {
-    lavPredict_parallel(fit, return_type = "data",
-                        se = FALSE, prefix_se_fs = prefix_se,
-                        plan = .inner_plan())
-  } else data
 
   # Allow per-group list input
   if (is.list(fs_df) && !is.data.frame(fs_df)) {

@@ -4,7 +4,7 @@
 
 * lavDiag no longer starts `parallel::detectCores() - 1` local workers, which
   overused CPUs on shared machines and got version 0.1.0 archived on CRAN.
-  The default number of workers in `lavPredict_parallel()`, `prepare()` and
+  The default number of workers in `factor_scores()`, `prepare()` and
   `item_data()` is now `parallelly::availableCores(omit = 1)`, which respects
   `mc.cores`/`MC_CORES`, `_R_CHECK_LIMIT_CORES_`, job schedulers (e.g. Slurm)
   and cgroups. A larger `workers` value is reduced to
@@ -18,15 +18,78 @@
   workers above. lavDiag cannot tell an explicit
   `future::plan(future::sequential)` from the default plan; to run
   sequentially, pass `plan = "sequential"`.
-* `item_data()` sets its plan once and also uses it for the factor scores and
-  for `prepare()`, so it starts at most one pool of workers per call, and
-  `item_data(plan = "sequential")` no longer starts workers when it computes
-  the factor scores. `prepare()` likewise computes the factor scores once,
-  under its own `plan`.
+* `item_data()` and `prepare()` compute the factor scores once, before they
+  set their plan, and `item_data()` uses its plan for `prepare()` too. At most
+  one pool of workers runs at a time, and `plan = "sequential"` starts no
+  workers for the factor scores either.
 * `plan = "cluster"` now works; it previously passed the cluster object to
   `future::plan()` instead of `future::cluster`.
 * These changes affect speed and the number of R processes only; results are
   unchanged.
+
+### Factor scores: `factor_scores()` replaces `lavPredict_parallel()`
+
+* New function `factor_scores()`. It computes the factor scores with one
+  `lavaan::lavPredict()` call and returns them, with the observed variables,
+  in one tibble whose columns and column types are the same for every model
+  (continuous, ordinal or mixed indicators; one group or several): `.rid`,
+  `.gid`, `.group`, the factor scores, `.se_<latent>` (with `se = TRUE`), the
+  observed variables, `.fs_corrected` (with `flag_column = TRUE`) and
+  `.fs_metric` (with `diagnostics = TRUE`). Every column is a plain integer,
+  character, double or logical vector. `lavPredict_parallel()` put the scores
+  before or after the items, returned them as `lavaan.matrix` or numeric and
+  added the group column in different places, depending on the model and on
+  the number of workers.
+* `factor_scores()` keeps the re-scoring of extreme and non-finite ML scores
+  of models with ordinal indicators (`correct_extremes`, `extreme_rule`,
+  `extreme_by`, `extreme_k`, `fallback_method`). What is the same for all
+  rows is no longer a column: the attribute `lavdiag_fs_meta` holds the
+  method, the rule, the threshold and the number of re-scored cases, and
+  printing the table shows a note such as "57 of 301 cases had extreme or
+  non-finite ML factor scores and were re-scored with EBM" above it. The
+  column `.fs_rule` and the attribute `fs_n_corrected` are gone.
+* Models with ordinal indicators are scored in parallel by lavaan itself
+  (`lavaan::lavPredict(parallel = )`, lavaan 0.7) instead of in chunks passed
+  as `newdata`. With the same number of workers this was 10-25% faster in our
+  timings on Windows, and about twice as fast for data with many repeated
+  response patterns; the scores are identical. `workers` sets the number of
+  workers (at most `parallelly::availableCores()`); by default workers are
+  started only for data with at least 1000 distinct response patterns. The
+  scoring no longer uses 'future': a plan set with `future::plan()`, and the
+  `plan` argument of `item_data()` and `prepare()`, apply to the GAM fits
+  and the grids only. With a lavaan version without parallel scoring, the
+  scores are computed sequentially. The base package 'parallel' is now
+  imported.
+* `se = TRUE` now gives standard errors for models with ordinal indicators
+  too, with any number of workers (they come from lavaan and are `NA` where
+  lavaan returns none). Re-scored cases get the standard errors of the
+  fallback method.
+* `extreme_rule = "auto"` now always means `"mad"`, so the re-scored cases
+  no longer depend on `se`. Before, it meant `"z_by_se"` when standard errors
+  were available, which for models with ordinal indicators happened only with
+  `se = TRUE`, one worker and lavaan 0.7. An explicit
+  `extreme_rule = "z_by_se"` now works for these models with any number of
+  workers; in the chunked computation it had no standard errors and flagged
+  only non-finite scores.
+* `transform = TRUE` no longer reorders the rows of multi-group models. With
+  `return_type = "data"`, `lavPredict_parallel()` returned the groups in
+  alphabetical order of their labels when `transform = TRUE` and in the order
+  of the model otherwise.
+* Warnings of `lavaan::lavPredict()` are no longer suppressed.
+* `lavPredict_parallel()` is deprecated. It now calls `factor_scores()` and
+  returns its table (for multi-group models with `return_type = "list"`, the
+  default, a list with one such table per group), so the columns and their
+  order differ from version 0.1.0; in particular `.group` replaces the group
+  variable of `return_type = "data"`. `chunk_size`, `progress`, `distinct`
+  and `distinct_threshold` are ignored with a warning, as is a parallel
+  `plan`; `plan = "sequential"` means `workers = 1`. `type` can no longer be
+  passed through `...`: for predictions other than factor scores, call
+  `lavaan::lavPredict()`.
+* `augment()`, `prepare()` and `item_data()` use `factor_scores()` and take
+  its result as `data`; the tables of `lavPredict_parallel()` of version
+  0.1.0 are still accepted. Their results are unchanged, except for the
+  standard errors of factor scores described under "Bug fixes: factor-score
+  standard errors".
 
 ### Changes in output
 
@@ -46,12 +109,12 @@
   branch stops it with the original error message instead of "Neither
   continuous nor ordinal branch succeeded". Previously, a failing branch of a
   mixed model was silently left out of the result.
-* `lavPredict_parallel()` with a single worker now returns the same columns
-  for models with ordinal items as with several workers: the observed data
-  first, as plain numeric vectors, then the factor scores. Previously
-  `augment()` and `item_data()` failed for such models when only one worker
-  was used (for example on a machine with two CPU cores), which became the
-  default on CRAN with the fix above.
+* `augment()` and `item_data()` no longer fail for models with ordinal items
+  when the factor scores are computed by a single worker (for example on a
+  machine with two CPU cores, and on CRAN with the fix above). With one
+  worker, `lavPredict_parallel()` returned other columns for these models
+  than with several workers; `factor_scores()` returns the same columns in
+  every case.
 * `item_data()` now works with binary items. With `fam_ord = "ocat"` (the
   default), or `fam_cont = "ocat"`, an item with two observed categories in a
   group stopped the call with the mgcv error "not enough finite derivatives",
@@ -83,21 +146,36 @@
   correction of extreme factor scores first called
   `lavaan::lavPredict(method = "EMB")`, which failed with an "unknown method"
   error, and then used `"EBM"`; the documentation said that `"EMB"` was tried
-  first. `fallback_method = "EMB"` still works, with a deprecation warning, and
-  means `"EBM"`. Results are unchanged.
+  first. In `lavPredict_parallel()`, `fallback_method = "EMB"` still works,
+  with a deprecation warning, and means `"EBM"`; `factor_scores()` accepts
+  `"EBM"` only. Results are unchanged.
 * The documentation of `item_data(data = )` now says what the argument
-  accepts: the output of `lavPredict_parallel()` (for multi-group models, its
-  per-group list). It described raw data, which `item_data()` cannot use
-  because the empirical curves need the factor scores. The code is unchanged.
-* `lavPredict_parallel(distinct = "always")` no longer fails with "Can't
-  subset `.data` outside of a data mask context" in models with ordinal
-  items; the same happened with `distinct = "auto"` from
-  `distinct_threshold` (50,000) rows on. It now gives the same scores as
-  `distinct = "never"`.
+  accepts: the output of `factor_scores()`. It described raw data, which
+  `item_data()` cannot use because the empirical curves need the factor
+  scores.
+* Factor scores of models with ordinal items no longer fail with "Can't
+  subset `.data` outside of a data mask context" for data with 50,000 or
+  more rows, or with `lavPredict_parallel(distinct = "always")`. lavaan now
+  scores each distinct response pattern once, and `distinct` is ignored.
 * `resid_cor()`, and with it `resid_qq()` and `hopper_plot()`, no longer
   use `.data$` inside `dplyr::select()` and `dplyr::relocate()`, which
   tidyselect 1.2.0 deprecated with a warning and a later version may turn
   into an error. Results are unchanged.
+
+### Bug fixes: factor-score standard errors (results change)
+
+* The standard errors of factor scores of models with continuous indicators
+  only now belong to the scores they are reported with. The scores are
+  lavaan's ML (Bartlett) scores, but `lavPredict_parallel()` took the
+  standard errors from a second `lavaan::lavPredict()` call without `method`,
+  that is, from regression scores, which have smaller standard errors.
+  `factor_scores()` gets scores and standard errors from one call. This
+  changes the `.se_<latent>` columns of `augment()`, `prepare()` and
+  `item_data()` (and of `lavPredict_parallel(se = TRUE)`) for these models:
+  in the three-factor CFA of `HolzingerSwineford1939` from 0.475, 0.332 and
+  0.328 to 0.606, 0.356 and 0.403 (visual, textual, speed). Factor scores,
+  predictions, residuals, their standard errors and confidence intervals,
+  and the curves and metrics of `item_data()` are unchanged.
 
 ### Bug fixes: ordinal indicators (results change)
 
@@ -149,7 +227,7 @@
 * Ordinal items keep the codes of your data. lavaan stores an ordinal item as
   the numbers 1, ..., K of its categories, and lavDiag reported everything on
   that scale, so items coded 0, 1, 2 came back as 1, 2, 3. Now the observed
-  ordinal columns of `lavPredict_parallel()` and `augment()`, the expected
+  ordinal columns of `factor_scores()` and `augment()`, the expected
   scores E(Y) with their CIs and residuals (`augment()`), the model-based
   curves (`prepare()`) and the model-based and empirical predictions and
   category values of `item_data()` and `item_plot()` use the numeric codes of
@@ -165,8 +243,9 @@
   labels, from `lavaan::varTable()`) and `ov_ordinal_scores` (the values
   used). `augment()` now stops with an error when `data` holds values of an
   ordinal item that are not among its codes.
-* `lavPredict_parallel()` with `correct_extremes = TRUE` (the default) now
-  re-scores rows whose ML factor scores are not finite. The ML scores from
+* `factor_scores()` with `correct_extremes = TRUE` (the default) re-scores
+  rows whose ML factor scores are not finite; `lavPredict_parallel()` of
+  version 0.1.0 did not. The ML scores from
   lavaan are `NA` (or infinite) for response patterns in which every indicator
   of a factor is in its lowest or highest category. The extreme-score metric of
   these rows was `NA`, so they were never flagged, although they are the rows

@@ -34,13 +34,13 @@
 #' }
 #'
 #' @param fit A fitted `lavaan` or `blavaan` model object. Must include latent variables.
-#' @param data Optional output of [lavPredict_parallel()] for `fit` (observed
-#'   indicators and factor scores), to reuse instead of computing it: a tibble
-#'   for a single-group model, or for a multi-group model the list of tibbles
-#'   per group (`return_type = "list"`, the default). It is passed to
+#' @param data Optional output of [factor_scores()] for `fit` (observed
+#'   indicators and factor scores), to reuse instead of computing it. The list
+#'   of tibbles per group that `lavPredict_parallel()` returned for multi-group
+#'   models in lavDiag 0.1.0 is also accepted. It is passed to
 #'   [augment()]. Raw data are not accepted: the empirical curves need the
 #'   factor scores. If `NULL` (the default), `item_data()` calls
-#'   `lavPredict_parallel(fit)` under its own `plan`, with factor-score
+#'   `factor_scores(fit)` with its own `workers`, with factor-score
 #'   standard errors (`se = TRUE`) for continuous-only models.
 #' @param info Optional output of \code{\link{model_info}}. If `NULL`, it will be computed automatically.
 #' @param remove Optional character vector of indicator names to exclude from the analysis.
@@ -108,9 +108,13 @@
 #' category labels, as in [augment()] (`model_info(fit)$ov_ordinal_scores`).
 #'
 #' @section Parallelization:
-#' Factor scores ([lavPredict_parallel()], models with ordinal items), GAM fits
-#' (`furrr::future_map()` over groups and items) and latent grids ([prepare()])
-#' all run under one plan, set once per call and restored afterwards:
+#' The factor scores of models with ordinal items are computed first, by
+#' [factor_scores()] with this call's `workers`: lavaan scores them in parallel
+#' without futures, and only for data with at least 1000 distinct response
+#' patterns unless `workers` is given. `plan = "sequential"` and `"none"` mean
+#' no workers for this step. The GAM fits (`furrr::future_map()` over groups
+#' and items) and the latent grids ([prepare()]) then run under one plan, set
+#' once per call and restored afterwards:
 #' \itemize{
 #'   \item `"auto"` (default): a parallel plan you have set with [future::plan()]
 #'     is used as is. Otherwise `"multisession"` with `workers` local workers.
@@ -244,25 +248,26 @@ item_data <- function(fit,
   n_groups <- info$n_groups %||% 1L
   gvar     <- info$group_var %||% ".group"
 
-  # Set the plan once for the whole call. The factor scores (lavPredict_parallel()),
-  # the GAM fits and the latent grids (prepare()) all run under it, so at most
-  # one pool of workers is started.
-  reset_plan <- .set_future_plan(plan = plan, workers = workers, cluster = cluster)
-  on.exit(reset_plan(), add = TRUE)
-  inner_plan <- .inner_plan()
-
   vmsg("Computing model-based curves (augment)...")
   aug_data <- data
   if (is.null(aug_data)) {
-    # Same call as inside augment(), but under the plan set above
-    aug_data <- lavPredict_parallel(
+    # Same call as inside augment(), with this call's `workers`. lavaan scores
+    # in parallel without futures (factor_scores()), so this runs before the
+    # plan is set: the workers of the two steps never run at the same time.
+    aug_data <- factor_scores(
       fit,
-      return_type  = "list",
       se           = length(info$ov_ordinal) == 0L,
       prefix_se_fs = ".se_",
-      plan         = inner_plan
+      info         = info,
+      workers      = .fs_workers(plan, workers)
     )
   }
+
+  # Set the plan once for the rest of the call. The GAM fits and the latent
+  # grids (prepare()) run under it, so at most one pool of workers is started.
+  reset_plan <- .set_future_plan(plan = plan, workers = workers, cluster = cluster)
+  on.exit(reset_plan(), add = TRUE)
+  inner_plan <- .inner_plan()
   out <- augment(
     fit            = fit,
     data           = aug_data,

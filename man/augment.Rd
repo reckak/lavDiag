@@ -31,10 +31,10 @@ augment(
 \arguments{
 \item{fit}{A fitted \code{lavaan} model object.}
 
-\item{data}{Optional factor-score output to reuse. Either a \code{data.frame}
-(single-group) or a \code{list} of \code{data.frame}s (per group) as returned
-by \code{\link{lavPredict_parallel}()}. If \code{NULL}, it is computed once
-and reused internally.}
+\item{data}{Optional factor-score output to reuse: the tibble returned by
+\code{\link{factor_scores}()}. A \code{list} of \code{data.frame}s per
+group, as returned by \code{lavPredict_parallel()} in lavDiag 0.1.0, is
+also accepted. If \code{NULL}, it is computed once and reused internally.}
 
 \item{info}{Optional \code{\link{model_info}()} list; if \code{NULL}, it is computed.}
 
@@ -56,9 +56,9 @@ Default \code{TRUE}.}
 \item{pr}{Logical; for ordinal items, include per-category probabilities.
 Default \code{TRUE}.}
 
-\item{se_fs}{Logical; request factor-score SEs from \code{lavPredict_parallel()}
+\item{se_fs}{Logical; request factor-score SEs from \code{factor_scores()}
 for continuous-only models. Ignored when the model contains any ordinal
-indicators. Default \code{TRUE}.}
+indicators, and when \code{data} is supplied. Default \code{TRUE}.}
 
 \item{vcov_type}{Optional \code{type} argument of \code{lavaan::vcov()} for the
 covariance matrix of the parameter estimates used in the delta-method SEs/CIs
@@ -101,8 +101,8 @@ e.g., \code{"__"} giving names like \code{".pr_2__Item1"}. Default \code{"__"}.}
 A tibble-like \code{data.frame}. Columns appear in the following order and with the following rules:
 \itemize{
 \item \strong{(i) Anchors first}: \code{.rid}, \code{.gid}, \code{.group} always lead the table.
-\item \strong{(ii) Original lavPredict columns next}: observed indicators, factor scores, and (optionally) factor-score SEs returned by \code{\link{lavPredict_parallel}()} follow immediately after anchors.
-\item \strong{(iii) FS SEs presence}: factor-score SE columns are present \emph{only} when \code{se_fs = TRUE} \emph{and} the model is continuous-only (i.e., contains no ordinal indicators).
+\item \strong{(ii) Original lavPredict columns next}: observed indicators, factor scores, and (optionally) factor-score SEs returned by \code{\link{factor_scores}()} follow immediately after anchors.
+\item \strong{(iii) FS SEs presence}: unless \code{data} is supplied, factor-score SE columns are present \emph{only} when \code{se_fs = TRUE} \emph{and} the model is continuous-only (i.e., contains no ordinal indicators).
 \item \strong{(iv) Augmentations}: per measurement type, adds \code{y*} (for ordinal), \code{yhat}, CI lower/upper, \code{se_yhat}, residuals, and (for ordinal) per-category probabilities.
 \item \strong{(v) Probability naming}: ordinal probability columns follow the pattern \code{<prefix_pr><cat><sep><item>} (e.g., \code{".pr_X3__A1"}), with the category value of the item (e.g. \code{".pr_X0__A1"} for an item coded from 0).
 }
@@ -127,7 +127,7 @@ outputs from both branches as needed.
 The function reuses optional inputs:
 \itemize{
 \item \code{data}: precomputed factor scores (and optional FS SEs) as returned
-by \code{\link{lavPredict_parallel}()} to avoid duplicate work.
+by \code{\link{factor_scores}()} to avoid duplicate work.
 \item \code{info}: model metadata from \code{\link{model_info}()}.
 }
 Ordinal indicators are reported on the numeric codes of the data the model

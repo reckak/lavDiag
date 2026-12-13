@@ -3,7 +3,7 @@
 #                                  - Phi((tau_{c-1} - nu_j - lambda_j' eta) / sqrt(theta_jj))
 # under both parameterizations (see R/ordinal_helpers.R).
 
-# Observed items plus lavaan's factor scores, in the format of lavPredict_parallel()
+# Observed items plus lavaan's factor scores, in the format lavPredict_parallel() had in lavDiag 0.1.0
 # (one data frame, or a list named by group); avoids the parallel code path.
 ord_fs_data <- function(fit) {
   gl  <- lavaan::lavInspect(fit, "group.label")
