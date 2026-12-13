@@ -34,8 +34,14 @@
 #' }
 #'
 #' @param fit A fitted `lavaan` or `blavaan` model object. Must include latent variables.
-#' @param data Optional data frame with observed indicators used in the model.
-#'   If `NULL`, data are taken from the fitted model.
+#' @param data Optional output of [lavPredict_parallel()] for `fit` (observed
+#'   indicators and factor scores), to reuse instead of computing it: a tibble
+#'   for a single-group model, or for a multi-group model the list of tibbles
+#'   per group (`return_type = "list"`, the default). It is passed to
+#'   [augment()]. Raw data are not accepted: the empirical curves need the
+#'   factor scores. If `NULL` (the default), `item_data()` calls
+#'   `lavPredict_parallel(fit)` under its own `plan`, with factor-score
+#'   standard errors (`se = TRUE`) for continuous-only models.
 #' @param info Optional output of \code{\link{model_info}}. If `NULL`, it will be computed automatically.
 #' @param remove Optional character vector of indicator names to exclude from the analysis.
 #'   Useful when you want to omit specific items from empirical curve estimation and metrics.
