@@ -29,8 +29,14 @@ item_data(
 \arguments{
 \item{fit}{A fitted \code{lavaan} or \code{blavaan} model object. Must include latent variables.}
 
-\item{data}{Optional data frame with observed indicators used in the model.
-If \code{NULL}, data are taken from the fitted model.}
+\item{data}{Optional output of \code{\link[=lavPredict_parallel]{lavPredict_parallel()}} for \code{fit} (observed
+indicators and factor scores), to reuse instead of computing it: a tibble
+for a single-group model, or for a multi-group model the list of tibbles
+per group (\code{return_type = "list"}, the default). It is passed to
+\code{\link[=augment]{augment()}}. Raw data are not accepted: the empirical curves need the
+factor scores. If \code{NULL} (the default), \code{item_data()} calls
+\code{lavPredict_parallel(fit)} under its own \code{plan}, with factor-score
+standard errors (\code{se = TRUE}) for continuous-only models.}
 
 \item{info}{Optional output of \code{\link{model_info}}. If \code{NULL}, it will be computed automatically.}
 

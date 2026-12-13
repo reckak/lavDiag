@@ -78,6 +78,10 @@
   `lavaan::lavInspect(fit, "group.label")`) instead of the alphabetical order
   of the group labels. The plotted curves, points and metric values are
   unchanged.
+* The documentation of `item_data(data = )` now says what the argument
+  accepts: the output of `lavPredict_parallel()` (for multi-group models, its
+  per-group list). It described raw data, which `item_data()` cannot use
+  because the empirical curves need the factor scores. The code is unchanged.
 
 ### Bug fixes: ordinal indicators (results change)
 
