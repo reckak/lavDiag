@@ -267,7 +267,26 @@ scores gets `s(lv, k = n)` and one with 2 or fewer a linear term. `item_data()`
 warns once, listing such latent variables per group. Few distinct scores come
 from few categorical items; when each score belongs to one response pattern,
 the empirical P(y | score) is 0 or 1 and the REML fit is unstable.
-The family depends on the item type and on `fam_ord`/`fam_cont`:
+The family depends on the item type and on `fam_ord`/`fam_cont` (list below).
+
+Every GAM is fitted by `.fit_gam_models()`, which re-signals an error of
+`mgcv::gam()` with the class `lavdiag_gam_fit_error` and mgcv's message. The
+(group x item) task catches only this class and returns `NA` for `mu`, `lwr`,
+`upr` and `ce`, no fit, and the message in `error`; `item_data()` then gives
+one warning (`.gam_fit_warning()`) listing the items, groups and messages.
+Such an item has `NA` empirical columns in `original_data` and `new_data` and
+`NA` agreement metrics (`n_eff` 0); `item_plot()` draws its model curve only.
+Errors raised elsewhere in a task are not caught. The known case is
+separation: when the factor scores order the cases (almost) exactly by the
+item's categories, the ordinal model has no finite maximum-likelihood
+estimate (slope and cut points diverge) and `gam.fit3` stops with "inner loop
+1; can't correct step size". `.fit_hs_ord()` shows it for x9 (standardized
+loading 0.90 on `speed`, x7 and x8 below 0.6; one case out of order). mgcv
+does not always stop in this situation: the same data with
+`parameterization = "theta"` gives a "converged" fit with a second cut point
+near 270, i.e. a near-step curve; lavDiag does not detect that.
+
+Families:
 
 - ordinal item, `fam_ord = "ocat"` (default): `mgcv::ocat(R = number of
   categories)`; expected score from the category probabilities and the

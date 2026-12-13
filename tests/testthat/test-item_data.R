@@ -191,3 +191,100 @@ test_that("item_data works with binary and continuous items in one model", {
     expect_equal(mean(e[ok]), mean(od[[j]][ok]), tolerance = 1e-6)
   }
 })
+
+test_that("item_data warns and returns NA curves for an item whose GAM cannot be fitted", {
+  skip_on_cran() # mgcv + GAMs can be slower on CRAN
+  # x9 dominates the factor speed (standardized loading 0.90; x7, x8 below 0.6),
+  # so the factor scores separate its three categories but for one case and the
+  # ordered-categorical GAM has no finite estimate. mgcv stopped item_data()
+  # with "inner loop 1; can't correct step size".
+  fit <- .fit_hs_ord()
+  w <- character(0L)
+  res <- withCallingHandlers(
+    item_data(fit, plan = "sequential", progress = FALSE, verbose = FALSE),
+    warning = function(cnd) {
+      w <<- c(w, conditionMessage(cnd))
+      invokeRestart("muffleWarning")
+    }
+  )
+  od <- res$original_data
+  s  <- od$speed[order(od$speed)]
+  y9 <- od$x9[order(od$speed)]
+  expect_lte(sum(diff(y9) < 0), 1L)  # x9 is (almost) a step function of the score
+
+  # The other items are fitted as before
+  items <- paste0("x", 1:8)
+  expect_true(all(vapply(od[paste0("e_est_yhat_", items)], function(x) all(is.finite(x)), logical(1L))))
+  g8 <- suppressWarnings(mgcv::gam(x8 ~ s(speed), data = od, family = mgcv::ocat(R = 3),
+                                   method = "REML", select = TRUE))
+  expect_equal(od$e_est_yhat_x8,
+               as.numeric(stats::predict(g8, type = "response") %*% 1:3), tolerance = 1e-8)
+
+  # x9: if mgcv cannot fit the GAM (it may in another version), one warning
+  # names the item with mgcv's message and its empirical results are NA
+  skip_if(all(is.finite(od$e_est_yhat_x9)), "mgcv fitted the GAM of x9")
+  w9 <- grep("could not be fitted for: x9 (mgcv: ", w, fixed = TRUE, value = TRUE)
+  expect_length(w9, 1L)
+  expect_true(all(is.na(unlist(od[paste0(c("e_est", "e_lwr", "e_upr"), "_yhat_x9")]))))
+  m9 <- res$metrics[res$metrics$item == "x9", ]
+  expect_true(all(is.na(unlist(m9[c("c_e", "r2", "rmse", "mae", "r2_pen", "rmse_pen", "mae_pen")]))))
+  expect_true(all(is.finite(res$metrics$r2[res$metrics$item != "x9"])))
+  expect_true(all(is.finite(od$m_est_yhat_x9)))
+  nd <- res$new_data
+  expect_true(all(is.na(unlist(nd[paste0(c("e_est", "e_lwr", "e_upr"), "_x9_speed")]))))
+  expect_true(all(is.finite(nd$e_est_x8_speed[nd$.latent_var == "speed"])))
+  expect_s3_class(item_plot(res, latent = "speed"), "ggplot")
+})
+
+test_that("item_data reports GAM failures by item and group and keeps other errors", {
+  skip_on_cran() # mgcv + GAMs can be slower on CRAN
+  fit <- .fit_mixed_mg()
+  d   <- factor_scores(fit, se = TRUE, prefix_se_fs = ".se_", workers = 1)
+  j   <- model_info(fit)$observed_variables[1L]
+  lab <- model_info(fit)$group_labels
+  real_fit <- .fit_gam_models
+  n_call <- 0L
+  # The first GAM (first item, first group) fails as mgcv would
+  testthat::local_mocked_bindings(.fit_gam_models = function(...) {
+    n_call <<- n_call + 1L
+    if (n_call == 1L) {
+      stop(structure(class = c("lavdiag_gam_fit_error", "error", "condition"),
+                     list(message = "inner loop 1; can't correct step size", call = NULL)))
+    }
+    real_fit(...)
+  })
+  w <- character(0L)
+  res <- withCallingHandlers(
+    item_data(fit, data = d, plan = "sequential", progress = FALSE, verbose = FALSE),
+    warning = function(cnd) {
+      w <<- c(w, conditionMessage(cnd))
+      invokeRestart("muffleWarning")
+    }
+  )
+  expect_true(any(grepl(
+    sprintf("could not be fitted for: %s, group %s (mgcv: inner loop 1; can't correct step size).", j, lab[1L]),
+    w, fixed = TRUE)))
+  od <- res$original_data
+  e  <- od[[paste0("e_est_yhat_", j)]]
+  expect_true(all(is.na(e[od$.gid == 1L])))
+  expect_true(any(is.finite(e[od$.gid == 2L])))
+  expect_identical(is.na(res$metrics$r2), res$metrics$item == j & res$metrics$.gid == 1L)
+
+  # An error that does not come from mgcv::gam() is not turned into a warning
+  testthat::local_mocked_bindings(.fit_gam_models = function(...) stop("some other error"))
+  expect_error(
+    suppressWarnings(item_data(fit, data = d, plan = "sequential", progress = FALSE, verbose = FALSE)),
+    "some other error"
+  )
+})
+
+test_that(".fit_gam_models signals mgcv errors with a class and mgcv's message", {
+  d <- data.frame(y_resp = rep(c(0, 1), 10), F1 = rep(1:5, 4))
+  # A basis larger than the number of distinct covariate values: mgcv stops
+  e <- tryCatch(
+    .fit_gam_models(d, y_resp ~ s(F1, k = 10), stats::gaussian(), list(method = "REML")),
+    error = function(e) e
+  )
+  expect_s3_class(e, "lavdiag_gam_fit_error")
+  expect_match(conditionMessage(e), "fewer unique covariate combinations")
+})

@@ -5,14 +5,16 @@ Corrplot
 Dancho
 EBM
 FS
+Holzinger
 Parallelization
 RJ
-Rosseel
 RStudio
+Rosseel
 SEs
 Simko
 Slowikowski
 Slurm
+Swineford
 WLSMV
 cgroups
 corrplot
@@ -29,6 +31,7 @@ lavaan's
 linewidth
 lv
 mgcv
+mgcv's
 ov
 parallelly
 qq

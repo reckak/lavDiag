@@ -5,7 +5,36 @@
 .fit_gam_models <- function(data, formula, family, args = list()) {
   # Lock fields we control to avoid accidental overrides
   args$formula <- NULL; args$data <- NULL; args$family <- NULL
-  do.call(mgcv::gam, c(list(formula = formula, data = data, family = family), args))
+  # An error of mgcv::gam() is re-signalled with the class
+  # "lavdiag_gam_fit_error" and mgcv's message, so that item_data() can tell a
+  # GAM that could not be estimated (reported per item, see .gam_fit_warning())
+  # from an error in lavDiag's own code (not caught).
+  tryCatch(
+    do.call(mgcv::gam, c(list(formula = formula, data = data, family = family), args)),
+    error = function(e) {
+      stop(structure(
+        class = c("lavdiag_gam_fit_error", "error", "condition"),
+        list(message = conditionMessage(e), call = NULL)
+      ))
+    }
+  )
+}
+
+# Text of the warning of item_data() about items whose GAM could not be fitted.
+# `failed` is a list with one element per failed fit: list(j = item,
+# group = group label or NULL, message = mgcv's error message).
+.gam_fit_warning <- function(failed) {
+  what <- vapply(failed, function(f) {
+    where <- if (is.null(f$group)) "" else sprintf(", group %s", f$group)
+    sprintf("%s%s (mgcv: %s)", f$j, where, f$message)
+  }, character(1L))
+  sprintf(paste0(
+    "item_data(): the GAM of the empirical curve could not be fitted for: %s. ",
+    "The empirical curve and the agreement metrics of these items are NA. ",
+    "A common cause is that the factor scores separate the response categories ",
+    "of the item (almost) perfectly, as for an item that dominates its factor: ",
+    "the fitted curve would be a step function, which has no finite estimate."),
+    paste(what, collapse = "; "))
 }
 
 

@@ -102,6 +102,14 @@
 #' prefixes used above. Printing the result shows the three elements without
 #' this attribute.
 #'
+#' When [mgcv::gam()] stops with an error for an item, the empirical curve of
+#' that item (in that group) cannot be estimated: `item_data()` gives a warning
+#' with the item and mgcv's message, and the empirical predictions, their CIs
+#' and the agreement metrics of the item are `NA`. This happens, for example,
+#' when the factor scores separate the response categories of an ordinal item
+#' (almost) perfectly, as for an item that dominates its factor; the GAM then
+#' has no finite estimate (mgcv: "inner loop 1; can't correct step size").
+#'
 #' Ordinal items, their model-based and empirical predictions and the category
 #' values in the metadata (`ord_value_map`) are on the numeric codes of the
 #' data the model was fitted to (e.g. 0, 1, 2), or 1, ..., K for non-numeric
@@ -439,9 +447,8 @@ item_data <- function(fit,
 
   tasks <- expand.grid(g = seq_len(n_groups), j = ov_all, KEEP.OUT.ATTRS = FALSE, stringsAsFactors = FALSE)
 
-  task_results <- furrr::future_map(
-    seq_len(nrow(tasks)),
-    function(ii) {
+  # GAM of one (group, item) task and its predictions for the group's rows
+  fit_task <- function(ii) {
       g <- tasks$g[[ii]]
       j <- tasks$j[[ii]]
       rows_g <- rows_by_g[[as.character(g)]]
@@ -685,6 +692,25 @@ item_data <- function(fit,
 
       list(g = g, j = j, mu = as.numeric(mu), lwr = as.numeric(lwr), upr = as.numeric(upr), ce = ce,
            fit = if (store_fits) fit_gam else NULL, bin_vals = bin_vals)
+  }
+
+  # A GAM that mgcv cannot fit (e.g. "inner loop 1; can't correct step size"
+  # when the factor scores separate the categories of an item) must not stop
+  # the other items: the task returns NA curves and mgcv's message, which are
+  # reported in one warning below. Other errors are not caught.
+  task_results <- furrr::future_map(
+    seq_len(nrow(tasks)),
+    function(ii) {
+      tryCatch(
+        fit_task(ii),
+        lavdiag_gam_fit_error = function(e) {
+          g <- tasks$g[[ii]]
+          na <- rep(NA_real_, length(rows_by_g[[as.character(g)]]))
+          list(g = g, j = tasks$j[[ii]], mu = na, lwr = na, upr = na,
+               ce = NA_real_, fit = NULL, bin_vals = NULL,
+               error = conditionMessage(e))
+        }
+      )
     },
     .options  = furrr::furrr_options(
       seed     = TRUE,
@@ -709,6 +735,13 @@ item_data <- function(fit,
     ),
     .progress = progress
   )
+
+  failed <- Filter(function(res) !is.null(res$error), task_results)
+  failed <- lapply(failed, function(res) {
+    list(g = res$g, j = res$j, message = res$error,
+         group = if (n_groups > 1L) as.character(info$group_labels[res$g] %||% res$g) else NULL)
+  })
+  if (length(failed)) warning(.gam_fit_warning(failed), call. = FALSE)
 
   ce_map   <- vector("list", n_groups); names(ce_map) <- as.character(seq_len(n_groups))
   gam_fits <- vector("list", n_groups); names(gam_fits) <- as.character(seq_len(n_groups))
@@ -1008,6 +1041,20 @@ item_data <- function(fit,
               new_data[rows_ng[sel_k], cn] <- pred_df[[cn]]
             }
           }
+        }
+      }
+    }
+    # Items whose GAM could not be fitted keep their columns, filled with NA
+    for (f in failed) {
+      rel_lats <- if (vary_by_group) {
+        li_g <- loads_by_item_by_group[[as.character(f$g)]] %||% loads_by_item_by_group[[f$g]]
+        (if (!is.null(li_g)) li_g[[f$j]] else NULL) %||% loads_by_item_overall[[f$j]]
+      } else {
+        loads_by_item_overall[[f$j]]
+      }
+      for (k in intersect(rel_lats, unique(as.character(new_data$.latent_var)))) {
+        for (cn in paste0(c("e_est_", "e_lwr_", "e_upr_"), f$j, "_", k)) {
+          if (!cn %in% names(new_data)) new_data[[cn]] <- NA_real_
         }
       }
     }
