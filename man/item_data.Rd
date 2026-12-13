@@ -124,6 +124,14 @@ when the factor scores separate the response categories of an ordinal item
 (almost) perfectly, as for an item that dominates its factor; the GAM then
 has no finite estimate (mgcv: "inner loop 1; can't correct step size").
 
+mgcv does not always stop in that situation. \code{item_data()} therefore also
+warns about ordinal and binary items whose fitted GAM gives the observed
+category a probability of 1 (within 1e-8) for more than half of the cases
+(a rule of thumb). Their results are returned, but the empirical curve is
+close to a step function, and its agreement with the model-based curve
+says little about model fit, because the factor scores mostly reflect the
+item itself.
+
 Ordinal items, their model-based and empirical predictions and the category
 values in the metadata (\code{ord_value_map}) are on the numeric codes of the
 data the model was fitted to (e.g. 0, 1, 2), or 1, ..., K for non-numeric

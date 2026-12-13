@@ -284,7 +284,19 @@ estimate (slope and cut points diverge) and mgcv (`gam.fit4`) stops with "inner 
 loading 0.90 on `speed`, x7 and x8 below 0.6; one case out of order). mgcv
 does not always stop in this situation: the same data with
 `parameterization = "theta"` gives a "converged" fit with a second cut point
-near 270, i.e. a near-step curve; lavDiag does not detect that.
+near 270, i.e. a near-step curve.
+
+For that case each task also returns `sep = .gam_separation(fit)`: the share
+of cases whose observed category has a fitted probability above 1 - 1e-8
+(`ocat` and binomial fits; `NA` for other families and failed fits).
+`item_data()` warns once (`.gam_separation_warning()`) about the fits with a
+share above `.gam_separation_share` (0.5) and keeps their results. The rule
+is a heuristic in the spirit of the `glm.fit()` warning "fitted probabilities
+numerically 0 or 1 occurred", which fires for a single case. In the fixtures
+the step-like fits have shares of 0.73-1 and the others 0-0.24. It also
+fires when separation is not complete and the estimate is finite but steep
+(b6 in `.fit_bin()`, standardized loading 0.94), and for most GAMs of the
+three-binary-item fixtures, next to the warning about few distinct scores.
 
 Families:
 

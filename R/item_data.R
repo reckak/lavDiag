@@ -110,6 +110,14 @@
 #' (almost) perfectly, as for an item that dominates its factor; the GAM then
 #' has no finite estimate (mgcv: "inner loop 1; can't correct step size").
 #'
+#' mgcv does not always stop in that situation. `item_data()` therefore also
+#' warns about ordinal and binary items whose fitted GAM gives the observed
+#' category a probability of 1 (within 1e-8) for more than half of the cases
+#' (a rule of thumb). Their results are returned, but the empirical curve is
+#' close to a step function, and its agreement with the model-based curve
+#' says little about model fit, because the factor scores mostly reflect the
+#' item itself.
+#'
 #' Ordinal items, their model-based and empirical predictions and the category
 #' values in the metadata (`ord_value_map`) are on the numeric codes of the
 #' data the model was fitted to (e.g. 0, 1, 2), or 1, ..., K for non-numeric
@@ -224,6 +232,7 @@ item_data <- function(fit,
   clamp_fn   <- .clamp01
   bin_curve  <- .binary_gam_curve
   gam_fml    <- .gam_formula
+  gam_sep    <- .gam_separation
   if (is_ocat_any) pred_ocat <- .predict_ocat_ci_delta
 
   vmsg("Starting item_data()...")
@@ -691,7 +700,8 @@ item_data <- function(fit,
       }
 
       list(g = g, j = j, mu = as.numeric(mu), lwr = as.numeric(lwr), upr = as.numeric(upr), ce = ce,
-           fit = if (store_fits) fit_gam else NULL, bin_vals = bin_vals)
+           fit = if (store_fits) fit_gam else NULL, bin_vals = bin_vals,
+           sep = gam_sep(fit_gam))
   }
 
   # A GAM that mgcv cannot fit (e.g. "inner loop 1; can't correct step size"
@@ -716,7 +726,7 @@ item_data <- function(fit,
       seed     = TRUE,
       packages = c("mgcv","stats"),
       globals  = list(fit_fun = fit_fun, pred_fun = pred_fun, bin_curve = bin_curve,
-                      gam_fml = gam_fml,
+                      gam_fml = gam_fml, gam_sep = gam_sep,
                       rescale_fn = rescale_fn, sv_fn = sv_fn, clamp_fn = clamp_fn,
                       pred_ocat = if (is_ocat) pred_ocat else NULL,
                       is_ocat = is_ocat,
@@ -742,6 +752,15 @@ item_data <- function(fit,
          group = if (n_groups > 1L) as.character(info$group_labels[res$g] %||% res$g) else NULL)
   })
   if (length(failed)) warning(.gam_fit_warning(failed), call. = FALSE)
+
+  # Fits that mgcv returned although the scores (almost) determine the item
+  # responses (.gam_separation()): the results are kept, with a warning
+  separated <- Filter(function(res) isTRUE(res$sep > .gam_separation_share), task_results)
+  separated <- lapply(separated, function(res) {
+    list(j = res$j, share = res$sep,
+         group = if (n_groups > 1L) as.character(info$group_labels[res$g] %||% res$g) else NULL)
+  })
+  if (length(separated)) warning(.gam_separation_warning(separated), call. = FALSE)
 
   ce_map   <- vector("list", n_groups); names(ce_map) <- as.character(seq_len(n_groups))
   gam_fits <- vector("list", n_groups); names(gam_fits) <- as.character(seq_len(n_groups))

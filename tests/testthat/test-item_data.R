@@ -64,10 +64,19 @@ test_that("item_data(plan = 'sequential') requests no local workers anywhere", {
 test_that("item_data fits binary ordinal items with a logistic GAM", {
   skip_on_cran() # mgcv + GAMs can be slower on CRAN
   fit <- .fit_bin(n = 500)
-  # Six items: enough distinct factor scores for the default basis, no warning
-  expect_no_warning(
-    res <- item_data(fit, plan = "sequential", progress = FALSE, verbose = FALSE)
+  # Six items: enough distinct factor scores for the default basis, so no
+  # warning about the basis. The only warning is about b6, which dominates the
+  # factor (standardized loading 0.94): see the separation tests below.
+  w <- character(0L)
+  res <- withCallingHandlers(
+    item_data(fit, plan = "sequential", progress = FALSE, verbose = FALSE),
+    warning = function(cnd) {
+      w <<- c(w, conditionMessage(cnd))
+      invokeRestart("muffleWarning")
+    }
   )
+  expect_length(w, 1L)
+  expect_match(w, "(almost) determine the responses to: b6 (73% of cases).", fixed = TRUE)
   od  <- res$original_data
   items <- paste0("b", 1:6)
 
@@ -287,4 +296,84 @@ test_that(".fit_gam_models signals mgcv errors with a class and mgcv's message",
   )
   expect_s3_class(e, "lavdiag_gam_fit_error")
   expect_match(conditionMessage(e), "fewer unique covariate combinations")
+})
+
+test_that(".gam_separation gives the share of cases with fitted probability 1", {
+  set.seed(1)
+  x <- seq(-2, 2, length.out = 200)
+  # A step at 0 with two cases out of order (with none, mgcv may stop): most
+  # cases get their observed category with probability 1
+  d <- data.frame(y_resp = as.integer(x > 0), F1 = x)
+  d$y_resp[c(99L, 102L)] <- c(1L, 0L)
+  g <- suppressWarnings(mgcv::gam(y_resp ~ s(F1), data = d, family = stats::binomial(), method = "REML"))
+  expect_gt(.gam_separation(g), .gam_separation_share)
+  # A moderate logistic curve: no case does
+  d$y_resp <- stats::rbinom(200, 1, stats::plogis(x))
+  g <- mgcv::gam(y_resp ~ s(F1), data = d, family = stats::binomial(), method = "REML")
+  expect_identical(.gam_separation(g), 0)
+  # Ordered categories: the share is that of P(observed category) > 1 - eps
+  d$y_resp <- findInterval(x + stats::rlogis(200), c(-1, 1)) + 1L
+  g <- mgcv::gam(y_resp ~ s(F1), data = d, family = mgcv::ocat(R = 3), method = "REML")
+  P <- stats::predict(g, type = "response")
+  p <- P[cbind(seq_len(200), d$y_resp)]
+  expect_identical(.gam_separation(g), 0)
+  expect_identical(.gam_separation(g, eps = 0.5), mean(p > 0.5))
+  expect_gt(.gam_separation(g, eps = 0.5), 0)
+  # Not defined for other families and for missing fits
+  g <- mgcv::gam(F1 ~ s(y_resp, k = 3), data = d)
+  expect_identical(.gam_separation(g), NA_real_)
+  expect_identical(.gam_separation(NULL), NA_real_)
+})
+
+test_that("item_data warns when a fitted GAM is a step function of the factor scores", {
+  skip_on_cran() # mgcv + GAMs can be slower on CRAN
+  # With parameterization = "theta" mgcv fits the GAM of x9 that it cannot fit
+  # with "delta" (see the test above): the scores separate the categories of
+  # x9 in the same way and the fit has a second cut point above 100.
+  fit <- .fit_hs_ord(parameterization = "theta")
+  w <- character(0L)
+  res <- withCallingHandlers(
+    item_data(fit, plan = "sequential", progress = FALSE, verbose = FALSE),
+    warning = function(cnd) {
+      w <<- c(w, conditionMessage(cnd))
+      invokeRestart("muffleWarning")
+    }
+  )
+  od <- res$original_data
+  skip_if(anyNA(od$e_est_yhat_x9), "mgcv did not fit the GAM of x9")
+  ws <- grep("(almost) determine the responses to: ", w, fixed = TRUE, value = TRUE)
+  expect_length(ws, 1L)
+  # x9 only, with the share of .gam_separation() for the same GAM
+  g <- suppressWarnings(mgcv::gam(x9 ~ s(speed), data = od, family = mgcv::ocat(R = 3),
+                                  method = "REML", select = TRUE))
+  share <- .gam_separation(g)
+  expect_gt(share, .gam_separation_share)
+  expect_match(ws, sprintf("responses to: x9 (%.0f%% of cases). ", 100 * share), fixed = TRUE)
+  # The results are kept: the curve is that of the GAM, the metrics are finite
+  expect_equal(od$e_est_yhat_x9,
+               as.numeric(stats::predict(g, type = "response") %*% 1:3), tolerance = 1e-6)
+  expect_true(all(is.finite(res$metrics$r2)))
+})
+
+test_that("item_data names the group of a step-function GAM", {
+  skip_on_cran() # mgcv + GAMs can be slower on CRAN
+  fit <- .fit_mixed_mg()
+  d   <- factor_scores(fit, se = TRUE, prefix_se_fs = ".se_", workers = 1)
+  lab <- model_info(fit)$group_labels
+  testthat::local_mocked_bindings(.gam_separation = function(fit, ...) {
+    if (identical(fit$family$family, "binomial")) 0.8 else NA_real_
+  })
+  w <- character(0L)
+  res <- withCallingHandlers(
+    item_data(fit, data = d, plan = "sequential", progress = FALSE, verbose = FALSE),
+    warning = function(cnd) {
+      w <<- c(w, conditionMessage(cnd))
+      invokeRestart("muffleWarning")
+    }
+  )
+  ws <- grep("(almost) determine the responses to: ", w, fixed = TRUE, value = TRUE)
+  expect_length(ws, 1L)
+  expect_match(ws, sprintf("o1, group %s (80%% of cases); o1, group %s (80%% of cases); o2, group %s",
+                           lab[1L], lab[2L], lab[1L]), fixed = TRUE)
+  expect_false(grepl("c1", ws, fixed = TRUE))  # continuous items are not checked
 })
