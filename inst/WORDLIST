@@ -31,5 +31,6 @@ parallelly
 qq
 resid
 tibble
+tidyselect
 visNetwork
 yhat

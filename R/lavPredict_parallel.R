@@ -551,7 +551,7 @@ lavPredict_parallel <- function(fit,
     group_id_orig   <- vctrs::vec_group_id(dat_original[, key_cols, drop = FALSE])
 
     map_tbl <- tibble::tibble(.key = group_id_driver, .ix = dat_driver$.ix)
-    map_tbl <- dplyr::distinct(map_tbl, rlang::.data$.key, rlang::.data$.ix)
+    map_tbl <- dplyr::distinct(map_tbl)   # columns .key and .ix only
 
     idx <- match(group_id_orig, map_tbl$.key)
     if (anyNA(idx)) stop("lavPredict_parallel: cannot map original rows to driver uniques.", call. = FALSE)
@@ -589,7 +589,7 @@ lavPredict_parallel <- function(fit,
       out_all2 <- dplyr::bind_cols(base, pred_mat)
       out_joined <- dplyr::bind_cols(dat_original, tibble::tibble(.ix = seq_len(nrow(dat_original)))) |>
         dplyr::left_join(out_all2[, c(".ix", names(pred_mat)), drop = FALSE], by = ".ix") |>
-        dplyr::select(-rlang::.data$.ix)
+        dplyr::select(-tidyselect::all_of(".ix"))
     }
   }
 
