@@ -212,10 +212,19 @@ test_that("the extreme-score rules flag the documented cases", {
   out_mad <- factor_scores(fit, extreme_rule = "mad", flag_column = TRUE, diagnostics = TRUE)
   expect_equal(out_mad$.fs_metric[!nonfinite], row_max(z_mad)[!nonfinite], tolerance = 1e-10)
   expect_identical(out_mad$.fs_corrected, nonfinite | (!is.na(row_max(z_mad)) & row_max(z_mad) > 4))
-  # "auto" is "mad"
+
+  # "se": SE / model-implied SD of the latent variable, the largest over the
+  # latent variables; "auto" is "se"
+  sd_lv  <- sqrt(diag(lavaan::lavInspect(fit, "cov.lv")))[lv]
+  z_sd   <- suppressWarnings(apply(sweep(se, 2L, sd_lv, "/"), 1L, max, na.rm = TRUE))
+  z_sd[!is.finite(z_sd)] <- NA_real_
+  out_sd <- factor_scores(fit, extreme_rule = "se", flag_column = TRUE, diagnostics = TRUE)
+  expect_equal(out_sd$.fs_metric[!nonfinite], z_sd[!nonfinite], tolerance = 1e-10)
+  expect_identical(out_sd$.fs_corrected, nonfinite | (!is.na(z_sd) & z_sd > 4))
   out_auto <- factor_scores(fit, flag_column = TRUE, diagnostics = TRUE)
-  expect_equal(out_auto, out_mad)
-  expect_identical(attr(out_auto, "lavdiag_fs_meta")$rule, "mad")
+  expect_equal(out_auto, out_sd)
+  expect_identical(attr(out_auto, "lavdiag_fs_meta")$rule, "se")
+  expect_true(is.na(attr(out_auto, "lavdiag_fs_meta")$by))
 
   # "abs"
   out_abs <- factor_scores(fit, extreme_rule = "abs", extreme_k = 2, flag_column = TRUE,
@@ -233,6 +242,77 @@ test_that("the extreme-score rules flag the documented cases", {
   out_z_se <- factor_scores(fit, extreme_rule = "z_by_se", extreme_k = 1.5, flag_column = TRUE,
                             diagnostics = TRUE, se = TRUE)
   expect_equal(plain_df(out_z_se)[names(out_z)], plain_df(out_z))
+})
+
+test_that("the default rule re-scores exactly the cases without an ML estimate", {
+  # With every indicator of a factor in its lowest or highest category, the
+  # likelihood of the factor score is monotone and the ML estimate does not
+  # exist; lavaan stops at an arbitrary value with a huge standard error. The
+  # former default "mad" judged the scores themselves and missed many of these
+  # cases (110 of 170 found here), which kept the arbitrary values.
+  all_extreme <- function(dat, sets) {
+    Reduce(`|`, lapply(sets, function(it) {
+      x <- dat[, it, drop = FALSE]
+      rowSums(x == 1) == length(it) | rowSums(x == 3) == length(it)
+    }))
+  }
+  sets <- list(c("x1", "x2", "x3"), c("x4", "x5", "x6"), c("x7", "x8", "x9"))
+
+  fit <- .fit_hs_ord()
+  ext <- all_extreme(lavaan::lavInspect(fit, "data"), sets)
+  expect_equal(sum(ext), 170L)
+  out <- factor_scores(fit, flag_column = TRUE, diagnostics = TRUE)
+  expect_identical(out$.fs_corrected, ext)
+  # a gap of an order of magnitude between the two kinds of cases
+  expect_lt(max(out$.fs_metric[!ext]), 2)
+  expect_gt(min(out$.fs_metric[ext]), 10)
+  mad <- factor_scores(fit, extreme_rule = "mad", flag_column = TRUE)
+  expect_equal(sum(mad$.fs_corrected), 110L)
+  expect_false(any(mad$.fs_corrected & !ext))
+
+  # Two groups: the SD of each group's latent variables
+  fit_mg <- .fit_hs_ord(group = "school")
+  lv     <- lavaan::lavNames(fit_mg, "lv")
+  ref    <- lavaan::lavPredict(fit_mg, method = "ml", se = "standard")
+  se_mg  <- do.call(rbind, lapply(attr(ref, "se"), function(m) unclass(m)[, lv]))
+  sd_mg  <- do.call(rbind, lapply(seq_along(ref), function(g) {
+    s <- sqrt(diag(lavaan::lavInspect(fit_mg, "cov.lv")[[g]]))[lv]
+    matrix(s, nrow(ref[[g]]), length(lv), byrow = TRUE)
+  }))
+  z_mg <- suppressWarnings(apply(se_mg / sd_mg, 1L, max, na.rm = TRUE))
+  out_mg <- factor_scores(fit_mg, flag_column = TRUE, diagnostics = TRUE)
+  fin <- is.finite(z_mg) & rowSums(!is.finite(lav_stack(ref))) == 0
+  expect_equal(out_mg$.fs_metric[fin], z_mg[fin], tolerance = 1e-10)
+  dat_mg <- do.call(rbind, lavaan::lavInspect(fit_mg, "data"))
+  expect_identical(out_mg$.fs_corrected, all_extreme(dat_mg, sets))
+})
+
+test_that("the rule \"se\" falls back to \"mad\" with a warning", {
+  fit <- .fit_hs_ord(.m2)
+  mad <- factor_scores(fit, extreme_rule = "mad", flag_column = TRUE)
+
+  # No positive latent variances
+  local_mocked_bindings(.fs_lv_sd = function(...) NULL)
+  expect_warning(out <- factor_scores(fit, flag_column = TRUE), "variances.*\"mad\" is used")
+  expect_equal(out, mad)
+})
+
+test_that("the rule \"se\" falls back to \"mad\" when lavaan returns no standard errors", {
+  fit  <- .fit_hs_ord(.m2)
+  mad  <- factor_scores(fit, extreme_rule = "mad", flag_column = TRUE)
+  real <- lavaan::lavPredict
+  local_mocked_bindings(
+    lavPredict = function(object, ...) {
+      out <- real(object, ...)
+      attr(out, "se") <- NULL   # as lavaan < 0.7 for ordinal indicators
+      out
+    },
+    .package = "lavaan"
+  )
+  expect_warning(out <- factor_scores(fit, flag_column = TRUE),
+                 "standard errors of the ML scores.*\"mad\" is used")
+  expect_equal(plain_df(out), plain_df(mad))
+  expect_identical(attr(out, "lavdiag_fs_meta")$rule, "mad")
 })
 
 test_that("the scores do not depend on `se`", {
@@ -255,11 +335,12 @@ test_that("extreme_by computes the metric within groups or over all cases", {
   rmax <- function(m) suppressWarnings(apply(m, 1L, max, na.rm = TRUE))
   fin <- rowSums(!is.finite(ml)) == 0
 
-  out_gl <- factor_scores(fit, extreme_by = "global", diagnostics = TRUE)
+  out_gl <- factor_scores(fit, extreme_rule = "mad", extreme_by = "global", diagnostics = TRUE)
   expect_equal(out_gl$.fs_metric[fin], rmax(apply(ml, 2L, z))[fin], tolerance = 1e-10)
   expect_identical(attr(out_gl, "lavdiag_fs_meta")$by, "global")
 
-  out_gr <- factor_scores(fit, diagnostics = TRUE)   # "auto" = within groups
+  # "auto" = within groups
+  out_gr <- factor_scores(fit, extreme_rule = "mad", diagnostics = TRUE)
   by_g <- ml
   for (g in 1:2) by_g[gid == g, ] <- apply(ml[gid == g, , drop = FALSE], 2L, z)
   expect_equal(out_gr$.fs_metric[fin], rmax(by_g)[fin], tolerance = 1e-10)
@@ -312,17 +393,32 @@ test_that("metadata describe the computation and print() notes re-scored cases",
   expect_identical(meta$n_corrected, sum(out$.fs_corrected))
   expect_gt(meta$n_corrected, 0L)
   expect_identical(meta[c("method", "fallback_method", "rule", "by")],
-                   list(method = "ml", fallback_method = "EBM", rule = "mad", by = "global"))
+                   list(method = "ml", fallback_method = "EBM", rule = "se", by = NA_character_))
   expect_equal(meta$k, 4)
   expect_identical(meta$n_rows, nrow(out))
 
-  # The note is one line above the tibble
+  # The note is above the tibble. Here 142 of 301 cases are re-scored, more
+  # than .fs_mixed_share, so a second line says that the scores mix two methods.
+  expect_gt(meta$n_corrected / meta$n_rows, .fs_mixed_share)
   printed <- capture.output(print(out, n = 3))
-  expect_match(printed[1L], sprintf("^# %d of %d cases .* re-scored with EBM", meta$n_corrected,
-                                    nrow(out)))
-  expect_match(printed[2L], "A tibble")
+  expect_match(printed[1L], sprintf("^# %d of %d cases .* re-scored with EBM \\(rule \"se\", k = 4\\)\\.$",
+                                    meta$n_corrected, nrow(out)))
+  expect_match(printed[2L], "^# The scores mix two methods \\(ML and EBM\\); method = \"EBM\"")
+  expect_match(printed[3L], "A tibble")
   expect_identical(print(out, n = 1) |> capture.output() |> length(),
-                   length(capture.output(print(tibble::as_tibble(.fs_plain(out)), n = 1))) + 1L)
+                   length(capture.output(print(tibble::as_tibble(.fs_plain(out)), n = 1))) + 2L)
+
+  # One line at or below the share
+  few <- fs_fits()$mixed_mg
+  out_few  <- factor_scores(few)
+  meta_few <- attr(out_few, "lavdiag_fs_meta")
+  expect_gt(meta_few$n_corrected, 0L)
+  expect_lte(meta_few$n_corrected / meta_few$n_rows, .fs_mixed_share)
+  printed_few <- capture.output(print(out_few, n = 3))
+  expect_match(printed_few[1L], "re-scored with EBM")
+  expect_match(printed_few[2L], "A tibble")
+  expect_length(.fs_note(utils::modifyList(meta, list(n_corrected = 60L, n_rows = 300L))), 1L)
+  expect_length(.fs_note(utils::modifyList(meta, list(n_corrected = 61L, n_rows = 300L))), 2L)
 
   # No correction, no note: continuous model, or correct_extremes = FALSE
   cont <- factor_scores(fs_fits()$cont)

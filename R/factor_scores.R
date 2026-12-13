@@ -8,36 +8,58 @@
 #' scores in parallel.
 #'
 #' @section Extreme-score handling:
-#' ML factor scores of models with ordinal indicators are not finite for
-#' response patterns in which every indicator of a factor is in its lowest or
-#' its highest category, and can be very large for nearly extreme patterns.
+#' In a model with ordinal indicators, a response pattern in which every
+#' indicator of a factor is in its lowest category, or every one in its
+#' highest, has no ML factor score: the likelihood keeps increasing towards
+#' minus or plus infinity. lavaan then returns `NA`, or the value at which its
+#' optimizer stopped, with a standard error of tens or hundreds of latent
+#' standard deviations. In short scales many cases have such patterns (in a
+#' three-factor model of nine three-category items of
+#' `HolzingerSwineford1939`, 170 of 301).
+#'
 #' With `correct_extremes = TRUE`, `method = "ml"` and at least one ordinal
 #' indicator, such cases are flagged and scored again with
 #' `lavaan::lavPredict(method = fallback_method)`; `"EBM"` gives empirical
-#' Bayes modal scores, which are always finite. All other cases keep their ML
-#' scores. A case is flagged when
+#' Bayes modal scores, which always exist. All other cases keep their ML
+#' scores, so the table mixes two kinds of scores; to score every case with
+#' one method, use `method = "EBM"`. A case is flagged when
 #'
 #' * the score of any latent variable is not finite (`NA`, `NaN`, `Inf` or
 #'   `-Inf`) although the case has at least one observed indicator (its
 #'   `.fs_metric` is `Inf`), or
 #' * its metric exceeds `extreme_k`. The metric is the largest value over the
 #'   latent variables of
+#'     * `"se"`: `SE / SD`, the standard error of the score relative to the
+#'       model-implied standard deviation of the latent variable in the case's
+#'       group (`lavInspect(fit, "cov.lv")`);
 #'     * `"mad"`: `abs(score - median) / (1.4826 * MAD)`, a robust z-score;
-#'     * `"z_by_se"`: `abs(score) / max(SE, extreme_eps)`, with the standard
-#'       errors of the scores from lavaan;
+#'     * `"z_by_se"`: `abs(score) / max(SE, extreme_eps)`;
 #'     * `"abs"`: `abs(score)`.
 #'
-#'   `"auto"` (the default) is `"mad"`. Median and MAD are taken within groups
-#'   or over all cases, see `extreme_by`.
+#'   The standard errors are lavaan's, also when `se = FALSE`.
 #'
-#' The flagged cases therefore do not depend on `se`. Standard errors of
+#' `"auto"` (the default) is `"se"`. It flags the cases without an ML
+#' estimate: their standard errors exceed ten latent standard deviations,
+#' while those of other cases stay below about three, so the result does not
+#' depend on the exact value of `extreme_k`. `"mad"` judges the scores
+#' themselves and misses the cases whose optimizer stopped at an unremarkable
+#' value. If lavaan returns no standard errors, or a latent variance is not
+#' positive, `"se"` falls back to `"mad"` with a warning. Median and MAD of
+#' `"mad"` are taken within groups or over all cases, see `extreme_by`.
+#'
+#' lavaan computes the standard errors of ML scores of ordinal models case by
+#' case, which costs time: with 8000 distinct response patterns, scoring took
+#' about half as long again as without them. `extreme_rule = "mad"` or
+#' `"abs"` avoid that cost.
+#'
+#' The flagged cases do not depend on `se`. Standard errors of
 #' re-scored cases come from the same `fallback_method` call as their scores.
 #' Cases with all indicators missing are not re-scored. If the re-scoring
 #' fails, the ML scores are kept and a warning is raised.
 #'
 #' The number of re-scored cases is stored in the attribute `lavdiag_fs_meta`
-#' and printed above the table; no message is given when the scores are
-#' computed.
+#' and printed above the table, with a second line when more than a fifth of
+#' the cases were re-scored; no message is given when the scores are computed.
 #'
 #' @section Parallel processing:
 #' Only models with ordinal indicators are scored case by case; lavaan computes
@@ -86,13 +108,16 @@
 #' @param correct_extremes Logical; if `TRUE` (default), re-score cases with
 #'   extreme or non-finite ML scores. Applies only to models with ordinal
 #'   indicators and `method = "ml"`. See *Extreme-score handling*.
-#' @param extreme_rule One of `"auto"`, `"mad"`, `"z_by_se"`, `"abs"`; how
-#'   extreme scores are detected. `"auto"` is `"mad"`.
+#' @param extreme_rule One of `"auto"`, `"se"`, `"mad"`, `"z_by_se"`,
+#'   `"abs"`; how extreme scores are detected. `"auto"` is `"se"`. See
+#'   *Extreme-score handling*.
 #' @param extreme_by One of `"auto"`, `"group"`, `"global"`; whether the metric
-#'   is computed within groups or over all cases. `"auto"` means `"group"` for
-#'   multi-group models.
+#'   of the rules `"mad"`, `"z_by_se"` and `"abs"` is computed within groups
+#'   or over all cases. `"auto"` means `"group"` for multi-group models. The
+#'   rule `"se"` always uses the latent standard deviations of the case's
+#'   group.
 #' @param extreme_k Single number; cases with a metric above it are flagged
-#'   (default 4).
+#'   (default 4; for the rule `"se"`, four latent standard deviations).
 #' @param extreme_eps Small positive number; lower bound of the standard error
 #'   in the `"z_by_se"` rule (default `1e-8`).
 #' @param fallback_method Character; `method` of `lavaan::lavPredict()` for
@@ -136,7 +161,8 @@
 #' model. The attribute `lavdiag_fs_meta`, read with
 #' `attr(x, "lavdiag_fs_meta")`, is a list that describes the computation:
 #' `method`, `fallback_method`, `rule` and `by` (the rule and grouping used to
-#' detect extreme scores; `NA` when no correction applies), `k`, `n_rows`,
+#' detect extreme scores; `NA` when no correction applies, and `by` also for
+#' the rule `"se"`), `k`, `n_rows`,
 #' `n_corrected` (the number of re-scored cases) and `transform`. Printing the
 #' result shows `n_corrected` above the table when it is not zero. The
 #' metadata describe the computation of the whole table; they are kept, and
@@ -180,7 +206,7 @@ factor_scores <- function(fit,
                           se               = FALSE,
                           transform        = FALSE,
                           correct_extremes = TRUE,
-                          extreme_rule     = c("auto", "mad", "z_by_se", "abs"),
+                          extreme_rule     = c("auto", "se", "mad", "z_by_se", "abs"),
                           extreme_by       = c("auto", "group", "global"),
                           extreme_k        = 4,
                           extreme_eps      = 1e-8,
@@ -255,10 +281,10 @@ factor_scores <- function(fit,
   obs <- tibble::as_tibble(do.call(rbind, dat_l), .name_repair = "minimal")
 
   # -- Factor scores -----------------------------------------------------------
-  rule_eff <- if (identical(extreme_rule, "auto")) "mad" else extreme_rule
+  rule_eff <- if (identical(extreme_rule, "auto")) "se" else extreme_rule
   do_correct <- isTRUE(correct_extremes) && has_ord && identical(tolower(method), "ml")
-  # "z_by_se" needs the standard errors even when they are not returned
-  need_se <- isTRUE(se) || (do_correct && identical(rule_eff, "z_by_se"))
+  # "se" and "z_by_se" need the standard errors even when they are not returned
+  need_se <- isTRUE(se) || (do_correct && rule_eff %in% c("se", "z_by_se"))
 
   n_patterns <- if (has_ord) sum(vapply(dat_l, function(m) nrow(unique(m)), integer(1))) else 0L
   par <- .fs_parallel(workers, has_ord = has_ord, n_patterns = n_patterns)
@@ -272,11 +298,26 @@ factor_scores <- function(fit,
   corrected   <- rep(FALSE, nrow(eta))
   metric      <- rep(NA_real_, nrow(eta))
   n_corrected <- 0L
+  lv_sd       <- NULL
+  if (do_correct && identical(rule_eff, "se")) {
+    lv_sd <- .fs_lv_sd(fit, lv, gid)
+    no_se <- is.null(se_mat) || all(is.na(se_mat[rowSums(!is.finite(eta)) == 0, , drop = FALSE]))
+    if (is.null(lv_sd) || no_se) {
+      rlang::warn(paste0(
+        "The rule \"se\" for extreme factor scores needs ",
+        if (no_se) "standard errors of the ML scores, which lavaan did not return"
+        else "positive model-implied variances of the latent variables",
+        "; the rule \"mad\" is used instead."
+      ))
+      rule_eff <- "mad"
+      lv_sd    <- NULL
+    }
+  }
   if (do_correct) {
     fixed <- .fs_correct_extremes(
       fit, info = info, obs = obs, eta = eta, se = se_mat, gid = gid,
       rule = rule_eff, by = extreme_by, k = extreme_k, eps = extreme_eps,
-      fallback_method = fallback_method, dots = dots
+      fallback_method = fallback_method, dots = dots, lv_sd = lv_sd
     )
     eta         <- fixed$eta
     se_mat      <- fixed$se
@@ -293,6 +334,8 @@ factor_scores <- function(fit,
   obs <- .ordinal_codes_to_scores(obs, .ordinal_scores(fit, info)[info$ov_ordinal])
 
   by_eff <- if (identical(extreme_by, "auto")) (if (is_mg) "group" else "global") else extreme_by
+  # the rule "se" uses the latent SD of each case's group, not a grouping of cases
+  if (identical(rule_eff, "se")) by_eff <- NA_character_
   meta <- list(
     method          = method,
     fallback_method = if (do_correct) fallback_method else NA_character_,

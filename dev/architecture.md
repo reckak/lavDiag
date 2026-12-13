@@ -19,7 +19,8 @@ fitted lavaan model (fit)
 |     +-- .fs_correct_extremes() models with ordinal items and method = "ml": rows with
 |         extreme or non-finite scores (.fs_metric(), .fs_flag_extremes()) are scored
 |         again with EBM, through newdata with dummy rows so that lavaan sees all
-|         categories / non-zero variances
+|         categories / non-zero variances. Default rule "se" (.fs_metric_se()):
+|         SE of the ML score / model-implied latent SD of the group (.fs_lv_sd())
 |     +-- .fs_transform()        optional rescaling to the model-implied moments
 |     +-- .fs_finalize()         ordinal items: lavaan's codes 1..K replaced by the
 |         category values (info$ov_ordinal_scores); fixed column order and types,
@@ -190,10 +191,23 @@ CIs, ...) or `"by_item"` (each item's block together).
   between rows is a column. What holds for the whole table is in the
   attribute `lavdiag_fs_meta`: `method`, `fallback_method`, `rule`, `by`, `k`,
   `n_rows`, `n_corrected`, `transform` (`rule`, `by`, `k` and
-  `fallback_method` are `NA` when no correction applies to the model).
+  `fallback_method` are `NA` when no correction applies to the model; `by`
+  is also `NA` for the rule `"se"`, which needs no grouping of the cases;
+  `rule` is the rule actually used, `"mad"` when `"se"` fell back).
   `print.lavdiag_factor_scores()` (`print_lavdiag_factor_scores.R`) writes one
-  line above the tibble when `n_corrected > 0`; nothing is signalled when the
-  scores are computed. `.fs_note()` builds the line.
+  line above the tibble when `n_corrected > 0`, and a second one when more
+  than `.fs_mixed_share` (0.2) of the rows were re-scored; nothing is
+  signalled when the scores are computed. `.fs_note()` builds the lines.
+
+  Why the default rule is `"se"`: a pattern with every ordinal indicator of
+  a factor in an extreme category has a monotone likelihood and no ML
+  estimate. lavaan's SE for it is 10-316 latent SDs in the fixtures, for all
+  other patterns at most 2.2, so `extreme_k = 4` sits in a wide gap. The rule
+  re-scores exactly the all-extreme patterns in `.fit_hs_ord()`,
+  `.fit_ord()`, `.fit_mixed()` and their multi-group versions. `"mad"`
+  (robust z of the scores) flags none of the other patterns either, but
+  misses all-extreme patterns whose optimizer stopped at a moderate value
+  (110 of 170 found in `.fit_hs_ord()`).
   Row subsetting keeps the class and the attribute, so `n_rows` and
   `n_corrected` describe the computed table, not a subset of it.
 
@@ -280,11 +294,13 @@ Errors raised elsewhere in a task are not caught. The known case is
 separation: when the factor scores order the cases (almost) exactly by the
 item's categories, the ordinal model has no finite maximum-likelihood
 estimate (slope and cut points diverge) and mgcv (`gam.fit4`) stops with "inner loop
-1; can't correct step size". `.fit_hs_ord()` shows it for x9 (standardized
-loading 0.90 on `speed`, x7 and x8 below 0.6; one case out of order). mgcv
-does not always stop in this situation: the same data with
-`parameterization = "theta"` gives a "converged" fit with a second cut point
-near 270, i.e. a near-step curve.
+1; can't correct step size". `.fit_hs_ord()` shows it for x9 with the scores
+of `factor_scores(extreme_rule = "mad")` (one case out of order): they keep
+the arbitrary ML values of cases without an ML estimate. With the default
+rule `"se"` the GAM of x9 is fitted (separation share 0.22), so the tests
+pass the `"mad"` scores as `data`. mgcv does not always stop in this
+situation: the same data with `parameterization = "theta"` gives a
+"converged" fit with a second cut point near 270, i.e. a near-step curve.
 
 For that case each task also returns `sep = .gam_separation(fit)`: the share
 of cases whose observed category has a fitted probability above 1 - 1e-8

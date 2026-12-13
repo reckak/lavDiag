@@ -286,11 +286,19 @@
 
 #' `.fs_metric_core()` over all cases or within groups
 #'
+#' The rule `"se"` compares each case's standard errors with the model-implied
+#' standard deviations of the latent variables of its group (`lv_sd`), so it
+#' needs no grouping of the cases.
+#'
 #' @param gid Group number of each case.
 #' @param by_group Logical; compute the metric within groups.
+#' @param lv_sd For `rule = "se"`: matrix of the same shape as `se` with the
+#'   model-implied standard deviation of each latent variable in the case's
+#'   group (`.fs_lv_sd()`).
 #' @noRd
 #' @keywords internal
-.fs_metric <- function(eta, se, rule, eps, gid, by_group) {
+.fs_metric <- function(eta, se, rule, eps, gid, by_group, lv_sd = NULL) {
+  if (identical(rule, "se")) return(.fs_metric_se(se, lv_sd))
   if (!by_group) return(.fs_metric_core(eta, se, rule, eps))
   metric <- rep(NA_real_, nrow(eta))
   for (ix in split(seq_len(nrow(eta)), gid)) {
@@ -328,7 +336,57 @@
   }
   nonfinite <- rowSums(!is.finite(eta)) > 0 & observed
   metric[nonfinite] <- Inf
-  list(flag = nonfinite | (is.finite(metric) & metric > k), metric = metric)
+  # an infinite metric (rule "se": infinite standard error) is flagged too
+  list(flag = nonfinite | (!is.na(metric) & metric > k), metric = metric)
+}
+
+#' Metric of the rule "se": standard error relative to the latent SD
+#'
+#' For a response pattern with every indicator of a factor in its lowest or
+#' highest category, the likelihood of that factor's score is monotone, so the
+#' ML estimate does not exist: lavaan stops at a large value with a standard
+#' error of tens to hundreds of latent standard deviations, or returns `NA`.
+#' Any other pattern has a standard error below about three latent standard
+#' deviations. The largest ratio `SE / SD` over the latent variables separates
+#' the two kinds of cases without depending on the distribution of the scores.
+#'
+#' @param se Matrix of standard errors (cases x latent variables).
+#' @param lv_sd Matrix of the same shape with the latent standard deviations.
+#' @return Numeric vector, one value per case; `NA` when no standard error is
+#'   available, `Inf` for an infinite standard error.
+#' @noRd
+#' @keywords internal
+.fs_metric_se <- function(se, lv_sd) {
+  n <- nrow(se)
+  if (!n || !ncol(se)) return(rep(NA_real_, n))
+  ratio <- se / lv_sd
+  ratio[is.nan(ratio)] <- NA_real_
+  m <- do.call(pmax, c(lapply(seq_len(ncol(ratio)), function(j) ratio[, j]), na.rm = TRUE))
+  m[is.na(m)] <- NA_real_
+  m
+}
+
+#' Model-implied standard deviations of the latent variables, one row per case
+#'
+#' @param fit lavaan object.
+#' @param lv Names of the latent variables.
+#' @param gid Group number of each case.
+#' @return Matrix `length(gid)` x `length(lv)`; `NULL` when a variance is not
+#'   finite and positive.
+#' @noRd
+#' @keywords internal
+.fs_lv_sd <- function(fit, lv, gid) {
+  cov_l <- .fs_as_list(lavaan::lavInspect(fit, "cov.lv"))
+  sd_g <- lapply(cov_l, function(m) {
+    v <- diag(unclass(as.matrix(m)))
+    names(v) <- rownames(m)
+    sqrt(v[lv])
+  })
+  ok <- vapply(sd_g, function(s) length(s) == length(lv) && all(is.finite(s) & s > 0), logical(1))
+  if (!length(sd_g) || !all(ok) || max(gid) > length(sd_g)) return(NULL)
+  sd_mat <- do.call(rbind, sd_g)[gid, , drop = FALSE]
+  dimnames(sd_mat) <- list(NULL, lv)
+  sd_mat
 }
 
 #' Flag extreme ML factor scores and re-score those cases
@@ -348,6 +406,8 @@
 #' @param rule,by,k,eps Flagging rule (see `factor_scores()`).
 #' @param fallback_method `method` of `lavaan::lavPredict()` for re-scoring.
 #' @param dots Further arguments for `lavaan::lavPredict()`.
+#' @param lv_sd Latent standard deviations per case, for `rule = "se"`
+#'   (`.fs_lv_sd()`).
 #'
 #' @return `list(eta, se, flag, metric, n_corrected)`. When re-scoring fails,
 #'   the ML scores are kept, a warning is raised and no case counts as
@@ -355,13 +415,15 @@
 #' @noRd
 #' @keywords internal
 .fs_correct_extremes <- function(fit, info, obs, eta, se, gid,
-                                 rule, by, k, eps, fallback_method, dots = list()) {
+                                 rule, by, k, eps, fallback_method, dots = list(),
+                                 lv_sd = NULL) {
   n_groups <- max(1L, info$n_groups %||% 1L)
   is_mg    <- n_groups > 1L
   lv       <- colnames(eta)
 
   by_group <- if (identical(by, "auto")) is_mg else identical(by, "group")
-  metric   <- .fs_metric(eta, se, rule, eps, gid = gid, by_group = by_group)
+  metric   <- .fs_metric(eta, se, rule, eps, gid = gid, by_group = by_group,
+                         lv_sd = lv_sd)
   flagged  <- .fs_flag_extremes(
     eta, obs[intersect(info$observed_variables, names(obs))], metric, k
   )
@@ -656,12 +718,24 @@
 .fs_note <- function(meta) {
   n <- meta$n_corrected
   if (is.null(n) || !is.finite(n) || n <= 0) return(character())
-  sprintf(
+  note <- sprintf(
     "# %d of %d cases had extreme or non-finite %s factor scores and were re-scored with %s (rule \"%s\", k = %s).",
     as.integer(n), as.integer(meta$n_rows), toupper(meta$method),
     meta$fallback_method, meta$rule, format(meta$k)
   )
+  if (isTRUE(n / meta$n_rows > .fs_mixed_share)) {
+    note <- c(note, sprintf(
+      "# The scores mix two methods (%s and %s); method = \"%s\" scores all cases with one method.",
+      toupper(meta$method), meta$fallback_method, meta$fallback_method
+    ))
+  }
+  note
 }
+
+# Share of re-scored cases above which print() points out that the table mixes
+# two scoring methods. Short ordinal scales often exceed it: every case with all
+# indicators of a factor in an extreme category is re-scored.
+.fs_mixed_share <- 0.2
 
 # Input of augment() and prepare() -------------------------------------------
 

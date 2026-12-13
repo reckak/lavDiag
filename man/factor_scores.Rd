@@ -12,7 +12,7 @@ factor_scores(
   se = FALSE,
   transform = FALSE,
   correct_extremes = TRUE,
-  extreme_rule = c("auto", "mad", "z_by_se", "abs"),
+  extreme_rule = c("auto", "se", "mad", "z_by_se", "abs"),
   extreme_by = c("auto", "group", "global"),
   extreme_k = 4,
   extreme_eps = 1e-08,
@@ -56,15 +56,18 @@ unchanged. Standard errors are not transformed.}
 extreme or non-finite ML scores. Applies only to models with ordinal
 indicators and \code{method = "ml"}. See \emph{Extreme-score handling}.}
 
-\item{extreme_rule}{One of \code{"auto"}, \code{"mad"}, \code{"z_by_se"}, \code{"abs"}; how
-extreme scores are detected. \code{"auto"} is \code{"mad"}.}
+\item{extreme_rule}{One of \code{"auto"}, \code{"se"}, \code{"mad"}, \code{"z_by_se"},
+\code{"abs"}; how extreme scores are detected. \code{"auto"} is \code{"se"}. See
+\emph{Extreme-score handling}.}
 
 \item{extreme_by}{One of \code{"auto"}, \code{"group"}, \code{"global"}; whether the metric
-is computed within groups or over all cases. \code{"auto"} means \code{"group"} for
-multi-group models.}
+of the rules \code{"mad"}, \code{"z_by_se"} and \code{"abs"} is computed within groups
+or over all cases. \code{"auto"} means \code{"group"} for multi-group models. The
+rule \code{"se"} always uses the latent standard deviations of the case's
+group.}
 
 \item{extreme_k}{Single number; cases with a metric above it are flagged
-(default 4).}
+(default 4; for the rule \code{"se"}, four latent standard deviations).}
 
 \item{extreme_eps}{Small positive number; lower bound of the standard error
 in the \code{"z_by_se"} rule (default \code{1e-8}).}
@@ -120,7 +123,8 @@ The columns present depend only on the arguments, never on the type of the
 model. The attribute \code{lavdiag_fs_meta}, read with
 \code{attr(x, "lavdiag_fs_meta")}, is a list that describes the computation:
 \code{method}, \code{fallback_method}, \code{rule} and \code{by} (the rule and grouping used to
-detect extreme scores; \code{NA} when no correction applies), \code{k}, \code{n_rows},
+detect extreme scores; \code{NA} when no correction applies, and \code{by} also for
+the rule \code{"se"}), \code{k}, \code{n_rows},
 \code{n_corrected} (the number of re-scored cases) and \code{transform}. Printing the
 result shows \code{n_corrected} above the table when it is not zero. The
 metadata describe the computation of the whole table; they are kept, and
@@ -139,14 +143,21 @@ scores in parallel.
 }
 \section{Extreme-score handling}{
 
-ML factor scores of models with ordinal indicators are not finite for
-response patterns in which every indicator of a factor is in its lowest or
-its highest category, and can be very large for nearly extreme patterns.
+In a model with ordinal indicators, a response pattern in which every
+indicator of a factor is in its lowest category, or every one in its
+highest, has no ML factor score: the likelihood keeps increasing towards
+minus or plus infinity. lavaan then returns \code{NA}, or the value at which its
+optimizer stopped, with a standard error of tens or hundreds of latent
+standard deviations. In short scales many cases have such patterns (in a
+three-factor model of nine three-category items of
+\code{HolzingerSwineford1939}, 170 of 301).
+
 With \code{correct_extremes = TRUE}, \code{method = "ml"} and at least one ordinal
 indicator, such cases are flagged and scored again with
 \code{lavaan::lavPredict(method = fallback_method)}; \code{"EBM"} gives empirical
-Bayes modal scores, which are always finite. All other cases keep their ML
-scores. A case is flagged when
+Bayes modal scores, which always exist. All other cases keep their ML
+scores, so the table mixes two kinds of scores; to score every case with
+one method, use \code{method = "EBM"}. A case is flagged when
 \itemize{
 \item the score of any latent variable is not finite (\code{NA}, \code{NaN}, \code{Inf} or
 \code{-Inf}) although the case has at least one observed indicator (its
@@ -154,24 +165,39 @@ scores. A case is flagged when
 \item its metric exceeds \code{extreme_k}. The metric is the largest value over the
 latent variables of
 \itemize{
+\item \code{"se"}: \code{SE / SD}, the standard error of the score relative to the
+model-implied standard deviation of the latent variable in the case's
+group (\code{lavInspect(fit, "cov.lv")});
 \item \code{"mad"}: \code{abs(score - median) / (1.4826 * MAD)}, a robust z-score;
-\item \code{"z_by_se"}: \code{abs(score) / max(SE, extreme_eps)}, with the standard
-errors of the scores from lavaan;
+\item \code{"z_by_se"}: \code{abs(score) / max(SE, extreme_eps)};
 \item \code{"abs"}: \code{abs(score)}.
 }
 
-\code{"auto"} (the default) is \code{"mad"}. Median and MAD are taken within groups
-or over all cases, see \code{extreme_by}.
+The standard errors are lavaan's, also when \code{se = FALSE}.
 }
 
-The flagged cases therefore do not depend on \code{se}. Standard errors of
+\code{"auto"} (the default) is \code{"se"}. It flags the cases without an ML
+estimate: their standard errors exceed ten latent standard deviations,
+while those of other cases stay below about three, so the result does not
+depend on the exact value of \code{extreme_k}. \code{"mad"} judges the scores
+themselves and misses the cases whose optimizer stopped at an unremarkable
+value. If lavaan returns no standard errors, or a latent variance is not
+positive, \code{"se"} falls back to \code{"mad"} with a warning. Median and MAD of
+\code{"mad"} are taken within groups or over all cases, see \code{extreme_by}.
+
+lavaan computes the standard errors of ML scores of ordinal models case by
+case, which costs time: with 8000 distinct response patterns, scoring took
+about half as long again as without them. \code{extreme_rule = "mad"} or
+\code{"abs"} avoid that cost.
+
+The flagged cases do not depend on \code{se}. Standard errors of
 re-scored cases come from the same \code{fallback_method} call as their scores.
 Cases with all indicators missing are not re-scored. If the re-scoring
 fails, the ML scores are kept and a warning is raised.
 
 The number of re-scored cases is stored in the attribute \code{lavdiag_fs_meta}
-and printed above the table; no message is given when the scores are
-computed.
+and printed above the table, with a second line when more than a fifth of
+the cases were re-scored; no message is given when the scores are computed.
 }
 
 \section{Parallel processing}{

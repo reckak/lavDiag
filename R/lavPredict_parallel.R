@@ -22,7 +22,7 @@
 #'   [lavaan::lavPredict()] for other kinds of predictions.
 #'
 #' @inheritParams factor_scores
-#' @param extreme_rule One of `"auto"`, `"abs"`, `"z_by_se"`, `"mad"`; see
+#' @param extreme_rule One of `"auto"`, `"se"`, `"abs"`, `"z_by_se"`, `"mad"`; see
 #'   [factor_scores()].
 #' @param fallback_method Character; method of `lavaan::lavPredict()` for
 #'   re-scoring flagged rows. Only `"EBM"` (the default) is supported. `"EMB"`,
@@ -56,7 +56,7 @@ lavPredict_parallel <- function(fit,
                                 transform          = FALSE,
                                 method             = "ml",
                                 correct_extremes   = TRUE,
-                                extreme_rule       = c("auto","abs","z_by_se","mad"),
+                                extreme_rule       = c("auto","se","abs","z_by_se","mad"),
                                 extreme_by         = c("auto","group","global"),
                                 extreme_k          = 4,
                                 extreme_eps        = 1e-8,
