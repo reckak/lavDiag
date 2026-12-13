@@ -265,8 +265,3 @@ them.
 7. **Tests check structure, not values.** Most tests only assert column names
    and classes; only `test-ordinal.R` compares numbers with lavaan and with
    analytic identities.
-8. **`fallback_method = "EMB"` does not exist in lavaan.** The default
-   `fallback_method = c("EMB", "EBM")` of `lavPredict_parallel()` first calls
-   `lavaan::lavPredict(method = "EMB")`, which fails with "unknown method:
-   emb", and then uses `"EBM"`. Results are those of EBM; the documentation
-   says EMB is tried first.
