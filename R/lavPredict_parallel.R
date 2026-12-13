@@ -23,6 +23,12 @@
 #' * `"mad"`: robust Z: `abs(FS - median)/(1.4826 × MAD) > extreme_k`.
 #' * `"abs"`: simple absolute threshold: `abs(FS) > extreme_k`.
 #'
+#' Whatever the rule, a row is also flagged when its ML score of any latent
+#' variable is not finite (`NA`, `NaN`, `Inf` or `-Inf`). lavaan returns such
+#' scores for response patterns in which every indicator of a factor is in its
+#' lowest or highest category. Their `.fs_metric` is `Inf`. Rows with all
+#' indicators missing are not re-scored.
+#'
 #' Flagged rows are re-scored with `lavaan::lavPredict(method = "EBM")`
 #' (empirical Bayes modal estimates; `fallback_method`).
 #'
@@ -82,7 +88,8 @@
 #'   covariance matrices), also for ordinal models; `lavaan::lavPredict()` itself is
 #'   always called with `transform = FALSE`. If a covariance matrix is not positive
 #'   definite, the scores are left unchanged. SE columns are not transformed.
-#' @param correct_extremes Logical; if `TRUE`, re-score only flagged rows via `fallback_method`.
+#' @param correct_extremes Logical; if `TRUE`, re-score only flagged rows via `fallback_method`:
+#'   rows with extreme or non-finite ML scores (see Details).
 #'   Applies only to models with ordinal indicators and `method = "ml"`.
 #' @param extreme_rule One of `"auto"`, `"abs"`, `"z_by_se"`, `"mad"`.  See details above.
 #' @param extreme_by One of `"auto"`, `"group"`, `"global"`.  If `"group"`, thresholds
@@ -99,7 +106,12 @@
 #'
 #' @return
 #' A tibble (single-group) or a list/tibble (multi-group, depending on `return_type`),
-#' containing predicted factor scores and optionally SEs and diagnostics.
+#' containing the observed indicators, predicted factor scores and optionally SEs
+#' and diagnostics. Ordinal indicators keep the numeric codes of the data the
+#' model was fitted to (e.g. 0, 1, 2 for items coded from 0), although lavaan
+#' stores them as 1, ..., K; items whose categories have non-numeric labels
+#' (e.g. an ordered factor with levels `"low"`, `"mid"`, `"high"`) are numbered
+#' 1, ..., K. The values used are in `model_info(fit)$ov_ordinal_scores`.
 #'
 #' @examples
 #' \donttest{
@@ -201,6 +213,12 @@ lavPredict_parallel <- function(fit,
   # due to identification). If requested and we are returning LV scores, apply a
   # post-hoc moment-matching transform per group.
   type_arg <- if ("type" %in% names(dots)) as.character(dots$type) else "lv"
+
+  # Category values of the ordinal items; lavaan's data hold the codes 1..K,
+  # which are kept for all lavPredict() calls and replaced only in the output.
+  # With type = "ov" or "yhat", the columns named after the items hold
+  # lavaan's predictions instead of the data and are left as they are.
+  ord_scores <- if (identical(tolower(type_arg), "lv")) .ordinal_scores(fit, info)[ov_ord] else list()
 
   .transform_scores <- function(fs_mat, mu_target, Sig_target) {
     fs_mat <- as.matrix(fs_mat)
@@ -388,10 +406,12 @@ lavPredict_parallel <- function(fit,
       if (!length(lv_cols)) return(out_in)
 
       res_m <- .metric_extreme(out_in, lv_cols, extreme_rule, extreme_k, extreme_eps, prefix_se_fs, by = extreme_by, gvar = gvar, is_mg = is_mg)
-      flag  <- is.finite(res_m$metric) & (res_m$metric > extreme_k)
+      # also flags rows with non-finite ML scores (NA metric otherwise)
+      res_f <- .flag_extremes(out_in, lv_cols, intersect(ov_all, names(out_in)), res_m$metric, extreme_k)
+      flag  <- res_f$flag
       if (diagnostics) {
         out_in$.fs_rule   <- if (identical(res_m$rule, "mixed")) "auto" else res_m$rule
-        out_in$.fs_metric <- res_m$metric
+        out_in$.fs_metric <- res_f$metric
       }
       if (!any(flag)) {
         if (diagnostics) attr(out_in, "fs_n_corrected") <- 0L
@@ -448,6 +468,9 @@ lavPredict_parallel <- function(fit,
     # Post-hoc transform on final LV scores (after any extreme-score correction), if requested
     out <- .maybe_transform_out(out)
 
+    # Ordinal items: lavaan's codes 1..K back to the item's category values
+    out <- .ordinal_codes_to_scores(out, ord_scores)
+
     if (!is_mg) return(out)
     if (return_type == "data") return(out)
     grp <- out[[gvar]]; out[[gvar]] <- NULL
@@ -479,7 +502,7 @@ lavPredict_parallel <- function(fit,
   dummy$.ix <- NA_integer_
 
   n_rows <- nrow(dat_driver)
-  if (n_rows == 0L) return(dat_original)
+  if (n_rows == 0L) return(.ordinal_codes_to_scores(dat_original, ord_scores))
   if (is.null(chunk_size)) {
     n_chunks   <- max(1L, min(n_workers, n_rows))
     chunk_size <- ceiling(n_rows / n_chunks)
@@ -576,10 +599,12 @@ lavPredict_parallel <- function(fit,
     if (!length(lv_cols)) return(out_in)
 
     res_m <- .metric_extreme(out_in, lv_cols, extreme_rule, extreme_k, extreme_eps, prefix_se_fs, by = extreme_by, gvar = gvar, is_mg = is_mg)
-    flag  <- is.finite(res_m$metric) & (res_m$metric > extreme_k)
+    # also flags rows with non-finite ML scores (NA metric otherwise)
+    res_f <- .flag_extremes(out_in, lv_cols, intersect(ov_all, names(out_in)), res_m$metric, extreme_k)
+    flag  <- res_f$flag
     if (diagnostics) {
       out_in$.fs_rule   <- if (identical(res_m$rule, "mixed")) "auto" else res_m$rule
-      out_in$.fs_metric <- res_m$metric
+      out_in$.fs_metric <- res_f$metric
     }
     if (!any(flag)) {
       if (diagnostics) attr(out_in, "fs_n_corrected") <- 0L
@@ -634,6 +659,9 @@ lavPredict_parallel <- function(fit,
 
   # Post-hoc transform on final LV scores (after any extreme-score correction), if requested
   out_joined <- .maybe_transform_out(out_joined)
+
+  # Ordinal items: lavaan's codes 1..K back to the item's category values
+  out_joined <- .ordinal_codes_to_scores(out_joined, ord_scores)
 
   if (!is_mg) return(out_joined)
   if (return_type == "data") return(out_joined)

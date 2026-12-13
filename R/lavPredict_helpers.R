@@ -12,6 +12,32 @@
   lavaan::lavInspect(fit, "case.idx")
 }
 
+# Ordinal codes back to category values -------------------------------------
+# lavaan's data hold ordinal items as codes 1..K. Replace them in the output
+# with the category values of each item (`scores`, a named list from
+# .ordinal_categories(): e.g. 0, 1, 2 for items coded from 0). Missing values
+# stay missing. Called once, after the last lavPredict() call, because the
+# chunks and the extreme-score re-scoring pass these columns to lavaan as
+# newdata.
+.ordinal_codes_to_scores <- function(df, scores) {
+  for (j in intersect(names(scores), names(df))) {
+    s <- scores[[j]]
+    if (is.null(s)) next
+    x <- as.vector(df[[j]])
+    if (isTRUE(all.equal(s, seq_along(s)))) next   # values are the codes already
+    idx <- match(x, seq_along(s))
+    bad <- !is.na(x) & is.na(idx)
+    if (any(bad)) {
+      rlang::abort(paste0(
+        "Ordinal indicator '", j, "' has values outside its category codes 1..",
+        length(s), " (e.g. ", x[bad][1L], ")."
+      ))
+    }
+    df[[j]] <- s[idx]
+  }
+  df
+}
+
 # Ordinal dummy row construction ------------------------------------------
 .create_allcat_dummy <- function(dat_original, ov_ord, group_var = NULL) {
   if (length(ov_ord) == 0L || nrow(dat_original) == 0L)
@@ -153,4 +179,33 @@
   }
 
   list(metric = metric, rule = rule_eff)
+}
+
+#' Rows to re-score with the fallback method
+#'
+#' A row is flagged when its extreme metric exceeds `k`, or when the score of
+#' any latent variable is not finite (NA, NaN or +-Inf) although the row has at
+#' least one observed indicator. lavaan's ML scores are NA or infinite for
+#' response patterns with all indicators of a factor in an extreme category,
+#' and `.metric_core()` gives such rows an NA metric, so the threshold alone
+#' never flags them. The metric of these rows is set to `Inf`, which is what
+#' `diagnostics = TRUE` reports in `.fs_metric`.
+#'
+#' @param df Factor-score table (observed columns and latent scores).
+#' @param lv_cols,ov_cols Names of the latent and observed columns in `df`.
+#' @param metric Extreme metric per row from `.metric_extreme()`.
+#' @param k Threshold (`extreme_k`).
+#' @return list(flag = logical per row, metric = numeric per row).
+#' @keywords internal
+#' @noRd
+.flag_extremes <- function(df, lv_cols, ov_cols, metric, k) {
+  lv_mat   <- as.matrix(df[lv_cols])
+  observed <- if (length(ov_cols)) {
+    rowSums(!is.na(as.data.frame(df[ov_cols]))) > 0
+  } else {
+    rep(TRUE, nrow(df))
+  }
+  nonfinite <- rowSums(!is.finite(lv_mat)) > 0 & observed
+  metric[nonfinite] <- Inf
+  list(flag = nonfinite | (is.finite(metric) & metric > k), metric = metric)
 }

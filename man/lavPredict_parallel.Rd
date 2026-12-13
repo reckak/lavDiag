@@ -45,7 +45,8 @@ definite, the scores are left unchanged. SE columns are not transformed.}
 \item{method}{Character; estimation method passed to \code{lavaan::lavPredict()}
 (e.g., \code{"ml"}, \code{"regression"}, \code{"EBM"}).}
 
-\item{correct_extremes}{Logical; if \code{TRUE}, re-score only flagged rows via \code{fallback_method}.
+\item{correct_extremes}{Logical; if \code{TRUE}, re-score only flagged rows via \code{fallback_method}:
+rows with extreme or non-finite ML scores (see Details).
 Applies only to models with ordinal indicators and \code{method = "ml"}.}
 
 \item{extreme_rule}{One of \code{"auto"}, \code{"abs"}, \code{"z_by_se"}, \code{"mad"}.  See details above.}
@@ -96,7 +97,12 @@ only if \code{nrow(data) >= distinct_threshold} (default = 5e4). Ignored for mix
 }
 \value{
 A tibble (single-group) or a list/tibble (multi-group, depending on \code{return_type}),
-containing predicted factor scores and optionally SEs and diagnostics.
+containing the observed indicators, predicted factor scores and optionally SEs
+and diagnostics. Ordinal indicators keep the numeric codes of the data the
+model was fitted to (e.g. 0, 1, 2 for items coded from 0), although lavaan
+stores them as 1, ..., K; items whose categories have non-numeric labels
+(e.g. an ordered factor with levels \code{"low"}, \code{"mid"}, \code{"high"}) are numbered
+1, ..., K. The values used are in \code{model_info(fit)$ov_ordinal_scores}.
 }
 \description{
 Parallel, ordinal-aware, and mixed-safe implementation of \code{lavaan::lavPredict()}.
@@ -126,6 +132,12 @@ the threshold; the maximum across latents is used.
 \item \code{"mad"}: robust Z: \verb{abs(FS - median)/(1.4826 × MAD) > extreme_k}.
 \item \code{"abs"}: simple absolute threshold: \code{abs(FS) > extreme_k}.
 }
+
+Whatever the rule, a row is also flagged when its ML score of any latent
+variable is not finite (\code{NA}, \code{NaN}, \code{Inf} or \code{-Inf}). lavaan returns such
+scores for response patterns in which every indicator of a factor is in its
+lowest or highest category. Their \code{.fs_metric} is \code{Inf}. Rows with all
+indicators missing are not re-scored.
 
 Flagged rows are re-scored with \code{lavaan::lavPredict(method = "EBM")}
 (empirical Bayes modal estimates; \code{fallback_method}).

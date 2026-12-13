@@ -297,7 +297,8 @@
 
       par_j <- par_by_g[[g]][[j]]
       if (is.null(par_j)) { out_chunks[[idx_j]] <- NULL; next }
-      scores <- seq_len(length(par_j$tau) + 1L)
+      # Category values: the item's numeric codes, else 1..m (as in augment())
+      scores <- par_j$scores
 
       # E[Y | eta] on the grid and its delta-method SE (ordinal_helpers.R)
       pred_j <- .ordinal_predict(par_j, eta_mat, scores = scores, se = compute_se)

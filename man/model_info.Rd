@@ -27,6 +27,18 @@ A named \code{list} with the following elements:
 \item{\code{latent_variables}}{Character; latent variables (lv) in model order.}
 \item{\code{ov_ordinal}}{Character; subset of ordinal observed variables.}
 \item{\code{ov_continuous}}{Character; observed variables not in \code{ov_ordinal}.}
+\item{\code{ov_ordinal_levels}}{Named list with one element per ordinal
+variable: its category labels in category order, as in the data the
+model was fitted to (the levels of an ordered factor, or the sorted
+values of a numeric variable listed in \code{ordered}), read from
+\code{\link[lavaan]{varTable}}. \code{NULL} for a variable without this
+information.}
+\item{\code{ov_ordinal_scores}}{Named list like \code{ov_ordinal_levels}:
+the numeric value of each category, used by lavDiag for observed values,
+expected scores and residuals of ordinal variables. These are the labels
+as numbers when all labels are numeric and increasing (e.g. 0, 1, 2 for
+items coded from 0), otherwise the category numbers 1, ..., K (e.g. for
+labels such as \code{"low"}, \code{"mid"}, \code{"high"}).}
 
 \item{\code{is_categorical}}{Logical or \code{NA}; lavaan-level categorical flag.}
 

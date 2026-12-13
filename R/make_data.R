@@ -157,13 +157,15 @@
 }
 
 # Real data for value tests of the ordinal branch -----------------------------
-# Holzinger & Swineford (1939) data shipped with lavaan, with x1-x9 cut at their
-# tertiles into three ordered categories coded 1, 2, 3.
-.hs_ord <- function() {
+# Holzinger & Swineford (1939) data shipped with lavaan, with the items in
+# `ordinal` (default x1-x9) cut at their tertiles into three ordered categories
+# coded first, first + 1, first + 2 (default 1, 2, 3; first = 0 gives 0, 1, 2).
+# Items not in `ordinal` keep their continuous values.
+.hs_ord <- function(first = 1L, ordinal = paste0("x", 1:9)) {
   d <- lavaan::HolzingerSwineford1939
-  for (v in paste0("x", 1:9)) {
+  for (v in ordinal) {
     br <- unique(stats::quantile(d[[v]], probs = c(0, 1/3, 2/3, 1)))
-    d[[v]] <- as.integer(cut(d[[v]], breaks = br, include.lowest = TRUE))
+    d[[v]] <- as.integer(cut(d[[v]], breaks = br, include.lowest = TRUE)) + as.integer(first) - 1L
   }
   d
 }
@@ -174,12 +176,15 @@
   speed   =~ x7 + x8 + x9
 '
 
-# WLSMV fit of `model` to .hs_ord(); all x1-x9 in the model are ordinal.
+# WLSMV fit of `model` to .hs_ord(first, ordinal); the items of `ordinal` in the
+# model are ordinal (all x1-x9 by default), the others continuous. first = 0L
+# gives items coded 0, 1, 2 (lavaan stores them as 1, 2, 3).
 .fit_hs_ord <- function(model = .model_hs_ord, parameterization = "delta",
-                        group = NULL, group.equal = "", std.lv = FALSE) {
-  d   <- .hs_ord()
+                        group = NULL, group.equal = "", std.lv = FALSE,
+                        first = 1L, ordinal = paste0("x", 1:9)) {
+  d   <- .hs_ord(first = first, ordinal = ordinal)
   ov  <- lavaan::lavNames(lavaan::lavaanify(model), "ov")
-  ord <- intersect(paste0("x", 1:9), ov)
+  ord <- intersect(ordinal, ov)
   lavaan::cfa(
     model,
     data             = d,

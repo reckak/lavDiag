@@ -34,8 +34,14 @@
 #' }
 #'
 #' @param fit A fitted `lavaan` or `blavaan` model object. Must include latent variables.
-#' @param data Optional data frame with observed indicators used in the model.
-#'   If `NULL`, data are taken from the fitted model.
+#' @param data Optional output of [lavPredict_parallel()] for `fit` (observed
+#'   indicators and factor scores), to reuse instead of computing it: a tibble
+#'   for a single-group model, or for a multi-group model the list of tibbles
+#'   per group (`return_type = "list"`, the default). It is passed to
+#'   [augment()]. Raw data are not accepted: the empirical curves need the
+#'   factor scores. If `NULL` (the default), `item_data()` calls
+#'   `lavPredict_parallel(fit)` under its own `plan`, with factor-score
+#'   standard errors (`se = TRUE`) for continuous-only models.
 #' @param info Optional output of \code{\link{model_info}}. If `NULL`, it will be computed automatically.
 #' @param remove Optional character vector of indicator names to exclude from the analysis.
 #'   Useful when you want to omit specific items from empirical curve estimation and metrics.
@@ -95,6 +101,11 @@
 #' loading patterns, item ranges, category values, `max_cat` and the column
 #' prefixes used above. Printing the result shows the three elements without
 #' this attribute.
+#'
+#' Ordinal items, their model-based and empirical predictions and the category
+#' values in the metadata (`ord_value_map`) are on the numeric codes of the
+#' data the model was fitted to (e.g. 0, 1, 2), or 1, ..., K for non-numeric
+#' category labels, as in [augment()] (`model_info(fit)$ov_ordinal_scores`).
 #'
 #' @section Parallelization:
 #' Factor scores ([lavPredict_parallel()], models with ordinal items), GAM fits
@@ -336,7 +347,12 @@ item_data <- function(fit,
     return(fam_ord)
   }
 
+  # Category values of the ordinal items (e.g. 0, 1, 2 for items coded from 0;
+  # 1..K for non-numeric labels); the observed columns of `out` use them too.
+  ord_scores <- .ordinal_scores(fit, info)
+
   rng_by_item <- lapply(ov_all, function(j) {
+    if (j %in% ov_ord && !is.null(ord_scores[[j]])) return(range(ord_scores[[j]]))
     if (!is.null(data) && j %in% names(data)) {
       x <- data[[j]]
     } else if (j %in% names(out)) {
@@ -350,6 +366,7 @@ item_data <- function(fit,
   names(rng_by_item) <- ov_all
 
   ord_value_map <- lapply(ov_all, function(j) {
+    if (j %in% ov_ord && !is.null(ord_scores[[j]])) return(ord_scores[[j]])
     x <- if (!is.null(data) && j %in% names(data)) data[[j]] else out[[j]]
     if (is.null(x)) return(NULL)
     if (is.factor(x) || is.ordered(x)) {

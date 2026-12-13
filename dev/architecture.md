@@ -17,7 +17,10 @@ fitted lavaan model (fit)
 |         (with ordinal items, columns laid out as in the chunked path: data, then scores)
 |     +-- model with ordinal items: chunked lavaan::lavPredict() via furrr,
 |         with dummy rows so every chunk sees all categories / non-zero variance
-|     +-- optional re-scoring of extreme factor scores (EBM fallback)
+|     +-- optional re-scoring (EBM fallback) of rows with extreme or non-finite ML
+|         scores; .flag_extremes() in lavPredict_helpers.R picks the rows
+|     +-- ordinal items: lavaan's codes 1..K replaced by the category values
+|         (info$ov_ordinal_scores) in the output, after the last lavPredict() call
 |
 +-- augment(fit, data, info) ................... one row per case
 |     +-- .augment_continuous()  yhat = nu + Lambda * eta, residuals, delta-method SE/CI
@@ -59,11 +62,11 @@ Two patterns recur everywhere:
 
 | Function | File | Internal helpers | Returns | Tests |
 |---|---|---|---|---|
-| `model_info()` | `model_info.R` | `.assert_lavaan_fit()` | named list | `test-model_fit.R` |
-| `lavPredict_parallel()` | `lavPredict_parallel.R` | `lavPredict_helpers.R`, `.set_future_plan()`, `.cast_like()` | tibble; multi-group: list of tibbles (`return_type = "list"`) or one tibble with the group column (`"data"`) | `test-lavPredict_parallel.R` |
-| `augment()` | `augment.R` | `.augment_continuous()`, `.augment_ordinal()`, `ordinal_helpers.R` | tibble | `test-augment.R`, `test-ordinal.R` |
-| `prepare()` | `prepare.R` | `.prepare_continuous()`, `.prepare_ordinal()`, `ordinal_helpers.R`, `.set_future_plan()` | tibble | `test-prepare.R`, `test-ordinal.R` |
-| `item_data()` | `item_data.R` | `item_data_helpers.R`, `.set_future_plan()` | list of class `lavdiag_item_data`: `original_data`, `metrics`, `new_data`; attribute `lavdiag_item_meta` | `test-item_data.R` |
+| `model_info()` | `model_info.R` | `.assert_lavaan_fit()` | named list | `test-model_fit.R`, `test-ordinal_codes.R` |
+| `lavPredict_parallel()` | `lavPredict_parallel.R` | `lavPredict_helpers.R`, `.set_future_plan()`, `.cast_like()` | tibble; multi-group: list of tibbles (`return_type = "list"`) or one tibble with the group column (`"data"`) | `test-lavPredict_parallel.R`, `test-ordinal_codes.R` |
+| `augment()` | `augment.R` | `.augment_continuous()`, `.augment_ordinal()`, `ordinal_helpers.R` | tibble | `test-augment.R`, `test-ordinal.R`, `test-ordinal_codes.R` |
+| `prepare()` | `prepare.R` | `.prepare_continuous()`, `.prepare_ordinal()`, `ordinal_helpers.R`, `.set_future_plan()` | tibble | `test-prepare.R`, `test-ordinal.R`, `test-ordinal_codes.R` |
+| `item_data()` | `item_data.R` | `item_data_helpers.R`, `.set_future_plan()` | list of class `lavdiag_item_data`: `original_data`, `metrics`, `new_data`; attribute `lavdiag_item_meta` | `test-item_data.R`, `test-ordinal_codes.R` |
 | `item_plot()` | `item_plot.R` | | ggplot | `test-item_plot.R` |
 | `resid_cor()` | `resid_cor.R` | | tibble | `test-resid_cor.R` |
 | `resid_corrplot()` | `resid_corrplot.R` | | invisible `NULL`, or `recordedplot`(s) with `record = TRUE` | `test-resid_corrplot.R` |
@@ -86,13 +89,20 @@ Shared internal helpers:
   `.rescale()`, `.reorder_within()`, `.cast_like()`.
 - `.ordinal_params()` and `.ordinal_predict()` (`ordinal_helpers.R`): the
   measurement model of ordinal indicators, shared by `.augment_ordinal()` and
-  `.prepare_ordinal()` (see "Ordinal indicators" below).
+  `.prepare_ordinal()` (see "Ordinal indicators" below). Same file:
+  `.ordinal_categories()` and `.ordinal_scores()`, the category labels and
+  values of ordinal items (see "Category values" below).
+- `.ordinal_codes_to_scores()` (`lavPredict_helpers.R`): replaces lavaan's
+  codes 1..K of ordinal items by their category values.
 - Test fixtures in `make_data.R`: `.make_data()` simulates two correlated
   factors with three ordinal (`o1`-`o3`) and three continuous (`c1`-`c3`)
   indicators; `.fit_cont()`, `.fit_ord()`, `.fit_mixed()`, `.fit_mixed_mg()`
   fit CFA models to it. `.hs_ord()` cuts x1-x9 of lavaan's
   `HolzingerSwineford1939` into three ordered categories and `.fit_hs_ord()`
   fits WLSMV models to it (real data for the value tests in `test-ordinal.R`).
+  Their argument `first = 0L` codes the categories 0, 1, 2 instead of 1, 2, 3,
+  and `ordinal` selects the items that are cut (the others stay continuous);
+  `test-ordinal_codes.R` compares fits with `first = 0L` and `1L`.
   `.make_bin_data()` simulates one factor with six binary items (`b1`-`b6`,
   optionally two groups) and `.fit_bin()` fits them as ordinal or continuous
   (tests of binary items in `item_data()`). The binary items of `.make_data()`
@@ -186,6 +196,35 @@ tau_{c-1} < y* <= tau_c, so under both parameterizations
 - Ordinal items that are outcomes of a regression (lavaan's phantom latent
   variables) are rejected with an error; an item with theta_jj <= 0 gets `NA`
   with a warning.
+
+### Category values
+
+lavaan converts an ordinal item to an ordered factor and stores the codes
+1..K of its categories (`lavInspect(fit, "data")`, also the data passed to
+`lavPredict()`). The category labels survive only in `lavaan::varTable(fit)`
+(`lnam`, the labels joined by "|"; `nlev` = K): the levels of an ordered
+factor, or the sorted values of a numeric item listed in `ordered =`. lavaan
+stops with an error when a category is empty in a group, so all groups share
+the same K categories.
+
+- `.ordinal_categories(fit, ov_ord)` reads the labels and derives the
+  category values ("scores"): the labels as numbers when all are numeric and
+  strictly increasing (0, 1, 2 for items coded from 0; 0, 1, 5), otherwise
+  1..K (non-numeric labels). `model_info()` stores them as
+  `ov_ordinal_levels` and `ov_ordinal_scores`; `.ordinal_scores(fit, info)`
+  reads them from `info` or, for `info` objects without the field, from `fit`.
+- `.ordinal_params()` adds them to each item as `scores`; `.augment_ordinal()`
+  and `.prepare_ordinal()` use them for E[Y], its SE and CI, and
+  `.augment_ordinal()` computes residuals as observed value minus E[Y] on the
+  same values and names the probability columns after them
+  (`.pr_X0__<item>`).
+- `lavPredict_parallel()` keeps the codes 1..K for every `lavPredict()` call
+  (chunks, dummy rows, extreme-score re-scoring) and replaces them by the
+  scores only in its output (`.ordinal_codes_to_scores()`), so `augment()`
+  and `item_data()` see the observed items on the same values.
+- `item_data()` takes `ord_value_map` and `rng_by_item` of ordinal items from
+  the scores. Its `ocat` GAMs are fitted to `as.integer(ordered(y))`, which
+  equals the category number because the scores are increasing.
 
 ## Empirical curves (`item_data()`)
 
