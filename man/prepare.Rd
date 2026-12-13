@@ -90,6 +90,9 @@ branch before the join.
 \item Latent columns follow directly after \code{.latent_var}.
 \item Continuous/ordinal model-based outputs use the common
 \verb{m_est_*}, \verb{m_lwr_*}, \verb{m_upr_*} naming convention.
+\item For ordinal items, \verb{m_est_*} is the expected item score on the numeric
+codes of the fitted data (e.g. 0, 1, 2), or 1, ..., K for non-numeric
+category labels, as in \code{\link[=augment]{augment()}} (\code{model_info(fit)$ov_ordinal_scores}).
 }
 }
 \section{Parallelization}{

@@ -31,6 +31,9 @@
 #' - Latent columns follow directly after `.latent_var`.
 #' - Continuous/ordinal model-based outputs use the common
 #'   `m_est_*`, `m_lwr_*`, `m_upr_*` naming convention.
+#' - For ordinal items, `m_est_*` is the expected item score on the numeric
+#'   codes of the fitted data (e.g. 0, 1, 2), or 1, ..., K for non-numeric
+#'   category labels, as in [augment()] (`model_info(fit)$ov_ordinal_scores`).
 #'
 #' @param fit A fitted `lavaan`/`blavaan` object.
 #' @param data Optional factor-score table to reuse (either a single data frame

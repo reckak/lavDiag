@@ -26,6 +26,68 @@
 # columns of vcov(fit)) through lavInspect(fit, "free"); elements that share a
 # free parameter add up.
 
+#' Category labels and scores of ordinal indicators
+#'
+#' lavaan stores an ordinal item as the integer codes 1..K of its ordered
+#' categories (`lavInspect(fit, "data")`); the category labels survive only in
+#' `lavaan::varTable(fit)` (`lnam`, joined by "|"; `nlev` = K). The labels are
+#' the levels of the ordered factor, or the sorted distinct values of a numeric
+#' item listed in `ordered =`. lavaan stops with an error when a category is
+#' empty in a group, so all groups share the same K categories.
+#'
+#' @param fit A lavaan object.
+#' @param ov_ord Character; the ordinal indicators.
+#'
+#' @return A list with two named lists, one element per item in `ov_ord`:
+#'   `levels`, the category labels (character, in category order), and
+#'   `scores`, the numeric category values used for observed values, E(Y) and
+#'   residuals: the labels as numbers when all labels are numeric and strictly
+#'   increasing, otherwise the codes 1..K. An element is `NULL` when lavaan
+#'   holds no category information for the item (e.g. a fit to summary
+#'   statistics).
+#' @noRd
+#' @keywords internal
+.ordinal_categories <- function(fit, ov_ord) {
+  levels <- stats::setNames(vector("list", length(ov_ord)), ov_ord)
+  scores <- levels
+  if (!length(ov_ord)) return(list(levels = levels, scores = scores))
+
+  vt <- lavaan::varTable(fit)
+  for (j in ov_ord) {
+    row <- vt[vt$name == j, , drop = FALSE]
+    if (nrow(row) != 1L) next
+    n_cat <- suppressWarnings(as.integer(row$nlev))
+    if (is.na(n_cat) || n_cat < 2L) next
+
+    lab <- strsplit(as.character(row$lnam), "|", fixed = TRUE)[[1L]]
+    if (length(lab) != n_cat) {
+      # A label that itself contains "|" cannot be split back
+      rlang::warn(paste0(
+        "The category labels of ordinal indicator '", j, "' could not be read from ",
+        "lavaan::varTable() (\"", row$lnam, "\", ", n_cat, " categories); ",
+        "its categories are coded 1..", n_cat, "."
+      ))
+      lab <- as.character(seq_len(n_cat))
+    }
+    num <- suppressWarnings(as.numeric(lab))
+    sc  <- if (all(is.finite(num)) && all(diff(num) > 0)) num else as.numeric(seq_len(n_cat))
+
+    levels[[j]] <- lab
+    scores[[j]] <- sc
+  }
+  list(levels = levels, scores = scores)
+}
+
+#' Category scores of ordinal indicators from `info`, or computed from `fit`
+#'
+#' `info` objects created by `model_info()` before the field
+#' `ov_ordinal_scores` existed lack it; the scores are then read from `fit`.
+#' @noRd
+#' @keywords internal
+.ordinal_scores <- function(fit, info) {
+  info$ov_ordinal_scores %||% .ordinal_categories(fit, info$ov_ordinal)$scores
+}
+
 #' Measurement parameters of ordinal indicators and their delta-method covariance
 #'
 #' @param fit A lavaan object.
@@ -38,7 +100,9 @@
 #'
 #' @return A list with one element per group, each a named list with one
 #'   element per ordinal item: `tau`, `nu`, `lambda` (named by latent
-#'   variable), `theta`, `sigma` (`NA` when `theta <= 0`) and, with `V`, `Vloc`.
+#'   variable), `theta`, `sigma` (`NA` when `theta <= 0`), `scores` (the
+#'   category values of `.ordinal_categories()`, one per category) and, with
+#'   `V`, `Vloc`.
 #' @noRd
 #' @keywords internal
 .ordinal_params <- function(fit, info = NULL, V = NULL) {
@@ -48,6 +112,7 @@
   n_groups     <- info$n_groups %||% 1L
   group_labels <- info$group_labels %||% as.character(seq_len(n_groups))
   param        <- lavaan::lavInspect(fit, "options")$parameterization
+  cat_scores   <- .ordinal_scores(fit, info)
 
   est  <- lavaan::lavInspect(fit, "est")
   free <- lavaan::lavInspect(fit, "free")
@@ -129,7 +194,21 @@
         ))
       }
 
-      item <- list(tau = tau, nu = nu, lambda = lam, theta = theta, sigma = sigma)
+      # Category values for E(Y): the item's numeric codes (or 1..K), see
+      # .ordinal_categories(); K - 1 thresholds give K categories.
+      scores <- cat_scores[[j]]
+      if (length(scores) != length(tau) + 1L) {
+        if (!is.null(scores)) {
+          rlang::warn(paste0(
+            "Ordinal indicator '", j, "' has ", length(scores), " categories but ",
+            length(tau), " thresholds; its categories are coded 1..", length(tau) + 1L, "."
+          ))
+        }
+        scores <- as.numeric(seq_len(length(tau) + 1L))
+      }
+
+      item <- list(tau = tau, nu = nu, lambda = lam, theta = theta, sigma = sigma,
+                   scores = scores)
 
       if (!is.null(V)) {
         m1 <- length(tau)

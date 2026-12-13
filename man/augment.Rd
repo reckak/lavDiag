@@ -104,7 +104,7 @@ A tibble-like \code{data.frame}. Columns appear in the following order and with 
 \item \strong{(ii) Original lavPredict columns next}: observed indicators, factor scores, and (optionally) factor-score SEs returned by \code{\link{lavPredict_parallel}()} follow immediately after anchors.
 \item \strong{(iii) FS SEs presence}: factor-score SE columns are present \emph{only} when \code{se_fs = TRUE} \emph{and} the model is continuous-only (i.e., contains no ordinal indicators).
 \item \strong{(iv) Augmentations}: per measurement type, adds \code{y*} (for ordinal), \code{yhat}, CI lower/upper, \code{se_yhat}, residuals, and (for ordinal) per-category probabilities.
-\item \strong{(v) Probability naming}: ordinal probability columns follow the pattern \code{<prefix_pr><cat><sep><item>} (e.g., \code{".pr_3__A1"}).
+\item \strong{(v) Probability naming}: ordinal probability columns follow the pattern \code{<prefix_pr><cat><sep><item>} (e.g., \code{".pr_X3__A1"}), with the category value of the item (e.g. \code{".pr_X0__A1"} for an item coded from 0).
 }
 The relative order of the augmentation blocks (observed/\code{y*}/\code{yhat}/CIs/SEs/residuals/probabilities) is controlled by \code{col_layout}.
 }
@@ -130,9 +130,17 @@ The function reuses optional inputs:
 by \code{\link{lavPredict_parallel}()} to avoid duplicate work.
 \item \code{info}: model metadata from \code{\link{model_info}()}.
 }
+Ordinal indicators are reported on the numeric codes of the data the model
+was fitted to: for an item coded 0, 1, 2, the observed column, the expected
+score \code{yhat} = E(Y | factor scores) = sum of code times category
+probability, its CI and the residual are all on the 0-2 scale. Items whose
+categories have non-numeric labels are numbered 1, ..., K. The values used
+are in \code{model_info(fit)$ov_ordinal_scores}.
+
 Column naming is controlled by prefix arguments. For ordinal probabilities,
-names follow the pattern \code{<prefix_pr><category><sep><item>}, e.g.
-\code{".pr_3__A1"} for category 3 of item \code{A1} when \code{sep = "__"}.
+names follow the pattern \code{<prefix_pr><category><sep><item>}, with the
+category value made syntactically valid by \code{make.names()}, e.g.
+\code{".pr_X3__A1"} for category 3 of item \code{A1} when \code{sep = "__"}.
 The final column order can be arranged either "by type" (all observed, then
 all \code{y*}, all \code{yhat}, CIs, SEs, residuals, then probabilities) or
 "by item" (grouping each item's block together) via \code{col_layout}.

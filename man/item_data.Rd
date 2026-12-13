@@ -115,6 +115,11 @@ and other downstream code: items and their types, latent variables, groups,
 loading patterns, item ranges, category values, \code{max_cat} and the column
 prefixes used above. Printing the result shows the three elements without
 this attribute.
+
+Ordinal items, their model-based and empirical predictions and the category
+values in the metadata (\code{ord_value_map}) are on the numeric codes of the
+data the model was fitted to (e.g. 0, 1, 2), or 1, ..., K for non-numeric
+category labels, as in \code{\link[=augment]{augment()}} (\code{model_info(fit)$ov_ordinal_scores}).
 }
 \description{
 High-level wrapper that combines model-based (from \code{augment()}) and empirical

@@ -100,16 +100,6 @@
   par_list <- .ordinal_params(fit, info = info, V = V_full)
 
   # -- Helpers (lightweight) ---------------------------------------------------
-  levels_for_item <- function(df, n_tau, j) {
-    if (!is.null(df) && j %in% names(df)) {
-      yo <- df[[j]]
-      if (is.factor(yo)) return(levels(yo))
-      lev <- sort(unique(yo)); return(as.character(lev))
-    } else {
-      if (!n_tau) return(character(0))
-      as.character(seq_len(n_tau + 1L))
-    }
-  }
   needs_double_from_special <- function(x) inherits(x, "lvn.mtrx") || inherits(x, "lavaan.matrix")
 
   # -- Accumulators per group --------------------------------------------------
@@ -168,15 +158,11 @@
       par_j <- par_g[[j]]
       if (is.null(par_j)) next
 
-      n_tau <- length(par_j$tau)
-      lev   <- levels_for_item(fs_g, n_tau, j)
-      if (!length(lev)) next
-      if (length(lev) != (n_tau + 1L)) lev <- as.character(seq_len(n_tau + 1L))
-      m <- length(lev)
-
-      # Category scores for E[Y]: numeric category labels, else 1..m
-      sc <- suppressWarnings(as.numeric(lev))
-      if (any(is.na(sc))) sc <- seq_len(m)
+      # Category values for E[Y] and the residuals: the item's numeric codes
+      # (e.g. 0, 1, 2), else 1..m (.ordinal_categories()). lavPredict_parallel()
+      # returns the observed items on the same values.
+      sc  <- par_j$scores
+      lev <- as.character(sc)
 
       # Category probabilities, E[Y] and its delta-method SE (ordinal_helpers.R)
       do_se   <- need_dm_glob && isTRUE(yhat) && (isTRUE(se_yhat) || isTRUE(ci))
@@ -188,20 +174,26 @@
       if (isTRUE(yhat)) yhat_mat[, jj] <- yexp_j
 
       if (isTRUE(resid)) {
+        # Observed value minus E[Y], both on the category values `sc`
         yobs <- fs_g[[j]]
         if (is.null(yobs)) {
           yobs_num <- rep(NA_real_, N)
-        } else if (is.factor(yobs)) {
-          yobs_num <- match(as.character(yobs), lev)
         } else {
-          idx_obs <- match(as.character(yobs), lev)
-          if (any(is.na(idx_obs))) {
-            idx2 <- match(suppressWarnings(as.numeric(yobs)), suppressWarnings(as.numeric(lev)))
-            idx_obs[is.na(idx_obs)] <- idx2[is.na(idx_obs)]
+          yobs_num <- if (is.factor(yobs)) {
+            # A factor carries the category labels of the fitted data
+            lab <- info$ov_ordinal_levels[[j]] %||% lev
+            sc[match(as.character(yobs), lab)]
+          } else {
+            as.numeric(yobs)
           }
-          yobs_num <- idx_obs
+          bad <- !is.na(yobs) & !(yobs_num %in% sc)
+          if (any(bad)) {
+            stop("Observed values of ordinal item '", j, "' in `data` are not its category ",
+                 "values (", paste(sc, collapse = ", "), "), e.g. ", as.character(yobs[bad][1L]),
+                 ". Pass `data` as returned by lavPredict_parallel().", call. = FALSE)
+          }
         }
-        resid_mat[, jj] <- as.numeric(yobs_num) - yexp_j
+        resid_mat[, jj] <- yobs_num - yexp_j
       }
 
       # Delta-method SE/CI of E[Y] (only if needed)

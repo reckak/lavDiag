@@ -95,7 +95,12 @@ only if \code{nrow(data) >= distinct_threshold} (default = 5e4). Ignored for mix
 }
 \value{
 A tibble (single-group) or a list/tibble (multi-group, depending on \code{return_type}),
-containing predicted factor scores and optionally SEs and diagnostics.
+containing the observed indicators, predicted factor scores and optionally SEs
+and diagnostics. Ordinal indicators keep the numeric codes of the data the
+model was fitted to (e.g. 0, 1, 2 for items coded from 0), although lavaan
+stores them as 1, ..., K; items whose categories have non-numeric labels
+(e.g. an ordered factor with levels \code{"low"}, \code{"mid"}, \code{"high"}) are numbered
+1, ..., K. The values used are in \code{model_info(fit)$ov_ordinal_scores}.
 }
 \description{
 Parallel, ordinal-aware, and mixed-safe implementation of \code{lavaan::lavPredict()}.

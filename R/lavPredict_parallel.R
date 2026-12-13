@@ -104,7 +104,12 @@
 #'
 #' @return
 #' A tibble (single-group) or a list/tibble (multi-group, depending on `return_type`),
-#' containing predicted factor scores and optionally SEs and diagnostics.
+#' containing the observed indicators, predicted factor scores and optionally SEs
+#' and diagnostics. Ordinal indicators keep the numeric codes of the data the
+#' model was fitted to (e.g. 0, 1, 2 for items coded from 0), although lavaan
+#' stores them as 1, ..., K; items whose categories have non-numeric labels
+#' (e.g. an ordered factor with levels `"low"`, `"mid"`, `"high"`) are numbered
+#' 1, ..., K. The values used are in `model_info(fit)$ov_ordinal_scores`.
 #'
 #' @examples
 #' \donttest{
@@ -198,6 +203,12 @@ lavPredict_parallel <- function(fit,
   # due to identification). If requested and we are returning LV scores, apply a
   # post-hoc moment-matching transform per group.
   type_arg <- if ("type" %in% names(dots)) as.character(dots$type) else "lv"
+
+  # Category values of the ordinal items; lavaan's data hold the codes 1..K,
+  # which are kept for all lavPredict() calls and replaced only in the output.
+  # With type = "ov" or "yhat", the columns named after the items hold
+  # lavaan's predictions instead of the data and are left as they are.
+  ord_scores <- if (identical(tolower(type_arg), "lv")) .ordinal_scores(fit, info)[ov_ord] else list()
 
   .transform_scores <- function(fs_mat, mu_target, Sig_target) {
     fs_mat <- as.matrix(fs_mat)
@@ -447,6 +458,9 @@ lavPredict_parallel <- function(fit,
     # Post-hoc transform on final LV scores (after any extreme-score correction), if requested
     out <- .maybe_transform_out(out)
 
+    # Ordinal items: lavaan's codes 1..K back to the item's category values
+    out <- .ordinal_codes_to_scores(out, ord_scores)
+
     if (!is_mg) return(out)
     if (return_type == "data") return(out)
     grp <- out[[gvar]]; out[[gvar]] <- NULL
@@ -478,7 +492,7 @@ lavPredict_parallel <- function(fit,
   dummy$.ix <- NA_integer_
 
   n_rows <- nrow(dat_driver)
-  if (n_rows == 0L) return(dat_original)
+  if (n_rows == 0L) return(.ordinal_codes_to_scores(dat_original, ord_scores))
   if (is.null(chunk_size)) {
     n_chunks   <- max(1L, min(n_workers, n_rows))
     chunk_size <- ceiling(n_rows / n_chunks)
@@ -635,6 +649,9 @@ lavPredict_parallel <- function(fit,
 
   # Post-hoc transform on final LV scores (after any extreme-score correction), if requested
   out_joined <- .maybe_transform_out(out_joined)
+
+  # Ordinal items: lavaan's codes 1..K back to the item's category values
+  out_joined <- .ordinal_codes_to_scores(out_joined, ord_scores)
 
   if (!is_mg) return(out_joined)
   if (return_type == "data") return(out_joined)
