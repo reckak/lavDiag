@@ -76,7 +76,13 @@ test_that(".inner_plan() reuses the current plan", {
 test_that("plan = 'cluster' uses the supplied cluster", {
   skip_on_cran()  # starts one background R process
   local_restore_plan()
-  cl <- parallelly::makeClusterPSOCK(1L, autoStop = TRUE)
+  # No autoStop: its finalizer calls stopCluster() again when `cl` is garbage
+  # collected, long after the deferred stopCluster() below has closed the
+  # connection. By then a later test's multisession worker can hold the same
+  # connection number, and the finalizer closes that worker's connection; the
+  # worker's future then fails "for unknown reason while running" (seen on
+  # R-devel in test-tidyselect.R).
+  cl <- parallelly::makeClusterPSOCK(1L, autoStop = FALSE)
   withr::defer(parallel::stopCluster(cl))
 
   reset <- .set_future_plan("cluster", cluster = cl)

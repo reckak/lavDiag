@@ -89,6 +89,15 @@
   accepts: the output of `lavPredict_parallel()` (for multi-group models, its
   per-group list). It described raw data, which `item_data()` cannot use
   because the empirical curves need the factor scores. The code is unchanged.
+* `lavPredict_parallel(distinct = "always")` no longer fails with "Can't
+  subset `.data` outside of a data mask context" in models with ordinal
+  items; the same happened with `distinct = "auto"` from
+  `distinct_threshold` (50,000) rows on. It now gives the same scores as
+  `distinct = "never"`.
+* `resid_cor()`, and with it `resid_qq()` and `hopper_plot()`, no longer
+  use `.data$` inside `dplyr::select()` and `dplyr::relocate()`, which
+  tidyselect 1.2.0 deprecated with a warning and a later version may turn
+  into an error. Results are unchanged.
 
 ### Bug fixes: ordinal indicators (results change)
 

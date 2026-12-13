@@ -112,7 +112,7 @@ resid_cor <- function(
           pair = paste0(.data$v1, "-", .data$v2)
         ) |>
         dplyr::distinct(.data$pair, .keep_all = TRUE) |>
-        dplyr::select(.data$pair, .data$se)
+        dplyr::select("pair", "se")
       long <- dplyr::left_join(long, se_tbl, by = "pair")
     }
 
@@ -130,7 +130,7 @@ resid_cor <- function(
           pair = paste0(.data$v1, "-", .data$v2)
         ) |>
         dplyr::distinct(.data$pair, .keep_all = TRUE) |>
-        dplyr::select(.data$pair, .data$z)
+        dplyr::select("pair", "z")
       long <- dplyr::left_join(long, z_tbl, by = "pair")
     }
 
@@ -139,7 +139,7 @@ resid_cor <- function(
         dplyr::across(dplyr::any_of(c("cor", "se", "z")), ~ as.double(.)),
         abs_cor = as.double(abs(.data$cor))
       ) |>
-      dplyr::relocate(.data$abs_cor, .after = .data$cor)
+      dplyr::relocate("abs_cor", .after = "cor")
   }
 
   ng <- lavaan::lavInspect(fit, "ngroups")

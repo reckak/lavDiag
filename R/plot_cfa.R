@@ -128,7 +128,7 @@ plot_cfa <- function(fit,
     dplyr::mutate(sigma = stringr::str_c(
       "<i>(Resid.) Var</i> = ", .ci(.data$est, .data$ci.lower, .data$ci.upper)
     )) |>
-    dplyr::select(.data$group, id = .data$lhs, .data$sigma)
+    dplyr::select("group", id = "lhs", "sigma")
 
   # -- Intercepts (if available) -----------------------------------------------
   nu <- NULL
@@ -138,7 +138,7 @@ plot_cfa <- function(fit,
       dplyr::mutate(nu = stringr::str_c(
         "<i>Int</i> = ", .ci(.data$est, .data$ci.lower, .data$ci.upper)
       )) |>
-      dplyr::select(.data$group, id = .data$lhs, .data$nu)
+      dplyr::select("group", id = "lhs", "nu")
   }
 
   # -- Thresholds (categorical) -----------------------------------------------
