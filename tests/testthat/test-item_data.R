@@ -71,11 +71,12 @@ test_that("item_data fits binary ordinal items with a logistic GAM", {
   od  <- res$original_data
   items <- paste0("b", 1:6)
 
-  # augment() codes the two categories 1 and 2. The empirical curve is
-  # 1 + P(y = 2 | F) from a logistic GAM with the arguments of gam_args_ord.
-  g <- mgcv::gam(I(b1 - 1) ~ s(F), data = od, family = stats::binomial(),
+  # The items keep their codes 0 and 1. The empirical curve is P(y = 1 | F)
+  # from a logistic GAM with the arguments of gam_args_ord.
+  expect_true(all(od$b1 %in% c(0, 1)))
+  g <- mgcv::gam(b1 ~ s(F), data = od, family = stats::binomial(),
                  method = "REML", select = TRUE)
-  expect_equal(od$e_est_yhat_b1, 1 + as.numeric(stats::fitted(g)), tolerance = 1e-8)
+  expect_equal(od$e_est_yhat_b1, as.numeric(stats::fitted(g)), tolerance = 1e-8)
 
   # The intercept is not penalized, so the mean fitted probability equals the
   # observed proportion: mean(e_est) = mean(y) for every item.
@@ -91,7 +92,7 @@ test_that("item_data fits binary ordinal items with a logistic GAM", {
   nd <- res$new_data
   expect_false(is.null(nd))
   expect_equal(nd$e_est_b1_F,
-               1 + as.numeric(stats::predict(g, newdata = data.frame(F = nd$F), type = "response")),
+               as.numeric(stats::predict(g, newdata = data.frame(F = nd$F), type = "response")),
                tolerance = 1e-8)
   expect_true(all(nd$e_lwr_b1_F <= nd$e_est_b1_F & nd$e_est_b1_F <= nd$e_upr_b1_F))
 })

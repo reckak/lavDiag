@@ -96,6 +96,11 @@
 #' prefixes used above. Printing the result shows the three elements without
 #' this attribute.
 #'
+#' Ordinal items, their model-based and empirical predictions and the category
+#' values in the metadata (`ord_value_map`) are on the numeric codes of the
+#' data the model was fitted to (e.g. 0, 1, 2), or 1, ..., K for non-numeric
+#' category labels, as in [augment()] (`model_info(fit)$ov_ordinal_scores`).
+#'
 #' @section Parallelization:
 #' Factor scores ([lavPredict_parallel()], models with ordinal items), GAM fits
 #' (`furrr::future_map()` over groups and items) and latent grids ([prepare()])
@@ -336,7 +341,12 @@ item_data <- function(fit,
     return(fam_ord)
   }
 
+  # Category values of the ordinal items (e.g. 0, 1, 2 for items coded from 0;
+  # 1..K for non-numeric labels); the observed columns of `out` use them too.
+  ord_scores <- .ordinal_scores(fit, info)
+
   rng_by_item <- lapply(ov_all, function(j) {
+    if (j %in% ov_ord && !is.null(ord_scores[[j]])) return(range(ord_scores[[j]]))
     if (!is.null(data) && j %in% names(data)) {
       x <- data[[j]]
     } else if (j %in% names(out)) {
@@ -350,6 +360,7 @@ item_data <- function(fit,
   names(rng_by_item) <- ov_all
 
   ord_value_map <- lapply(ov_all, function(j) {
+    if (j %in% ov_ord && !is.null(ord_scores[[j]])) return(ord_scores[[j]])
     x <- if (!is.null(data) && j %in% names(data)) data[[j]] else out[[j]]
     if (is.null(x)) return(NULL)
     if (is.factor(x) || is.ordered(x)) {

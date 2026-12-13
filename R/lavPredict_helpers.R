@@ -12,6 +12,32 @@
   lavaan::lavInspect(fit, "case.idx")
 }
 
+# Ordinal codes back to category values -------------------------------------
+# lavaan's data hold ordinal items as codes 1..K. Replace them in the output
+# with the category values of each item (`scores`, a named list from
+# .ordinal_categories(): e.g. 0, 1, 2 for items coded from 0). Missing values
+# stay missing. Called once, after the last lavPredict() call, because the
+# chunks and the extreme-score re-scoring pass these columns to lavaan as
+# newdata.
+.ordinal_codes_to_scores <- function(df, scores) {
+  for (j in intersect(names(scores), names(df))) {
+    s <- scores[[j]]
+    if (is.null(s)) next
+    x <- as.vector(df[[j]])
+    if (isTRUE(all.equal(s, seq_along(s)))) next   # values are the codes already
+    idx <- match(x, seq_along(s))
+    bad <- !is.na(x) & is.na(idx)
+    if (any(bad)) {
+      rlang::abort(paste0(
+        "Ordinal indicator '", j, "' has values outside its category codes 1..",
+        length(s), " (e.g. ", x[bad][1L], ")."
+      ))
+    }
+    df[[j]] <- s[idx]
+  }
+  df
+}
+
 # Ordinal dummy row construction ------------------------------------------
 .create_allcat_dummy <- function(dat_original, ov_ord, group_var = NULL) {
   if (length(ov_ord) == 0L || nrow(dat_original) == 0L)

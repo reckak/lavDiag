@@ -126,6 +126,25 @@
   which lavaan rejects: the kind of standard errors (e.g., robust) is set
   when the model is fitted. If `lavaan::vcov()` fails, the error message now
   includes the reason given by lavaan.
+* Ordinal items keep the codes of your data. lavaan stores an ordinal item as
+  the numbers 1, ..., K of its categories, and lavDiag reported everything on
+  that scale, so items coded 0, 1, 2 came back as 1, 2, 3. Now the observed
+  ordinal columns of `lavPredict_parallel()` and `augment()`, the expected
+  scores E(Y) with their CIs and residuals (`augment()`), the model-based
+  curves (`prepare()`) and the model-based and empirical predictions and
+  category values of `item_data()` and `item_plot()` use the numeric codes of
+  the data the model was fitted to. For items coded 0, 1, 2 these values are
+  1 lower than before (residuals and standard errors are unchanged); for
+  binary items coded 0/1, E(Y) is now P(Y = 1). With unequally spaced codes
+  (e.g. 0, 1, 5), E(Y) is the probability-weighted mean of these codes, not
+  of 1, ..., K. Items coded 1, ..., K and items whose categories have
+  non-numeric labels (ordered factors such as `"low"`, `"mid"`, `"high"`)
+  give the same results as before. The probability columns of `augment()`
+  are named after the codes too (`.pr_X0__y1` for code 0 of item `y1`).
+  `model_info()` has two new elements, `ov_ordinal_levels` (the category
+  labels, from `lavaan::varTable()`) and `ov_ordinal_scores` (the values
+  used). `augment()` now stops with an error when `data` holds values of an
+  ordinal item that are not among its codes.
 
 # lavDiag 0.1.0
 
