@@ -111,3 +111,40 @@ test_that("chunks that lack a category of an ordinal item are scored as by lavaa
   expect_equal(as.matrix(out_mg[ord]), as.matrix(d[ord]), ignore_attr = TRUE)
   expect_equal(out_mg$visual, as.numeric(unlist(ref_mg)), tolerance = 1e-8)
 })
+
+test_that("correct_extremes re-scores rows whose ML scores are not finite", {
+  # lavaan's ML scores are NA for response patterns with every indicator of a
+  # factor in an extreme category. Their extreme metric was NA, so the default
+  # correction skipped exactly the rows it is meant for.
+  fit <- .fit_hs_ord()
+  lv  <- lavaan::lavNames(fit, "lv")
+  ml  <- unclass(lavaan::lavPredict(fit, method = "ml"))
+  bad <- which(rowSums(!is.finite(ml)) > 0)
+  expect_gt(length(bad), 0L)
+
+  # One process: a single lavaan::lavPredict() call
+  out <- lavPredict_parallel(fit, plan = "sequential", flag_column = TRUE,
+                             diagnostics = TRUE)
+  expect_true(all(is.finite(as.matrix(out[lv]))))
+  expect_true(all(out$.fs_corrected[bad]))
+  expect_true(all(is.infinite(out$.fs_metric[bad])))
+  expect_equal(attr(out, "fs_n_corrected"), sum(out$.fs_corrected))
+  # the re-scored rows carry lavaan's EBM scores
+  ebm <- unclass(lavaan::lavPredict(fit, method = "EBM"))
+  expect_equal(unname(as.matrix(out[bad, lv])), unname(ebm[bad, lv, drop = FALSE]),
+               tolerance = 1e-6)
+  # without the correction the ML scores are kept as they are
+  raw <- lavPredict_parallel(fit, plan = "sequential", correct_extremes = FALSE)
+  expect_equal(unname(as.matrix(raw[lv])), unname(ml[, lv]), tolerance = 1e-8)
+
+  # Two workers (chunked scoring), mixed indicators, two groups
+  fit_mg <- .fit_mixed_mg()
+  lv_mg  <- lavaan::lavNames(fit_mg, "lv")
+  ml_mg  <- do.call(rbind, lapply(lavaan::lavPredict(fit_mg, method = "ml"), unclass))
+  bad_mg <- which(rowSums(!is.finite(ml_mg)) > 0)
+  expect_gt(length(bad_mg), 0L)
+  out_mg <- lavPredict_parallel(fit_mg, return_type = "data", workers = 2,
+                                flag_column = TRUE)
+  expect_true(all(is.finite(as.matrix(out_mg[lv_mg]))))
+  expect_true(all(out_mg$.fs_corrected[bad_mg]))
+})

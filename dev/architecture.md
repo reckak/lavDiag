@@ -17,7 +17,8 @@ fitted lavaan model (fit)
 |         (with ordinal items, columns laid out as in the chunked path: data, then scores)
 |     +-- model with ordinal items: chunked lavaan::lavPredict() via furrr,
 |         with dummy rows so every chunk sees all categories / non-zero variance
-|     +-- optional re-scoring of extreme factor scores (EMB/EBM fallback)
+|     +-- optional re-scoring (EBM fallback) of rows with extreme or non-finite ML
+|         scores; .flag_extremes() in lavPredict_helpers.R picks the rows
 |     +-- ordinal items: lavaan's codes 1..K replaced by the category values
 |         (info$ov_ordinal_scores) in the output, after the last lavPredict() call
 |
