@@ -45,25 +45,14 @@
     stop("No ordinal indicators detected; nothing to augment.", call. = FALSE)
   }
 
-  # -- lavPredict output (optional injection) ---------------------------------
-  if (is.null(data)) data <- lavPredict_parallel(fit, return_type = "list")
-  fs_list <- if (is.data.frame(data)) list(data) else data
-  if (length(fs_list) != n_groups) {
-    stop("Expected ", n_groups, " group table(s) from lavPredict, got ", length(fs_list), ".", call. = FALSE)
-  }
+  # -- Factor scores (optional injection) --------------------------------------
+  if (is.null(data)) data <- factor_scores(fit, info = info)
+  # One table per group in model order, without the anchor columns
+  fs_groups <- .fs_group_list(data, info)
+  fs_list   <- fs_groups$tables
+  rid_list  <- fs_groups$rid
 
-  if (!is.null(names(fs_list))) {
-    m <- match(group_labels, names(fs_list))
-    if (anyNA(m)) {
-      warning("Some `group_labels` not found in lavPredict output; keeping index order.")
-    } else {
-      fs_list <- fs_list[m]
-    }
-  } else {
-    names(fs_list) <- group_labels
-  }
-
-  # -- case.idx for .rid (single call) ----------------------------------------
+  # -- case.idx for .rid (when `data` has none) --------------------------------
   case_idx <- tryCatch(lavaan::lavInspect(fit, "case.idx"), error = function(e) NULL)
 
   # -- Delta-method prerequisites (compute only if needed) ---------------------
@@ -159,7 +148,7 @@
       if (is.null(par_j)) next
 
       # Category values for E[Y] and the residuals: the item's numeric codes
-      # (e.g. 0, 1, 2), else 1..m (.ordinal_categories()). lavPredict_parallel()
+      # (e.g. 0, 1, 2), else 1..m (.ordinal_categories()). factor_scores()
       # returns the observed items on the same values.
       sc  <- par_j$scores
       lev <- as.character(sc)
@@ -190,7 +179,7 @@
           if (any(bad)) {
             stop("Observed values of ordinal item '", j, "' in `data` are not its category ",
                  "values (", paste(sc, collapse = ", "), "), e.g. ", as.character(yobs[bad][1L]),
-                 ". Pass `data` as returned by lavPredict_parallel().", call. = FALSE)
+                 ". Pass `data` as returned by factor_scores().", call. = FALSE)
           }
         }
         resid_mat[, jj] <- yobs_num - yexp_j
@@ -214,7 +203,10 @@
 
     # -- Build group output (single cbind) ------------------------------------
     # Base: .rid, .gid, .group + original fs table (observed vars + factor scores)
-    rid_g <- tryCatch({ if (is.list(case_idx)) case_idx[[g]] else case_idx }, error = function(e) NULL)
+    rid_g <- rid_list[[g]]
+    if (is.null(rid_g)) {
+      rid_g <- tryCatch({ if (is.list(case_idx)) case_idx[[g]] else case_idx }, error = function(e) NULL)
+    }
     if (is.null(rid_g) || length(rid_g) != nrow(fs_g)) rid_g <- seq_len(nrow(fs_g))
     base_g <- cbind(.rid = rid_g, .gid = rep.int(g, nrow(fs_g)), .group = rep.int(group_labels[g], nrow(fs_g)), fs_g, stringsAsFactors = FALSE)
 

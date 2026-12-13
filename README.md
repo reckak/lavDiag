@@ -19,8 +19,9 @@ models, returning tidy `tibble` outputs ready for plotting or downstream analysi
 
 ## Key Features
 
-* 🔹 **Fast parallel factor scores**
-  `lavPredict_parallel()` — a robust, ordinal-aware replacement for `lavaan::lavPredict()`.
+* 🔹 **Tidy factor scores**
+  `factor_scores()` — factor scores from `lavaan::lavPredict()` in one table with the same
+  columns for every model, re-scoring of extreme ML scores of ordinal models, optional parallel scoring.
 
 * 🔹 **Augmentation and diagnostics**
   `augment()` — attaches model predictions, residuals, SEs, and CIs to observed data.
@@ -95,10 +96,11 @@ resid_corrplot(fit, type = "cor.bentler")
 
 ## Parallelization
 
-Most computationally intensive functions (e.g., `lavPredict_parallel()`,
-`item_data()`, `prepare()`) use [`future`](https://cran.r-project.org/package=future)
-and [`furrr`](https://cran.r-project.org/package=furrr) backends for safe parallelism.
-Backends are configurable via `.set_future_plan()`.
+`item_data()` and `prepare()` use [`future`](https://cran.r-project.org/package=future)
+and [`furrr`](https://cran.r-project.org/package=furrr) backends; choose the backend with their
+`plan` and `workers` arguments or with `future::plan()`. `factor_scores()` uses the parallel
+scoring built into `lavaan::lavPredict()` and has a `workers` argument. No function starts more
+local workers than `parallelly::availableCores()` allows.
 
 ---
 

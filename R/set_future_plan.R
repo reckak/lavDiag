@@ -86,7 +86,7 @@
 #' Plan for nested lavDiag calls that should run under the current plan
 #'
 #' After a function has set its plan with \code{.set_future_plan()}, the
-#' lavDiag functions it calls (e.g. \code{lavPredict_parallel()}) should reuse
+#' lavDiag functions it calls (e.g. \code{prepare()}) should reuse
 #' that plan instead of starting their own workers: \code{"auto"} keeps a
 #' parallel plan, \code{"sequential"} keeps a sequential one.
 #'

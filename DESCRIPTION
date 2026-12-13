@@ -5,8 +5,8 @@ Authors@R:
     person("Karel", "Rečka", , "reckak@mail.muni.cz", role = c("aut", "cre"))
 Description: Diagnostics and visualization tools for latent variable models
     fitted with 'lavaan' (Rosseel, 2012 <doi:10.18637/jss.v048.i02>).
-    The package provides fast, parallel-safe factor-score prediction
-    (lavPredict_parallel()), data augmentation with model predictions,
+    The package provides tidy, parallel-safe factor-score prediction
+    (factor_scores()), data augmentation with model predictions,
     residuals, delta-method standard errors and confidence intervals
     (augment()), and model-based latent grids for continuous, ordinal, or
     mixed indicators (prepare()). It offers item-level empirical versus
@@ -40,6 +40,7 @@ Imports:
     igraph,
     lavaan,
     mgcv,
+    parallel,
     parallelly,
     purrr,
     rlang,

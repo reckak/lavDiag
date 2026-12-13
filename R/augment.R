@@ -19,7 +19,7 @@
 #' The function reuses optional inputs:
 #' \itemize{
 #'   \item \code{data}: precomputed factor scores (and optional FS SEs) as returned
-#'         by \code{\link{lavPredict_parallel}()} to avoid duplicate work.
+#'         by \code{\link{factor_scores}()} to avoid duplicate work.
 #'   \item \code{info}: model metadata from \code{\link{model_info}()}.
 #' }
 #' Ordinal indicators are reported on the numeric codes of the data the model
@@ -38,10 +38,10 @@
 #' "by item" (grouping each item's block together) via \code{col_layout}.
 #'
 #' @param fit A fitted \code{lavaan} model object.
-#' @param data Optional factor-score output to reuse. Either a \code{data.frame}
-#'   (single-group) or a \code{list} of \code{data.frame}s (per group) as returned
-#'   by \code{\link{lavPredict_parallel}()}. If \code{NULL}, it is computed once
-#'   and reused internally.
+#' @param data Optional factor-score output to reuse: the tibble returned by
+#'   \code{\link{factor_scores}()}. A \code{list} of \code{data.frame}s per
+#'   group, as returned by \code{lavPredict_parallel()} in lavDiag 0.1.0, is
+#'   also accepted. If \code{NULL}, it is computed once and reused internally.
 #' @param info Optional \code{\link{model_info}()} list; if \code{NULL}, it is computed.
 #'
 #' @param yhat Logical; include predicted observed values. Default \code{TRUE}.
@@ -57,9 +57,9 @@
 #' @param pr Logical; for ordinal items, include per-category probabilities.
 #'   Default \code{TRUE}.
 #'
-#' @param se_fs Logical; request factor-score SEs from \code{lavPredict_parallel()}
+#' @param se_fs Logical; request factor-score SEs from \code{factor_scores()}
 #'   for continuous-only models. Ignored when the model contains any ordinal
-#'   indicators. Default \code{TRUE}.
+#'   indicators, and when \code{data} is supplied. Default \code{TRUE}.
 #' @param vcov_type Optional \code{type} argument of \code{lavaan::vcov()} for the
 #'   covariance matrix of the parameter estimates used in the delta-method SEs/CIs
 #'   of predictions, in both the continuous and the ordinal branch. \code{NULL}
@@ -93,8 +93,8 @@
 #' @return A tibble-like \code{data.frame}. Columns appear in the following order and with the following rules:
 #' \itemize{
 #'   \item \strong{(i) Anchors first}: \code{.rid}, \code{.gid}, \code{.group} always lead the table.
-#'   \item \strong{(ii) Original lavPredict columns next}: observed indicators, factor scores, and (optionally) factor-score SEs returned by \code{\link{lavPredict_parallel}()} follow immediately after anchors.
-#'   \item \strong{(iii) FS SEs presence}: factor-score SE columns are present \emph{only} when \code{se_fs = TRUE} \emph{and} the model is continuous-only (i.e., contains no ordinal indicators).
+#'   \item \strong{(ii) Original lavPredict columns next}: observed indicators, factor scores, and (optionally) factor-score SEs returned by \code{\link{factor_scores}()} follow immediately after anchors.
+#'   \item \strong{(iii) FS SEs presence}: unless \code{data} is supplied, factor-score SE columns are present \emph{only} when \code{se_fs = TRUE} \emph{and} the model is continuous-only (i.e., contains no ordinal indicators).
 #'   \item \strong{(iv) Augmentations}: per measurement type, adds \code{y*} (for ordinal), \code{yhat}, CI lower/upper, \code{se_yhat}, residuals, and (for ordinal) per-category probabilities.
 #'   \item \strong{(v) Probability naming}: ordinal probability columns follow the pattern \code{<prefix_pr><cat><sep><item>} (e.g., \code{".pr_X3__A1"}), with the category value of the item (e.g. \code{".pr_X0__A1"} for an item coded from 0).
 #' }
@@ -190,14 +190,14 @@ augment <- function(fit,
   ov_ord  <- info$ov_ordinal
   lats    <- info$latent_variables
 
-  # -- One-time lavPredict data (reused) ---------------------------------------
+  # -- One-time factor scores (reused by both branches) ------------------------
   if (is.null(data)) {
     request_fs_se <- isTRUE(se_fs) && length(ov_ord) == 0L
-    data <- lavPredict_parallel(
+    data <- factor_scores(
       fit,
-      return_type  = "list",
       se           = request_fs_se,
-      prefix_se_fs = prefix_se_fs
+      prefix_se_fs = prefix_se_fs,
+      info         = info
     )
   }
 

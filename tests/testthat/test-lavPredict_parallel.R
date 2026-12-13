@@ -1,183 +1,96 @@
-test_that("lavPredict_parallel works on continuous models incl. SEs", {
-  fit <- .fit_cont(n = 80)
-  out <- lavPredict_parallel(fit, return_type = "data", se = TRUE)
-  lvs <- lavaan::lavNames(fit, "lv")
-  expect_true(all(lvs %in% names(out)))
-  expect_true(all(paste0(".se_", lvs) %in% names(out)))
+# lavPredict_parallel() is deprecated: a thin wrapper around factor_scores().
+# The scoring itself is tested in test-factor_scores.R.
+
+test_that("lavPredict_parallel() is deprecated and returns factor_scores()", {
+  fit <- lavaan::cfa("visual =~ x1 + x2 + x3", lavaan::HolzingerSwineford1939, meanstructure = TRUE)
+  expect_warning(out <- lavPredict_parallel(fit, se = TRUE), class = "deprecatedWarning")
+  expect_warning(lavPredict_parallel(fit), "factor_scores\\(\\)")
+  expect_equal(out, factor_scores(fit, se = TRUE))
+
+  # Ordinal model: all arguments of the correction are passed on
+  fit_o <- .fit_hs_ord("visual =~ x1 + x2 + x3")
+  out_o <- suppressWarnings(lavPredict_parallel(
+    fit_o, extreme_rule = "abs", extreme_k = 1, flag_column = TRUE, diagnostics = TRUE,
+    transform = TRUE, prefix_se_fs = "se.", se = TRUE
+  ))
+  expect_equal(out_o, factor_scores(
+    fit_o, extreme_rule = "abs", extreme_k = 1, flag_column = TRUE, diagnostics = TRUE,
+    transform = TRUE, prefix_se_fs = "se.", se = TRUE
+  ))
 })
 
-test_that("lavPredict_parallel runs on ordinal and mixed (SEs optional)", {
-  fit_o <- .fit_ord(n = 80)
-  out_o <- lavPredict_parallel(fit_o, return_type = "data", se = FALSE)
-  lvo   <- lavaan::lavNames(fit_o, "lv")
-  expect_true(all(lvo %in% names(out_o)))
-  # Ordinal SEs often unavailable -> do not require them
-  expect_true(any(!paste0(".se_", lvo) %in% names(out_o)) || TRUE)
+test_that("lavPredict_parallel() returns multi-group models as a list or one tibble", {
+  fit <- .fit_hs_ord("visual =~ x1 + x2 + x3", group = "school")
+  fs  <- factor_scores(fit, flag_column = TRUE)
+  gl  <- lavaan::lavInspect(fit, "group.label")
 
-  fit_m <- .fit_mixed(n = 100)
-  out_m <- lavPredict_parallel(fit_m, return_type = "data", se = FALSE)
-  lvm   <- lavaan::lavNames(fit_m, "lv")
-  expect_true(all(lvm %in% names(out_m)))
-})
+  out_data <- suppressWarnings(lavPredict_parallel(fit, return_type = "data", flag_column = TRUE))
+  expect_equal(out_data, fs)
 
-test_that("lavPredict_parallel uses at most availableCores() workers (issue #16)", {
-  local_cran_cores()
-  local_restore_plan()
-  future::plan(future::sequential)
-  fit_o <- .fit_ord(n = 80)
-  out_auto <- lavPredict_parallel(fit_o, return_type = "data")
-  out_seq  <- lavPredict_parallel(fit_o, return_type = "data", plan = "sequential")
-  expect_equal(out_auto, out_seq)
-  expect_true(inherits(future::plan(), "sequential"))  # previous plan restored
-
-  # One worker scores in this process; the layout must match the chunked path:
-  # observed data first as plain vectors (augment() calls unique() on them)
-  ov <- lavaan::lavNames(fit_o, "ov")
-  expect_equal(names(out_seq)[seq_along(ov)], ov)
-  expect_true(all(vapply(out_seq[ov], is.numeric, logical(1))))
-  expect_null(attr(out_seq[[ov[1]]], "class"))
+  # The default: one plain tibble per group, in the order of the model
+  out_list <- suppressWarnings(lavPredict_parallel(fit, flag_column = TRUE))
+  expect_type(out_list, "list")
+  expect_identical(names(out_list), gl)
+  for (g in gl) {
+    expect_identical(class(out_list[[g]]), c("tbl_df", "tbl", "data.frame"))
+    expect_equal(as.data.frame(out_list[[g]]),
+                 as.data.frame(.fs_plain(fs))[fs$.group == g, , drop = FALSE],
+                 ignore_attr = TRUE)
+  }
+  expect_identical(attr(out_list, "lavdiag_fs_meta"), attr(fs, "lavdiag_fs_meta"))
+  # augment() takes it, as it took the list of lavDiag 0.1.0
+  expect_equal(augment(fit, data = out_list), augment(fit, data = fs))
 })
 
 test_that("lavPredict_parallel(plan = 'sequential') requests no local workers", {
-  local_mocked_bindings(.n_local_workers = function(...) stop("local workers requested"))
-  local_restore_plan()
-  fit_m <- .fit_mixed(n = 100)
-  expect_no_error(lavPredict_parallel(fit_m, return_type = "data", plan = "sequential"))
+  local_mocked_bindings(
+    .n_local_workers  = function(...) stop("local workers requested"),
+    .fs_start_cluster = function(...) stop("cluster started")
+  )
+  fit <- .fit_hs_ord("visual =~ x1 + x2 + x3")
+  expect_no_error(suppressWarnings(lavPredict_parallel(fit, plan = "sequential", workers = 4)))
 })
 
-test_that("chunked parallel scoring equals sequential scoring and lavaan", {
-  skip_on_cran()  # starts two background R processes
-  local_restore_plan()
-  withr::local_options(mc.cores = 2L)
-  fit_m <- .fit_mixed(n = 100)
-  out_par <- lavPredict_parallel(fit_m, return_type = "data", workers = 2,
-                                 correct_extremes = FALSE)
-  out_seq <- lavPredict_parallel(fit_m, return_type = "data", plan = "sequential",
-                                 correct_extremes = FALSE)
-  expect_equal(out_par, out_seq, tolerance = 1e-10)
-
-  fit_mg <- .fit_mixed_mg(n = 200)
-  mg_par <- lavPredict_parallel(fit_mg, return_type = "data", workers = 2,
-                                correct_extremes = FALSE)
-  mg_seq <- lavPredict_parallel(fit_mg, return_type = "data", plan = "sequential",
-                                correct_extremes = FALSE)
-  expect_equal(mg_par, mg_seq, tolerance = 1e-10)
-
-  lv  <- lavaan::lavNames(fit_m, "lv")
-  ref <- lavaan::lavPredict(fit_m, method = "ml")
-  expect_equal(unname(as.matrix(out_seq[lv])), unname(unclass(ref)[, lv]), tolerance = 1e-6)
-})
-
-test_that("chunks that lack a category of an ordinal item are scored as by lavaan", {
-  # lavaan::lavPredict(newdata = ) counts and recodes the categories of ordinal
-  # items from the values present in newdata and stops when their number
-  # differs from the fitted data. lavPredict_parallel() therefore prepends
-  # "all-categories" dummy rows to every chunk. The data are sorted by x1 here,
-  # so that every chunk of 50 rows lacks at least one category of x1.
-  skip_on_cran()  # starts two background R processes
-  local_restore_plan()
-  withr::local_options(mc.cores = 2L)
-  chunk_size <- 50L
-  ord <- c("x1", "x2", "x3")
-  lacks_category <- function(x) {
-    chunks <- split(x, ceiling(seq_along(x) / chunk_size))
-    vapply(chunks, function(ch) length(unique(ch)) < 3L, logical(1))
+test_that("lavPredict_parallel() warns about the arguments it no longer uses", {
+  fit <- lavaan::cfa("visual =~ x1 + x2 + x3", lavaan::HolzingerSwineford1939, meanstructure = TRUE)
+  warned <- function(expr) {
+    msgs <- character()
+    withCallingHandlers(expr, warning = function(w) {
+      msgs <<- c(msgs, conditionMessage(w))
+      invokeRestart("muffleWarning")
+    })
+    msgs
   }
+  # default call: only the deprecation
+  expect_length(warned(lavPredict_parallel(fit)), 1L)
+  expect_length(warned(lavPredict_parallel(fit, plan = "sequential")), 1L)
 
-  # Single group
-  d <- .hs_ord()
-  d <- d[order(d$x1), ]
-  expect_true(all(lacks_category(d$x1)))
-  fit <- lavaan::cfa("visual =~ x1 + x2 + x3", data = d, ordered = ord)
-  # lavaan itself refuses such a chunk
-  expect_error(lavaan::lavPredict(fit, newdata = d[seq_len(chunk_size), ord]),
-               "number of categories")
+  msgs <- warned(lavPredict_parallel(fit, chunk_size = 50, distinct = "always", progress = TRUE,
+                                     distinct_threshold = 10, plan = "multisession"))
+  expect_length(msgs, 2L)
+  expect_match(msgs[2L], "no longer uses: plan, chunk_size, progress, distinct, distinct_threshold")
 
-  out <- lavPredict_parallel(fit, return_type = "data", workers = 2,
-                             chunk_size = chunk_size, correct_extremes = FALSE)
-  ref <- lavaan::lavPredict(fit, method = "ml")
-  expect_equal(as.matrix(out[ord]), as.matrix(d[ord]), ignore_attr = TRUE)
-  expect_equal(out$visual, as.numeric(ref), tolerance = 1e-8)
-
-  # Two groups: the dummy rows are built per group. The chunk that spans the
-  # border between the groups can contain all categories; the others do not.
-  d <- d[order(d$school, d$x1), ]
-  expect_gte(sum(lacks_category(d$x1)), 5L)
-  fit_mg <- lavaan::cfa("visual =~ x1 + x2 + x3", data = d, ordered = ord,
-                        group = "school")
-  out_mg <- lavPredict_parallel(fit_mg, return_type = "data", workers = 2,
-                                chunk_size = chunk_size, correct_extremes = FALSE)
-  ref_mg <- lavaan::lavPredict(fit_mg, method = "ml")
-  expect_equal(as.matrix(out_mg[ord]), as.matrix(d[ord]), ignore_attr = TRUE)
-  expect_equal(out_mg$visual, as.numeric(unlist(ref_mg)), tolerance = 1e-8)
+  # Only factor scores: other kinds of predictions are lavaan's
+  expect_error(suppressWarnings(lavPredict_parallel(fit, type = "yhat")), "lavaan::lavPredict")
+  expect_no_error(suppressWarnings(lavPredict_parallel(fit, type = "lv")))
 })
 
-test_that("the extreme-score correction calls lavaan with method EBM only", {
+test_that("fallback_method = 'EMB' still works as a deprecated name of 'EBM'", {
   # lavaan has no method "EMB": the old default fallback_method = c("EMB", "EBM")
   # made every correction call lavaan::lavPredict(method = "EMB"), which failed
   # with "unknown method: emb", before it used "EBM".
-  fit <- .fit_hs_ord()
+  fit <- .fit_hs_ord("visual =~ x1 + x2 + x3")
   expect_identical(eval(formals(lavPredict_parallel)$fallback_method), "EBM")
-
-  called <- character()
-  real   <- lavaan::lavPredict
-  local_mocked_bindings(
-    lavPredict = function(object, ..., method = "EBM") {
-      called <<- c(called, method)
-      real(object, ..., method = method)
-    },
-    .package = "lavaan"
-  )
-  # a low threshold flags many rows
-  out <- lavPredict_parallel(fit, plan = "sequential", extreme_rule = "abs",
-                             extreme_k = 0.5, flag_column = TRUE)
+  out <- suppressWarnings(lavPredict_parallel(fit, extreme_rule = "abs", extreme_k = 0.5,
+                                              flag_column = TRUE))
   expect_gt(sum(out$.fs_corrected), 0L)
-  expect_true("EBM" %in% called)
-  expect_false("EMB" %in% toupper(called))
-
-  # "EMB" still works as a deprecated name of "EBM"
   expect_warning(
-    out_emb <- lavPredict_parallel(fit, plan = "sequential", extreme_rule = "abs",
-                                   extreme_k = 0.5, flag_column = TRUE,
-                                   fallback_method = "EMB"),
+    expect_warning(
+      out_emb <- lavPredict_parallel(fit, extreme_rule = "abs", extreme_k = 0.5,
+                                     flag_column = TRUE, fallback_method = "EMB"),
+      class = "deprecatedWarning"
+    ),
     "EBM"
   )
   expect_equal(out_emb, out)
-})
-
-test_that("correct_extremes re-scores rows whose ML scores are not finite", {
-  # lavaan's ML scores are NA for response patterns with every indicator of a
-  # factor in an extreme category. Their extreme metric was NA, so the default
-  # correction skipped exactly the rows it is meant for.
-  fit <- .fit_hs_ord()
-  lv  <- lavaan::lavNames(fit, "lv")
-  ml  <- unclass(lavaan::lavPredict(fit, method = "ml"))
-  bad <- which(rowSums(!is.finite(ml)) > 0)
-  expect_gt(length(bad), 0L)
-
-  # One process: a single lavaan::lavPredict() call
-  out <- lavPredict_parallel(fit, plan = "sequential", flag_column = TRUE,
-                             diagnostics = TRUE)
-  expect_true(all(is.finite(as.matrix(out[lv]))))
-  expect_true(all(out$.fs_corrected[bad]))
-  expect_true(all(is.infinite(out$.fs_metric[bad])))
-  expect_equal(attr(out, "fs_n_corrected"), sum(out$.fs_corrected))
-  # the re-scored rows carry lavaan's EBM scores
-  ebm <- unclass(lavaan::lavPredict(fit, method = "EBM"))
-  expect_equal(unname(as.matrix(out[bad, lv])), unname(ebm[bad, lv, drop = FALSE]),
-               tolerance = 1e-6)
-  # without the correction the ML scores are kept as they are
-  raw <- lavPredict_parallel(fit, plan = "sequential", correct_extremes = FALSE)
-  expect_equal(unname(as.matrix(raw[lv])), unname(ml[, lv]), tolerance = 1e-8)
-
-  # Two workers (chunked scoring), mixed indicators, two groups
-  fit_mg <- .fit_mixed_mg()
-  lv_mg  <- lavaan::lavNames(fit_mg, "lv")
-  ml_mg  <- do.call(rbind, lapply(lavaan::lavPredict(fit_mg, method = "ml"), unclass))
-  bad_mg <- which(rowSums(!is.finite(ml_mg)) > 0)
-  expect_gt(length(bad_mg), 0L)
-  out_mg <- lavPredict_parallel(fit_mg, return_type = "data", workers = 2,
-                                flag_column = TRUE)
-  expect_true(all(is.finite(as.matrix(out_mg[lv_mg]))))
-  expect_true(all(out_mg$.fs_corrected[bad_mg]))
 })

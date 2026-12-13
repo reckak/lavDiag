@@ -15,7 +15,7 @@
 #' **Routing**
 #' - Calls internal functions `.prepare_continuous()` and `.prepare_ordinal()` for continuous and ordinal items, respectively,
 #'   each only if the model has indicators of that type (`info$ov_continuous`, `info$ov_ordinal`).
-#' - Reuses `info` (from `model_info()`) and `data` (from `lavPredict_parallel()`) when provided, so each is computed at most once.
+#' - Reuses `info` (from `model_info()`) and `data` (from `factor_scores()`) when provided, so each is computed at most once.
 #'
 #' **Merging**
 #' - If only one branch applies, returns that result.
@@ -37,7 +37,7 @@
 #'
 #' @param fit A fitted `lavaan`/`blavaan` object.
 #' @param data Optional factor-score table to reuse (either a single data frame
-#'   or a per-group list) as typically returned by `lavPredict_parallel()`.
+#'   or a per-group list) as returned by `factor_scores()`.
 #'   If `NULL`, factor scores are obtained on demand by the sub-functions.
 #' @param info Optional list from `model_info(fit)`. If `NULL`, it is computed once
 #'   and forwarded to both branches.
@@ -71,6 +71,10 @@
 #'   `plan = "cluster"`. Local workers never exceed
 #'   [parallelly::availableCores()], which respects `mc.cores`, `MC_CORES` and
 #'   job schedulers.
+#' - When `data` is `NULL` and the model has ordinal indicators, the factor
+#'   scores are computed first by [factor_scores()] with this call's `workers`,
+#'   without futures (`plan = "sequential"` and `"none"` mean no workers for
+#'   this step).
 #'
 #' @section Errors and warnings:
 #' - If a branch that applies to the model fails, `prepare()` stops with an
@@ -80,7 +84,7 @@
 #'
 #' @seealso
 #' Internal helpers .prepare_continuous() and .prepare_ordinal() (not exported);
-#' see also `model_info()` and `lavPredict_parallel()`.
+#' see also `model_info()` and `factor_scores()`.
 #'
 #' @examples
 #' # --- Continuous example --------------------------------------------------
@@ -162,18 +166,19 @@ prepare <- function(fit,
     rlang::abort("The model has no observed indicators.")
   }
 
-  # Parallel plan: set once for the whole call; the factor scores and the
-  # ordinal branch run under it.
+  # Factor scores, computed once for both branches; both then request them
+  # without SEs. Only models with ordinal items are scored in parallel, by
+  # lavaan and without futures (factor_scores()), so this runs before the plan
+  # is set: the workers of the two steps never run at the same time.
+  if (is.null(data) && has_ord) {
+    data <- factor_scores(fit, se = FALSE, prefix_se_fs = ".se_", info = info,
+                          workers = .fs_workers(plan, workers))
+  }
+
+  # Parallel plan: set once for the whole call; the ordinal branch runs under it.
   reset_plan <- .set_future_plan(plan = plan, workers = workers, cluster = cluster)
   on.exit(reset_plan(), add = TRUE)
   inner_plan <- .inner_plan()
-
-  # Factor scores, computed once for both branches. Only models with ordinal
-  # items are scored in parallel; both branches then request them without SEs.
-  if (is.null(data) && has_ord) {
-    data <- lavPredict_parallel(fit, return_type = "data", se = FALSE,
-                                prefix_se_fs = ".se_", plan = inner_plan)
-  }
 
   # Branches: run only those that apply to the model. An error in a branch
   # stops prepare() and keeps the original condition as its parent.

@@ -29,13 +29,13 @@ item_data(
 \arguments{
 \item{fit}{A fitted \code{lavaan} or \code{blavaan} model object. Must include latent variables.}
 
-\item{data}{Optional output of \code{\link[=lavPredict_parallel]{lavPredict_parallel()}} for \code{fit} (observed
-indicators and factor scores), to reuse instead of computing it: a tibble
-for a single-group model, or for a multi-group model the list of tibbles
-per group (\code{return_type = "list"}, the default). It is passed to
+\item{data}{Optional output of \code{\link[=factor_scores]{factor_scores()}} for \code{fit} (observed
+indicators and factor scores), to reuse instead of computing it. The list
+of tibbles per group that \code{lavPredict_parallel()} returned for multi-group
+models in lavDiag 0.1.0 is also accepted. It is passed to
 \code{\link[=augment]{augment()}}. Raw data are not accepted: the empirical curves need the
 factor scores. If \code{NULL} (the default), \code{item_data()} calls
-\code{lavPredict_parallel(fit)} under its own \code{plan}, with factor-score
+\code{factor_scores(fit)} with its own \code{workers}, with factor-score
 standard errors (\code{se = TRUE}) for continuous-only models.}
 
 \item{info}{Optional output of \code{\link{model_info}}. If \code{NULL}, it will be computed automatically.}
@@ -156,9 +156,13 @@ model-based and empirical predictions (R², RMSE, MAE, and penalized variants).
 }
 \section{Parallelization}{
 
-Factor scores (\code{\link[=lavPredict_parallel]{lavPredict_parallel()}}, models with ordinal items), GAM fits
-(\code{furrr::future_map()} over groups and items) and latent grids (\code{\link[=prepare]{prepare()}})
-all run under one plan, set once per call and restored afterwards:
+The factor scores of models with ordinal items are computed first, by
+\code{\link[=factor_scores]{factor_scores()}} with this call's \code{workers}: lavaan scores them in parallel
+without futures, and only for data with at least 1000 distinct response
+patterns unless \code{workers} is given. \code{plan = "sequential"} and \code{"none"} mean
+no workers for this step. The GAM fits (\code{furrr::future_map()} over groups
+and items) and the latent grids (\code{\link[=prepare]{prepare()}}) then run under one plan, set
+once per call and restored afterwards:
 \itemize{
 \item \code{"auto"} (default): a parallel plan you have set with \code{\link[future:plan]{future::plan()}}
 is used as is. Otherwise \code{"multisession"} with \code{workers} local workers.

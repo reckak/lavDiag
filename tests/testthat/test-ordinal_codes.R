@@ -38,49 +38,39 @@ test_that("model_info() stores the category labels and values of ordinal items",
   expect_equal(info_c$ov_ordinal_scores, stats::setNames(list(), character()))
 })
 
-test_that("lavPredict_parallel() returns ordinal items on their original codes", {
+test_that("factor_scores() returns ordinal items on their original codes", {
   d0 <- .hs_ord(first = 0L)
   fit0 <- .fit_hs_ord(.m_visual, first = 0L)
   fit1 <- .fit_hs_ord(.m_visual)
-  out0 <- lavPredict_parallel(fit0, plan = "sequential")
-  out1 <- lavPredict_parallel(fit1, plan = "sequential")
+  out0 <- factor_scores(fit0)
+  out1 <- factor_scores(fit1)
   expect_equal(as.matrix(out0[.ord3]), as.matrix(d0[.ord3]), ignore_attr = TRUE)
   expect_equal(out0$visual, out1$visual, tolerance = 1e-12)
 
   # Mixed model: continuous items are unchanged
   m_mix <- paste(.m_visual, "\n textual =~ x4 + x5 + x6")
   fit_mix <- .fit_hs_ord(m_mix, first = 0L, ordinal = .ord3)
-  out_mix <- lavPredict_parallel(fit_mix, plan = "sequential")
+  out_mix <- factor_scores(fit_mix)
   expect_equal(as.matrix(out_mix[.ord3]), as.matrix(d0[.ord3]), ignore_attr = TRUE)
   expect_equal(as.matrix(out_mix[c("x4", "x5", "x6")]),
                as.matrix(lavaan::HolzingerSwineford1939[c("x4", "x5", "x6")]),
                ignore_attr = TRUE)
 
-  # Two groups, both return types
+  # Two groups: the rows follow the groups of the model
   fit_mg <- .fit_hs_ord(.m_visual, first = 0L, group = "school")
-  out_mg <- lavPredict_parallel(fit_mg, plan = "sequential", return_type = "data")
+  out_mg <- factor_scores(fit_mg)
   d_mg   <- d0[order(match(d0$school, lavaan::lavInspect(fit_mg, "group.label"))), ]
   expect_equal(as.matrix(out_mg[.ord3]), as.matrix(d_mg[.ord3]), ignore_attr = TRUE)
-  out_ls <- lavPredict_parallel(fit_mg, plan = "sequential", return_type = "list")
-  expect_true(all(vapply(out_ls, function(x) all(x$x1 %in% 0:2), logical(1))))
-
-  # type = "yhat": the item columns hold lavaan's predictions, not codes
-  out_yhat <- lavPredict_parallel(fit0, plan = "sequential", type = "yhat")
-  expect_equal(as.matrix(out_yhat[.ord3]),
-               unclass(lavaan::lavPredict(fit0, type = "yhat", method = "ml"))[, .ord3],
-               ignore_attr = TRUE, tolerance = 1e-8)
+  expect_identical(out_mg$.group, as.character(d_mg$school))
 })
 
-test_that("chunked lavPredict_parallel() returns ordinal items on their original codes", {
+test_that("parallel factor_scores() returns ordinal items on their original codes", {
   skip_on_cran()  # starts two background R processes
-  local_restore_plan()
   withr::local_options(mc.cores = 2L)
   d0   <- .hs_ord(first = 0L)
   fit0 <- .fit_hs_ord(.m_visual, first = 0L)
-  out_par <- lavPredict_parallel(fit0, return_type = "data", workers = 2,
-                                 correct_extremes = FALSE)
-  out_seq <- lavPredict_parallel(fit0, return_type = "data", plan = "sequential",
-                                 correct_extremes = FALSE)
+  out_par <- factor_scores(fit0, workers = 2)
+  out_seq <- factor_scores(fit0, workers = 1)
   expect_equal(out_par, out_seq, tolerance = 1e-10)
   expect_equal(as.matrix(out_par[.ord3]), as.matrix(d0[.ord3]), ignore_attr = TRUE)
 })
@@ -89,8 +79,8 @@ test_that("augment() reports ordinal items, E[Y] and CIs on the original codes",
   d0   <- .hs_ord(first = 0L)
   fit0 <- .fit_hs_ord(.m_visual, first = 0L)
   fit1 <- .fit_hs_ord(.m_visual)
-  a0 <- augment(fit0, data = lavPredict_parallel(fit0, plan = "sequential"))
-  a1 <- augment(fit1, data = lavPredict_parallel(fit1, plan = "sequential"))
+  a0 <- augment(fit0, data = factor_scores(fit0))
+  a1 <- augment(fit1, data = factor_scores(fit1))
 
   expect_equal(as.matrix(a0[.ord3]), as.matrix(d0[.ord3]), ignore_attr = TRUE)
   for (j in .ord3) {
@@ -113,8 +103,8 @@ test_that("augment() reports ordinal items, E[Y] and CIs on the original codes",
   # Two groups
   fit0_mg <- .fit_hs_ord(.m_visual, first = 0L, group = "school")
   fit1_mg <- .fit_hs_ord(.m_visual, group = "school")
-  a0_mg <- augment(fit0_mg, data = lavPredict_parallel(fit0_mg, plan = "sequential"))
-  a1_mg <- augment(fit1_mg, data = lavPredict_parallel(fit1_mg, plan = "sequential"))
+  a0_mg <- augment(fit0_mg, data = factor_scores(fit0_mg))
+  a1_mg <- augment(fit1_mg, data = factor_scores(fit1_mg))
   expect_equal(a0_mg$x1, a1_mg$x1 - 1)
   expect_equal(a0_mg$.yhat_x1, a1_mg$.yhat_x1 - 1, tolerance = 1e-10)
   expect_equal(a0_mg$.resid_x1, a1_mg$.resid_x1, tolerance = 1e-10)
@@ -154,8 +144,8 @@ test_that("ordinal items with non-numeric labels are numbered 1..K", {
                      ordered = TRUE)
   fit_f <- lavaan::cfa(.m_visual, data = d, estimator = "WLSMV")
   fit1  <- .fit_hs_ord(.m_visual)
-  a_f <- augment(fit_f, data = lavPredict_parallel(fit_f, plan = "sequential"))
-  a_1 <- augment(fit1,  data = lavPredict_parallel(fit1,  plan = "sequential"))
+  a_f <- augment(fit_f, data = factor_scores(fit_f))
+  a_1 <- augment(fit1,  data = factor_scores(fit1))
   expect_equal(a_f$x1, a_1$x1)
   expect_equal(a_f$.yhat_x1, a_1$.yhat_x1, tolerance = 1e-10)
   expect_true(all(paste0(".pr_X", 1:3, "__x1") %in% names(a_f)))
@@ -163,7 +153,7 @@ test_that("ordinal items with non-numeric labels are numbered 1..K", {
 
 test_that("binary items coded 0/1: E[Y] is P(Y = 1)", {
   fit <- .fit_bin(n = 500)
-  aug <- augment(fit, data = lavPredict_parallel(fit, plan = "sequential"))
+  aug <- augment(fit, data = factor_scores(fit))
   expect_true(all(aug$b1 %in% c(0, 1)))
   expect_equal(aug$.yhat_b1, aug$.pr_X1__b1, tolerance = 1e-12)
   expect_equal(aug$.resid_b1, aug$b1 - aug$.pr_X1__b1, tolerance = 1e-12)

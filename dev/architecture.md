@@ -12,15 +12,19 @@ fitted lavaan model (fit)
 |
 +-- model_info(fit) ............................ named list of metadata ("info")
 |
-+-- lavPredict_parallel(fit) ................... observed data + factor scores ("data")
-|     +-- continuous-only model, or a plan with one worker: one lavaan::lavPredict() call
-|         (with ordinal items, columns laid out as in the chunked path: data, then scores)
-|     +-- model with ordinal items: chunked lavaan::lavPredict() via furrr,
-|         with dummy rows so every chunk sees all categories / non-zero variance
-|     +-- optional re-scoring (EBM fallback) of rows with extreme or non-finite ML
-|         scores; .flag_extremes() in lavPredict_helpers.R picks the rows
-|     +-- ordinal items: lavaan's codes 1..K replaced by the category values
-|         (info$ov_ordinal_scores) in the output, after the last lavPredict() call
++-- factor_scores(fit) ......................... factor scores + observed data ("data")
+|     +-- .fs_lavaan_scores()    one lavaan::lavPredict() call on the data of the model
+|         (no newdata); models with ordinal items in parallel through lavaan's own
+|         `parallel`/`ncpus`/`cl` arguments, as decided by .fs_parallel()
+|     +-- .fs_correct_extremes() models with ordinal items and method = "ml": rows with
+|         extreme or non-finite scores (.fs_metric(), .fs_flag_extremes()) are scored
+|         again with EBM, through newdata with dummy rows so that lavaan sees all
+|         categories / non-zero variances
+|     +-- .fs_transform()        optional rescaling to the model-implied moments
+|     +-- .fs_finalize()         ordinal items: lavaan's codes 1..K replaced by the
+|         category values (info$ov_ordinal_scores); fixed column order and types,
+|         class lavdiag_factor_scores, attribute lavdiag_fs_meta
+|     (lavPredict_parallel() is a deprecated wrapper around factor_scores())
 |
 +-- augment(fit, data, info) ................... one row per case
 |     +-- .augment_continuous()  yhat = nu + Lambda * eta, residuals, delta-method SE/CI
@@ -28,7 +32,8 @@ fitted lavaan model (fit)
 |     (mixed models: both branches, then merged on .rid/.gid)
 |
 +-- prepare(fit, data, info) ................... synthetic latent grid, one latent varied at a time
-|     +-- lavPredict_parallel() once, if data is NULL and the model has ordinal items
+|     +-- factor_scores() once, before the plan is set, if data is NULL and the
+|         model has ordinal items
 |     +-- .prepare_continuous()  m_est/m_lwr/m_upr per item x latent
 |     +-- .prepare_ordinal()     same for ordinal items; parallel over (group x latent) via future.apply
 |     (each branch runs only if the model has that indicator type; an error in a
@@ -52,8 +57,13 @@ Two patterns recur everywhere:
 
 - **Reuse of expensive inputs.** `augment()`, `prepare()` and the internal
   branches accept `info` (from `model_info()`) and `data` (from
-  `lavPredict_parallel()`). Pass them down instead of recomputing; `item_data()`
-  computes them once and hands them on.
+  `factor_scores()`). Pass them down instead of recomputing; `item_data()`
+  computes them once and hands them on. The branches read `data` through
+  `.fs_group_list()`, which returns one table per group without the anchor
+  columns (and the `.rid` of each group). It accepts the tibble of
+  `factor_scores()` and the two shapes `lavPredict_parallel()` returned in
+  lavDiag 0.1.0: a list of tables named by group, and one table with the
+  group variable of the model.
 - **Routing by indicator type.** Wrappers read `info$ov_continuous` and
   `info$ov_ordinal`, call the continuous and/or ordinal branch, and merge the
   results. A change in one branch usually needs a matching change in the other.
@@ -63,7 +73,8 @@ Two patterns recur everywhere:
 | Function | File | Internal helpers | Returns | Tests |
 |---|---|---|---|---|
 | `model_info()` | `model_info.R` | `.assert_lavaan_fit()` | named list | `test-model_fit.R`, `test-ordinal_codes.R` |
-| `lavPredict_parallel()` | `lavPredict_parallel.R` | `lavPredict_helpers.R`, `.set_future_plan()`, `.cast_like()` | tibble; multi-group: list of tibbles (`return_type = "list"`) or one tibble with the group column (`"data"`) | `test-lavPredict_parallel.R`, `test-ordinal_codes.R` |
+| `factor_scores()` | `factor_scores.R` | `factor_scores_helpers.R`, `.n_local_workers()` | tibble of class `lavdiag_factor_scores`; attribute `lavdiag_fs_meta` | `test-factor_scores.R`, `test-ordinal_codes.R`, `test-tidyselect.R` |
+| `lavPredict_parallel()` (deprecated) | `lavPredict_parallel.R` | `factor_scores()` | as `factor_scores()`; multi-group with `return_type = "list"` (default): list of plain tibbles per group | `test-lavPredict_parallel.R` |
 | `augment()` | `augment.R` | `.augment_continuous()`, `.augment_ordinal()`, `ordinal_helpers.R` | tibble | `test-augment.R`, `test-ordinal.R`, `test-ordinal_codes.R` |
 | `prepare()` | `prepare.R` | `.prepare_continuous()`, `.prepare_ordinal()`, `ordinal_helpers.R`, `.set_future_plan()` | tibble | `test-prepare.R`, `test-ordinal.R`, `test-ordinal_codes.R` |
 | `item_data()` | `item_data.R` | `item_data_helpers.R`, `.set_future_plan()` | list of class `lavdiag_item_data`: `original_data`, `metrics`, `new_data`; attribute `lavdiag_item_meta` | `test-item_data.R`, `test-ordinal_codes.R` |
@@ -92,8 +103,12 @@ Shared internal helpers:
   `.prepare_ordinal()` (see "Ordinal indicators" below). Same file:
   `.ordinal_categories()` and `.ordinal_scores()`, the category labels and
   values of ordinal items (see "Category values" below).
-- `.ordinal_codes_to_scores()` (`lavPredict_helpers.R`): replaces lavaan's
+- `.ordinal_codes_to_scores()` (`factor_scores_helpers.R`): replaces lavaan's
   codes 1..K of ordinal items by their category values.
+- `.fs_plain()` (`factor_scores_helpers.R`): drops the class and the metadata
+  of a `factor_scores()` table. `augment()` and `prepare()` return plain
+  tibbles, so every function that builds its result from such a table must
+  call it (or `.fs_group_list()`, which does).
 - Test fixtures in `make_data.R`: `.make_data()` simulates two correlated
   factors with three ordinal (`o1`-`o3`) and three continuous (`c1`-`c3`)
   indicators; `.fit_cont()`, `.fit_ord()`, `.fit_mixed()`, `.fit_mixed_mg()`
@@ -109,8 +124,7 @@ Shared internal helpers:
   (three per factor, the default `n_cat = 2`) give at most 8 distinct factor
   scores in `.fit_ord()`, which exercises the reduced GAM basis of
   `item_data()`.
-- Not called anywhere: `.resolve_vcov()` (`resolve_vcov.R`) and `.case_ids()`
-  (`lavPredict_helpers.R`).
+- Not called anywhere: `.resolve_vcov()` (`resolve_vcov.R`).
 
 ## Column naming conventions
 
@@ -123,13 +137,15 @@ Row-level outputs start with the anchor columns:
 | `.group` | group label (`NA` for single-group models) |
 | `.latent_var` | `prepare()` only: the latent varied in this block of grid rows |
 
-Then the observed indicators and the factor scores (named after the latent
-variables), followed by generated columns. Default prefixes, all configurable
-through `augment()` arguments:
+Then the factor scores (named after the latent variables), their standard
+errors if requested, and the observed variables: this is the fixed layout of
+`factor_scores()`, the same for every model. `augment()` puts the observed
+indicators before the factor scores. Generated columns follow. Default
+prefixes, all configurable through `augment()` arguments:
 
 | Prefix | Content | Produced by |
 |---|---|---|
-| `.se_<lv>` | factor-score SE (continuous-only models) | `lavPredict_parallel(se = TRUE)`, `augment()` |
+| `.se_<lv>` | factor-score SE, from the same `lavPredict()` call and method as the scores | `factor_scores(se = TRUE)` (all models), `augment()` (continuous-only models) |
 | `.ystar_<item>` | latent response y* for ordinal items | `augment()` |
 | `.yhat_<item>` | predicted value; for ordinal items the expected category score E[Y] | `augment()` |
 | `.yhat_lwr_<item>`, `.yhat_upr_<item>` | delta-method CI of yhat | `augment()` |
@@ -140,7 +156,7 @@ through `augment()` arguments:
 | `m_est_yhat_<item>`, `m_lwr_yhat_...`, `m_upr_yhat_...` | model prediction per case | `item_data()` (`augment()` with its own prefixes) |
 | `e_est_yhat_<item>`, `e_lwr_yhat_...`, `e_upr_yhat_...` | empirical (GAM) prediction per case | `item_data()` |
 | `e_est_<item>_<lv>`, `e_lwr_...`, `e_upr_...` | empirical curve on the grid | `item_data()` |
-| `.fs_corrected`, `.fs_rule`, `.fs_metric` | extreme-score correction flags | `lavPredict_parallel(flag_column = , diagnostics = )` |
+| `.fs_corrected`, `.fs_metric` | re-scored case (logical) and its extreme-score metric | `factor_scores(flag_column = , diagnostics = )` |
 
 `augment()` orders columns with `col_layout = "by_type"` (all yhat, then all
 CIs, ...) or `"by_item"` (each item's block together).
@@ -164,8 +180,22 @@ CIs, ...) or `"by_item"` (each item's block together).
   levels, because ggplot2 combines the facet variables of all layers and a
   character column in one layer makes the panels alphabetical.
   `new_data` is `NULL` when `store_fits = FALSE` or when `prepare()` fails.
-- `lavPredict_parallel(diagnostics = TRUE)` sets the attribute
-  `fs_n_corrected` (number of re-scored rows).
+- `factor_scores()` returns a tibble of class
+  `c("lavdiag_factor_scores", "tbl_df", "tbl", "data.frame")` with the columns
+  `.rid`, `.gid`, `.group`, the factor scores, `.se_<lv>` (`se = TRUE`), the
+  observed variables, `.fs_corrected` (`flag_column = TRUE`) and `.fs_metric`
+  (`diagnostics = TRUE`), in this order. The columns depend on the arguments
+  only, never on the model; all are plain vectors (integer anchors, character
+  `.group`, logical `.fs_corrected`, double otherwise). Only what differs
+  between rows is a column. What holds for the whole table is in the
+  attribute `lavdiag_fs_meta`: `method`, `fallback_method`, `rule`, `by`, `k`,
+  `n_rows`, `n_corrected`, `transform` (`rule`, `by`, `k` and
+  `fallback_method` are `NA` when no correction applies to the model).
+  `print.lavdiag_factor_scores()` (`print_lavdiag_factor_scores.R`) writes one
+  line above the tibble when `n_corrected > 0`; nothing is signalled when the
+  scores are computed. `.fs_note()` builds the line.
+  Row subsetting keeps the class and the attribute, so `n_rows` and
+  `n_corrected` describe the computed table, not a subset of it.
 
 ## Ordinal indicators
 
@@ -218,8 +248,8 @@ the same K categories.
   `.augment_ordinal()` computes residuals as observed value minus E[Y] on the
   same values and names the probability columns after them
   (`.pr_X0__<item>`).
-- `lavPredict_parallel()` keeps the codes 1..K for every `lavPredict()` call
-  (chunks, dummy rows, extreme-score re-scoring) and replaces them by the
+- `factor_scores()` keeps the codes 1..K for every `lavPredict()` call (the
+  re-scoring of extreme scores with its dummy rows) and replaces them by the
   scores only in its output (`.ordinal_codes_to_scores()`), so `augment()`
   and `item_data()` see the observed items on the same values.
 - `item_data()` takes `ord_value_map` and `rng_by_item` of ordinal items from
@@ -260,11 +290,34 @@ The family depends on the item type and on `fam_ord`/`fam_cont`:
 
 | Where | Mechanism | Plan set by |
 |---|---|---|
-| `lavPredict_parallel()` | `furrr::future_map()` over row chunks (one per worker); only for models with ordinal items and more than one worker | `.set_future_plan(plan, workers)` |
+| `factor_scores()` | lavaan's own loop over the distinct response patterns (`lavaan::lavPredict(parallel = , ncpus = , cl = )`); only for models with ordinal items | no `future` plan: `.fs_parallel()` |
 | `.prepare_ordinal()` | `future.apply::future_lapply()` over (group x latent) tasks | `.set_future_plan(plan, workers, cluster)` in `prepare()` |
 | `item_data()` | `furrr::future_map()` over (group x item) GAM fits | `.set_future_plan(plan, workers, cluster)` |
 
-Rules, all implemented in `set_future_plan.R` (CRAN policy, issue #16):
+`factor_scores()` does not use `future`. `.fs_parallel(workers, has_ord,
+n_patterns)` returns the mode and the number of workers:
+
+- no workers for continuous-only models, for `workers = 1`, with a lavaan
+  that has no `parallel` argument in `lavPredict()` (`.fs_lavaan_parallel()`;
+  a warning if `workers` was given), and, when `workers` is `NULL`, for fewer
+  than `.fs_min_patterns` (1000) distinct response patterns, the threshold of
+  lavaan's `parallel = "auto"`;
+- otherwise `.n_local_workers(workers)` workers, at most one per pattern:
+  `"multicore"` where `parallelly::supportsMulticore()`, else `"snow"` with a
+  cluster from `parallel::makePSOCKcluster()` (`.fs_start_cluster()`), which
+  `factor_scores()` stops on exit (`.fs_stop_cluster()`).
+
+`.fs_lavaan_scores()` always passes `parallel` and, when parallel, `ncpus` (and
+`cl`), so lavaan's defaults are never used: `parallel = "auto"` would fork
+`min(2, detectCores() - 2)` processes on Unix. The re-scoring of extreme
+scores runs sequentially (few rows). `item_data()` and `prepare()` call
+`factor_scores()` before they set their plan, with
+`workers = .fs_workers(plan, workers)` (1 for `plan = "sequential"` or
+`"none"`), so the workers of the scoring are gone before a `future` pool
+starts.
+
+Rules for the `future` plans, all implemented in `set_future_plan.R` (CRAN
+policy, issue #16):
 
 - The number of local workers comes from `.n_local_workers()`: by default
   `parallelly::availableCores(omit = 1)`, which honours `mc.cores`/`MC_CORES`,
@@ -280,17 +333,18 @@ Rules, all implemented in `set_future_plan.R` (CRAN policy, issue #16):
 - A function sets its plan once and passes `.inner_plan()` (`"auto"` if the
   current plan is parallel, `"sequential"` otherwise) to the lavDiag functions
   it calls, so they run under the same plan instead of starting their own
-  workers. `item_data()` sets its plan, then computes the factor scores itself
-  (`lavPredict_parallel()`, passed to `augment(data = )`), fits the GAMs and
-  calls `prepare()`: one pool of workers per call. `prepare()` likewise sets
-  its plan and computes the factor scores once for both branches.
+  workers. `item_data()` computes the factor scores (`factor_scores()`, passed
+  to `augment(data = )`), then sets its plan, fits the GAMs and calls
+  `prepare()`: one pool of workers at a time. `prepare()` likewise computes
+  the factor scores once for both branches before it sets its plan.
 - Tests simulate the CRAN machine (32 cores, `mc.cores = 2`) with
   `local_cran_cores()` in `tests/testthat/helper-cores.R`.
 
 The worker functions of `item_data()` and `.prepare_ordinal()` call lavDiag's
 internal helpers, so workers must load lavDiag itself: they get the installed
 version, not code loaded with `devtools::load_all()` (see
-`dev/development.md`). The chunks of `lavPredict_parallel()` need only lavaan.
+`dev/development.md`). The workers of `factor_scores()` run lavaan's code
+only.
 
 ## Known issues
 
@@ -298,8 +352,6 @@ Confirmed problems to fix in separate tasks. Remove an entry when it is fixed,
 and keep the numbers of the others, because notes and pull requests refer to
 them.
 
-6. **`lavPredict_parallel()` suppresses all warnings** from
-   `lavaan::lavPredict()` in the parallel path.
 7. **Tests check structure, not values.** Most tests only assert column names
    and classes; only `test-ordinal.R` compares numbers with lavaan and with
    analytic identities.

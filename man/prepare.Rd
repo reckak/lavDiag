@@ -18,7 +18,7 @@ prepare(
 \item{fit}{A fitted \code{lavaan}/\code{blavaan} object.}
 
 \item{data}{Optional factor-score table to reuse (either a single data frame
-or a per-group list) as typically returned by \code{lavPredict_parallel()}.
+or a per-group list) as returned by \code{factor_scores()}.
 If \code{NULL}, factor scores are obtained on demand by the sub-functions.}
 
 \item{info}{Optional list from \code{model_info(fit)}. If \code{NULL}, it is computed once
@@ -70,7 +70,7 @@ columns; that logic is delegated to sub-functions.
 \itemize{
 \item Calls internal functions \code{.prepare_continuous()} and \code{.prepare_ordinal()} for continuous and ordinal items, respectively,
 each only if the model has indicators of that type (\code{info$ov_continuous}, \code{info$ov_ordinal}).
-\item Reuses \code{info} (from \code{model_info()}) and \code{data} (from \code{lavPredict_parallel()}) when provided, so each is computed at most once.
+\item Reuses \code{info} (from \code{model_info()}) and \code{data} (from \code{factor_scores()}) when provided, so each is computed at most once.
 }
 
 \strong{Merging}
@@ -103,6 +103,10 @@ restored afterwards. External clusters are respected only with
 \code{plan = "cluster"}. Local workers never exceed
 \code{\link[parallelly:availableCores]{parallelly::availableCores()}}, which respects \code{mc.cores}, \code{MC_CORES} and
 job schedulers.
+\item When \code{data} is \code{NULL} and the model has ordinal indicators, the factor
+scores are computed first by \code{\link[=factor_scores]{factor_scores()}} with this call's \code{workers},
+without futures (\code{plan = "sequential"} and \code{"none"} mean no workers for
+this step).
 }
 }
 
@@ -169,7 +173,7 @@ prepare(fit_mix)
 }
 \seealso{
 Internal helpers .prepare_continuous() and .prepare_ordinal() (not exported);
-see also \code{model_info()} and \code{lavPredict_parallel()}.
+see also \code{model_info()} and \code{factor_scores()}.
 
 Other lavDiag-augmenters:
 \code{\link[=augment]{augment()}},
