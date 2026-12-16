@@ -27,8 +27,12 @@ NEWS.md lists the other changes since 0.1.0.
 * Local: Windows 11, R 4.6.2
 * GitHub Actions: Ubuntu (R-devel, R-release, R-oldrel-1), Windows
   (R-release) and macOS (R-release)
+* R-hub: Ubuntu 26.04 (R-devel), Windows Server 2022 (R-devel) and macOS 26
+  on arm64 (R-devel)
 
-All checks were run with `R CMD check --as-cran` and `MC_CORES=2`.
+All checks were run with `R CMD check --as-cran`; the local and GitHub Actions
+checks also with `MC_CORES=2`. The R-hub checks gave no NOTEs; they skip the
+CRAN incoming feasibility check.
 
 ## R CMD check results
 
