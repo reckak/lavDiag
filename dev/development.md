@@ -17,6 +17,12 @@ package is in `dev/architecture.md`.
 
 - Editor settings come from `lavDiag.Rproj`: 2-space indentation, UTF-8,
   LF line endings, trailing whitespace stripped.
+- `pandoc` must be on `PATH`: without it `R CMD check` cannot check
+  `README.md` and `NEWS.md` (a NOTE) and `urlchecker::url_check()` stops.
+  On Windows install it with `winget install --id JohnMacFarlane.Pandoc
+  --exact --scope user` (open a new terminal afterwards), or put the copy
+  that RStudio ships, in `resources/app/bin/quarto/bin/tools` of its
+  installation folder, on `PATH`.
 
 ## Everyday commands
 
