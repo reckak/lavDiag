@@ -113,7 +113,10 @@ Shared internal helpers:
 - Test fixtures in `make_data.R`: `.make_data()` simulates two correlated
   factors with three ordinal (`o1`-`o3`) and three continuous (`c1`-`c3`)
   indicators; `.fit_cont()`, `.fit_ord()`, `.fit_mixed()`, `.fit_mixed_mg()`
-  fit CFA models to it. `.hs_ord()` cuts x1-x9 of lavaan's
+  fit CFA models to it. The models list the items from the strongest to the
+  weakest loading (`o3 + o2 + o1`, `c3 + c2 + c1`), so outputs show them in
+  that order: with the weakest item as the marker, lavaan 0.7.4 warned in
+  the small samples of the tests that the marker is a poor item. `.hs_ord()` cuts x1-x9 of lavaan's
   `HolzingerSwineford1939` into three ordered categories and `.fit_hs_ord()`
   fits WLSMV models to it (real data for the value tests in `test-ordinal.R`).
   Their argument `first = 0L` codes the categories 0, 1, 2 instead of 1, 2, 3,

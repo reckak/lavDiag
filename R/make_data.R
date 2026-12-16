@@ -60,17 +60,22 @@
 }
 
 # Common model strings ---------------------------------------------------------
+# The items are listed from the strongest to the weakest loading (o3/c3 = .50,
+# o2/c2 = .40, o1/c1 = .30), so the marker item that fixes the scale of each
+# factor is the strongest one. With the weakest item as the marker, lavaan
+# 0.7.4 warned in small samples that the marker is a poor item (corrected
+# item-total correlation below its option `bad.marker.crit` = 0.1).
 .model_mixed <- '
-  F1 =~ o1 + o2 + o3    # ordinal block
-  F2 =~ c1 + c2 + c3    # continuous block
+  F1 =~ o3 + o2 + o1    # ordinal block
+  F2 =~ c3 + c2 + c1    # continuous block
 '
 
 .model_cont <- '
-  F2 =~ c1 + c2 + c3
+  F2 =~ c3 + c2 + c1
 '
 
 .model_ord <- '
-  F1 =~ o1 + o2 + o3
+  F1 =~ o3 + o2 + o1
 '
 
 # Fit builders ----------------------------------------------------------------

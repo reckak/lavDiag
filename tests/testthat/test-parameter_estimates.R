@@ -7,7 +7,7 @@ test_that("parameter_estimates returns tidy table with group column", {
 })
 
 test_that("parameter_estimates standardized variant exposes unified est", {
-  fit <- .fit_cont(n = 80)
+  fit <- .fit_cont(n = 100)
   pes <- parameter_estimates(fit, standardized = TRUE)
   expect_s3_class(pes, "tbl_df")
   expect_true("est" %in% names(pes))

@@ -377,7 +377,7 @@ test_that("item_data names the group of a step-function GAM", {
   )
   ws <- grep("(almost) determine the responses to: ", w, fixed = TRUE, value = TRUE)
   expect_length(ws, 1L)
-  expect_match(ws, sprintf("o1, group %s (80%% of cases); o1, group %s (80%% of cases); o2, group %s",
+  expect_match(ws, sprintf("o3, group %s (80%% of cases); o3, group %s (80%% of cases); o2, group %s",
                            lab[1L], lab[2L], lab[1L]), fixed = TRUE)
   expect_false(grepl("c1", ws, fixed = TRUE))  # continuous items are not checked
 })

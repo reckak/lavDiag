@@ -1,4 +1,4 @@
-# lavDiag (development version)
+# lavDiag 0.2.0
 
 ### Parallel processing (CRAN archival, #16)
 
