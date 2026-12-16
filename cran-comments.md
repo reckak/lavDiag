@@ -32,16 +32,20 @@ Local checks used the same source archive on Windows 11 with R 4.6.2
 and R-devel (r91071), `--as-cran` and `MC_CORES=2`. The R-devel check
 included the PDF and HTML manuals.
 
-GitHub Actions runs `--as-cran` with `MC_CORES=2` on Ubuntu (R-devel,
-R-release, R-oldrel-1), Windows (R-release) and macOS (R-release).
+All five GitHub Actions checks passed with `--as-cran` and `MC_CORES=2`
+on Ubuntu (R-devel, R-release, R-oldrel-1), Windows (R-release) and
+macOS (R-release).
 
-An earlier build of 0.2.0 also passed R-devel checks on R-hub (Ubuntu
-26.04, Windows Server 2022 and macOS 26 arm64) and on Windows Server 2022
-(r91103). R-hub skips incoming feasibility checks.
+R-hub checked the release candidate with R-devel (r91103) on Ubuntu
+26.04.1 and Windows Server 2022. The macOS arm64 job was canceled
+before checks started because no GitHub Actions runner was available.
 
 ## R CMD check results
 
-0 errors | 0 warnings | 1 note
+Both R-hub checks finished with `Status: OK`, including examples run
+with `--run-donttest`. R-hub skips CRAN incoming feasibility checks.
+
+Both local checks reported 0 errors, 0 warnings and 1 note.
 
 * checking CRAN incoming feasibility ... NOTE
 
@@ -49,6 +53,6 @@ An earlier build of 0.2.0 also passed R-devel checks on R-hub (Ubuntu
 
   This is the resubmission of the archived package described above.
 
-  On Windows Server 2022 (r91103), the same NOTE also flagged Bengtsson,
-  Dancho, Rosseel, Simko and Slowikowski as possible misspellings. These
-  are the surnames of authors cited in DESCRIPTION.
+  An earlier Windows Server 2022 check of 0.2.0 also flagged Bengtsson,
+  Dancho, Rosseel, Simko and Slowikowski as possible misspellings in
+  this NOTE. These are the surnames of authors cited in DESCRIPTION.
