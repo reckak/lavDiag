@@ -66,8 +66,9 @@
 #' @param workers Optional integer; number of local parallel workers. The default
 #'   `NULL` uses `parallelly::availableCores(omit = 1)`; larger values than
 #'   [parallelly::availableCores()] are reduced to it with a warning.
-#' @param cluster Optional external cluster object (e.g., from `parallel::makeCluster()`);
-#'   used only with `plan = "cluster"`.
+#' @param cluster An existing cluster, for example from `parallel::makeCluster()`.
+#'   Required for `plan = "cluster"` and ignored otherwise. Worker counts and
+#'   host names are not accepted here.
 #' @param progress Logical; whether to display a progress bar (default = `FALSE`).
 #' @param verbose Logical; whether to print progress messages (default = `TRUE`).
 #' @param store_fits Logical; whether to store fitted GAM models and use them to compute
@@ -203,6 +204,7 @@ item_data <- function(fit,
 
 
   plan <- match.arg(plan)
+  .validate_cluster(plan, cluster)
   vmsg <- function(...) { if (isTRUE(verbose)) message(...) }
 
   required_helpers <- c(

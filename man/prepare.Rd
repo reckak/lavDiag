@@ -39,9 +39,9 @@ sequential plan; to run sequentially use \code{plan = "sequential"}.
 \code{\link[parallelly:availableCores]{parallelly::availableCores()}} are reduced to it with a warning. If given
 with \code{plan = "auto"}, a \code{"multisession"} plan with that many workers is used.}
 
-\item{cluster}{Optional external cluster object created by
-\code{parallel::makeCluster()}; only used when \code{plan = "cluster"}. If supplied
-with a different \code{plan}, it is ignored.}
+\item{cluster}{An existing cluster, for example from \code{parallel::makeCluster()}.
+Required for \code{plan = "cluster"} and ignored otherwise. Worker counts and
+host names are not accepted here.}
 
 \item{...}{Additional arguments passed unchanged to both sub-functions (e.g.,
 \code{level}, \code{vcov_type}, \code{length.out}, \code{other_latents}, \code{latent_var_as_factor},

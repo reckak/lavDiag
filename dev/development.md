@@ -68,8 +68,12 @@ GitHub runners have only 2 to 4 cores, so even with `MC_CORES=2` CI cannot show
 the overuse that a 32-core CRAN machine shows. The tests for parallel code must
 therefore check the chosen number of workers directly, not only that the code
 runs. `local_cran_cores()` in `tests/testthat/helper-cores.R` simulates the
-CRAN machine on any computer: it mocks `parallel::detectCores()` to return 32
-and sets `mc.cores = 2` and `MC_CORES=2` for one test. To check that a code path
+CRAN limit on any computer. It selects the `custom` and `mc.cores` sources
+in parallelly, supplies 32 through `parallelly.availableCores.custom` and
+sets `mc.cores = 2` and `MC_CORES=2` for one test. A separate regression test
+checks the package functions for direct calls to `detectCores()`. Keep mocks
+in lavDiag, including `.fs_predict()` for calls to `lavaan::lavPredict()`.
+To check that a code path
 starts no local workers at all, mock `.n_local_workers()` to throw an error
 (see `test-prepare.R`); for `factor_scores()`, which starts its own cluster
 instead of a `future` plan, also mock `.fs_start_cluster()` (see
@@ -119,8 +123,11 @@ can turn them into a GitHub issue):
    fixed, the test environments and the check results.
 5. `devtools::document()`, `spelling::spell_check_package()`,
    `urlchecker::url_check()`.
-6. Local `rcmdcheck` with `--as-cran` and `MC_CORES=2`: no ERROR or WARNING;
-   only explained NOTEs (the archival NOTE is expected).
+6. Build the source archive with the release version of R. Check the file
+   list for local artifacts such as `tests/testthat/Rplots.pdf`. Run
+   `rcmdcheck` with `--as-cran` and `MC_CORES=2` and check the same archive
+   on R-devel including the manuals. Resolve any errors or warnings and
+   explain all NOTEs (the archival NOTE is expected).
 7. CI green on all platforms. Then `devtools::check_win_devel()` and
    `rhub::rhub_check()`; both send results by e-mail to the maintainer.
 8. The maintainer submits with `devtools::submit_cran()` and confirms the

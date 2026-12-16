@@ -21,6 +21,15 @@ fs_fits <- function() {
   .fs_cache$fits
 }
 
+# Reuse the default scores for layout, printing and downstream comparisons.
+# Calls with other arguments and the independent lavaan references stay fresh.
+fs_default <- function(nm) {
+  if (is.null(.fs_cache$scores[[nm]])) {
+    .fs_cache$scores[[nm]] <- factor_scores(fs_fits()[[nm]])
+  }
+  .fs_cache$scores[[nm]]
+}
+
 # Plain data frame without the class and metadata of factor_scores()
 plain_df <- function(x) as.data.frame(.fs_plain(x))
 
@@ -50,7 +59,7 @@ test_that("factor_scores() returns the same columns and types for every model", 
     mg  <- grepl("_mg$", nm)
 
     # Default arguments: anchors, scores, observed variables
-    out <- factor_scores(fit)
+    out <- fs_default(nm)
     expect_identical(names(out), c(".rid", ".gid", ".group", lv, ov), info = nm)
     expect_identical(class(out), c("lavdiag_factor_scores", "tbl_df", "tbl", "data.frame"),
                      info = nm)
@@ -302,12 +311,11 @@ test_that("the rule \"se\" falls back to \"mad\" when lavaan returns no standard
   mad  <- factor_scores(fit, extreme_rule = "mad", flag_column = TRUE)
   real <- lavaan::lavPredict
   local_mocked_bindings(
-    lavPredict = function(object, ...) {
+    .fs_predict = function(object, ...) {
       out <- real(object, ...)
       attr(out, "se") <- NULL   # as lavaan < 0.7 for ordinal indicators
       out
-    },
-    .package = "lavaan"
+    }
   )
   expect_warning(out <- factor_scores(fit, flag_column = TRUE),
                  "standard errors of the ML scores.*\"mad\" is used")
@@ -355,11 +363,10 @@ test_that("the extreme-score correction calls lavaan with method EBM only", {
   called <- character()
   real   <- lavaan::lavPredict
   local_mocked_bindings(
-    lavPredict = function(object, ..., method = "EBM") {
+    .fs_predict = function(object, ..., method = "EBM") {
       called <<- c(called, method)
       real(object, ..., method = method)
-    },
-    .package = "lavaan"
+    }
   )
   out <- factor_scores(fit, extreme_rule = "abs", extreme_k = 0.5, flag_column = TRUE)
   expect_gt(sum(out$.fs_corrected), 0L)
@@ -370,11 +377,10 @@ test_that("a failed re-scoring keeps the ML scores and warns with lavaan's messa
   fit  <- .fit_hs_ord(.m2)
   real <- lavaan::lavPredict
   local_mocked_bindings(
-    lavPredict = function(object, ..., newdata = NULL) {
+    .fs_predict = function(object, ..., newdata = NULL) {
       if (!is.null(newdata)) stop("no scores today")
       real(object, ...)
-    },
-    .package = "lavaan"
+    }
   )
   expect_warning(out <- factor_scores(fit, flag_column = TRUE, diagnostics = TRUE),
                  "no scores today")
@@ -409,8 +415,7 @@ test_that("metadata describe the computation and print() notes re-scored cases",
                    length(capture.output(print(tibble::as_tibble(.fs_plain(out)), n = 1))) + 2L)
 
   # One line at or below the share
-  few <- fs_fits()$mixed_mg
-  out_few  <- factor_scores(few)
+  out_few  <- fs_default("mixed_mg")
   meta_few <- attr(out_few, "lavdiag_fs_meta")
   expect_gt(meta_few$n_corrected, 0L)
   expect_lte(meta_few$n_corrected / meta_few$n_rows, .fs_mixed_share)
@@ -421,7 +426,7 @@ test_that("metadata describe the computation and print() notes re-scored cases",
   expect_length(.fs_note(utils::modifyList(meta, list(n_corrected = 61L, n_rows = 300L))), 2L)
 
   # No correction, no note: continuous model, or correct_extremes = FALSE
-  cont <- factor_scores(fs_fits()$cont)
+  cont <- fs_default("cont")
   expect_identical(attr(cont, "lavdiag_fs_meta")$n_corrected, 0L)
   expect_true(is.na(attr(cont, "lavdiag_fs_meta")$rule))
   expect_false(any(grepl("re-scored", capture.output(print(cont, n = 3)))))
@@ -520,14 +525,13 @@ test_that("lavaan gets the parallel arguments factor_scores() decided on", {
   real   <- lavaan::lavPredict
   # Record the arguments, then score sequentially (no workers in this test)
   local_mocked_bindings(
-    lavPredict = function(object, ...) {
+    .fs_predict = function(object, ...) {
       args <- list(...)
       seen[[length(seen) + 1L]] <<- args[intersect(c("parallel", "ncpus"), names(args))]
       args$parallel <- "no"
       args$ncpus    <- NULL
       do.call(real, c(list(object), args))
-    },
-    .package = "lavaan"
+    }
   )
   local_mocked_bindings(.fs_lavaan_parallel = function() TRUE)
 
@@ -553,11 +557,10 @@ test_that("an older lavaan without parallel scoring is used sequentially", {
   seen <- list()
   real <- lavaan::lavPredict
   local_mocked_bindings(
-    lavPredict = function(object, ...) {
+    .fs_predict = function(object, ...) {
       seen[[length(seen) + 1L]] <<- names(list(...))
       real(object, ...)
-    },
-    .package = "lavaan"
+    }
   )
   factor_scores(.fit_hs_ord("visual =~ x1 + x2 + x3"), correct_extremes = FALSE)
   expect_false(any(c("parallel", "ncpus", "cl") %in% seen[[1L]]))
@@ -629,7 +632,7 @@ test_that("augment() and prepare() take the output of factor_scores()", {
   for (nm in names(fits)) {
     fit  <- fits[[nm]]
     cont <- grepl("^cont", nm)
-    fs   <- factor_scores(fit, se = cont)
+    fs   <- if (cont) factor_scores(fit, se = TRUE) else fs_default(nm)
     aug  <- augment(fit)
     expect_equal(augment(fit, data = fs), aug, info = nm)
     # a plain tibble, as before

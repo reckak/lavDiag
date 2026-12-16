@@ -145,6 +145,24 @@
   d
 }
 
+#' Mixed indicators of one factor for testing logistic and continuous GAMs
+#'
+#' The continuous items keep the factor scores from separating the binary
+#' responses, even with just three binary items.
+#' @keywords internal
+#' @noRd
+.fit_binary_mixed <- function() {
+  set.seed(2025)
+  eta <- stats::rnorm(300)
+  d <- as.data.frame(lapply(seq(0.3, 0.8, by = 0.1), function(lambda) {
+    lambda * eta + stats::rnorm(length(eta), sd = sqrt(1 - lambda^2))
+  }))
+  names(d) <- c("o1", "o2", "o3", "c1", "c2", "c3")
+  ord <- c("o1", "o2", "o3")
+  d[ord] <- lapply(d[ord], function(x) 1L + (x > 0))
+  lavaan::cfa("F1 =~ c3 + c2 + c1 + o3 + o2 + o1", data = d, ordered = ord)
+}
+
 .model_bin <- '
   F =~ b1 + b2 + b3 + b4 + b5 + b6
 '

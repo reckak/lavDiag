@@ -6,33 +6,38 @@ so on the check machines with 2 available cores the examples run with
 `--run-donttest` and the tests failed when 'parallelly' refused to start 31
 workers.
 
-This version (0.2.0) fixes the problem:
+Version 0.2.0 addresses the reason for archival.
 
-* lavDiag no longer calls `parallel::detectCores()`. The number of local
-  workers is at most `parallelly::availableCores()`, which respects
+* lavDiag no longer calls `parallel::detectCores()`. It starts at most
+  `parallelly::availableCores()` local workers. This limit respects
   `mc.cores`/`MC_CORES`, `_R_CHECK_LIMIT_CORES_`, job schedulers and cgroups.
   The default is `parallelly::availableCores(omit = 1)`, i.e. one worker
   (sequential processing) when 2 cores are available. A larger value passed
   by the user is reduced to `parallelly::availableCores()` with a warning.
-* A parallel plan set by the user with `future::plan()` is used as is, and
-  every change of the plan made by lavDiag is undone on exit.
-* Examples and tests run with at most 2 workers; tests that start background
-  R processes are skipped on CRAN. Regression tests simulate a machine with
-  32 cores and `MC_CORES=2` and check how many workers lavDiag would start.
+* By default, `item_data()` and `prepare()` reuse a parallel future plan
+  supplied by the user. Both require an existing cluster for
+  `plan = "cluster"`. They reject worker counts and host names passed as
+  `cluster` before scoring. Any plan changed by lavDiag is restored on exit.
+* Tests that launch background R processes are skipped on CRAN. Regression
+  tests combine a custom 32-core source in 'parallelly' with `MC_CORES=2`
+  and `mc.cores = 2`. They verify sequential processing by default and
+  a cap of two workers for an explicit request for 64. Tests leave the
+  namespaces of 'parallel' and 'lavaan' unchanged.
 
 NEWS.md lists the other changes since 0.1.0.
 
 ## Test environments
 
-* Local: Windows 11, R 4.6.2
-* GitHub Actions: Ubuntu (R-devel, R-release, R-oldrel-1), Windows
-  (R-release) and macOS (R-release)
-* R-hub: Ubuntu 26.04 (R-devel), Windows Server 2022 (R-devel) and macOS 26
-  on arm64 (R-devel)
+Local checks used the same source archive on Windows 11 with R 4.6.2
+and R-devel (r91071), `--as-cran` and `MC_CORES=2`. The R-devel check
+included the PDF and HTML manuals.
 
-All checks were run with `R CMD check --as-cran`; the local and GitHub Actions
-checks also with `MC_CORES=2`. The R-hub checks gave no NOTEs; they skip the
-CRAN incoming feasibility check.
+GitHub Actions runs `--as-cran` with `MC_CORES=2` on Ubuntu (R-devel,
+R-release, R-oldrel-1), Windows (R-release) and macOS (R-release).
+
+An earlier build of 0.2.0 also passed R-devel checks on R-hub (Ubuntu
+26.04, Windows Server 2022 and macOS 26 arm64) and on Windows Server 2022
+(r91103). R-hub skips incoming feasibility checks.
 
 ## R CMD check results
 
@@ -43,3 +48,7 @@ CRAN incoming feasibility check.
   New submission. Package was archived on CRAN.
 
   This is the resubmission of the archived package described above.
+
+  On Windows Server 2022 (r91103), the same NOTE also flagged Bengtsson,
+  Dancho, Rosseel, Simko and Slowikowski as possible misspellings. These
+  are the surnames of authors cited in DESCRIPTION.

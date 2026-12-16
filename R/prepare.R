@@ -54,9 +54,9 @@
 #'   `parallelly::availableCores(omit = 1)`; larger values than
 #'   [parallelly::availableCores()] are reduced to it with a warning. If given
 #'   with `plan = "auto"`, a `"multisession"` plan with that many workers is used.
-#' @param cluster Optional external cluster object created by
-#'   `parallel::makeCluster()`; only used when `plan = "cluster"`. If supplied
-#'   with a different `plan`, it is ignored.
+#' @param cluster An existing cluster, for example from `parallel::makeCluster()`.
+#'   Required for `plan = "cluster"` and ignored otherwise. Worker counts and
+#'   host names are not accepted here.
 #' @param ... Additional arguments passed unchanged to both sub-functions (e.g.,
 #'   `level`, `vcov_type`, `length.out`, `other_latents`, `latent_var_as_factor`,
 #'   `se`, `se_summary`).
@@ -147,15 +147,7 @@ prepare <- function(fit,
                     cluster = NULL,
                     ...) {
   plan <- match.arg(plan)
-
-  # Parallel args sanitization
-  if (!identical(plan, "cluster")) {
-    cluster <- NULL
-  } else if (!is.null(cluster) && !inherits(cluster, "cluster")) {
-    warning("'cluster' is not a valid parallel::makeCluster() object - ignoring.")
-    cluster <- NULL
-  }
-
+  .validate_cluster(plan, cluster)
 
   # Model info
   if (is.null(info)) info <- model_info(fit)

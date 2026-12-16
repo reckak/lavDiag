@@ -13,3 +13,4 @@
 ^dev$
 ^\.claude$
 ^\.Rprofile$
+^tests/testthat/Rplots\.pdf$

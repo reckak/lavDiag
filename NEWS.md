@@ -22,10 +22,16 @@
   set their plan, and `item_data()` uses its plan for `prepare()` too. At most
   one pool of workers runs at a time, and `plan = "sequential"` starts no
   workers for the factor scores either.
-* `plan = "cluster"` now works; it previously passed the cluster object to
-  `future::plan()` instead of `future::cluster`.
+* `plan = "cluster"` now uses an existing cluster in `item_data()` and
+  `prepare()`. Both functions reject worker counts and host names supplied
+  as `cluster` before scoring. This prevents `future` from starting extra
+  local workers outside the CPU limit.
 * These changes affect speed and the number of R processes only; results are
   unchanged.
+
+### Package citation
+
+* `citation("lavDiag")` now reports the installed package version.
 
 ### Factor scores: `factor_scores()` replaces `lavPredict_parallel()`
 
