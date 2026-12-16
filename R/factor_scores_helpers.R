@@ -123,6 +123,11 @@
 
 # Scoring --------------------------------------------------------------------
 
+#' Forward scoring calls so tests can substitute the predictor within lavDiag
+#' @keywords internal
+#' @noRd
+.fs_predict <- function(...) lavaan::lavPredict(...)
+
 #' Factor scores (and their SEs) from one lavaan::lavPredict() call
 #'
 #' @param fit lavaan object.
@@ -160,7 +165,7 @@
     args$parallel <- "no"
   }
 
-  pred <- do.call(lavaan::lavPredict, args)
+  pred <- do.call(.fs_predict, args)
   .fs_split_pred(pred, lv = lv, n_rows = n_rows, labels = labels, se = isTRUE(se))
 }
 

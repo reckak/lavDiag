@@ -186,8 +186,10 @@ test_that("item_data works with a factor of three binary items (8 distinct score
 
 test_that("item_data works with binary and continuous items in one model", {
   skip_on_cran() # mgcv + GAMs can be slower on CRAN
-  fit <- .fit_mixed(n = 500)  # o1-o3 binary on F1, c1-c3 continuous on F2
-  res <- item_data(fit, plan = "sequential", progress = FALSE, verbose = FALSE)
+  fit <- .fit_binary_mixed()
+  expect_no_warning(
+    res <- item_data(fit, plan = "sequential", progress = FALSE, verbose = FALSE)
+  )
   od  <- res$original_data
   expect_equal(nrow(res$metrics), 6L)
   expect_true(all(is.finite(res$metrics$r2)))
@@ -247,10 +249,22 @@ test_that("item_data warns and returns NA curves for an item whose GAM cannot be
   expect_s3_class(item_plot(res, latent = "speed"), "ggplot")
 })
 
+# These two warning tests use identical scores and vary only the GAM step.
+mixed_fixture <- local({
+  fixture <- NULL
+  function() {
+    if (is.null(fixture)) {
+      fit <- .fit_mixed_mg()
+      fixture <<- list(fit = fit, data = factor_scores(fit, se = TRUE, workers = 1))
+    }
+    fixture
+  }
+})
+
 test_that("item_data reports GAM failures by item and group and keeps other errors", {
   skip_on_cran() # mgcv + GAMs can be slower on CRAN
-  fit <- .fit_mixed_mg()
-  d   <- factor_scores(fit, se = TRUE, prefix_se_fs = ".se_", workers = 1)
+  fit <- mixed_fixture()$fit
+  d   <- mixed_fixture()$data
   j   <- model_info(fit)$observed_variables[1L]
   lab <- model_info(fit)$group_labels
   real_fit <- .fit_gam_models
@@ -361,8 +375,8 @@ test_that("item_data warns when a fitted GAM is a step function of the factor sc
 
 test_that("item_data names the group of a step-function GAM", {
   skip_on_cran() # mgcv + GAMs can be slower on CRAN
-  fit <- .fit_mixed_mg()
-  d   <- factor_scores(fit, se = TRUE, prefix_se_fs = ".se_", workers = 1)
+  fit <- mixed_fixture()$fit
+  d   <- mixed_fixture()$data
   lab <- model_info(fit)$group_labels
   testthat::local_mocked_bindings(.gam_separation = function(fit, ...) {
     if (identical(fit$family$family, "binomial")) 0.8 else NA_real_

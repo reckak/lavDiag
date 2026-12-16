@@ -1,3 +1,17 @@
+#' Require an existing cluster before scoring or changing the plan
+#'
+#' A count or a vector of hosts would let future start local workers outside
+#' the limit enforced by .n_local_workers().
+#' @keywords internal
+#' @noRd
+.validate_cluster <- function(plan, cluster) {
+  if (plan == "cluster" &&
+      !(inherits(cluster, "cluster") && is.list(cluster) && length(cluster) > 0L)) {
+    rlang::abort("For plan = 'cluster', please provide a 'cluster' object created in advance.")
+  }
+  invisible(NULL)
+}
+
 #' Safely set and restore a future::plan()
 #'
 #' Internal helper that sets up a \code{future} plan for the duration of a call
@@ -23,7 +37,7 @@
 #'   \code{"multicore"} (and \code{"auto"} when it falls back to
 #'   \code{"multisession"}). \code{NULL} means
 #'   \code{parallelly::availableCores(omit = 1)}; see \code{.n_local_workers()}.
-#' @param cluster Cluster object or host specification, used only if
+#' @param cluster Existing cluster object, used only if
 #'   \code{plan = "cluster"}.
 #'
 #' @return A function with no arguments. Calling it restores the previous plan
@@ -64,9 +78,7 @@
     },
     sequential = future::plan(future::sequential),
     cluster = {
-      if (is.null(cluster)) {
-        stop("For plan = 'cluster', please provide a 'cluster' object or hosts.", call. = FALSE)
-      }
+      .validate_cluster(plan, cluster)
       future::plan(future::cluster, workers = cluster)
     }
   )

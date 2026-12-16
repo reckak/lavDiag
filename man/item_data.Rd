@@ -72,8 +72,9 @@ categories, and with two categories its model is a logistic regression.}
 \code{NULL} uses \code{parallelly::availableCores(omit = 1)}; larger values than
 \code{\link[parallelly:availableCores]{parallelly::availableCores()}} are reduced to it with a warning.}
 
-\item{cluster}{Optional external cluster object (e.g., from \code{parallel::makeCluster()});
-used only with \code{plan = "cluster"}.}
+\item{cluster}{An existing cluster, for example from \code{parallel::makeCluster()}.
+Required for \code{plan = "cluster"} and ignored otherwise. Worker counts and
+host names are not accepted here.}
 
 \item{progress}{Logical; whether to display a progress bar (default = \code{FALSE}).}
 

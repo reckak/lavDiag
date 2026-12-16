@@ -2,10 +2,34 @@
 # started parallel::detectCores() - 1 local workers. The number of workers
 # must follow parallelly::availableCores(), which honours mc.cores/MC_CORES.
 
-test_that("default number of workers follows mc.cores, not detectCores()", {
+test_that("default number of workers follows the session limit", {
   local_cran_cores()
-  expect_equal(parallel::detectCores(), 32L)  # the simulated machine
+  expect_equal(parallelly::availableCores(which = "all")[["custom"]], 32L)
+  expect_equal(as.integer(parallelly::availableCores()), 2L)
   expect_equal(.n_local_workers(), 1L)        # availableCores(omit = 1) with 2 cores
+})
+
+test_that("lavDiag functions do not query hardware cores directly", {
+  ns <- asNamespace("lavDiag")
+  functions <- Filter(is.function, mget(ls(ns, all.names = TRUE), ns))
+  uses_detect <- vapply(functions, function(f) {
+    "detectCores" %in% all.names(body(f))
+  }, logical(1))
+  expect_length(names(functions)[uses_detect], 0L)
+})
+
+test_that("cluster plans reject worker specifications before scoring or changing plans", {
+  fit <- .fit_mixed(n = 100)
+  local_restore_plan()
+  old <- future::plan()
+  local_mocked_bindings(factor_scores = function(...) stop("scoring started"))
+  for (cl in list(NULL, 2L, c("localhost", "localhost"), list())) {
+    expect_error(item_data(fit, plan = "cluster", cluster = cl, verbose = FALSE),
+                 "provide a 'cluster' object")
+    expect_error(prepare(fit, plan = "cluster", cluster = cl),
+                 "provide a 'cluster' object")
+    expect_identical(future::plan(), old)
+  }
 })
 
 test_that("explicit workers are capped at availableCores() with a warning", {

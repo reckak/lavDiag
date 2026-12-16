@@ -13,7 +13,7 @@ fitted lavaan model (fit)
 +-- model_info(fit) ............................ named list of metadata ("info")
 |
 +-- factor_scores(fit) ......................... factor scores + observed data ("data")
-|     +-- .fs_lavaan_scores()    one lavaan::lavPredict() call on the data of the model
+|     +-- .fs_lavaan_scores()    one lavaan::lavPredict() call via .fs_predict()
 |         (no newdata); models with ordinal items in parallel through lavaan's own
 |         `parallel`/`ncpus`/`cl` arguments, as decided by .fs_parallel()
 |     +-- .fs_correct_extremes() models with ordinal items and method = "ml": rows with
@@ -95,7 +95,8 @@ Shared internal helpers:
   `model_info()`.
 - `.set_future_plan()` (`set_future_plan.R`): sets a `future` plan and returns
   a function that restores the previous one; callers use `on.exit(reset())`.
-  Same file: `.n_local_workers()` (number of local workers),
+  Same file: `.validate_cluster()` (existing cluster for the cluster plan),
+  `.n_local_workers()` (number of local workers),
   `.is_sequential_plan()`, `.inner_plan()` (see Parallelism).
 - `%||%` (`null_coalescing.R`), `.is_single_group()`, `.fnum()`, `.ci()`,
   `.rescale()`, `.reorder_within()`, `.cast_like()`.
@@ -127,7 +128,9 @@ Shared internal helpers:
   (tests of binary items in `item_data()`). The binary items of `.make_data()`
   (three per factor, the default `n_cat = 2`) give at most 8 distinct factor
   scores in `.fit_ord()`, which exercises the reduced GAM basis of
-  `item_data()`.
+  `item_data()`. In `.fit_binary_mixed()`, three continuous indicators and
+  three binary indicators measure a single factor. This supplies a range of
+  scores within each binary response pattern for the logistic GAM tests.
 - Not called anywhere: `.resolve_vcov()` (`resolve_vcov.R`).
 
 ## Column naming conventions
@@ -374,6 +377,11 @@ policy, issue #16):
   `_R_CHECK_LIMIT_CORES_`, job schedulers and cgroups (1 on CRAN). An explicit
   `workers` above `parallelly::availableCores()` is capped with a warning.
   `parallel::detectCores()` is never used. One worker means a sequential plan.
+- For `plan = "cluster"`, `item_data()` and `prepare()` validate an existing
+  cluster before computing scores. `.set_future_plan()` checks it again
+  before calling `future::plan()`. Numeric counts and character host names
+  would let the backend create new workers outside the local limit. The
+  caller controls the size and lifetime of the existing cluster.
 - `plan = "auto"` (the default) keeps a parallel plan that the user set with
   `future::plan()` and starts no workers. Only when the current plan is
   sequential (the default, or an explicit `future::plan(sequential)`, which
@@ -387,8 +395,10 @@ policy, issue #16):
   to `augment(data = )`), then sets its plan, fits the GAMs and calls
   `prepare()`: one pool of workers at a time. `prepare()` likewise computes
   the factor scores once for both branches before it sets its plan.
-- Tests simulate the CRAN machine (32 cores, `mc.cores = 2`) with
-  `local_cran_cores()` in `tests/testthat/helper-cores.R`.
+- `local_cran_cores()` in `tests/testthat/helper-cores.R` combines a custom
+  32-core source in parallelly with `mc.cores = 2`. Tests that inspect or
+  simulate predictions replace `.fs_predict()` in lavDiag. The bindings in
+  parallel and lavaan stay unchanged.
 
 The worker functions of `item_data()` and `.prepare_ordinal()` call lavDiag's
 internal helpers, so workers must load lavDiag itself: they get the installed
@@ -402,6 +412,6 @@ Confirmed problems to fix in separate tasks. Remove an entry when it is fixed,
 and keep the numbers of the others, because notes and pull requests refer to
 them.
 
-7. **Tests check structure, not values.** Most tests only assert column names
-   and classes; only `test-ordinal.R` compares numbers with lavaan and with
-   analytic identities.
+7. **Value coverage is uneven.** Factor scores, ordinal predictions and item
+   curves have numerical checks. Some continuous and residual diagnostics
+   still have mostly structural tests.
