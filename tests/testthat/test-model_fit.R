@@ -1,5 +1,5 @@
 test_that("model_info handles continuous, ordinal, and mixed models", {
-  mi_cont  <- model_info(.fit_cont(n = 80))
+  mi_cont  <- model_info(.fit_cont(n = 100))
   mi_ord   <- model_info(.fit_ord(n = 100))
   mi_mixed <- model_info(.fit_mixed(n = 100))
 

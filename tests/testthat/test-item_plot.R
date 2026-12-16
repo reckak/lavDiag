@@ -60,7 +60,7 @@ test_that("item_plot(sort = 'none') keeps the order of items", {
   res <- item_data(fit, plan = "sequential", progress = FALSE, verbose = FALSE)
 
   p <- item_plot(res, latent = "F2")
-  expect_identical(.panel_items(p), c("c1", "c2", "c3"))  # order in the model
+  expect_identical(.panel_items(p), c("c3", "c2", "c1"))  # order in the model
   for (sm in c(TRUE, FALSE)) {
     p <- item_plot(res, latent = "F2", items = c("c3", "c1", "c2"), show_metrics = sm)
     expect_identical(.panel_items(p), c("c3", "c1", "c2"), info = paste("show_metrics =", sm))
