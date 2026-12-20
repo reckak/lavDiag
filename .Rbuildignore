@@ -14,3 +14,4 @@
 ^\.claude$
 ^\.Rprofile$
 ^tests/testthat/Rplots\.pdf$
+^sources$
