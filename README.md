@@ -23,6 +23,10 @@ models, returning tidy `tibble` outputs ready for plotting or downstream analysi
   `factor_scores()` — factor scores from `lavaan::lavPredict()` in one table with the same
   columns for every model, re-scoring of extreme ML scores of ordinal models, optional parallel scoring.
 
+* 🔹 **Plausible values**
+  `plausible_values()` — random draws from the posterior distribution of the latent variables
+  given each case's responses, for continuous, ordinal and mixed indicators.
+
 * 🔹 **Augmentation and diagnostics**
   `augment()` — attaches model predictions, residuals, SEs, and CIs to observed data.
 

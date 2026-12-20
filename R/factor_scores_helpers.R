@@ -26,12 +26,15 @@
 }
 
 #' Factor-score table without the class and metadata of factor_scores()
+#'
+#' Also drops the class and metadata of plausible_values().
 #' @noRd
 #' @keywords internal
 .fs_plain <- function(x) {
   if (!is.data.frame(x)) return(x)
   attr(x, "lavdiag_fs_meta") <- NULL
-  class(x) <- setdiff(class(x), "lavdiag_factor_scores")
+  attr(x, "lavdiag_pv_meta") <- NULL
+  class(x) <- setdiff(class(x), c("lavdiag_factor_scores", "lavdiag_plausible_values"))
   x
 }
 
@@ -744,27 +747,53 @@
 
 # Input of augment() and prepare() -------------------------------------------
 
+#' Abort when a table holds more than one draw of plausible values
+#'
+#' Detected by the column `.draw` of `plausible_values()`, not by the class,
+#' so that tables whose class was dropped are caught too.
+#' @noRd
+#' @keywords internal
+.fs_check_one_draw <- function(df) {
+  if (!is.data.frame(df) || !".draw" %in% names(df)) return(invisible(NULL))
+  n <- vctrs::vec_unique_count(df[[".draw"]])
+  if (n > 1L) {
+    rlang::abort(paste0(
+      "`data` holds ", n, " draws of plausible values (column `.draw`), but one ",
+      "value per case is needed. Filter one draw, e.g. `data[data$.draw == 1, ]`."
+    ))
+  }
+  invisible(NULL)
+}
+
 #' Factor-score data as one table per group
 #'
 #' `augment()` and its branches accept `data` in three shapes: the tibble of
 #' `factor_scores()` (anchor columns `.rid`, `.gid`, `.group`), a list with one
 #' table per group (lavDiag <= 0.1.0), or a single table that holds the group
-#' variable of the model.
+#' variable of the model. One draw of `plausible_values()` (anchor column
+#' `.draw` in addition) is accepted like the output of `factor_scores()`; a
+#' table with several draws is refused.
 #'
 #' @param data Factor-score data in one of these shapes.
 #' @param info `model_info(fit)`.
 #'
 #' @return `list(tables, rid)`: `tables` has one data frame per group in model
 #'   order, without the anchor columns, the group variable, and the class and
-#'   metadata of `factor_scores()`; `rid` has the `.rid` of each group, or
-#'   `NULL` where `data` has none.
+#'   metadata of `factor_scores()` or `plausible_values()`; `rid` has the
+#'   `.rid` of each group, or `NULL` where `data` has none.
 #' @noRd
 #' @keywords internal
 .fs_group_list <- function(data, info) {
   n_groups <- max(1L, info$n_groups %||% 1L)
   labels   <- info$group_labels %||% as.character(seq_len(n_groups))
   if (!length(labels)) labels <- as.character(seq_len(n_groups))
-  anchors  <- c(".rid", ".gid", ".group")
+  anchors  <- c(".rid", ".gid", ".group", ".draw")
+
+  if (is.data.frame(data)) {
+    .fs_check_one_draw(data)
+  } else if (is.list(data)) {
+    for (df in data) .fs_check_one_draw(df)
+  }
 
   one_table <- function(df, drop = character()) {
     df  <- .fs_plain(df)

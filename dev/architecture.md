@@ -27,6 +27,15 @@ fitted lavaan model (fit)
 |         class lavdiag_factor_scores, attribute lavdiag_fs_meta
 |     (lavPredict_parallel() is a deprecated wrapper around factor_scores())
 |
++-- plausible_values(fit) ...................... draws from p(eta | y), layout of factor_scores()
+|     |                                          + column .draw, one block of rows per draw
+|     +-- .pv_check_model()      rejects ov.x/conditional.x, `<~`, phantom latent variables
+|     +-- .pv_group_params()     Lambda, nu, Theta, tau (by name from lavInspect(fit, "est")),
+|         mean.lv, cov.lv per group; positive definiteness (.pv_check_pd())
+|     +-- .pv_group_draws()      per group: .pv_exact() (continuous only) or .pv_gibbs()
+|     +-- .pv_finalize()         class lavdiag_plausible_values, attribute lavdiag_pv_meta
+|     (one draw can be passed as `data` to augment() and prepare())
+|
 +-- augment(fit, data, info) ................... one row per case
 |     +-- .augment_continuous()  yhat = nu + Lambda * eta, residuals, delta-method SE/CI
 |     +-- .augment_ordinal()     y*, category probabilities, E[Y], residuals, SE/CI
@@ -64,7 +73,13 @@ Two patterns recur everywhere:
   columns (and the `.rid` of each group). It accepts the tibble of
   `factor_scores()` and the two shapes `lavPredict_parallel()` returned in
   lavDiag 0.1.0: a list of tables named by group, and one table with the
-  group variable of the model.
+  group variable of the model. It also accepts one draw of
+  `plausible_values()`: `.draw` is an anchor column and is dropped, and a
+  table (or a table in a list) with more than one distinct `.draw` value is
+  refused with an error that tells how to filter one draw. The check uses the
+  column, not the class (`.fs_check_one_draw()`). The `prepare()` branches do
+  not use `.fs_group_list()`; they take the latent columns of `data` for
+  ranges and means only, so one draw works there too (`.draw` is ignored).
 - **Routing by indicator type.** Wrappers read `info$ov_continuous` and
   `info$ov_ordinal`, call the continuous and/or ordinal branch, and merge the
   results. A change in one branch usually needs a matching change in the other.
@@ -76,6 +91,7 @@ Two patterns recur everywhere:
 | `model_info()` | `model_info.R` | `.assert_lavaan_fit()` | named list | `test-model_fit.R`, `test-ordinal_codes.R` |
 | `factor_scores()` | `factor_scores.R` | `factor_scores_helpers.R`, `.n_local_workers()` | tibble of class `lavdiag_factor_scores`; attribute `lavdiag_fs_meta` | `test-factor_scores.R`, `test-ordinal_codes.R`, `test-tidyselect.R` |
 | `lavPredict_parallel()` (deprecated) | `lavPredict_parallel.R` | `factor_scores()` | as `factor_scores()`; multi-group with `return_type = "list"` (default): list of plain tibbles per group | `test-lavPredict_parallel.R` |
+| `plausible_values()` | `plausible_values.R` | `plausible_values_helpers.R`, `.fs_as_list()`, `.fs_plain_matrix()`, `.ordinal_scores()`, `.ordinal_codes_to_scores()` | tibble of class `lavdiag_plausible_values`; attribute `lavdiag_pv_meta` | `test-plausible_values.R` |
 | `augment()` | `augment.R` | `.augment_continuous()`, `.augment_ordinal()`, `ordinal_helpers.R` | tibble | `test-augment.R`, `test-ordinal.R`, `test-ordinal_codes.R` |
 | `prepare()` | `prepare.R` | `.prepare_continuous()`, `.prepare_ordinal()`, `ordinal_helpers.R`, `.set_future_plan()` | tibble | `test-prepare.R`, `test-ordinal.R`, `test-ordinal_codes.R` |
 | `item_data()` | `item_data.R` | `item_data_helpers.R`, `.set_future_plan()` | list of class `lavdiag_item_data`: `original_data`, `metrics`, `new_data`; attribute `lavdiag_item_meta` | `test-item_data.R`, `test-ordinal_codes.R` |
@@ -108,9 +124,10 @@ Shared internal helpers:
 - `.ordinal_codes_to_scores()` (`factor_scores_helpers.R`): replaces lavaan's
   codes 1..K of ordinal items by their category values.
 - `.fs_plain()` (`factor_scores_helpers.R`): drops the class and the metadata
-  of a `factor_scores()` table. `augment()` and `prepare()` return plain
-  tibbles, so every function that builds its result from such a table must
-  call it (or `.fs_group_list()`, which does).
+  of a `factor_scores()` or `plausible_values()` table (`lavdiag_fs_meta`,
+  `lavdiag_pv_meta`). `augment()` and `prepare()` return plain tibbles, so
+  every function that builds its result from such a table must call it (or
+  `.fs_group_list()`, which does).
 - Test fixtures in `make_data.R`: `.make_data()` simulates two correlated
   factors with three ordinal (`o1`-`o3`) and three continuous (`c1`-`c3`)
   indicators; `.fit_cont()`, `.fit_ord()`, `.fit_mixed()`, `.fit_mixed_mg()`
@@ -131,6 +148,10 @@ Shared internal helpers:
   `item_data()`. In `.fit_binary_mixed()`, three continuous indicators and
   three binary indicators measure a single factor. This supplies a range of
   scores within each binary response pattern for the logistic GAM tests.
+  `.make_rescov_data()` simulates one factor with four three-category items
+  (`r1`-`r4`) whose residuals of `r1` and `r2` correlate (`rho = 0.5`), and
+  `.fit_rescov()` fits it with `r1 ~~ r2` (tests of the non-diagonal Theta
+  in `plausible_values()`).
 - Not called anywhere: `.resolve_vcov()` (`resolve_vcov.R`).
 
 ## Column naming conventions
@@ -142,6 +163,7 @@ Row-level outputs start with the anchor columns:
 | `.rid` | row id: case index from `lavInspect(fit, "case.idx")`, or the grid row in `prepare()` |
 | `.gid` | group number (1, 2, ...) in lavaan's group order |
 | `.group` | group label (`NA` for single-group models) |
+| `.draw` | `plausible_values()` only: number of the draw (1, 2, ...); dropped by `.fs_group_list()` |
 | `.latent_var` | `prepare()` only: the latent varied in this block of grid rows |
 
 Then the factor scores (named after the latent variables), their standard
@@ -216,6 +238,19 @@ CIs, ...) or `"by_item"` (each item's block together).
   (110 of 170 found in `.fit_hs_ord()`).
   Row subsetting keeps the class and the attribute, so `n_rows` and
   `n_corrected` describe the computed table, not a subset of it.
+- `plausible_values()` returns a tibble of class
+  `c("lavdiag_plausible_values", "tbl_df", "tbl", "data.frame")` with the
+  columns `.rid`, `.gid`, `.group`, `.draw` (integer), the latent variables
+  and the observed variables (ordinal items on their category values, as in
+  `factor_scores()`), all plain vectors. Rows: all cases of draw 1, in the
+  row order of `factor_scores()`, then draw 2, and so on. The attribute
+  `lavdiag_pv_meta` holds `n_draws`, `burnin`, `thin` (`NA` for
+  continuous-only models, which need no chain), `seed` (the argument,
+  possibly `NULL`) and `n_rows` (the number of cases).
+  `print.lavdiag_plausible_values()` (`print_lavdiag_plausible_values.R`)
+  writes one line above the tibble (`.pv_note()`); it counts the draws and
+  cases in the table, so that a filtered table is described correctly, and
+  takes the sampler settings from the attribute.
 
 ## Ordinal indicators
 
@@ -275,6 +310,65 @@ the same K categories.
 - `item_data()` takes `ord_value_map` and `rng_by_item` of ordinal items from
   the scores. Its `ocat` GAMs are fitted to `as.integer(ordered(y))`, which
   equals the category number because the scores are increasing.
+
+## Plausible values
+
+`plausible_values()` draws from the posterior p(eta | y) of each case with
+the parameters fixed at their estimates (no parameter uncertainty, like the
+standard errors of factor scores in lavaan). Model of group g:
+y* = nu + Lambda eta + eps, eps ~ N(0, Theta), eta ~ N(alpha, Phi) with
+alpha = `lavInspect(fit, "mean.lv")` and Phi = `lavInspect(fit, "cov.lv")`
+(total model-implied moments, so latent regressions and higher-order
+factors are covered); continuous items are observed as y = y*, ordinal items
+through the thresholds as in "Ordinal indicators" above. Lambda, nu, Theta
+and tau come from `lavInspect(fit, "est")` and are matched to the columns of
+`lavInspect(fit, "data")` by name (`.pv_group_params()`). Without a mean
+structure (continuous items, `meanstructure = FALSE`) `est$nu` is `NULL` and
+the sample means of the group's data serve as nu, as in
+`lavaan::lavPredict()`; nu is never set to zero.
+
+Given y*, eta | y* ~ N(V (Phi^-1 alpha + Lambda' Q (y* - nu)), V) with
+V = (Phi^-1 + Lambda' Q Lambda)^-1, Q = Theta^-1: the regression scores and
+their standard errors of `lavPredict(method = "regression", se = "standard")`.
+
+- Continuous-only models (`.pv_exact()`): exact, independent draws from this
+  posterior, one missing-data pattern at a time (rows and columns of the
+  observed items). No chain, so `burnin` and `thin` are not used (`NA` in
+  the metadata).
+- Models with ordinal items (`.pv_gibbs()`): Gibbs sampler with data
+  augmentation (Albert & Chib, 1993), one chain per group for all cases,
+  started from eta drawn from the prior; `burnin` iterations are discarded,
+  then the state after every `thin` iterations is kept. Step y* | eta, y:
+  truncated normal on the category interval for observed ordinal cells,
+  untruncated for missing cells, fixed for observed continuous cells. With
+  a diagonal Theta all
+  cells are drawn in one vectorised call; otherwise item by item from the
+  full conditional (mean mu_j - Q_jj^-1 sum_{k != j} Q_jk (y*_k - mu_k),
+  variance Q_jj^-1). The initial y* is the conditional mean moved into its
+  interval (no random numbers), so both variants use the same random
+  numbers and give the same draws for a diagonal Theta (tested). Rows with
+  every indicator missing are left out of the chain and get `NA`.
+- `.pv_rtn()` draws truncated normals by the inverse CDF on the log scale,
+  in the tail that holds the interval, so that intervals far in one tail
+  (tested up to z = 100) keep their precision; a difference of `pnorm()`
+  values does not.
+
+Defaults: `n_draws = 5`, `burnin = 100`, `thin = 30`. In `.fit_bin()` (six
+binary items, standardized loadings up to 0.94) consecutive iterations have
+a pooled lag-1 autocorrelation of 0.66 (up to 0.9 for single cases); at lag
+30 it is at the level of Monte Carlo noise. `seed` is applied with
+`withr::with_seed()`, so the session's random number generator is unchanged.
+
+Unsupported models are rejected by `.pv_check_model()`: exogenous observed
+covariates (`lavNames(fit, "ov.x")`) or `conditional.x = TRUE`; formative or
+composite latent variables (`lavNames(fit, "lv.formative")` or `<~` in the
+parameter table; lavaan 0.7 represents `<~` as composites with a matrix
+`wmat` and no "lv.formative"); observed variables that are also columns of
+`est$lambda` (phantom latent variables, e.g. for `x1 ~ x4` between
+indicators). `.pv_check_pd()` rejects a Theta (restricted to the indicators)
+or Phi that is not positive definite. Multilevel models are rejected by
+`.assert_lavaan_fit()`, models without raw data by the failing
+`lavInspect(fit, "data")`.
 
 ## Empirical curves (`item_data()`)
 
