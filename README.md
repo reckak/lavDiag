@@ -36,7 +36,8 @@ models, returning tidy `tibble` outputs ready for plotting or downstream analysi
 
 * 🔹 **Empirical vs. model item curves**
   `item_data()` + `item_plot()` — compare model-implied and empirical (GAM-based) curves
-  with metrics like R², RMSE, and MAE.
+  with metrics like R², RMSE, and MAE, fitted to factor scores or to plausible values
+  (`scores = "pv"`, pooled over the draws).
 
 * 🔹 **Residual diagnostics**
 

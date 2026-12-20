@@ -457,3 +457,333 @@ test_that("item_data names the group of a step-function GAM", {
                            lab[1L], lab[2L], lab[1L]), fixed = TRUE)
   expect_false(grepl("c1", ws, fixed = TRUE))  # continuous items are not checked
 })
+
+# Plausible values (scores = "pv") ---------------------------------------------
+
+# One run per fixture, reused by the tests below
+pv_fixture <- local({
+  cache <- list()
+  function(name) {
+    if (is.null(cache[[name]])) {
+      cache[[name]] <<- switch(
+        name,
+        cont = {
+          fit <- .fit_cont()
+          list(fit = fit, pv = plausible_values(fit, n_draws = 5, seed = 11),
+               res = item_data(fit, scores = "pv", seed = 11, fam_cont = stats::gaussian(),
+                               plan = "sequential", progress = FALSE, verbose = FALSE))
+        },
+        bin = {
+          fit <- .fit_bin(n = 300)
+          list(fit = fit, pv = plausible_values(fit, n_draws = 5, seed = 3),
+               res = suppressWarnings(item_data(fit, scores = "pv", seed = 3, plan = "sequential",
+                                                progress = FALSE, verbose = FALSE)))
+        }
+      )
+    }
+    cache[[name]]
+  }
+})
+
+# Rubin's rules with the asymmetric interval of item_data(), computed here
+# from the per-draw curves (columns = draws)
+rubin_by_hand <- function(est, lwr, upr, level = 0.95) {
+  M <- ncol(est)
+  z <- stats::qnorm(1 - (1 - level) / 2)
+  q <- rowMeans(est)
+  W <- rowMeans(((upr - lwr) / (2 * z))^2)
+  B <- apply(est, 1L, stats::var)
+  Tt <- W + (1 + 1 / M) * B
+  df <- (M - 1) * (1 + W / ((1 + 1 / M) * B))^2
+  r <- stats::qt(1 - (1 - level) / 2, df) * sqrt(Tt) / (z * sqrt(W))
+  list(est = unname(q), lwr = unname(q - r * (q - rowMeans(lwr))),
+       upr = unname(q + r * (rowMeans(upr) - q)))
+}
+
+test_that("item_data(scores = 'pv') returns one block of rows per draw", {
+  skip_on_cran() # mgcv + GAMs can be slower on CRAN
+  fx  <- pv_fixture("cont")
+  res <- fx$res
+  od  <- res$original_data
+  n   <- lavaan::lavInspect(fx$fit, "nobs")
+  expect_s3_class(res, "lavdiag_item_data")
+  expect_identical(names(od)[1:4], c(".rid", ".gid", ".group", ".draw"))
+  expect_type(od$.draw, "integer")
+  expect_identical(od$.draw, rep(1:5, each = n))
+  expect_identical(od$.rid, rep(fx$pv$.rid[fx$pv$.draw == 1L], 5))
+  # The latent column holds the plausible values of each draw
+  expect_identical(od$F2, fx$pv$F2)
+  # Each draw's model-based predictions are augment() on that draw
+  aug3 <- augment(fx$fit, data = fx$pv[fx$pv$.draw == 3L, ])
+  expect_equal(od$m_est_yhat_c3[od$.draw == 3L], aug3$.yhat_c3, tolerance = 1e-12)
+
+  meta <- attr(res, "lavdiag_item_meta")
+  expect_identical(meta[c("scores", "n_draws", "seed")], list(scores = "pv", n_draws = 5L, seed = 11))
+  m <- res$metrics
+  expect_identical(names(m), c(".gid", ".group", "item", "type", "n_eff", "c_m", "c_e", "k_eff",
+                               "r2", "rmse", "mae", "r2_pen", "rmse_pen", "mae_pen"))
+  # n_eff counts the cases of one draw, not cases x draws
+  expect_identical(m$n_eff, rep(as.integer(n), 3L))
+  # Metrics: per draw from original_data, then pooled
+  for (j in m$item) {
+    per <- vapply(1:5, function(d) {
+      x <- od[[paste0("m_est_yhat_", j)]][od$.draw == d]
+      y <- od[[paste0("e_est_yhat_", j)]][od$.draw == d]
+      c(r2 = stats::cor(x, y)^2, mse = mean((y - x)^2), mae = mean(abs(y - x)))
+    }, numeric(3L))
+    mj <- m[m$item == j, ]
+    expect_equal(mj$r2, mean(per["r2", ]), tolerance = 1e-12, info = j)
+    expect_equal(mj$rmse, sqrt(mean(per["mse", ])), tolerance = 1e-12, info = j)
+    expect_equal(mj$mae, mean(per["mae", ]), tolerance = 1e-12, info = j)
+  }
+
+  # Factor scores: no .draw, and the metadata say so
+  ml <- item_data(fx$fit, plan = "sequential", store_fits = FALSE, progress = FALSE, verbose = FALSE)
+  expect_false(".draw" %in% names(ml$original_data))
+  expect_identical(attr(ml, "lavdiag_item_meta")[c("scores", "n_draws", "seed")],
+                   list(scores = "ml", n_draws = NA_integer_, seed = NULL))
+})
+
+test_that("item_data(scores = 'pv') pools the draws by Rubin's rules on one grid", {
+  skip_on_cran() # mgcv + GAMs can be slower on CRAN
+  fx <- pv_fixture("cont")
+  nd <- fx$res$new_data
+  pv <- fx$pv
+  # The grid spans the intersection of the ranges of the draws
+  lo <- max(tapply(pv$F2, pv$.draw, min))
+  hi <- min(tapply(pv$F2, pv$.draw, max))
+  expect_equal(range(nd$F2), c(lo, hi))
+  for (d in 1:5) {
+    expect_true(all(nd$F2 >= min(pv$F2[pv$.draw == d]) & nd$F2 <= max(pv$F2[pv$.draw == d])))
+  }
+  # Per-draw Gaussian GAMs, computed here, and their pooled curve
+  z <- stats::qnorm(0.975)
+  for (j in c("c3", "c1")) {
+    per <- lapply(1:5, function(d) {
+      g <- mgcv::gam(stats::as.formula(paste(j, "~ s(F2)")), data = pv[pv$.draw == d, ], method = "REML")
+      p <- stats::predict(g, newdata = data.frame(F2 = nd$F2), se.fit = TRUE)
+      cbind(est = p$fit, lwr = p$fit - z * p$se.fit, upr = p$fit + z * p$se.fit)
+    })
+    pick <- function(s) sapply(per, function(p) p[, s])
+    hand <- rubin_by_hand(pick("est"), pick("lwr"), pick("upr"))
+    expect_equal(nd[[paste0("e_est_", j, "_F2")]], hand$est, tolerance = 1e-8, info = j)
+    expect_equal(nd[[paste0("e_lwr_", j, "_F2")]], hand$lwr, tolerance = 1e-8, info = j)
+    expect_equal(nd[[paste0("e_upr_", j, "_F2")]], hand$upr, tolerance = 1e-8, info = j)
+    # Not narrower than the mean per-draw interval
+    expect_true(all(nd[[paste0("e_lwr_", j, "_F2")]] <= rowMeans(pick("lwr")) + 1e-12))
+    expect_true(all(nd[[paste0("e_upr_", j, "_F2")]] >= rowMeans(pick("upr")) - 1e-12))
+  }
+})
+
+test_that("item_data(scores = 'pv') keeps the asymmetry of logistic intervals", {
+  skip_on_cran() # mgcv + GAMs can be slower on CRAN
+  fx <- pv_fixture("bin")
+  nd <- fx$res$new_data
+  pv <- fx$pv
+  z  <- stats::qnorm(0.975)
+  per <- lapply(1:5, function(d) {
+    g <- mgcv::gam(b2 ~ s(F), data = pv[pv$.draw == d, ], family = stats::binomial(),
+                   method = "REML", select = TRUE)
+    p <- stats::predict(g, newdata = data.frame(F = nd$F), type = "link", se.fit = TRUE)
+    cbind(est = stats::plogis(p$fit), lwr = stats::plogis(p$fit - z * p$se.fit),
+          upr = stats::plogis(p$fit + z * p$se.fit))
+  })
+  pick <- function(s) sapply(per, function(p) p[, s])
+  hand <- rubin_by_hand(pick("est"), pick("lwr"), pick("upr"))
+  hand$lwr <- pmax(0, hand$lwr)
+  hand$upr <- pmin(1, hand$upr)
+  expect_equal(nd$e_est_b2_F, hand$est, tolerance = 1e-7)
+  expect_equal(nd$e_lwr_b2_F, hand$lwr, tolerance = 1e-7)
+  expect_equal(nd$e_upr_b2_F, hand$upr, tolerance = 1e-7)
+  expect_true(all(nd$e_lwr_b2_F >= 0 & nd$e_upr_b2_F <= 1))
+  # The pooled interval is asymmetric where the per-draw intervals are
+  asym <- (nd$e_upr_b2_F - nd$e_est_b2_F) / (nd$e_est_b2_F - nd$e_lwr_b2_F)
+  expect_gt(max(abs(log(asym))), 0.2)
+})
+
+test_that("item_data(scores = 'pv') with one draw gives that draw's curves", {
+  skip_on_cran() # mgcv + GAMs can be slower on CRAN
+  fit <- .fit_cont()
+  res <- item_data(fit, scores = "pv", n_draws = 1, seed = 5, plan = "sequential",
+                   progress = FALSE, verbose = FALSE)
+  # The same draw, without .draw, used as factor scores
+  pv1 <- plausible_values(fit, n_draws = 1, seed = 5)
+  pv1 <- tibble::as_tibble(.fs_plain(pv1))[setdiff(names(pv1), ".draw")]
+  one <- item_data(fit, data = pv1, plan = "sequential", progress = FALSE, verbose = FALSE)
+  expect_identical(res$new_data, one$new_data)
+  expect_identical(res$metrics, one$metrics)
+  expect_identical(res$original_data[setdiff(names(res$original_data), ".draw")],
+                   one$original_data)
+})
+
+test_that("item_data(scores = 'pv') is reproducible with seed", {
+  skip_on_cran() # mgcv + GAMs can be slower on CRAN
+  fit <- .fit_cont()
+  run <- function(...) {
+    item_data(fit, scores = "pv", n_draws = 2, store_fits = FALSE, plan = "sequential",
+              progress = FALSE, verbose = FALSE, ...)
+  }
+  a <- run(seed = 7)
+  expect_identical(run(seed = 7), a)
+  expect_false(identical(run(seed = 8)$original_data$F2, a$original_data$F2))
+  expect_false(identical(run()$original_data$F2, run()$original_data$F2))
+})
+
+test_that("item_data resolves scores, data, n_draws and seed", {
+  skip_on_cran() # mgcv + GAMs can be slower on CRAN
+  fit <- .fit_cont()
+  pv  <- plausible_values(fit, n_draws = 2, seed = 1)
+  fs  <- factor_scores(fit, se = TRUE)
+  run <- function(...) {
+    item_data(fit, ..., store_fits = FALSE, plan = "sequential", progress = FALSE, verbose = FALSE)
+  }
+  # data with .draw and no `scores`: plausible values, draws from the table
+  r <- run(data = pv)
+  expect_identical(attr(r, "lavdiag_item_meta")[c("scores", "n_draws", "seed")],
+                   list(scores = "pv", n_draws = 2L, seed = 1))
+  expect_identical(unique(r$original_data$.draw), 1:2)
+  # ... also without the class and the attribute; then the seed is unknown
+  r <- run(data = tibble::as_tibble(.fs_plain(pv)))
+  expect_identical(attr(r, "lavdiag_item_meta")$seed, NULL)
+  expect_identical(attr(r, "lavdiag_item_meta")$n_draws, 2L)
+  # ... and with draws other than 1, 2, ...
+  r <- run(data = pv[pv$.draw == 2L, ])
+  expect_identical(unique(r$original_data$.draw), 2L)
+  # data with .draw and scores = "ml": error; scores = "pv" is fine
+  expect_error(run(data = pv, scores = "ml"), "holds plausible values")
+  expect_no_warning(run(data = pv, scores = "pv"))
+  # data with .draw and n_draws or seed: ignored, with a warning
+  expect_warning(run(data = pv, n_draws = 3), "`n_draws` and `seed` are ignored")
+  expect_warning(run(data = pv, seed = 2), "`n_draws` and `seed` are ignored")
+  # data without .draw and scores = "pv": error
+  expect_error(run(data = fs, scores = "pv"), "has no column `.draw`")
+  # scores = "ml" with n_draws or seed: ignored, with a warning
+  expect_warning(run(n_draws = 3), "used only with `scores = \"pv\"`")
+  # invalid n_draws and seed
+  expect_error(run(scores = "pv", n_draws = 0), "`n_draws` must be")
+  expect_error(run(scores = "pv", n_draws = 1.5), "`n_draws` must be")
+  expect_error(run(scores = "pv", seed = "a"), "`seed` must be")
+  expect_error(run(scores = "pv", seed = c(1, 2)), "`seed` must be")
+  expect_error(run(scores = "nope"), "should be one of")
+})
+
+test_that("item_data(scores = 'pv') pools over the draws in which the GAM was fitted", {
+  skip_on_cran() # mgcv + GAMs can be slower on CRAN
+  fit <- .fit_bin(n = 300)
+  pv  <- plausible_values(fit, n_draws = 3, seed = 3)
+  real_fit <- .fit_gam_models
+  n_call <- 0L
+  # The tasks run item by item within a draw (six items, one GAM each): b1
+  # fails in draw 2 (call 7), b2 in all three draws (calls 2, 8, 14)
+  testthat::local_mocked_bindings(.fit_gam_models = function(...) {
+    n_call <<- n_call + 1L
+    if (n_call %in% c(2L, 7L, 8L, 14L)) {
+      stop(structure(class = c("lavdiag_gam_fit_error", "error", "condition"),
+                     list(message = "inner loop 1; can't correct step size", call = NULL)))
+    }
+    real_fit(...)
+  })
+  w <- character(0L)
+  res <- withCallingHandlers(
+    item_data(fit, data = pv, plan = "sequential", progress = FALSE, verbose = FALSE),
+    warning = function(cnd) {
+      w <<- c(w, conditionMessage(cnd))
+      invokeRestart("muffleWarning")
+    }
+  )
+  wf <- grep("could not be fitted for: ", w, fixed = TRUE, value = TRUE)
+  expect_length(wf, 1L)
+  expect_match(wf, "b1 (1 of 3 draws; mgcv: inner loop 1; can't correct step size); b2 (3 of 3 draws; mgcv: inner loop 1; can't correct step size).", fixed = TRUE)
+  expect_match(wf, "pooled over the other draws", fixed = TRUE)
+  od <- res$original_data
+  expect_true(all(is.na(od$e_est_yhat_b1[od$.draw == 2L])))
+  expect_true(all(is.finite(od$e_est_yhat_b1[od$.draw != 2L])))
+  expect_true(all(is.na(od$e_est_yhat_b2)))
+  # b1: pooled over draws 1 and 3, computed here
+  nd <- res$new_data
+  z  <- stats::qnorm(0.975)
+  per <- lapply(c(1L, 3L), function(d) {
+    g <- mgcv::gam(b1 ~ s(F), data = pv[pv$.draw == d, ], family = stats::binomial(),
+                   method = "REML", select = TRUE)
+    p <- stats::predict(g, newdata = data.frame(F = nd$F), type = "link", se.fit = TRUE)
+    cbind(est = stats::plogis(p$fit), lwr = stats::plogis(p$fit - z * p$se.fit),
+          upr = stats::plogis(p$fit + z * p$se.fit))
+  })
+  pick <- function(s) sapply(per, function(p) p[, s])
+  hand <- rubin_by_hand(pick("est"), pick("lwr"), pick("upr"))
+  expect_equal(nd$e_est_b1_F, hand$est, tolerance = 1e-7)
+  expect_equal(nd$e_lwr_b1_F, pmax(0, hand$lwr), tolerance = 1e-7)
+  expect_equal(nd$e_upr_b1_F, pmin(1, hand$upr), tolerance = 1e-7)
+  # b2: no curve, NA metrics
+  expect_true(all(is.na(unlist(nd[paste0(c("e_est", "e_lwr", "e_upr"), "_b2_F")]))))
+  m <- res$metrics
+  expect_true(all(is.na(unlist(m[m$item == "b2", c("c_e", "r2", "rmse", "mae")]))))
+  expect_identical(m$n_eff[m$item == "b2"], 0L)
+  expect_true(all(is.finite(m$r2[m$item != "b2"])))
+  expect_identical(m$n_eff[m$item == "b1"], 300L)
+})
+
+test_that(".item_data_pool handles one draw, zero variances and bounds", {
+  est <- cbind(c(0.5, 0.2, 0.9), c(0.5, 0.3, 0.95))
+  lwr <- est - 0.1
+  upr <- est + 0.1
+  # One draw: unchanged
+  one <- .item_data_pool(est[, 1, drop = FALSE], lwr[, 1, drop = FALSE], upr[, 1, drop = FALSE])
+  expect_identical(one, list(est = est[, 1], lwr = lwr[, 1], upr = upr[, 1]))
+  # B = 0 in row 1: the mean interval; the others are widened
+  p <- .item_data_pool(est, lwr, upr)
+  expect_equal(p$est, rowMeans(est))
+  expect_equal(c(p$lwr[1], p$upr[1]), c(0.4, 0.6))
+  expect_true(all(p$upr[2:3] - p$lwr[2:3] > 0.2))
+  # Bounds clamp the interval
+  pb <- .item_data_pool(est, lwr, upr, bounds = c(0, 1))
+  expect_identical(pb$upr[3], 1)
+  # W = 0 (zero-width intervals): symmetric t interval, no NaN
+  p0 <- .item_data_pool(est, est, est)
+  expect_false(anyNA(unlist(p0)))
+  expect_equal(c(p0$lwr[1], p0$upr[1]), c(0.5, 0.5))
+  B <- apply(est, 1, stats::var)
+  expect_equal(p0$upr[2] - p0$est[2], stats::qt(0.975, 1) * sqrt(1.5 * B[2]))
+})
+
+test_that("item_data(scores = 'pv') runs for ordinal, mixed and multi-group models", {
+  skip_on_cran() # mgcv + GAMs can be slower on CRAN
+  fits <- list(
+    ordinal = .fit_hs_ord(model = "visual =~ x1 + x2 + x3\n textual =~ x4 + x5 + x6"),
+    mixed   = .fit_mixed(n = 300, n_cat = 4, thr = c(-1, 0, 1)),
+    mg      = .fit_bin(n = 400, groups = TRUE)
+  )
+  for (nm in names(fits)) {
+    fit  <- fits[[nm]]
+    info <- model_info(fit)
+    res  <- suppressWarnings(item_data(fit, scores = "pv", n_draws = 2, seed = 1,
+                                       plan = "sequential", progress = FALSE, verbose = FALSE))
+    od <- res$original_data
+    n  <- sum(unlist(lavaan::lavInspect(fit, "nobs")))
+    expect_identical(nrow(od), 2L * n, info = nm)
+    expect_identical(nrow(res$metrics), length(info$observed_variables) * info$n_groups, info = nm)
+    expect_true(all(res$metrics$n_eff > 0L), info = nm)
+    nd <- res$new_data
+    ecols <- grep("^e_(est|lwr|upr)_", names(nd), value = TRUE)
+    expect_gt(length(ecols), 0L)
+    for (cn in grep("^e_est_", ecols, value = TRUE)) {
+      lw <- sub("^e_est_", "e_lwr_", cn); up <- sub("^e_est_", "e_upr_", cn)
+      ok <- !is.na(nd[[cn]])
+      expect_true(any(ok), info = paste(nm, cn))
+      expect_true(all(nd[[lw]][ok] <= nd[[cn]][ok] + 1e-10 & nd[[cn]][ok] <= nd[[up]][ok] + 1e-10),
+                  info = paste(nm, cn))
+    }
+    # Grid within every draw's range, per group
+    for (g in seq_len(info$n_groups)) {
+      for (k in info$latent_variables) {
+        x <- nd[[k]][nd$.gid == g & nd$.latent_var == k]
+        for (d in 1:2) {
+          s <- od[[k]][od$.gid == g & od$.draw == d]
+          expect_true(min(x) >= min(s, na.rm = TRUE) && max(x) <= max(s, na.rm = TRUE),
+                      info = paste(nm, g, k, d))
+        }
+      }
+    }
+    expect_s3_class(item_plot(res, latent = info$latent_variables[1]), "ggplot")
+  }
+})

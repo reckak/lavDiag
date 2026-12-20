@@ -157,3 +157,34 @@ test_that("item_plot orders the group columns as the groups in lavaan", {
     }
   }
 })
+
+# Plausible values: original_data holds every case once per draw; the points
+# show the first draw present, the curves are pooled over the draws.
+test_that("item_plot shows the points of one draw of plausible values", {
+  skip_on_cran() # mgcv + GAMs can be slower on CRAN
+  fit <- .fit_cont()
+  res <- item_data(fit, scores = "pv", n_draws = 3, seed = 2, plan = "sequential",
+                   progress = FALSE, verbose = FALSE)
+  od  <- res$original_data
+  n   <- sum(od$.draw == 1L)
+  points_of <- function(p) {
+    b <- ggplot2::ggplot_build(p)
+    k <- which(vapply(p$layers, function(l) inherits(l$geom, "GeomPoint"), logical(1L)))
+    lay <- b$layout$layout
+    pts <- b$data[[k]]
+    split(pts$x, as.character(lay$item[match(pts$PANEL, lay$PANEL)]))
+  }
+  pts <- points_of(item_plot(res, latent = "F2"))
+  expect_setequal(names(pts), c("c3", "c2", "c1"))
+  for (j in names(pts)) expect_equal(sort(pts[[j]]), sort(od$F2[od$.draw == 1L]), info = j)
+  expect_true(all(lengths(pts) == n))
+
+  # A result filtered to other draws shows the first of those
+  sub <- res
+  sub$original_data <- od[od$.draw %in% c(2L, 3L), ]
+  pts <- points_of(item_plot(sub, latent = "F2"))
+  for (j in names(pts)) expect_equal(sort(pts[[j]]), sort(od$F2[od$.draw == 2L]), info = j)
+  sub$original_data <- od[od$.draw == 3L, ]
+  pts <- points_of(item_plot(sub, latent = "F2"))
+  for (j in names(pts)) expect_equal(sort(pts[[j]]), sort(od$F2[od$.draw == 3L]), info = j)
+})

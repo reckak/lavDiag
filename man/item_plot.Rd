@@ -36,7 +36,11 @@ item_plot(
 }
 \arguments{
 \item{x}{An object returned by \code{item_data()}. Results of older versions,
-which stored the metadata in the element \code{meta}, are accepted too.}
+which stored the metadata in the element \code{meta}, are accepted too. For a
+result of \code{item_data(scores = "pv")}, the points show the cases with the
+plausible values of one draw, the first one in \code{original_data} (column
+\code{.draw}; also when you filter it to other draws); the curves are those
+pooled over all draws.}
 
 \item{latent}{Character scalar: latent factor ID shown on x-axis.}
 

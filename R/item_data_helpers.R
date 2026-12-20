@@ -21,17 +21,32 @@
 }
 
 # Text of the warning of item_data() about items whose GAM could not be fitted.
-# `failed` is a list with one element per failed fit: list(j = item,
-# group = group label or NULL, message = mgcv's error message).
-.gam_fit_warning <- function(failed) {
+# `failed` is a list with one element per item and group: list(j = item,
+# group = group label or NULL, message = mgcv's error message(s)) and, with
+# plausible values (`n_draws` not NULL), n_failed = number of draws in which
+# the GAM failed.
+.gam_fit_warning <- function(failed, n_draws = NULL) {
   what <- vapply(failed, function(f) {
     where <- if (is.null(f$group)) "" else sprintf(", group %s", f$group)
-    sprintf("%s%s (mgcv: %s)", f$j, where, f$message)
+    msg   <- paste(unique(f$message), collapse = " / ")
+    if (is.null(n_draws)) {
+      sprintf("%s%s (mgcv: %s)", f$j, where, msg)
+    } else {
+      sprintf("%s%s (%d of %d draws; mgcv: %s)", f$j, where, as.integer(f$n_failed),
+              as.integer(n_draws), msg)
+    }
   }, character(1L))
+  consequence <- if (is.null(n_draws)) {
+    "The empirical curve and the agreement metrics of these items are NA. "
+  } else {
+    paste0("The empirical curve and the agreement metrics of these items are pooled ",
+           "over the other draws, and NA where the GAM failed in all draws. ")
+  }
   sprintf(paste0(
     "item_data(): the GAM of the empirical curve could not be fitted for: %s. ",
-    "The empirical curve and the agreement metrics of these items are NA. ",
-    "A common cause is that the factor scores separate the response categories ",
+    consequence,
+    "A common cause is that the ", if (is.null(n_draws)) "factor scores" else "scores",
+    " separate the response categories ",
     "of the item (almost) perfectly, as for an item that dominates its factor: ",
     "the fitted curve would be a step function, which has no finite estimate."),
     paste(what, collapse = "; "))
@@ -92,12 +107,18 @@
 }
 
 # Text of the warning of item_data() about such fits. `separated` is a list
-# with one element per fit: list(j = item, group = group label or NULL,
-# share = .gam_separation()).
-.gam_separation_warning <- function(separated) {
+# with one element per item and group: list(j = item, group = group label or
+# NULL, share = .gam_separation()) and, with plausible values (`n_draws` not
+# NULL), n_sep = number of draws above the share (`share` is then their mean).
+.gam_separation_warning <- function(separated, n_draws = NULL) {
   what <- vapply(separated, function(f) {
     where <- if (is.null(f$group)) "" else sprintf(", group %s", f$group)
-    sprintf("%s%s (%.0f%% of cases)", f$j, where, 100 * f$share)
+    if (is.null(n_draws)) {
+      sprintf("%s%s (%.0f%% of cases)", f$j, where, 100 * f$share)
+    } else {
+      sprintf("%s%s (%.0f%% of cases in %d of %d draws)", f$j, where, 100 * f$share,
+              as.integer(f$n_sep), as.integer(n_draws))
+    }
   }, character(1L))
   sprintf(paste0(
     "item_data(): the factor scores (almost) determine the responses to: %s. ",

@@ -270,10 +270,13 @@
     })
   }
 
+  # Curves of all branches but the raw one (e.g. Gaussian) stay within the
+  # item's range (clamped, or between the two values of a binary item)
   list(d = task$d, g = task$g, j = j,
        mu = cases$mu, lwr = cases$lwr, upr = cases$upr,
        ce = sum(fit_gam$edf, na.rm = TRUE), sep = .gam_separation(fit_gam),
-       bin_vals = bin_vals, grid = grid)
+       bin_vals = bin_vals, grid = grid,
+       bounded = !identical(predict_curve, raw_curve))
 }
 
 # Task data -------------------------------------------------------------------
@@ -521,26 +524,101 @@
 #' Write the empirical curves on the latent grid into `new_data`
 #'
 #' Columns `e_est_<item>_<latent>`, `e_lwr_...`, `e_upr_...`, added in the
-#' order group, item, latent variable.
+#' order group, item, latent variable. With several draws of plausible values
+#' the curves of the draws in which the GAM was fitted are pooled
+#' (`.item_data_pool()`); with one such draw, its curve is taken as it is.
+#' Items without a fitted GAM in any draw get no columns here.
+#'
+#' @param new_data Output of prepare() (one grid for all draws).
+#' @param results Task results of .item_data_fit().
+#' @param n_draws Number of draws.
+#' @param level Confidence level of the intervals.
+#' @param rng_by_item Range of each item, for clamping the pooled intervals
+#'   of curves that are bounded by it.
 #' @noRd
 #' @keywords internal
-.item_data_write_grid <- function(new_data, results, ov_all, n_groups) {
+.item_data_write_grid <- function(new_data, results, ov_all, n_groups, n_draws = 1L,
+                                  level = 0.95, rng_by_item = NULL) {
   find_res <- .item_data_result_index(results)
   n <- nrow(new_data)
   new_cols <- list()
   for (g in seq_len(n_groups)) {
     for (j in ov_all) {
-      res <- find_res(1L, g, j)
-      if (is.null(res) || is.null(res$grid)) next
-      for (gk in res$grid) {
+      res_d <- lapply(seq_len(n_draws), function(d) find_res(d, g, j))
+      res_d <- Filter(function(r) !is.null(r) && !is.null(r$grid), res_d)
+      if (!length(res_d)) next
+      bounds <- if (all(vapply(res_d, function(r) isTRUE(r$bounded), logical(1L)))) {
+        rng_by_item[[j]]
+      }
+      for (gk in res_d[[1L]]$grid) {
+        if (length(res_d) == 1L) {
+          pooled <- gk[c("est", "lwr", "upr")]
+        } else {
+          parts <- lapply(res_d, function(r) {
+            Filter(function(x) identical(x$k, gk$k), r$grid)[[1L]]
+          })
+          pick <- function(s) do.call(cbind, lapply(parts, `[[`, s))
+          pooled <- .item_data_pool(pick("est"), pick("lwr"), pick("upr"),
+                                    level = level, bounds = bounds)
+        }
         for (s in c("est", "lwr", "upr")) {
           cn <- paste0("e_", s, "_", j, "_", gk$k)
           if (is.null(new_cols[[cn]])) new_cols[[cn]] <- rep(NA_real_, n)
-          new_cols[[cn]][gk$rows] <- gk[[s]]
+          new_cols[[cn]][gk$rows] <- pooled[[s]]
         }
       }
     }
   }
   for (cn in names(new_cols)) new_data[[cn]] <- new_cols[[cn]]
   new_data
+}
+
+#' Pool the empirical curves of several draws of plausible values
+#'
+#' Rubin's rules (Rubin, 1987, *Multiple Imputation for Nonresponse in
+#' Surveys*, Wiley, doi:10.1002/9780470316696), row by row: the estimate is
+#' the mean of the draws' estimates; with `se_m = (upr_m - lwr_m) / (2 z)` the
+#' within-draw variance is `W = mean(se_m^2)`, the between-draw variance `B`
+#' the variance of the estimates, the total variance
+#' `T = W + (1 + 1/M) B`, and Rubin's degrees of freedom
+#' `df = (M - 1) (1 + W / ((1 + 1/M) B))^2` (`Inf` for `B = 0`). The per-draw
+#' intervals are asymmetric when they were computed on a link scale or
+#' clamped, so their averaged half-widths are widened by the factor
+#' `t_df sqrt(T) / (z sqrt(W))` instead of replacing them by
+#' `est +- t_df sqrt(T)`. For symmetric intervals of equal width the two
+#' agree. When `W = 0` (all intervals of zero width) the interval is
+#' `est +- t_df sqrt(T)`.
+#'
+#' @param est,lwr,upr Matrices (grid rows x draws) of the draws in which the
+#'   GAM was fitted; one column gives that draw's curve unchanged.
+#' @param level Confidence level of the per-draw and the pooled intervals.
+#' @param bounds `NULL` or the range `c(min, max)` of the item, to which the
+#'   pooled interval is clamped (as the per-draw intervals were).
+#' @return `list(est, lwr, upr)`.
+#' @noRd
+#' @keywords internal
+.item_data_pool <- function(est, lwr, upr, level = 0.95, bounds = NULL) {
+  est <- as.matrix(est); lwr <- as.matrix(lwr); upr <- as.matrix(upr)
+  M <- ncol(est)
+  if (M == 1L) return(list(est = est[, 1L], lwr = lwr[, 1L], upr = upr[, 1L]))
+  z    <- stats::qnorm(1 - (1 - level) / 2)
+  qbar <- rowMeans(est)
+  lbar <- rowMeans(lwr)
+  ubar <- rowMeans(upr)
+  W  <- rowMeans(((upr - lwr) / (2 * z))^2)
+  B  <- rowSums((est - qbar)^2) / (M - 1)
+  Bp <- (1 + 1 / M) * B
+  df <- (M - 1) * (1 + W / Bp)^2
+  df[!is.na(Bp) & Bp == 0] <- Inf
+  tq <- stats::qt(1 - (1 - level) / 2, df)
+  Tv <- W + Bp
+  wide <- !is.na(W) & W > 0
+  r  <- tq * sqrt(Tv) / (z * sqrt(W))
+  lo <- ifelse(wide, qbar - r * (qbar - lbar), qbar - tq * sqrt(Tv))
+  hi <- ifelse(wide, qbar + r * (ubar - qbar), qbar + tq * sqrt(Tv))
+  if (!is.null(bounds)) {
+    lo <- pmin(bounds[2], pmax(bounds[1], lo))
+    hi <- pmin(bounds[2], pmax(bounds[1], hi))
+  }
+  list(est = qbar, lwr = lo, upr = hi)
 }

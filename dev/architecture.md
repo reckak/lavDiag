@@ -53,8 +53,9 @@ fitted lavaan model (fit)
 |      blocks, checked by .check_grid_range() in prepare_helpers.R)
 |
 +-- item_data(fit) ............................. augment() + prepare() grid, then one GAM per
-|     |                                          item and group (furrr) that predicts the cases
-|     |                                          and the grid (.item_data_fit())
+|     |                                          (draw x) item and group (furrr) that predicts the cases
+|     |                                          and the grid (.item_data_fit()); draws pooled
+|     |                                          by Rubin's rules (.item_data_pool())
 |     +-- item_plot(x, latent) ................ ggplot of model vs empirical curves
 |
 +-- resid_cor(fit) ............................. lavaan::lavResiduals() as a tidy table
@@ -172,7 +173,7 @@ Row-level outputs start with the anchor columns:
 | `.rid` | row id: case index from `lavInspect(fit, "case.idx")`, or the grid row in `prepare()` |
 | `.gid` | group number (1, 2, ...) in lavaan's group order |
 | `.group` | group label (`NA` for single-group models) |
-| `.draw` | `plausible_values()` only: number of the draw (1, 2, ...); dropped by `.fs_group_list()` |
+| `.draw` | `plausible_values()` and `item_data(scores = "pv")$original_data`: number of the draw (1, 2, ...), integer, after `.group`; dropped by `.fs_group_list()` |
 | `.latent_var` | `prepare()` only: the latent varied in this block of grid rows |
 
 Then the factor scores (named after the latent variables), their standard
@@ -382,9 +383,10 @@ or Phi that is not positive definite. Multilevel models are rejected by
 ## Empirical curves (`item_data()`)
 
 One GAM per item and group, `y ~ s(lv1) + s(lv2) + ...` over the latent
-variables the item loads on, fitted to the factor scores in `original_data`.
+variables the item loads on, fitted to the factor scores in `original_data`
+(or, with `scores = "pv"`, one GAM per draw, item and group; see below).
 
-Order of the steps: scores (`factor_scores()`), plan, `augment()`, the latent
+Order of the steps: scores (`factor_scores()` or `plausible_values()`), plan, `augment()`, the latent
 grids (`prepare(data = <augmented data>)`, only with `store_fits = TRUE`),
 then the GAMs. The grid needs only the scores (ranges and means of the latent
 columns), so it is built before the GAMs, and each GAM task predicts both the
@@ -395,7 +397,7 @@ not the whole table. It returns numeric vectors only (predictions with their
 interval bounds for the cases and the grid, `ce`, `sep`, the category values
 of a logistic GAM, mgcv's error message); no `mgcv::gam` object travels back
 to the main process, and none is kept or returned. The tasks carry a draw
-index `d` (always 1 for factor scores). Each branch of the task (family and
+index `d` (1 for factor scores; the draw for plausible values). Each branch of the task (family and
 item type, list below) defines one prediction function, which computes the
 curve of the cases and of the grid, so both are on the same scale. (Before,
 the main process scored the grid with its own rules and took every GAM with
@@ -462,13 +464,69 @@ Families:
 - continuous item: `fam_cont` (Beta on the rescaled item by default, Gaussian
   on the raw item), or `ocat` for items with at most `max_cat` values.
 
+### Plausible values (`scores = "pv"`)
+
+`scores` resolves with `data` like this (`missing()` tells given from default
+arguments; a table with a column `.draw` holds plausible values, whatever its
+class):
+
+| `data` | `scores` | result |
+|---|---|---|
+| `NULL` | `"ml"` (default) | `factor_scores()` as before |
+| `NULL` | `"pv"` | `plausible_values(fit, n_draws, seed, info)`, before the plan is set |
+| with `.draw` | not given or `"pv"` | plausible values; `n_draws` = number of draws in the table, `seed` from `attr(data, "lavdiag_pv_meta")` (else `NULL`) |
+| with `.draw` | `"ml"` | error |
+| without `.draw` | `"pv"` | error |
+| with `.draw` | `n_draws` or `seed` given | warning: ignored |
+| `NULL` or without `.draw` | `"ml"`, `n_draws` or `seed` given | warning: ignored |
+
+`augment()` runs once per draw (it refuses several draws), and `.draw` is put
+back after `.group`; `original_data` is the row bind, draw by draw. `rows_by`
+(a list over draws of the rows of each group) replaces the single list of
+group rows. The grid: for each group and latent variable, `grid_range` is the
+intersection of the ranges of the draws (largest minimum to smallest
+maximum), passed to `prepare()`, which holds the other latent variables at
+their mean over the whole table, i.e. over all draws. One
+`furrr::future_map()` runs all (draw x group x item) tasks (group fastest,
+then item, then draw), so one pool of workers serves all draws; the grid rows
+of a (group, item) are the same in every draw and are computed once.
+
+Each task returns `bounded`: `TRUE` when its curve is bounded by the item's
+range (clamped, binary or `ocat`), `FALSE` for the raw (Gaussian) curve.
+`.item_data_write_grid()` pools the draws whose GAM was fitted with
+`.item_data_pool()` (Rubin's rules, Rubin 1987): estimate = mean; `W` =
+mean of `((upr - lwr) / (2z))^2`; `B` = variance of the estimates; `T = W +
+(1 + 1/M) B`; Rubin's df (normal quantile for `B = 0`); the mean distances
+of the per-draw bounds from the estimate are widened by `t sqrt(T) / (z
+sqrt(W))` (symmetric `est +- t sqrt(T)` when `W = 0`), and the result is
+clamped to the item's range when all draws are bounded. The intervals live on
+the item's (response) scale, where they are returned; for binary and Beta
+GAMs they come from the logit scale and are asymmetric there, which the
+scaling keeps. One draw (or one successful GAM) is passed through unchanged.
+`.item_data_metrics()` already pools per-draw metrics (`n_eff` of one draw,
+means of `r2`, `mae`, `c_e`, `rmse = sqrt(mean(mse))`).
+
+Warnings are aggregated over draws, one per call: `.gam_fit_warning(failed,
+n_draws)` lists each (item, group) once with "k of M draws" and mgcv's
+messages; the item gets NA columns in `new_data` only when its GAM failed in
+all draws (otherwise the curve is pooled over the rest), and NA rows in
+`original_data` for the failed draws. `.gam_separation_warning(separated,
+n_draws)` gives the mean share over the draws above the threshold and their
+number. The few-distinct-scores warning counts draws, too. With factor scores
+(`n_draws = NULL` in the builders) the texts are those of earlier versions.
+
+The metadata get `scores`, `n_draws` (`NA` for factor scores) and `seed`
+(`NULL` for factor scores). `item_plot()` draws the points of the first draw
+present in `original_data` (`min(.draw)`, also after filtering) and the
+pooled curves of `new_data`.
+
 ## Parallelism
 
 | Where | Mechanism | Plan set by |
 |---|---|---|
 | `factor_scores()` | lavaan's own loop over the distinct response patterns (`lavaan::lavPredict(parallel = , ncpus = , cl = )`); only for models with ordinal items | no `future` plan: `.fs_parallel()` |
 | `.prepare_ordinal()` | `future.apply::future_lapply()` over (group x latent) tasks | `.set_future_plan(plan, workers, cluster)` in `prepare()` |
-| `item_data()` | `furrr::future_map()` over (group x item) GAM fits | `.set_future_plan(plan, workers, cluster)` |
+| `item_data()` | `furrr::future_map()` over (draw x group x item) GAM fits | `.set_future_plan(plan, workers, cluster)` |
 
 `factor_scores()` does not use `future`. `.fs_parallel(workers, has_ord,
 n_patterns)` returns the mode and the number of workers:

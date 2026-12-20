@@ -21,7 +21,10 @@ item_data(
   cluster = NULL,
   progress = FALSE,
   verbose = TRUE,
-  store_fits = TRUE
+  store_fits = TRUE,
+  scores = c("ml", "pv"),
+  n_draws = 5L,
+  seed = NULL
 )
 
 \method{print}{lavdiag_item_data}(x, ...)
@@ -36,7 +39,10 @@ models in lavDiag 0.1.0 is also accepted. It is passed to
 \code{\link[=augment]{augment()}}. Raw data are not accepted: the empirical curves need the
 factor scores. If \code{NULL} (the default), \code{item_data()} calls
 \code{factor_scores(fit)} with its own \code{workers}, with factor-score
-standard errors (\code{se = TRUE}) for continuous-only models.}
+standard errors (\code{se = TRUE}) for continuous-only models, or, with
+\code{scores = "pv"}, \code{plausible_values(fit, n_draws, seed)}. The output of
+\code{\link[=plausible_values]{plausible_values()}} (a table with the column \code{.draw}) is accepted too
+and implies \code{scores = "pv"}; see section \emph{Scores}.}
 
 \item{info}{Optional output of \code{\link{model_info}}. If \code{NULL}, it will be computed automatically.}
 
@@ -85,6 +91,24 @@ latent grids of \code{\link[=prepare]{prepare()}} as well (\code{new_data}; defa
 \code{FALSE}, no grid is built and \code{new_data} is \code{NULL}. The fitted GAM objects
 themselves are not returned in either case.}
 
+\item{scores}{\code{"ml"} (default) or \code{"pv"}: the latent values the empirical
+curves are fitted on. \code{"ml"}: the factor scores of \code{\link[=factor_scores]{factor_scores()}}
+(maximum likelihood, with empirical Bayes modal scores for cases without
+an ML estimate). \code{"pv"}: \code{n_draws} plausible values per case
+(\code{\link[=plausible_values]{plausible_values()}}); one GAM per draw, item and group, with the curves
+on the latent grid pooled over the draws. See section \emph{Scores}. When
+\code{data} holds plausible values, \code{scores} can be omitted; \code{"ml"} is then an
+error.}
+
+\item{n_draws}{Single whole number, at least 1 (default 5); the number of
+plausible values per case drawn when \code{scores = "pv"} and \code{data} is
+\code{NULL}. Ignored, with a warning, when \code{data} holds plausible values (their
+number of draws is used) or with \code{scores = "ml"}.}
+
+\item{seed}{\code{NULL} (default) or a single whole number, passed to
+\code{\link[=plausible_values]{plausible_values()}} to make the draws reproducible. Used like
+\code{n_draws}.}
+
 \item{x}{An object of class \code{lavdiag_item_data} returned by \code{item_data()}.}
 
 \item{...}{Further arguments passed to \code{\link[=print]{print()}} for each element, for
@@ -96,7 +120,10 @@ A list of class \code{lavdiag_item_data} with three elements:
 \item{\code{original_data}}{A \code{tibble} with one row per case: the output of \code{\link[=augment]{augment()}}
 with model-based predictions and CIs (\verb{m_est_yhat_*}, \verb{m_lwr_yhat_*},
 \verb{m_upr_yhat_*}) and residuals, plus empirical GAM predictions and CIs
-(\verb{e_est_yhat_*}, \verb{e_lwr_yhat_*}, \verb{e_upr_yhat_*}) for each item.}
+(\verb{e_est_yhat_*}, \verb{e_lwr_yhat_*}, \verb{e_upr_yhat_*}) for each item. With
+\code{scores = "pv"}, one row per case and draw: all cases of the first
+draw, then of the second, and so on, with the integer column \code{.draw}
+after \code{.group}; the predictions of a row are those of its draw.}
 \item{\code{metrics}}{A \code{tibble} with one row per group and item (columns \code{.gid},
 \code{.group}, \code{item}, \code{type}, \code{n_eff}) and the agreement between model-based and
 empirical predictions:
@@ -110,14 +137,24 @@ degrees of freedom of the GAM) and their sum.
 \item{\code{new_data}}{A \code{tibble} with the latent grids from \code{\link[=prepare]{prepare()}}: model-based
 curves (\verb{m_est_<item>_<latent>}, \verb{m_lwr_*}, \verb{m_upr_*}) and empirical curves
 (\verb{e_est_<item>_<latent>}, \verb{e_lwr_*}, \verb{e_upr_*}). \code{NULL} when
-\code{store_fits = FALSE} or when \code{\link[=prepare]{prepare()}} fails (with a warning).}
+\code{store_fits = FALSE} or when \code{\link[=prepare]{prepare()}} fails (with a warning). With
+\code{scores = "pv"}, one grid for all draws, with the empirical curves
+pooled over the draws (section \emph{Scores}).}
 }
+With \code{scores = "pv"}, the metrics are computed in each draw and then
+pooled: \code{r2} and \code{mae} are their means over the draws, \code{rmse} is the
+square root of the mean squared error over the draws, \code{c_e} the mean of the
+effective degrees of freedom, and \code{n_eff} the number of cases in one draw
+(not cases times draws); the penalized variants and \code{k_eff} are computed
+from these pooled values.
+
 The attribute \code{lavdiag_item_meta}, read with
 \code{attr(x, "lavdiag_item_meta")}, holds a list of metadata for \code{\link[=item_plot]{item_plot()}}
 and other downstream code: items and their types, latent variables, groups,
-loading patterns, item ranges, category values, \code{max_cat} and the column
-prefixes used above. Printing the result shows the three elements without
-this attribute.
+loading patterns, item ranges, category values, \code{max_cat}, the scores used
+(\code{scores}, and for plausible values \code{n_draws} and \code{seed}; \code{NA} and \code{NULL}
+for factor scores) and the column prefixes used above. Printing the result
+shows the three elements without this attribute.
 
 When \code{\link[mgcv:gam]{mgcv::gam()}} stops with an error for an item, the empirical curve of
 that item (in that group) cannot be estimated: \code{item_data()} gives a warning
@@ -175,6 +212,76 @@ model-based and empirical predictions (R², RMSE, MAE, and penalized variants).
 the same GAM fits.
 }
 }
+\section{Scores}{
+
+The empirical curve of an item is a GAM of the item on latent values of the
+cases, and the model-based curve is the model's expected item score at the
+same values. Which latent values are used matters.
+\itemize{
+\item \code{scores = "ml"} (default): the factor scores of \code{\link[=factor_scores]{factor_scores()}}. For
+continuous indicators these are lavaan's ML scores, i.e. Bartlett
+scores, which are conditionally unbiased; under a correct (multivariate
+normal) model the expected item score given the Bartlett scores equals
+the model-implied curve at the scores, so empirical and model-based
+curves agree up to sampling noise. For ordinal indicators, cases whose
+indicators of a factor are all in the lowest or all in the highest
+category have no ML estimate and get empirical Bayes modal scores
+instead (see \emph{Extreme-score handling} in \code{\link[=factor_scores]{factor_scores()}}). These cases
+sit at the ends of the score range with scores that do not follow the
+model's relation between latent value and responses, so in short ordinal
+scales, where many cases have such patterns, the empirical curves and the
+metrics can show misfit that is not in the data.
+\item \code{scores = "pv"}: plausible values, random draws from the posterior
+distribution of the latent variables given the responses
+(\code{\link[=plausible_values]{plausible_values()}}). Under a correct model a plausible value and the
+responses of a case have the joint distribution of the latent value and
+the responses, so the responses scatter around the model-implied curve
+at the plausible values, for every response pattern. One GAM is fitted
+per draw, item and group (all in one parallel map), and the curves on the
+latent grid are pooled over the draws.
+}
+
+When to use plausible values: for short ordinal scales with many
+all-extreme response patterns, where the factor scores create spurious
+misfit. For models with continuous indicators only, the default scores are
+already calibrated, and plausible values add only a uniform method for all
+models (and between-draw variability). Plausible values treat the model
+parameters as known; the uncertainty of the estimates is not part of the
+draws.
+
+Pooling (Rubin, 1987): in each group the latent grid spans, for each
+latent variable, the intersection of the ranges of the draws, from the
+largest minimum to the smallest maximum, so that no draw's GAM
+extrapolates beyond its own data; the other latent variables are held at
+their mean over all draws. At each grid point the pooled estimate is the
+mean of the draws' estimates. With the per-draw standard errors
+\eqn{s_m = (u_m - l_m)/(2z)}{s_m = (upr_m - lwr_m) / (2 z)} implied by
+the intervals (\eqn{z}{z} the normal quantile of \code{level}), the within-draw
+variance is \eqn{W = \bar{s^2}}{W = mean(s_m^2)}, the between-draw variance
+\eqn{B} the variance of the estimates, the total variance
+\eqn{T = W + (1 + 1/M)B}{T = W + (1 + 1/M) B} for \eqn{M} draws, and the
+reference distribution is Student's t with Rubin's degrees of freedom
+\eqn{(M - 1)(1 + W/((1 + 1/M)B))^2}{(M - 1) (1 + W / ((1 + 1/M) B))^2}
+(the normal distribution when \eqn{B = 0}). The per-draw intervals are
+computed on the scale on which they are returned (the item's scale; for
+binary and Beta GAMs on the logit scale and back-transformed), and are
+asymmetric there for binary, Beta and clamped curves. To keep that
+asymmetry, the pooled interval widens the mean distances of the per-draw
+bounds from the estimates by
+\eqn{r = t\sqrt{T}/(z\sqrt{W})}{r = t sqrt(T) / (z sqrt(W))}, an
+approximation to the interval \eqn{\pm t\sqrt{T}}{+- t sqrt(T)}, which it
+equals for symmetric per-draw intervals of equal width (and is a little
+narrower than when their widths differ). Pooled intervals are clamped to
+the item's range like the per-draw ones. With one draw (or one successful
+GAM) the curve of that draw is returned unchanged. Draws whose GAM could
+not be fitted are left out of the pooling, with a warning.
+
+With the default \code{n_draws = 5}, the between-draw variance has only four
+degrees of freedom and the pooled bands are correspondingly wide and
+variable; 10 to 20 draws give more precise bands, at the cost of one GAM
+per draw.
+}
+
 \section{Parallelization}{
 
 The factor scores of models with ordinal items are computed first, by
@@ -224,6 +331,10 @@ idata
 # Metadata used by item_plot()
 str(attr(idata, "lavdiag_item_meta"), max.level = 1)
 }
+}
+\references{
+Rubin, D. B. (1987). \emph{Multiple Imputation for Nonresponse in Surveys}.
+Wiley. \doi{10.1002/9780470316696}
 }
 \seealso{
 \code{\link{augment}}, \code{\link{prepare}}, \code{\link{model_info}},
