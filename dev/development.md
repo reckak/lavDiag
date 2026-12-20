@@ -70,7 +70,11 @@ therefore check the chosen number of workers directly, not only that the code
 runs. `local_cran_cores()` in `tests/testthat/helper-cores.R` simulates the
 CRAN limit on any computer. It selects the `custom` and `mc.cores` sources
 in parallelly, supplies 32 through `parallelly.availableCores.custom` and
-sets `mc.cores = 2` and `MC_CORES=2` for one test. A separate regression test
+sets `mc.cores = 2` and `MC_CORES=2` for one test. It also resets the `min`,
+`omit` and `max` options of `parallelly::availableCores()`, so the simulation does
+not depend on settings such as `R_PARALLELLY_AVAILABLECORES_MAX` (issue #38).
+Use it in every test that needs a known number of cores; `mc.cores` alone is not
+enough. A separate regression test
 checks the package functions for direct calls to `detectCores()`. Keep mocks
 in lavDiag, including `.fs_predict()` for calls to `lavaan::lavPredict()`.
 To check that a code path

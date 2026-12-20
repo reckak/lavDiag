@@ -568,7 +568,7 @@ test_that("an older lavaan without parallel scoring is used sequentially", {
 
 test_that("parallel scoring equals sequential scoring and lavaan", {
   skip_on_cran()  # starts two background R processes
-  withr::local_options(mc.cores = 2L)
+  local_cran_cores()
 
   # The cluster started for the call is stopped afterwards
   started    <- NULL
@@ -612,7 +612,7 @@ test_that("the cluster of factor_scores() does not close later connections", {
   # workers that item_data() starts for its GAM fits failed with "invalid
   # connection".
   skip_on_cran()  # starts background R processes
-  withr::local_options(mc.cores = 2L)
+  local_cran_cores()
   # the cluster path, also where workers would be forked
   local_mocked_bindings(.fs_parallel = function(...) list(mode = "snow", n = 2L))
   fit <- .fit_hs_ord("visual =~ x1 + x2 + x3")
