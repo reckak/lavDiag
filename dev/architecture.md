@@ -489,7 +489,12 @@ back after `.group`; `original_data` is the row bind, draw by draw. `rows_by`
 group rows. The grid: for each group and latent variable, `grid_range` is the
 intersection of the ranges of the draws (largest minimum to smallest
 maximum), passed to `prepare()`, which holds the other latent variables at
-their mean over the whole table, i.e. over all draws. One
+their mean over the whole table, i.e. over all draws. When that interval is
+empty or a single point for some (group, latent variable) (tiny groups, or
+draws that barely overlap), `item_data()` does not call `prepare()` at all:
+it warns once, naming the latent variables (and groups), and `new_data` is
+`NULL`, as after a failure of `prepare()`. A grid over the union of the
+ranges would make some draws' GAMs extrapolate. One
 `furrr::future_map()` runs all (draw x group x item) tasks (group fastest,
 then item, then draw), so one pool of workers serves all draws; the grid rows
 of a (group, item) are the same in every draw and are computed once.

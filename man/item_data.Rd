@@ -139,7 +139,9 @@ curves (\verb{m_est_<item>_<latent>}, \verb{m_lwr_*}, \verb{m_upr_*}) and empiri
 (\verb{e_est_<item>_<latent>}, \verb{e_lwr_*}, \verb{e_upr_*}). \code{NULL} when
 \code{store_fits = FALSE} or when \code{\link[=prepare]{prepare()}} fails (with a warning). With
 \code{scores = "pv"}, one grid for all draws, with the empirical curves
-pooled over the draws (section \emph{Scores}).}
+pooled over the draws (section \emph{Scores}); \code{NULL}, with a warning, when
+the ranges of the draws of a latent variable do not overlap in some
+group, so that no grid covers all draws.}
 }
 With \code{scores = "pv"}, the metrics are computed in each draw and then
 pooled: \code{r2} and \code{mae} are their means over the draws, \code{rmse} is the
@@ -254,9 +256,11 @@ draws.
 Pooling (Rubin, 1987): in each group the latent grid spans, for each
 latent variable, the intersection of the ranges of the draws, from the
 largest minimum to the smallest maximum, so that no draw's GAM
-extrapolates beyond its own data; the other latent variables are held at
-their mean over all draws. At each grid point the pooled estimate is the
-mean of the draws' estimates. With the per-draw standard errors
+extrapolates beyond its own data (when these ranges do not overlap, there
+is no grid and \code{new_data} is \code{NULL}, with a warning); the other latent
+variables are held at their mean over all draws. At each grid point the
+pooled estimate is the mean of the draws' estimates. With the per-draw
+standard errors
 \eqn{s_m = (u_m - l_m)/(2z)}{s_m = (upr_m - lwr_m) / (2 z)} implied by
 the intervals (\eqn{z}{z} the normal quantile of \code{level}), the within-draw
 variance is \eqn{W = \bar{s^2}}{W = mean(s_m^2)}, the between-draw variance

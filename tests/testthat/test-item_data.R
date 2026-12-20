@@ -831,3 +831,60 @@ test_that("item_data(scores = 'ml') warns once when many cases were re-scored", 
   expect_no_warning(item_data(.fit_cont(), store_fits = FALSE, plan = "sequential",
                               progress = FALSE, verbose = FALSE))
 })
+
+test_that("item_data(scores = 'pv') warns and gives no grid when the draws do not overlap", {
+  skip_on_cran() # mgcv + GAMs can be slower on CRAN
+  fit <- .fit_cont()
+  pv  <- plausible_values(fit, n_draws = 2, seed = 4)
+  # Draw 2 shifted beyond the range of draw 1
+  shifted <- pv
+  in2 <- shifted$.draw == 2L
+  shifted$F2[in2] <- shifted$F2[in2] - min(shifted$F2[in2]) + max(shifted$F2[!in2]) + 1
+  w <- character(0L)
+  res <- withCallingHandlers(
+    item_data(fit, data = shifted, plan = "sequential", progress = FALSE, verbose = FALSE),
+    warning = function(cnd) {
+      w <<- c(w, conditionMessage(cnd))
+      invokeRestart("muffleWarning")
+    }
+  )
+  expect_identical(w, paste0(
+    "item_data(): the ranges of the draws of plausible values do not overlap for: F2. ",
+    "No latent grid covers all draws there, so new_data is NULL; original_data and ",
+    "the metrics are computed as usual."))
+  expect_null(res$new_data)
+  expect_identical(nrow(res$original_data), nrow(pv))
+  expect_true(all(is.finite(res$original_data$e_est_yhat_c3)))
+  expect_true(all(is.finite(res$metrics$rmse)))
+  # Touching ranges (one common point) give no grid either
+  touch <- pv
+  touch$F2[in2] <- touch$F2[in2] - min(touch$F2[in2]) + max(touch$F2[!in2])
+  expect_warning(res2 <- item_data(fit, data = touch, plan = "sequential", progress = FALSE,
+                                   verbose = FALSE), "do not overlap for: F2")
+  expect_null(res2$new_data)
+  # Without a grid (store_fits = FALSE) there is nothing to warn about
+  expect_no_warning(item_data(fit, data = shifted, store_fits = FALSE, plan = "sequential",
+                              progress = FALSE, verbose = FALSE))
+})
+
+test_that("item_data(scores = 'pv') names the group whose draws do not overlap", {
+  skip_on_cran() # mgcv + GAMs can be slower on CRAN
+  fit <- .fit_bin(n = 400, groups = TRUE)
+  pv  <- plausible_values(fit, n_draws = 2, seed = 4)
+  sel <- pv$.draw == 2L & pv$.gid == 2L
+  ref <- pv$.draw == 1L & pv$.gid == 2L
+  pv$F[sel] <- pv$F[sel] - min(pv$F[sel]) + max(pv$F[ref]) + 1
+  lab <- lavaan::lavInspect(fit, "group.label")[2]
+  w <- character(0L)
+  res <- withCallingHandlers(
+    item_data(fit, data = pv, plan = "sequential", progress = FALSE, verbose = FALSE),
+    warning = function(cnd) {
+      w <<- c(w, conditionMessage(cnd))
+      invokeRestart("muffleWarning")
+    }
+  )
+  hit <- grep("do not overlap", w, value = TRUE)
+  expect_length(hit, 1L)
+  expect_match(hit, sprintf("do not overlap for: F (group %s). ", lab), fixed = TRUE)
+  expect_null(res$new_data)
+})

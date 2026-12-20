@@ -31,7 +31,9 @@
   the metrics are pooled over the draws (`n_eff` counts the cases of one
   draw); the empirical curves in `new_data` are pooled over the draws by
   Rubin's rules (Rubin, 1987) on one latent grid that spans the
-  intersection of the ranges of the draws. GAM failures and separation are
+  intersection of the ranges of the draws (if the ranges of a latent
+  variable do not overlap in some group, `new_data` is `NULL`, with a
+  warning). GAM failures and separation are
   reported once per call with the number of draws concerned; a curve is
   pooled over the draws in which its GAM was fitted. The metadata record
   `scores`, `n_draws` and `seed`. `item_plot()` shows the points of the

@@ -121,7 +121,9 @@
 #'     (`e_est_<item>_<latent>`, `e_lwr_*`, `e_upr_*`). `NULL` when
 #'     `store_fits = FALSE` or when [prepare()] fails (with a warning). With
 #'     `scores = "pv"`, one grid for all draws, with the empirical curves
-#'     pooled over the draws (section *Scores*).}
+#'     pooled over the draws (section *Scores*); `NULL`, with a warning, when
+#'     the ranges of the draws of a latent variable do not overlap in some
+#'     group, so that no grid covers all draws.}
 #' }
 #' With `scores = "pv"`, the metrics are computed in each draw and then
 #' pooled: `r2` and `mae` are their means over the draws, `rmse` is the
@@ -199,9 +201,11 @@
 #' Pooling (Rubin, 1987): in each group the latent grid spans, for each
 #' latent variable, the intersection of the ranges of the draws, from the
 #' largest minimum to the smallest maximum, so that no draw's GAM
-#' extrapolates beyond its own data; the other latent variables are held at
-#' their mean over all draws. At each grid point the pooled estimate is the
-#' mean of the draws' estimates. With the per-draw standard errors
+#' extrapolates beyond its own data (when these ranges do not overlap, there
+#' is no grid and `new_data` is `NULL`, with a warning); the other latent
+#' variables are held at their mean over all draws. At each grid point the
+#' pooled estimate is the mean of the draws' estimates. With the per-draw
+#' standard errors
 #' \eqn{s_m = (u_m - l_m)/(2z)}{s_m = (upr_m - lwr_m) / (2 z)} implied by
 #' the intervals (\eqn{z}{z} the normal quantile of `level`), the within-draw
 #' variance is \eqn{W = \bar{s^2}}{W = mean(s_m^2)}, the between-draw variance
@@ -640,6 +644,7 @@ item_data <- function(fit,
   # beyond its own data; prepare() holds the other latent variables at their
   # mean over all draws.
   grid_range <- NULL
+  no_overlap <- character(0L)
   if (pv) {
     gr <- list()
     for (g in seq_len(n_groups)) {
@@ -650,19 +655,38 @@ item_data <- function(fit,
           if (length(x)) range(x) else c(NA_real_, NA_real_)
         }, numeric(2L))
         if (anyNA(rng)) next
+        lower <- max(rng[1L, ])
+        upper <- min(rng[2L, ])
+        if (lower >= upper) {
+          # No common range: a grid over the union would make some draws'
+          # GAMs extrapolate, so there is no grid (and no new_data) at all
+          no_overlap <- c(no_overlap, if (n_groups > 1L) {
+            sprintf("%s (group %s)", lv, info$group_labels[g] %||% g)
+          } else {
+            lv
+          })
+          next
+        }
         gr[[length(gr) + 1L]] <- data.frame(.gid = g, .latent_var = lv,
-                                            lower = max(rng[1L, ]), upper = min(rng[2L, ]),
+                                            lower = lower, upper = upper,
                                             stringsAsFactors = FALSE)
       }
     }
     if (length(gr)) grid_range <- do.call(rbind, gr)
+    if (length(no_overlap) && store_fits) {
+      warning(sprintf(paste0(
+        "item_data(): the ranges of the draws of plausible values do not overlap for: %s. ",
+        "No latent grid covers all draws there, so new_data is NULL; original_data and ",
+        "the metrics are computed as usual."),
+        paste(no_overlap, collapse = ", ")), call. = FALSE)
+    }
   }
 
   # Latent grids of prepare(), built before the GAMs: they need the factor
   # scores only (ranges and means), and the workers predict the empirical
   # curves on them, so that no fitted GAM has to travel back to this process.
   new_data <- NULL
-  if (store_fits) {
+  if (store_fits && !length(no_overlap)) {
     vmsg("Building new_data via prepare() using original_data as input...")
     prep_args <- list(fit = fit, info = info, data = out, level = level, plan = inner_plan)
     if (!is.null(grid_range)) prep_args$grid_range <- grid_range
