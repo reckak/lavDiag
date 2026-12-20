@@ -79,6 +79,11 @@
 }
 
 #' Body of .item_data_fit() (no error handling)
+#'
+#' Each branch (family and item type) fits the GAM and defines `predict_curve()`,
+#' which maps values of the latent variables to the expected item score and its
+#' CI on the item's scale. The same function predicts the cases and the rows
+#' of the latent grid, so both are on the same scale.
 #' @noRd
 #' @keywords internal
 .item_data_fit_task <- function(task, spec) {
@@ -102,38 +107,88 @@
   df_ok <- df_g[ok, , drop = FALSE]
   # Smooth of each latent, with a basis no larger than its distinct scores
   fml <- .gam_formula(df_ok, rel_lats)
-  if (!nrow(df_ok)) {
+  na_result <- function() {
     n <- nrow(df_g)
-    return(list(d = task$d, g = task$g, j = j,
-                mu  = rep(NA_real_, n),
-                lwr = rep(NA_real_, n),
-                upr = rep(NA_real_, n),
-                ce  = NA_real_, sep = NA_real_, bin_vals = NULL, grid = NULL))
+    list(d = task$d, g = task$g, j = j,
+         mu  = rep(NA_real_, n),
+         lwr = rep(NA_real_, n),
+         upr = rep(NA_real_, n),
+         ce  = NA_real_, sep = NA_real_, bin_vals = NULL, grid = NULL)
   }
+  if (!nrow(df_ok)) return(na_result())
 
-  na_curve <- function() {
-    n <- nrow(df_g)
-    list(mu = rep(NA_real_, n), lwr = rep(NA_real_, n), upr = rep(NA_real_, n),
-         ce = NA_real_, fit = NULL)
-  }
   is_ocat_family <- function(f) {
     (is.character(f) && identical(f, "ocat")) ||
       (isTRUE(inherits(f, "family")) && identical(f$family, "ocat"))
   }
+  enough <- nrow(df_ok) >= length(rel_lats) + 2L
+  X_fit  <- df_ok[, rel_lats, drop = FALSE]
   clamp_rj <- function(x) pmin(rj[2], pmax(rj[1], x))
   to_original_scale <- function(p01) { d <- rj[2] - rj[1]; p01 * d + rj[1] }
+  as_curve <- function(est, lwr, upr) {
+    list(mu = as.numeric(est), lwr = as.numeric(lwr), upr = as.numeric(upr))
+  }
+  # Logistic GAM of a two-category item: E[Y] = lo + p (hi - lo)
+  binary_curve <- function(nd_new) {
+    p <- .predict_binary_cols(dat = nd_new, fit = fit_gam, values = bin_vals,
+                              prefixes = c("est", "lwr", "upr"), suffix = "",
+                              level = level)
+    as_curve(p[[1L]], p[[2L]], p[[3L]])
+  }
+  # Ordered-categorical GAM: E[Y] from the category probabilities and the
+  # category values `vals`, CI by the delta method (.predict_ocat_ci_delta())
+  ocat_curve <- function(nd_new, vals) {
+    oc <- .predict_ocat_ci_delta(fit_gam, newdata = nd_new, level = level)
+    pr_mat <- try(suppressWarnings(stats::predict(fit_gam, newdata = nd_new, type = "response")), silent = TRUE)
+    if (is.matrix(pr_mat) && !is.null(vals) && ncol(pr_mat) == length(vals)) {
+      as_curve(pr_mat %*% vals, .emap_expect(oc$E_lwr, vals), .emap_expect(oc$E_upr, vals))
+    } else if (is.null(vals)) {
+      R <- length(fit_gam$family$getTheta(trans = TRUE)) + 1L
+      to_original_from_scores <- function(E) {
+        if (!is.finite(rj[1]) || !is.finite(rj[2]) || R <= 1L) return(E)
+        rj[1] + (E - 1) * ((rj[2] - rj[1]) / (R - 1))
+      }
+      as_curve(to_original_from_scores(oc$E_est), to_original_from_scores(oc$E_lwr),
+               to_original_from_scores(oc$E_upr))
+    } else {
+      as_curve(.emap_expect(oc$E_est, vals), .emap_expect(oc$E_lwr, vals),
+               .emap_expect(oc$E_upr, vals))
+    }
+  }
+  # GAM of the item rescaled to (0, 1): back to the item's range
+  rescaled_curve <- function(nd_new) {
+    p <- .predict_gam_cols(dat = nd_new, fit = fit_gam,
+                           prefixes = c(".tmp_est_", ".tmp_lwr_", ".tmp_upr_"),
+                           suffix = "", level = level)
+    as_curve(to_original_scale(.clamp01(p[[1L]])), to_original_scale(.clamp01(p[[2L]])),
+             to_original_scale(.clamp01(p[[3L]])))
+  }
+  # GAM of the raw item (e.g. Gaussian)
+  raw_curve <- function(nd_new) {
+    p <- .predict_gam_cols(dat = nd_new, fit = fit_gam,
+                           prefixes = c(".tmp_est_", ".tmp_lwr_", ".tmp_upr_"),
+                           suffix = "", level = level)
+    as_curve(p[[1L]], p[[2L]], p[[3L]])
+  }
+  clamped <- function(curve) {
+    function(nd_new) lapply(curve(nd_new), clamp_rj)
+  }
+  fit_cat <- function(y, family, args) {
+    .fit_gam_models(data = cbind(y_resp = y, X_fit), formula = fml,
+                    family = family, args = args)
+  }
 
   fit_gam <- NULL
+  predict_curve <- NULL
   if (j %in% ov_cont) {
     # If fam_cont = "ocat", treat the observed values as ordered categories
     # even if the CFA declared the item as continuous.
     use_ocat_cont_j <- is_ocat_cont && is_ocat_family(fam_j)
-    res <- NULL
-
+    no_values <- FALSE
     if (use_ocat_cont_j) {
       vals <- ord_value_map[[j]]
       if (is.null(vals) || length(vals) < 2L) {
-        res <- na_curve()
+        no_values <- TRUE
       } else if (length(vals) > spec$max_cat) {
         warning(sprintf("item_data(): item '%s' has %d unique values (>%d); skipping ocat and using Gaussian instead.", j, length(vals), spec$max_cat))
         use_ocat_cont_j <- FALSE
@@ -143,236 +198,82 @@
       }
     }
 
-    if (!is.null(res)) {
-      # no category values: NA curve (set above)
+    if (no_values || !enough) {
+      # no category values, or too few cases: no curve
     } else if (use_ocat_cont_j) {
       y_fit <- match(df_ok[[j]], vals)
-      X_fit <- df_ok[, rel_lats, drop = FALSE]
-      if (nrow(X_fit) >= length(rel_lats) + 2L && length(unique(y_fit)) == 2L) {
+      if (length(unique(y_fit)) == 2L) {
         # Two observed values: ocat cannot be fitted, use the logistic GAM
-        bc <- .binary_gam_curve(y_code = y_fit, values = vals, X = X_fit,
-                                newdata = nd, formula = fml,
-                                args = gam_args_cont, level = level)
+        bc <- .binary_gam_curve(y_code = y_fit, values = vals, X = X_fit, newdata = nd,
+                                formula = fml, args = gam_args_cont, level = level)
+        fit_gam  <- bc$fit
         bin_vals <- bc$values
-        res <- list(mu = bc$mu, lwr = bc$lwr, upr = bc$upr, ce = bc$ce, fit = bc$fit)
-      } else if (nrow(X_fit) >= length(rel_lats) + 2L) {
-        fam_use <- mgcv::ocat(link = "identity", R = length(vals))
-        fit_gam <- .fit_gam_models(
-          data    = cbind(y_resp = y_fit, X_fit),
-          formula = fml,
-          family  = fam_use,
-          args    = gam_args_cont
-        )
-        oc <- .predict_ocat_ci_delta(fit_gam, newdata = nd, level = level)
-        pr_mat <- try(suppressWarnings(stats::predict(fit_gam, newdata = nd, type = "response")), silent = TRUE)
-        if (is.matrix(pr_mat) && ncol(pr_mat) == length(vals)) {
-          mu  <- as.numeric(pr_mat %*% vals)
-          lwr <- as.numeric(.emap_expect(oc$E_lwr, vals))
-          upr <- as.numeric(.emap_expect(oc$E_upr, vals))
-        } else {
-          mu  <- as.numeric(.emap_expect(oc$E_est, vals))
-          lwr <- as.numeric(.emap_expect(oc$E_lwr, vals))
-          upr <- as.numeric(.emap_expect(oc$E_upr, vals))
-        }
-        res <- list(mu = clamp_rj(mu), lwr = clamp_rj(lwr), upr = clamp_rj(upr),
-                    ce = sum(fit_gam$edf, na.rm = TRUE), fit = fit_gam)
+        predict_curve <- binary_curve
       } else {
-        res <- na_curve()
+        fit_gam <- fit_cat(y_fit, mgcv::ocat(link = "identity", R = length(vals)), gam_args_cont)
+        predict_curve <- clamped(function(nd_new) ocat_curve(nd_new, vals))
       }
     } else {
       # If fam_cont was set to "ocat" and we are not using ocat for this item,
       # make sure we do not pass 'ocat' further downstream.
       if (is_ocat_family(fam_j)) fam_j <- stats::gaussian()
-
       use_beta <- isTRUE(inherits(fam_j, "family")) && identical(fam_j$family, "Beta regression")
-      X_fit <- df_ok[, rel_lats, drop = FALSE]
-      if (nrow(X_fit) < length(rel_lats) + 2L) {
-        res <- na_curve()
-      } else if (use_beta) {
-        y_fit <- .sv01(.rescale_01(df_ok[[j]]))
-        fit_gam <- .fit_gam_models(
-          data    = cbind(y_resp = y_fit, X_fit),
-          formula = fml,
-          family  = fam_j,
-          args    = gam_args_cont
-        )
-        pred_df <- .predict_gam_cols(dat = nd, fit = fit_gam,
-                                     prefixes = c(".tmp_est_", ".tmp_lwr_", ".tmp_upr_"),
-                                     suffix   = "", level = level)
-        mu  <- to_original_scale(.clamp01(pred_df[[1L]]))
-        lwr <- to_original_scale(.clamp01(pred_df[[2L]]))
-        upr <- to_original_scale(.clamp01(pred_df[[3L]]))
-        res <- list(mu = clamp_rj(mu), lwr = clamp_rj(lwr), upr = clamp_rj(upr),
-                    ce = sum(fit_gam$edf, na.rm = TRUE), fit = fit_gam)
+      if (use_beta) {
+        fit_gam <- fit_cat(.sv01(.rescale_01(df_ok[[j]])), fam_j, gam_args_cont)
+        predict_curve <- clamped(rescaled_curve)
       } else {
-        y_fit <- df_ok[[j]]
-        fit_gam <- .fit_gam_models(
-          data    = cbind(y_resp = y_fit, X_fit),
-          formula = fml,
-          family  = fam_j,
-          args    = gam_args_cont
-        )
-        pred_df <- .predict_gam_cols(dat = nd, fit = fit_gam,
-                                     prefixes = c(".tmp_est_", ".tmp_lwr_", ".tmp_upr_"),
-                                     suffix   = "", level = level)
-        res <- list(mu = pred_df[[1L]], lwr = pred_df[[2L]], upr = pred_df[[3L]],
-                    ce = sum(fit_gam$edf, na.rm = TRUE), fit = fit_gam)
+        fit_gam <- fit_cat(df_ok[[j]], fam_j, gam_args_cont)
+        predict_curve <- raw_curve
       }
     }
   } else if (is_ocat_any) {
     y_ord <- df_ok[[j]]
     if (!is.ordered(y_ord)) y_ord <- ordered(y_ord)
     y_fit <- as.integer(y_ord)
-    X_fit <- df_ok[, rel_lats, drop = FALSE]
     binary_j <- length(unique(y_fit)) == 2L && is_ocat_family(fam_j)
 
-    if (nrow(X_fit) >= length(rel_lats) + 2L && binary_j) {
+    if (!enough) {
+      # too few cases: no curve
+    } else if (binary_j) {
       # Two observed categories: ocat cannot be fitted, use the logistic GAM.
       # Category values on the item's scale, as in ord_value_map.
       lev_vals <- suppressWarnings(as.numeric(levels(y_ord)))
       if (!all(is.finite(lev_vals))) lev_vals <- seq_len(nlevels(y_ord))
-      bc <- .binary_gam_curve(y_code = y_fit, values = lev_vals, X = X_fit,
-                              newdata = nd, formula = fml,
-                              args = gam_args_ord, level = level)
+      bc <- .binary_gam_curve(y_code = y_fit, values = lev_vals, X = X_fit, newdata = nd,
+                              formula = fml, args = gam_args_ord, level = level)
+      fit_gam  <- bc$fit
       bin_vals <- bc$values
-      res <- list(mu = clamp_rj(bc$mu), lwr = clamp_rj(bc$lwr), upr = clamp_rj(bc$upr),
-                  ce = bc$ce, fit = bc$fit)
-    } else if (nrow(X_fit) >= length(rel_lats) + 2L) {
+      predict_curve <- clamped(binary_curve)
+    } else {
       fam_use <- fam_j
       if (is_ocat_family(fam_j)) {
         Rj <- nlevels(y_ord)
         if (!is.finite(Rj) || Rj < 2L) stop(sprintf("ocat needs at least 2 categories for item '%s'", j))
         fam_use <- mgcv::ocat(link = "identity", R = Rj)
       }
-      fit_gam <- .fit_gam_models(
-        data    = cbind(y_resp = y_fit, X_fit),
-        formula = fml,
-        family  = fam_use,
-        args    = gam_args_ord
-      )
-      oc <- .predict_ocat_ci_delta(fit_gam, newdata = nd, level = level)
-      pr_mat <- try(suppressWarnings(stats::predict(fit_gam, newdata = nd, type = "response")), silent = TRUE)
+      fit_gam <- fit_cat(y_fit, fam_use, gam_args_ord)
       vals <- ord_value_map[[j]]
-      if (is.matrix(pr_mat) && !is.null(vals) && ncol(pr_mat) == length(vals)) {
-        mu  <- as.numeric(pr_mat %*% vals)
-        lwr <- as.numeric(.emap_expect(oc$E_lwr, vals))
-        upr <- as.numeric(.emap_expect(oc$E_upr, vals))
-      } else if (is.null(vals)) {
-        R <- length(fit_gam$family$getTheta(trans = TRUE)) + 1L
-        to_original_from_scores <- function(E) {
-          if (!is.finite(rj[1]) || !is.finite(rj[2]) || R <= 1L) return(E)
-          rj[1] + (E - 1) * ((rj[2] - rj[1]) / (R - 1))
-        }
-        mu  <- to_original_from_scores(oc$E_est)
-        lwr <- to_original_from_scores(oc$E_lwr)
-        upr <- to_original_from_scores(oc$E_upr)
-      } else {
-        mu  <- .emap_expect(oc$E_est, vals)
-        lwr <- .emap_expect(oc$E_lwr, vals)
-        upr <- .emap_expect(oc$E_upr, vals)
-      }
-      res <- list(mu = clamp_rj(mu), lwr = clamp_rj(lwr), upr = clamp_rj(upr),
-                  ce = sum(fit_gam$edf, na.rm = TRUE), fit = fit_gam)
-    } else {
-      res <- na_curve()
+      predict_curve <- clamped(function(nd_new) ocat_curve(nd_new, vals))
     }
-  } else {
-    y_fit <- .sv01(.rescale_01(df_ok[[j]]))
-    X_fit <- df_ok[, rel_lats, drop = FALSE]
-    if (nrow(X_fit) >= length(rel_lats) + 2L) {
-      fit_gam <- .fit_gam_models(
-        data    = cbind(y_resp = y_fit, X_fit),
-        formula = fml,
-        family  = fam_j,
-        args    = gam_args_ord
-      )
-      pred_df <- .predict_gam_cols(dat = nd, fit = fit_gam,
-                                   prefixes = c(".tmp_est_", ".tmp_lwr_", ".tmp_upr_"),
-                                   suffix   = "", level = level)
-      mu  <- to_original_scale(.clamp01(pred_df[[1L]]))
-      lwr <- to_original_scale(.clamp01(pred_df[[2L]]))
-      upr <- to_original_scale(.clamp01(pred_df[[3L]]))
-      res <- list(mu = clamp_rj(mu), lwr = clamp_rj(lwr), upr = clamp_rj(upr),
-                  ce = sum(fit_gam$edf, na.rm = TRUE), fit = fit_gam)
-    } else {
-      res <- na_curve()
-    }
+  } else if (enough) {
+    fit_gam <- fit_cat(.sv01(.rescale_01(df_ok[[j]])), fam_j, gam_args_ord)
+    predict_curve <- clamped(rescaled_curve)
   }
 
-  fit_gam <- res$fit
-  grid <- NULL
-  if (!is.null(fit_gam) && length(task$grid)) {
-    grid <- lapply(task$grid, function(gk) {
-      p <- .item_data_grid_predict(fit_gam, gk$nd, j = j, bin_vals = bin_vals, spec = spec)
-      list(k = gk$k, rows = gk$rows, est = p$est, lwr = p$lwr, upr = p$upr)
+  if (is.null(fit_gam)) return(na_result())
+
+  cases <- predict_curve(nd)
+  grid  <- if (length(task$grid)) {
+    lapply(task$grid, function(gk) {
+      p <- predict_curve(gk$nd)
+      list(k = gk$k, rows = gk$rows, est = p$mu, lwr = p$lwr, upr = p$upr)
     })
   }
 
   list(d = task$d, g = task$g, j = j,
-       mu = as.numeric(res$mu), lwr = as.numeric(res$lwr), upr = as.numeric(res$upr),
-       ce = res$ce, sep = .gam_separation(fit_gam), bin_vals = bin_vals, grid = grid)
-}
-
-#' Empirical curve of a fitted GAM on rows of the latent grid
-#'
-#' @param fit_gj Fitted GAM of item `j`.
-#' @param nd_pred Grid values of the latent variables of the GAM.
-#' @param bin_vals Category values of a logistic GAM (two categories), or
-#'   `NULL`.
-#' @return `list(est, lwr, upr)`.
-#' @noRd
-#' @keywords internal
-.item_data_grid_predict <- function(fit_gj, nd_pred, j, bin_vals, spec) {
-  level <- spec$level
-  fam_j <- if (j %in% spec$ov_cont) spec$fam_cont else spec$fam_ord
-  use_beta <- isTRUE(inherits(fam_j, "family")) && identical(fam_j$family, "Beta regression")
-  # mgcv::ocat() provides getTheta(); relying on fam$family string is brittle
-  fam <- fit_gj$family
-  is_ocat_fit <- isTRUE(inherits(fam, "family")) && is.function(fam$getTheta)
-
-  if (!is.null(bin_vals)) {
-    # Two-category item fitted with the logistic GAM
-    pred_df <- .predict_binary_cols(dat = nd_pred, fit = fit_gj, values = bin_vals,
-                                    prefixes = c("est", "lwr", "upr"), suffix = "",
-                                    level = level)
-    return(list(est = pred_df[[1L]], lwr = pred_df[[2L]], upr = pred_df[[3L]]))
-  }
-  if (is_ocat_fit) {
-    oc <- .predict_ocat_ci_delta(fit_gj, newdata = nd_pred, level = level)
-    pr_mat <- try(suppressWarnings(stats::predict(fit_gj, newdata = nd_pred, type = "response")), silent = TRUE)
-    vals <- spec$ord_value_map[[j]]
-    if (is.matrix(pr_mat) && !is.null(vals) && ncol(pr_mat) == length(vals)) {
-      return(list(est = as.numeric(pr_mat %*% vals),
-                  lwr = .emap_expect(oc$E_lwr, vals),
-                  upr = .emap_expect(oc$E_upr, vals)))
-    }
-    if (is.null(vals)) {
-      R  <- length(fit_gj$family$getTheta(trans = TRUE)) + 1L
-      rj <- spec$rng_by_item[[j]]
-      to_original_from_scores <- function(E) {
-        if (!is.finite(rj[1]) || !is.finite(rj[2]) || R <= 1L) return(E)
-        rj[1] + (E - 1) * ((rj[2] - rj[1]) / (R - 1))
-      }
-      return(list(est = to_original_from_scores(oc$E_est),
-                  lwr = to_original_from_scores(oc$E_lwr),
-                  upr = to_original_from_scores(oc$E_upr)))
-    }
-    return(list(est = .emap_expect(oc$E_est, vals),
-                lwr = .emap_expect(oc$E_lwr, vals),
-                upr = .emap_expect(oc$E_upr, vals)))
-  }
-  pred_df <- .predict_gam_cols(dat = nd_pred, fit = fit_gj,
-                               prefixes = c("est", "lwr", "upr"), suffix = "",
-                               level = level)
-  est <- pred_df[[1L]]; lwr <- pred_df[[2L]]; upr <- pred_df[[3L]]
-  if ((j %in% spec$ov_ord && !spec$is_ocat_any) || use_beta) {
-    rj <- spec$rng_by_item[[j]]
-    to_original_scale <- function(p01) { d <- rj[2] - rj[1]; p01 * d + rj[1] }
-    est <- pmin(rj[2], pmax(rj[1], to_original_scale(.clamp01(est))))
-    lwr <- pmin(rj[2], pmax(rj[1], to_original_scale(.clamp01(lwr))))
-    upr <- pmin(rj[2], pmax(rj[1], to_original_scale(.clamp01(upr))))
-  }
-  list(est = est, lwr = lwr, upr = upr)
+       mu = cases$mu, lwr = cases$lwr, upr = cases$upr,
+       ce = sum(fit_gam$edf, na.rm = TRUE), sep = .gam_separation(fit_gam),
+       bin_vals = bin_vals, grid = grid)
 }
 
 # Task data -------------------------------------------------------------------

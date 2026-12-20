@@ -48,6 +48,68 @@ test_that("item_data stores the metadata in an attribute that print() omits", {
   expect_lt(length(out_n), length(out))
 })
 
+# The empirical curves on the latent grid (new_data) come from the same GAM and
+# the same transformation as those of the cases. The grid used to be scored as
+# an ordered-categorical GAM for every mgcv extended family (all have
+# getTheta()): for mgcv::betar(), the default for continuous items, its
+# precision parameter served as a cut point and the curve was wrong, and for
+# ordinal items under fam_ord = mgcv::betar() item_data() stopped.
+test_that("item_data scores the latent grid of betar items with the betar GAM", {
+  skip_on_cran() # mgcv + GAMs can be slower on CRAN
+  fit <- .fit_cont()
+  res <- item_data(fit, plan = "sequential", progress = FALSE, verbose = FALSE)
+  od  <- res$original_data
+  nd  <- res$new_data
+  sel <- nd$.latent_var == "F2"
+  z   <- stats::qnorm(0.975)
+  # mgcv's extended families keep theta in the environment of the family
+  # object, which all fits of one item_data() call share in a sequential run:
+  # each betar fit starts from the theta of the previous one and stops at a
+  # slightly different optimum than a fresh fit. The first GAM (c3) starts
+  # from the default, as the fits below do.
+  for (j in c("c3", "c2", "c1")) {
+    tol <- if (j == "c3") 1e-8 else 1e-5
+    y  <- od[[j]]
+    rj <- range(y)
+    n  <- length(y)
+    # Item rescaled to (0, 1) and squeezed away from 0 and 1, as for betar
+    y01  <- ((y - rj[1]) / diff(rj) * (n - 1) + 0.5) / n
+    back <- function(p) pmin(rj[2], pmax(rj[1], pmin(pmax(p, 1e-6), 1 - 1e-6) * diff(rj) + rj[1]))
+    g <- mgcv::gam(y01 ~ s(F2), data = data.frame(y01 = y01, F2 = od$F2),
+                   family = mgcv::betar(link = "logit"), method = "REML")
+    expect_equal(od[[paste0("e_est_yhat_", j)]],
+                 back(as.numeric(stats::predict(g, type = "response"))), tolerance = tol)
+    pr <- stats::predict(g, newdata = data.frame(F2 = nd$F2[sel]), type = "link", se.fit = TRUE)
+    expect_equal(nd[[paste0("e_est_", j, "_F2")]][sel], back(stats::plogis(pr$fit)),
+                 tolerance = tol, info = j)
+    expect_equal(nd[[paste0("e_lwr_", j, "_F2")]][sel], back(stats::plogis(pr$fit - z * pr$se.fit)),
+                 tolerance = tol, info = j)
+    expect_equal(nd[[paste0("e_upr_", j, "_F2")]][sel], back(stats::plogis(pr$fit + z * pr$se.fit)),
+                 tolerance = tol, info = j)
+  }
+})
+
+test_that("item_data works with fam_ord = mgcv::betar() and scores the grid with it", {
+  skip_on_cran() # mgcv + GAMs can be slower on CRAN
+  fit <- .fit_hs_ord(model = "visual =~ x1 + x2 + x3")
+  res <- item_data(fit, fam_ord = mgcv::betar(link = "logit"), plan = "sequential",
+                   progress = FALSE, verbose = FALSE)
+  od  <- res$original_data
+  nd  <- res$new_data
+  # Items coded 1, 2, 3 rescaled to (0, 1) and squeezed away from 0 and 1
+  n    <- nrow(od)
+  y01  <- ((od$x1 - 1) / 2 * (n - 1) + 0.5) / n
+  back <- function(p) pmin(3, pmax(1, pmin(pmax(p, 1e-6), 1 - 1e-6) * 2 + 1))
+  g <- mgcv::gam(y01 ~ s(visual), data = data.frame(y01 = y01, visual = od$visual),
+                 family = mgcv::betar(link = "logit"), method = "REML", select = TRUE)
+  expect_equal(od$e_est_yhat_x1, back(as.numeric(stats::predict(g, type = "response"))),
+               tolerance = 1e-8)
+  expect_equal(nd$e_est_x1_visual,
+               back(as.numeric(stats::predict(g, newdata = data.frame(visual = nd$visual),
+                                              type = "response"))),
+               tolerance = 1e-8)
+})
+
 test_that("item_data(plan = 'sequential') requests no local workers anywhere", {
   skip_on_cran() # mgcv + GAMs can be slower on CRAN
   local_mocked_bindings(.n_local_workers = function(...) stop("local workers requested"))

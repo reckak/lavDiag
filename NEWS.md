@@ -24,6 +24,19 @@
   (`augment(fit, data = pv[pv$.draw == 1, ])`); `augment()` refuses a table
   with several draws. Results of existing functions are unchanged.
 
+### Bug fixes
+
+* `item_data()`: the empirical curves on the latent grids (`new_data`, drawn
+  by `item_plot()`) of items fitted with `mgcv::betar()`, the default family
+  of continuous items, were wrong. Every mgcv extended family has a
+  `getTheta()` function, and the grid was scored as if the GAM were an
+  ordered-categorical one, with betar's precision parameter as a cut point;
+  the curve also depended on which betar GAM had been fitted last. The grid
+  is now scored with the same GAM and transformation as the cases
+  (`original_data`, which were right, as were the metrics). For the same
+  reason `item_data(fam_ord = mgcv::betar())` stopped with "could not find
+  function pred_ocat"; it now works.
+
 # lavDiag 0.2.0
 
 ### Parallel processing (CRAN archival, #16)

@@ -393,7 +393,12 @@ not the whole table. It returns numeric vectors only (predictions with their
 interval bounds for the cases and the grid, `ce`, `sep`, the category values
 of a logistic GAM, mgcv's error message); no `mgcv::gam` object travels back
 to the main process, and none is kept or returned. The tasks carry a draw
-index `d` (always 1 for factor scores). The main process writes the
+index `d` (always 1 for factor scores). Each branch of the task (family and
+item type, list below) defines one prediction function, which computes the
+curve of the cases and of the grid, so both are on the same scale. (Before,
+the main process scored the grid with its own rules and took every GAM with
+a `getTheta()` function for an `ocat` fit; all mgcv extended families have
+one, so betar curves on the grid were wrong.) The main process writes the
 predictions into `original_data` (`.item_data_write_cases()`) and `new_data`
 (`.item_data_write_grid()`) and computes the metrics (`.item_data_metrics()`).
 `.gam_formula()` builds the formula from the complete cases: a smooth needs
