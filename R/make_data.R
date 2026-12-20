@@ -179,6 +179,68 @@
   )
 }
 
+# Residual covariance between ordinal items ------------------------------------
+# One factor with four ordinal items r1-r4 (y* = lambda * eta + e cut at
+# `thr`, coded 1..3), whose residuals e1, e2 have the correlation `rho`
+# (tests of plausible_values() with a non-diagonal Theta).
+.make_rescov_data <- function(n = 1000, load = c(0.6, 0.6, 0.7, 0.7), rho = 0.5,
+                              thr = c(-0.5, 0.5), seed = 2025) {
+  set.seed(seed)
+  eta <- stats::rnorm(n)
+  th  <- 1 - load^2
+  e   <- matrix(stats::rnorm(n * 4L), n, 4L) %*% diag(sqrt(th))
+  e[, 2] <- rho * sqrt(th[2] / th[1]) * e[, 1] + sqrt(th[2] * (1 - rho^2)) * stats::rnorm(n)
+  ystar <- outer(eta, load) + e
+  d <- as.data.frame(apply(ystar, 2L, function(x) as.integer(cut(x, c(-Inf, thr, Inf)))))
+  names(d) <- paste0("r", 1:4)
+  d
+}
+
+.fit_rescov <- function(n = 1000, parameterization = "delta") {
+  lavaan::cfa(
+    "F =~ r1 + r2 + r3 + r4\n r1 ~~ r2",
+    data             = .make_rescov_data(n = n),
+    ordered          = paste0("r", 1:4),
+    estimator        = "WLSMV",
+    parameterization = parameterization
+  )
+}
+
+# Residual covariance between an ordinal and a continuous item -----------------
+# One factor with five items: y1 ordinal (three categories), y2 binary, y3-y5
+# continuous with non-zero intercepts and different scales. The residuals of
+# y1* and y3 have the correlation `rho`, and every item has `n_miss` missing
+# values (tests of plausible_values() with a non-diagonal Theta across item
+# types and missing data).
+.make_mixed_rescov_data <- function(n = 600, load = c(0.7, 0.6, 0.8, 0.7, 0.6), rho = 0.5,
+                                    n_miss = 60, seed = 2025) {
+  set.seed(seed)
+  eta <- stats::rnorm(n)
+  th  <- 1 - load^2
+  e   <- matrix(stats::rnorm(n * 5L), n, 5L) %*% diag(sqrt(th))
+  e[, 3] <- rho * sqrt(th[3] / th[1]) * e[, 1] + sqrt(th[3] * (1 - rho^2)) * stats::rnorm(n)
+  ystar <- outer(eta, load) + e
+  d <- data.frame(
+    y1 = as.integer(cut(ystar[, 1], c(-Inf, -0.5, 0.5, Inf))),
+    y2 = as.integer(ystar[, 2] > 0),
+    y3 = 2 + ystar[, 3],
+    y4 = -1 + 1.5 * ystar[, 4],
+    y5 = 3 + 0.5 * ystar[, 5]
+  )
+  for (v in names(d)) d[[v]][sample.int(n, n_miss)] <- NA
+  d
+}
+
+.fit_mixed_rescov <- function(n = 600) {
+  lavaan::cfa(
+    "f =~ y1 + y2 + y3 + y4 + y5\n y1 ~~ y3",
+    data      = .make_mixed_rescov_data(n = n),
+    ordered   = c("y1", "y2"),
+    estimator = "WLSMV",
+    missing   = "pairwise"
+  )
+}
+
 # Real data for value tests of the ordinal branch -----------------------------
 # Holzinger & Swineford (1939) data shipped with lavaan, with the items in
 # `ordinal` (default x1-x9) cut at their tertiles into three ordered categories

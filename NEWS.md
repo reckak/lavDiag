@@ -1,3 +1,29 @@
+# lavDiag (development version)
+
+### Plausible values: `plausible_values()`
+
+* New function `plausible_values()`. It draws plausible values: random draws
+  from the posterior distribution of the latent variables given each case's
+  responses, with the model parameters fixed at their estimates (Mislevy,
+  1991). Under a correct model a plausible value and the responses have the
+  joint distribution of the latent variable and the responses, which point
+  scores do not have; this makes plausible values suitable for diagnostics
+  of item curves, especially for short ordinal scales.
+* Continuous indicators: exact draws from the normal posterior (mean and SD
+  of lavaan's regression scores and their standard errors). Ordinal and
+  mixed indicators: a Gibbs sampler with data augmentation (Albert & Chib,
+  1993), one chain per group for all cases, with `burnin` (default 100) and
+  `thin` (default 30). Supports one or several groups, the `"delta"` and
+  `"theta"` parameterizations, residual covariances and missing data; cases
+  with every indicator missing get `NA`.
+* The result has the layout of `factor_scores()` with a column `.draw`, one
+  block of rows per draw, the class `lavdiag_plausible_values` and the
+  attribute `lavdiag_pv_meta`. `seed` makes the draws reproducible without
+  changing the random number generator of the session.
+* `augment()` and `prepare()` accept one draw as `data`
+  (`augment(fit, data = pv[pv$.draw == 1, ])`); `augment()` refuses a table
+  with several draws. Results of existing functions are unchanged.
+
 # lavDiag 0.2.0
 
 ### Parallel processing (CRAN archival, #16)
