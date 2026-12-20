@@ -573,6 +573,37 @@ shows the misfit (40% of the range). The spurious misfit is a bias that does
 not shrink with N, while GAM noise does, so at N much larger than 1000 it
 becomes visible at smaller shares.
 
+### Real misfit on plausible values
+
+Plausible values are drawn under the fitted model, so a misfitting item
+pulls less on them than on the true latent values, and its misfit looks
+smaller. `dev/simulations/pv_misfit.R` measures how much: one factor, 3
+categories, N = 3000, 6 or 12 items, 3 replications each, WLSMV. All items
+but the last have y* = 0.7 eta + e; the last has y* = 0.45 eta + 0.45
+(eta^2 - 1) / sqrt(2) + e. `item_data()` runs on the default scores, the true
+values and 5 plausible values. Measure, from `original_data`: 20 quantile
+bins of the latent column (per draw), RMSE over the bins of mean(y) minus
+mean model-implied y, in percent of the item's range (squared deviations
+pooled over the bins of all draws for plausible values):
+
+| items | scores | misfitting item | other items (mean) | ratio |
+|---|---|---|---|---|
+| 6 | ML | 15.1 | 4.0 | 3.8 |
+| 6 | true | 12.8 | 2.5 | 5.1 |
+| 6 | PV | 5.9 | 2.6 | 2.3 |
+| 12 | ML | 10.8 | 2.4 | 4.5 |
+| 12 | true | 12.9 | 2.4 | 5.4 |
+| 12 | PV | 9.0 | 2.5 | 3.6 |
+
+On plausible values the misfit of the item is 46% (6 items) and 70% (12
+items) of its size on the true values, while it still stands out against the
+other items, whose deviation is at the level of sampling noise (about 2.5
+with 150 cases per bin). The roxygen of `item_data()` (section *Scores*)
+therefore tells users to compare items rather than read absolute sizes. With
+6 items the ML scores exaggerate the misfit of all items instead (with six
+linear items of this kind, about 11% of the cases were re-scored in a
+separate check).
+
 ## Parallelism
 
 | Where | Mechanism | Plan set by |

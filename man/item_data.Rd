@@ -251,7 +251,15 @@ misfit. For models with continuous indicators only, the default scores are
 already calibrated, and plausible values add only a uniform method for all
 models (and between-draw variability). Plausible values treat the model
 parameters as known; the uncertainty of the estimates is not part of the
-draws.
+draws. Because they are drawn under the fitted model, the real misfit of
+an item appears smaller on plausible values than it would on the true
+latent values, the more so the fewer items the factor has. In a simulation
+with one item that had a quadratic relation to its factor (3 categories,
+N = 3000), its binned deviation from the model curve on plausible values
+was less than half of that on the true values with 6 items, and about
+70\% with 12 items; it still stood out against the other items, at two to
+four times their deviation. Compare the items with each other rather than
+reading the absolute size of the misfit.
 
 Pooling (Rubin, 1987): in each group the latent grid spans, for each
 latent variable, the intersection of the ranges of the draws, from the
