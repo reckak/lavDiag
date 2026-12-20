@@ -176,7 +176,9 @@
 #'   sit at the ends of the score range with scores that do not follow the
 #'   model's relation between latent value and responses, so in short ordinal
 #'   scales, where many cases have such patterns, the empirical curves and the
-#'   metrics can show misfit that is not in the data.
+#'   metrics can show misfit that is not in the data. `item_data()` warns
+#'   when more than 5% of the cases were re-scored (read from the attribute
+#'   `lavdiag_fs_meta` of the scores; no warning when it is missing).
 #' * `scores = "pv"`: plausible values, random draws from the posterior
 #'   distribution of the latent variables given the responses
 #'   ([plausible_values()]). Under a correct model a plausible value and the
@@ -416,6 +418,25 @@ item_data <- function(fit,
     # Plausible values passed in `data`: their draws and seed
     seed <- attr(aug_data, "lavdiag_pv_meta", exact = TRUE)$seed
   }
+  # Factor scores that mix ML and EBM (cases without an ML estimate): warn
+  # above the share at which print() of factor_scores() adds its second line
+  if (!pv) {
+    fs_meta <- attr(aug_data, "lavdiag_fs_meta", exact = TRUE)
+    n_corr  <- fs_meta$n_corrected
+    if (!is.null(n_corr) && isTRUE(n_corr / fs_meta$n_rows > .fs_extreme_share)) {
+      warning(sprintf(paste0(
+        "item_data(): %d of %d cases (%.0f%%) had extreme or non-finite %s factor scores ",
+        "(no finite ML estimate, typically all indicators of a factor in the lowest or ",
+        "highest category) and were re-scored with %s. Their scores do not follow the ",
+        "model's relation between latent variable and responses, so the empirical ",
+        "curves and the agreement metrics can show misfit that is not in the data, ",
+        "mostly at the ends of the latent range. scores = \"pv\" (plausible values) ",
+        "avoids this."),
+        as.integer(n_corr), as.integer(fs_meta$n_rows), 100 * n_corr / fs_meta$n_rows,
+        toupper(fs_meta$method), fs_meta$fallback_method), call. = FALSE)
+    }
+  }
+
   # Draw labels (one "draw" for factor scores)
   draw_ids <- if (pv) sort(unique(as.integer(aug_data[[".draw"]]))) else 1L
   if (pv) n_draws <- length(draw_ids)

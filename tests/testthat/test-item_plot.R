@@ -99,7 +99,8 @@ test_that("item_plot keeps items without metrics when sorting and puts them last
 test_that("item_plot sorts multi-group rows by the metric averaged over groups", {
   skip_on_cran() # mgcv + GAMs can be slower on CRAN
   fit <- .fit_bin(n = 1000, groups = TRUE)
-  res <- item_data(fit, plan = "sequential", progress = FALSE, verbose = FALSE)
+  expect_warning(res <- item_data(fit, plan = "sequential", progress = FALSE, verbose = FALSE),
+                        "re-scored with EBM")
   m <- res$metrics
   expect_equal(nrow(m), 12L)
 
@@ -124,7 +125,8 @@ test_that("item_plot orders the group columns as the groups in lavaan", {
   fit <- lavaan::cfa(.model_bin, data = d, ordered = paste0("b", 1:6),
                      group = "group", meanstructure = TRUE)
   expect_identical(lavaan::lavInspect(fit, "group.label"), c("zeta", "alpha"))
-  res <- item_data(fit, plan = "sequential", progress = FALSE, verbose = FALSE)
+  expect_warning(res <- item_data(fit, plan = "sequential", progress = FALSE, verbose = FALSE),
+                        "re-scored with EBM")
   m   <- res$metrics
   n_g <- table(res$original_data$.group)
 

@@ -230,7 +230,9 @@ instead (see \emph{Extreme-score handling} in \code{\link[=factor_scores]{factor
 sit at the ends of the score range with scores that do not follow the
 model's relation between latent value and responses, so in short ordinal
 scales, where many cases have such patterns, the empirical curves and the
-metrics can show misfit that is not in the data.
+metrics can show misfit that is not in the data. \code{item_data()} warns
+when more than 5\% of the cases were re-scored (read from the attribute
+\code{lavdiag_fs_meta} of the scores; no warning when it is missing).
 \item \code{scores = "pv"}: plausible values, random draws from the posterior
 distribution of the latent variables given the responses
 (\code{\link[=plausible_values]{plausible_values()}}). Under a correct model a plausible value and the

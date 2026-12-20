@@ -233,9 +233,12 @@ CIs, ...) or `"by_item"` (each item's block together).
   is also `NA` for the rule `"se"`, which needs no grouping of the cases;
   `rule` is the rule actually used, `"mad"` when `"se"` fell back).
   `print.lavdiag_factor_scores()` (`print_lavdiag_factor_scores.R`) writes one
-  line above the tibble when `n_corrected > 0`, and a second one when more
-  than `.fs_mixed_share` (0.2) of the rows were re-scored; nothing is
-  signalled when the scores are computed. `.fs_note()` builds the lines.
+  line above the tibble when `n_corrected > 0`, and a second one, pointing
+  to plausible values, when more than `.fs_extreme_share` (0.05, provisional)
+  of the rows were re-scored; nothing is signalled when the scores are
+  computed. `.fs_note()` builds the lines. `item_data(scores = "ml")` reads
+  the same attribute and warns above the same share (see "Re-scored cases
+  and item curves" below).
 
   Why the default rule is `"se"`: a pattern with every ordinal indicator of
   a factor in an extreme category has a monotone likelihood and no ML
@@ -519,6 +522,51 @@ The metadata get `scores`, `n_draws` (`NA` for factor scores) and `seed`
 (`NULL` for factor scores). `item_plot()` draws the points of the first draw
 present in `original_data` (`min(.draw)`, also after filtering) and the
 pooled curves of `new_data`.
+
+### Re-scored cases and item curves (`.fs_extreme_share`)
+
+`item_data(scores = "ml")` reads `n_corrected` and `n_rows` from the
+attribute `lavdiag_fs_meta` of the scores (computed or passed in `data`) and
+warns once when `n_corrected / n_rows > .fs_extreme_share`; without the
+attribute (e.g. a plain table) it does not warn. `factor_scores()` itself
+stays silent, and `print()` of its table adds the second line of
+`.fs_note()` above the same share. The value 0.05 is provisional (the
+maintainer decides).
+
+`dev/simulations/extreme_share.R` (output `extreme_share.csv`) calibrates
+it: correct one-factor ordinal models, N = 1000, 3/4/6/9/12 items x 2/3/5
+equally likely categories x standardized loadings 0.5/0.8, 20 replications
+per cell (600 runs, fixed seeds, `item_data(plan = "sequential")`). Each data
+set goes through `item_data()` with the default scores (ML + EBM), with the
+true latent values in place of the scores, and with plausible values (two
+draws). Measures, averaged over the items: RMSE between model-implied and
+empirical curve in percent of the item's range, and the share of cases at
+which the model curve lies outside the 95% band of the empirical curve
+("out", the misfit `item_plot()` shows). By share of re-scored cases:
+
+| share | runs | RMSE true | RMSE ML | RMSE PV | out true | out ML | out PV |
+|---|---|---|---|---|---|---|---|
+| 0-1% | 83 | 1.07 | 0.47 | 0.87 | 1.2 | 0.1 | 0.3 |
+| 1-2.5% | 36 | 1.23 | 0.78 | 0.87 | 3.9 | 1.9 | 0.1 |
+| 2.5-5% | 85 | 1.30 | 1.06 | 0.87 | 6.5 | 3.9 | 0.6 |
+| 5-10% | 91 | 1.34 | 1.89 | 0.91 | 8.5 | 13.5 | 1.1 |
+| 10-20% | 125 | 1.43 | 6.61 | 0.86 | 10.1 | 35.5 | 1.5 |
+| 20-40% | 130 | 1.77 | 16.55 | 1.14 | 12.3 | 28.9 | 4.7 |
+| 40-100% | 50 | 1.79 | 26.75 | 1.31 | 17.3 | 22.4 | 9.6 |
+
+Up to 5% re-scored cases the ML curves agree with the model at least as well
+as the curves on the true values (the ML score contains the item itself, so
+its GAM is less noisy); from 5-10% on, both measures exceed the reference
+and grow quickly. Plausible values stay at or below the reference
+throughout (they are drawn given the estimated parameters, so the
+reference, which also carries the error of the estimates, is a little
+higher). The share is a proxy: with 3 items and 5 categories (loading 0.5,
+4.8% re-scored) the ML curves already miss the model (RMSE 2.4 vs 1.8, out
+27% vs 14%), while 12 items with 3 categories and 10% re-scored show none.
+With 3 binary items "out" fails (the bands are very wide) and only RMSE
+shows the misfit (40% of the range). The spurious misfit is a bias that does
+not shrink with N, while GAM noise does, so at N much larger than 1000 it
+becomes visible at smaller shares.
 
 ## Parallelism
 

@@ -92,8 +92,9 @@ test_that("item_data scores the latent grid of betar items with the betar GAM", 
 test_that("item_data works with fam_ord = mgcv::betar() and scores the grid with it", {
   skip_on_cran() # mgcv + GAMs can be slower on CRAN
   fit <- .fit_hs_ord(model = "visual =~ x1 + x2 + x3")
-  res <- item_data(fit, fam_ord = mgcv::betar(link = "logit"), plan = "sequential",
-                   progress = FALSE, verbose = FALSE)
+  # 55 of 301 cases are re-scored (see the tests of the warning at the end)
+  expect_warning(res <- item_data(fit, fam_ord = mgcv::betar(link = "logit"), plan = "sequential",
+                                  progress = FALSE, verbose = FALSE), "re-scored with EBM")
   od  <- res$original_data
   nd  <- res$new_data
   # Items coded 1, 2, 3 rescaled to (0, 1) and squeezed away from 0 and 1
@@ -127,8 +128,9 @@ test_that("item_data fits binary ordinal items with a logistic GAM", {
   skip_on_cran() # mgcv + GAMs can be slower on CRAN
   fit <- .fit_bin(n = 500)
   # Six items: enough distinct factor scores for the default basis, so no
-  # warning about the basis. The only warning is about b6, which dominates the
-  # factor (standardized loading 0.94): see the separation tests below.
+  # warning about the basis. One warning is about b6, which dominates the
+  # factor (standardized loading 0.94): see the separation tests below. The
+  # other is about the 105 of 500 cases re-scored with EBM.
   w <- character(0L)
   res <- withCallingHandlers(
     item_data(fit, plan = "sequential", progress = FALSE, verbose = FALSE),
@@ -137,8 +139,9 @@ test_that("item_data fits binary ordinal items with a logistic GAM", {
       invokeRestart("muffleWarning")
     }
   )
-  expect_length(w, 1L)
-  expect_match(w, "(almost) determine the responses to: b6 (73% of cases).", fixed = TRUE)
+  expect_length(w, 2L)
+  expect_match(w[1L], "^item_data\\(\\): 105 of 500 cases \\(21%\\) .* re-scored with EBM")
+  expect_match(w[2L], "(almost) determine the responses to: b6 (73% of cases).", fixed = TRUE)
   od  <- res$original_data
   items <- paste0("b", 1:6)
 
@@ -171,7 +174,8 @@ test_that("item_data fits binary ordinal items with a logistic GAM", {
 test_that("item_data fits binary ordinal items in each group", {
   skip_on_cran() # mgcv + GAMs can be slower on CRAN
   fit <- .fit_bin(n = 1000, groups = TRUE)
-  res <- item_data(fit, plan = "sequential", progress = FALSE, verbose = FALSE)
+  expect_warning(res <- item_data(fit, plan = "sequential", progress = FALSE, verbose = FALSE),
+                        "217 of 1000 cases .* re-scored with EBM")
   od  <- res$original_data
   expect_equal(nrow(res$metrics), 12L)
   for (g in 1:2) {
@@ -786,4 +790,44 @@ test_that("item_data(scores = 'pv') runs for ordinal, mixed and multi-group mode
     }
     expect_s3_class(item_plot(res, latent = info$latent_variables[1]), "ggplot")
   }
+})
+
+# Factor scores that mix ML and EBM ---------------------------------------------
+
+test_that("item_data(scores = 'ml') warns once when many cases were re-scored", {
+  skip_on_cran() # mgcv + GAMs can be slower on CRAN
+  fit <- .fit_hs_ord()
+  fs  <- factor_scores(fit, workers = 1)
+  meta <- attr(fs, "lavdiag_fs_meta")
+  expect_identical(c(meta$n_corrected, meta$n_rows), c(170L, 301L))
+  collect <- function(expr) {
+    w <- character(0L)
+    withCallingHandlers(expr, warning = function(cnd) {
+      w <<- c(w, conditionMessage(cnd))
+      invokeRestart("muffleWarning")
+    })
+    w
+  }
+  is_mix <- function(w) grepl("were re-scored with EBM", w, fixed = TRUE)
+  run <- function(...) {
+    item_data(fit, ..., store_fits = FALSE, plan = "sequential", progress = FALSE, verbose = FALSE)
+  }
+  # Computed scores and passed-in scores: one warning each
+  for (w in list(collect(run()), collect(run(data = fs)))) {
+    expect_identical(sum(is_mix(w)), 1L)
+    expect_match(w[is_mix(w)], paste0(
+      "^item_data\\(\\): 170 of 301 cases \\(56%\\) had extreme or non-finite ML factor scores .*",
+      "misfit that is not in the data.* scores = \"pv\" \\(plausible values\\) avoids this\\.$"))
+  }
+  # Scores without the attribute, and plausible values: no such warning
+  expect_false(any(is_mix(collect(run(data = tibble::as_tibble(.fs_plain(fs)))))))
+  expect_false(any(is_mix(collect(run(scores = "pv", n_draws = 1, seed = 1)))))
+  # At or below the share: no warning (8 of 500 cases)
+  fit_few <- .fit_mixed(n = 500, n_cat = 4, thr = c(-1, 0, 1))
+  expect_false(any(is_mix(collect(
+    item_data(fit_few, store_fits = FALSE, plan = "sequential", progress = FALSE, verbose = FALSE)
+  ))))
+  # Continuous model: no re-scoring, no warning
+  expect_no_warning(item_data(.fit_cont(), store_fits = FALSE, plan = "sequential",
+                              progress = FALSE, verbose = FALSE))
 })

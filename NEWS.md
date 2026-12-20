@@ -37,6 +37,15 @@
   `scores`, `n_draws` and `seed`. `item_plot()` shows the points of the
   first draw and the pooled curves. The default `scores = "ml"` gives the
   same results as before (except for the bug fix below).
+* `item_data()` with factor scores warns once when more than 5% of the cases
+  had no finite ML score and were re-scored with EBM (read from the
+  attribute of the `factor_scores()` table): the empirical curves and the
+  metrics can then show misfit that is not in the data, which
+  `scores = "pv"` avoids. Printing a `factor_scores()` table adds its second
+  line above the same share (before: above a fifth of the cases), and the
+  line now points to `plausible_values()` and `item_data(scores = "pv")`.
+  The share of 5% is provisional; `dev/simulations/extreme_share.R` is the
+  simulation behind it.
 * `prepare()` accepts `grid_range` (passed through `...`): a data frame
   with the columns `.gid`, `.latent_var`, `lower` and `upper` that fixes the
   range of the latent grid of some latent variables in some groups. Without

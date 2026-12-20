@@ -196,8 +196,11 @@ Cases with all indicators missing are not re-scored. If the re-scoring
 fails, the ML scores are kept and a warning is raised.
 
 The number of re-scored cases is stored in the attribute \code{lavdiag_fs_meta}
-and printed above the table, with a second line when more than a fifth of
-the cases were re-scored; no message is given when the scores are computed.
+and printed above the table, with a second line when more than 5\% of the
+cases were re-scored; no message is given when the scores are computed.
+Item curves fitted to such mixed scores can show misfit that is not in the
+data, so \code{\link[=item_data]{item_data()}} warns above the same share; plausible values
+(\code{\link[=plausible_values]{plausible_values()}}, \code{item_data(scores = "pv")}) avoid the problem.
 }
 
 \section{Parallel processing}{
