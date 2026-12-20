@@ -396,7 +396,9 @@ policy, issue #16):
   `prepare()`: one pool of workers at a time. `prepare()` likewise computes
   the factor scores once for both branches before it sets its plan.
 - `local_cran_cores()` in `tests/testthat/helper-cores.R` combines a custom
-  32-core source in parallelly with `mc.cores = 2`. Tests that inspect or
+  32-core source in parallelly with `mc.cores = 2` and neutral `min`, `omit` and
+  `max` options, so the parallelly settings of the user have no effect (issue
+  #38). Tests that inspect or
   simulate predictions replace `.fs_predict()` in lavDiag. The bindings in
   parallel and lavaan stay unchanged.
 

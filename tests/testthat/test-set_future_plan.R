@@ -9,6 +9,28 @@ test_that("default number of workers follows the session limit", {
   expect_equal(.n_local_workers(), 1L)        # availableCores(omit = 1) with 2 cores
 })
 
+test_that("local_cran_cores() does not depend on parallelly settings (issue #38)", {
+  # parallelly adjusts the detected cores with these options, which the user can
+  # also set with R_PARALLELLY_AVAILABLECORES_MAX etc. before R starts
+  simulated <- function() {
+    local_cran_cores()
+    c(machine = parallelly::availableCores(which = "all")[["custom"]],
+      session = as.integer(parallelly::availableCores()),
+      workers = .n_local_workers())
+  }
+  settings <- list(
+    parallelly.availableCores.max  = 1L,
+    parallelly.availableCores.min  = 3L,
+    parallelly.availableCores.omit = 1L
+  )
+  for (name in names(settings)) {
+    withr::with_options(settings[name], {
+      expect_equal(simulated(), c(machine = 32L, session = 2L, workers = 1L), info = name)
+      expect_identical(getOption(name), settings[[name]])   # restored afterwards
+    })
+  }
+})
+
 test_that("lavDiag functions do not query hardware cores directly", {
   ns <- asNamespace("lavDiag")
   functions <- Filter(is.function, mget(ls(ns, all.names = TRUE), ns))

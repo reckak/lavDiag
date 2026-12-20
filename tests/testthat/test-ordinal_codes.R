@@ -66,7 +66,7 @@ test_that("factor_scores() returns ordinal items on their original codes", {
 
 test_that("parallel factor_scores() returns ordinal items on their original codes", {
   skip_on_cran()  # starts two background R processes
-  withr::local_options(mc.cores = 2L)
+  local_cran_cores()
   d0   <- .hs_ord(first = 0L)
   fit0 <- .fit_hs_ord(.m_visual, first = 0L)
   out_par <- factor_scores(fit0, workers = 2)
