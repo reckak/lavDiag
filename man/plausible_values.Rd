@@ -198,10 +198,11 @@ attr(pv_ord, "lavdiag_pv_meta")
 \references{
 Albert, J. H., & Chib, S. (1993). Bayesian analysis of binary and
 polychotomous response data. \emph{Journal of the American Statistical
-Association, 88}(422), 669-679.
+Association, 88}(422), 669-679. \doi{10.1080/01621459.1993.10476321}
 
 Mislevy, R. J. (1991). Randomization-based inference about latent
 variables from complex samples. \emph{Psychometrika, 56}(2), 177-196.
+\doi{10.1007/BF02294457}
 }
 \seealso{
 \code{\link[=factor_scores]{factor_scores()}}, \code{\link[lavaan:lavPredict]{lavaan::lavPredict()}}

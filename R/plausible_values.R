@@ -137,10 +137,11 @@
 #' @references
 #' Albert, J. H., & Chib, S. (1993). Bayesian analysis of binary and
 #' polychotomous response data. *Journal of the American Statistical
-#' Association, 88*(422), 669-679.
+#' Association, 88*(422), 669-679. \doi{10.1080/01621459.1993.10476321}
 #'
 #' Mislevy, R. J. (1991). Randomization-based inference about latent
 #' variables from complex samples. *Psychometrika, 56*(2), 177-196.
+#' \doi{10.1007/BF02294457}
 #'
 #' @seealso [factor_scores()], [lavaan::lavPredict()]
 #'

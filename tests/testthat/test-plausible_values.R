@@ -100,9 +100,11 @@ expect_posterior <- function(pv, lv, ref, label) {
 }
 
 # Pooled lag-1 autocorrelation of the kept draws of one latent variable
+# (cases without draws, i.e. with every indicator missing, are left out)
 pv_acf1 <- function(pv, k) {
   meta <- attr(pv, "lavdiag_pv_meta")
   x <- matrix(pv[[k]], nrow = meta$n_rows)
+  x <- x[stats::complete.cases(x), , drop = FALSE]
   x <- x - rowMeans(x)
   sum(x[, -1L] * x[, -ncol(x)]) / sum(x^2)
 }
@@ -369,6 +371,63 @@ test_that("residual covariances: draws of the latent responses item by item", {
   li <- lavaan::lavPredict(fit, method = "EAP", local_independence = TRUE)
   z_li <- (pv_moments(pv, "F")$mean - pv_stack(li)[, "F"]) / (ref$sd / sqrt(200))
   expect_gt(mean(z_li^2), mean(out$z^2) + 0.3)
+})
+
+test_that("residual covariance between an ordinal and a continuous item, with missing values", {
+  skip_on_cran()   # 3100 iterations for 600 cases, item by item
+  # Exact posterior of each case on a fine grid, without lavaan's scoring:
+  # log prior + normal log densities of the observed continuous items + log
+  # category probabilities of y2 and y1. The residuals of y1* and y3
+  # correlate, so for a case with y3 observed y1* is normal given y3 with mean
+  # mu1 + Theta13 / Theta33 * (y3 - mu3) and variance
+  # Theta11 - Theta13^2 / Theta33; with y3 missing, y1* has its marginal
+  # distribution. Every item has missing values.
+  fit <- .fit_mixed_rescov()
+  est <- lavaan::lavInspect(fit, "est")
+  Th  <- est$theta
+  expect_gt(Th["y1", "y3"] / sqrt(Th["y1", "y1"] * Th["y3", "y3"]), 0.3)
+  Y <- lavaan::lavInspect(fit, "data")
+  expect_true(all(colSums(is.na(Y)) > 0))
+  both <- !is.na(Y[, "y1"]) & !is.na(Y[, "y3"])
+  expect_gt(sum(both), 300L)
+
+  al   <- as.numeric(lavaan::lavInspect(fit, "mean.lv"))
+  sd0  <- sqrt(as.numeric(lavaan::lavInspect(fit, "cov.lv")))
+  grid <- al + sd0 * seq(-10, 10, length.out = 4001)
+  nu   <- est$nu[, 1]
+  lam  <- est$lambda[, 1]
+  mu   <- function(v) nu[[v]] + lam[[v]] * grid
+  lcat <- function(v, k, m, s) {
+    tt <- c(-Inf, est$tau[startsWith(rownames(est$tau), paste0(v, "|t")), 1], Inf)
+    log(stats::pnorm((tt[k + 1] - m) / s) - stats::pnorm((tt[k] - m) / s))
+  }
+  ref <- t(apply(Y, 1L, function(y) {
+    if (all(is.na(y))) return(c(NA_real_, NA_real_))
+    lp <- stats::dnorm(grid, al, sd0, log = TRUE)
+    for (v in c("y3", "y4", "y5")) {
+      if (!is.na(y[[v]])) lp <- lp + stats::dnorm(y[[v]], mu(v), sqrt(Th[v, v]), log = TRUE)
+    }
+    if (!is.na(y[["y2"]])) lp <- lp + lcat("y2", y[["y2"]], mu("y2"), sqrt(Th["y2", "y2"]))
+    if (!is.na(y[["y1"]])) {
+      m1 <- mu("y1")
+      s1 <- sqrt(Th["y1", "y1"])
+      if (!is.na(y[["y3"]])) {
+        m1 <- m1 + Th["y1", "y3"] / Th["y3", "y3"] * (y[["y3"]] - mu("y3"))
+        s1 <- sqrt(Th["y1", "y1"] - Th["y1", "y3"]^2 / Th["y3", "y3"])
+      }
+      lp <- lp + lcat("y1", y[["y1"]], m1, s1)
+    }
+    w <- exp(lp - max(lp))
+    w <- w / sum(w)
+    m <- sum(w * grid)
+    c(m, sqrt(sum(w * (grid - m)^2)))
+  }))
+
+  pv <- plausible_values(fit, n_draws = 300, thin = 10, seed = 23)
+  expect_identical(is.na(pv$f[pv$.draw == 1]), is.na(ref[, 1]))
+  expect_lt(abs(pv_acf1(pv, "f")), 0.03)
+  expect_posterior(pv, "f", list(mean = ref[, 1, drop = FALSE], sd = ref[, 2, drop = FALSE]),
+                   label = "y1 ~~ y3 with missing values")
 })
 
 test_that("the item-by-item sampler equals the vectorised one for a diagonal Theta", {

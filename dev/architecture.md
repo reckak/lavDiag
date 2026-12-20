@@ -151,7 +151,13 @@ Shared internal helpers:
   `.make_rescov_data()` simulates one factor with four three-category items
   (`r1`-`r4`) whose residuals of `r1` and `r2` correlate (`rho = 0.5`), and
   `.fit_rescov()` fits it with `r1 ~~ r2` (tests of the non-diagonal Theta
-  in `plausible_values()`).
+  in `plausible_values()`). `.make_mixed_rescov_data()` simulates one factor
+  with an ordinal item `y1` (three categories), a binary item `y2` and
+  continuous items `y3`-`y5` (non-zero intercepts, different scales); the
+  residuals of `y1*` and `y3` correlate (`rho = 0.5`) and every item has 60
+  missing values of 600. `.fit_mixed_rescov()` fits it with `y1 ~~ y3`,
+  WLSMV and `missing = "pairwise"` (item-by-item sampler across item types
+  with missing values, against an exact grid posterior).
 - Not called anywhere: `.resolve_vcov()` (`resolve_vcov.R`).
 
 ## Column naming conventions
