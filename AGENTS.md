@@ -34,6 +34,7 @@ comes before new features, speed or code style.
 | `DESCRIPTION`, `NEWS.md`, `README.md` | metadata, changelog, readme | update together with the change they describe |
 | `cran-comments.md`, `CRAN-SUBMISSION` | CRAN submission notes | change only during release work |
 | `dev/` | developer docs (not in the built package) | keep in sync with the code |
+| `sources/` | local reference PDFs/books (gitignored & Rbuildignored) | do not track in git; index contents in `dev/sources.md` |
 | `scripts/` | maintainer's scratch scripts and old file copies | read for context only; never edit; never treat as the current code |
 | `.github/workflows/` | CI (R CMD check, R-hub) | |
 
@@ -44,6 +45,8 @@ comes before new features, speed or code style.
   changing what a function returns, how columns are named, or how functions
   call each other, and update it in the same change when any of that changes.
 - `dev/development.md`: tooling, commands, CI and the CRAN release checklist.
+- `dev/sources.md`: map of local reference literature in `sources/` (where to
+  find formulas, parameterizations and methodological background).
 - The roxygen block of the function you change and its test file.
 
 ## Commands

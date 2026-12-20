@@ -13,3 +13,6 @@ Rplots.pdf
 
 # Local Claude Code settings (machine-specific)
 .claude/settings.local.json
+
+# Local reference literature (PDFs, books, notes)
+sources/
