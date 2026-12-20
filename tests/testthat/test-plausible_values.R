@@ -266,7 +266,8 @@ test_that("one factor: the draws follow the exact posterior", {
   post <- function(y) {
     lw <- stats::dnorm(grid, al, sd0, log = TRUE)
     for (j in colnames(Y)) {
-      tt <- c(-Inf, .pv_thresholds(est$tau, j), Inf)
+      # lavaan lists the thresholds of an item as t1, t2, ...
+      tt <- c(-Inf, est$tau[startsWith(rownames(est$tau), paste0(j, "|t")), 1], Inf)
       mu <- est$nu[j, 1] + est$lambda[j, 1] * grid
       s  <- sqrt(est$theta[j, j])
       lw <- lw + log(stats::pnorm((tt[y[j] + 1] - mu) / s) - stats::pnorm((tt[y[j]] - mu) / s))
