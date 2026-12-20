@@ -50,8 +50,9 @@ fitted lavaan model (fit)
 |      branch stops prepare() with the original error as parent; mixed models:
 |      full join of both branches on .rid/.gid/.group/.latent_var)
 |
-+-- item_data(fit) ............................. augment() + one GAM per item and group (furrr)
-|     |                                          + prepare() grid scored by the GAMs
++-- item_data(fit) ............................. augment() + prepare() grid, then one GAM per
+|     |                                          item and group (furrr) that predicts the cases
+|     |                                          and the grid (.item_data_fit())
 |     +-- item_plot(x, latent) ................ ggplot of model vs empirical curves
 |
 +-- resid_cor(fit) ............................. lavaan::lavResiduals() as a tidy table
@@ -94,7 +95,7 @@ Two patterns recur everywhere:
 | `plausible_values()` | `plausible_values.R` | `plausible_values_helpers.R`, `.fs_as_list()`, `.fs_plain_matrix()`, `.ordinal_scores()`, `.ordinal_codes_to_scores()` | tibble of class `lavdiag_plausible_values`; attribute `lavdiag_pv_meta` | `test-plausible_values.R` |
 | `augment()` | `augment.R` | `.augment_continuous()`, `.augment_ordinal()`, `ordinal_helpers.R` | tibble | `test-augment.R`, `test-ordinal.R`, `test-ordinal_codes.R` |
 | `prepare()` | `prepare.R` | `.prepare_continuous()`, `.prepare_ordinal()`, `ordinal_helpers.R`, `.set_future_plan()` | tibble | `test-prepare.R`, `test-ordinal.R`, `test-ordinal_codes.R` |
-| `item_data()` | `item_data.R` | `item_data_helpers.R`, `.set_future_plan()` | list of class `lavdiag_item_data`: `original_data`, `metrics`, `new_data`; attribute `lavdiag_item_meta` | `test-item_data.R`, `test-ordinal_codes.R` |
+| `item_data()` | `item_data.R` | `item_data_fit.R`, `item_data_helpers.R`, `.set_future_plan()` | list of class `lavdiag_item_data`: `original_data`, `metrics`, `new_data`; attribute `lavdiag_item_meta` | `test-item_data.R`, `test-ordinal_codes.R` |
 | `item_plot()` | `item_plot.R` | | ggplot | `test-item_plot.R` |
 | `resid_cor()` | `resid_cor.R` | | tibble | `test-resid_cor.R` |
 | `resid_corrplot()` | `resid_corrplot.R` | | invisible `NULL`, or `recordedplot`(s) with `record = TRUE` | `test-resid_corrplot.R` |
@@ -380,6 +381,21 @@ or Phi that is not positive definite. Multilevel models are rejected by
 
 One GAM per item and group, `y ~ s(lv1) + s(lv2) + ...` over the latent
 variables the item loads on, fitted to the factor scores in `original_data`.
+
+Order of the steps: scores (`factor_scores()`), plan, `augment()`, the latent
+grids (`prepare(data = <augmented data>)`, only with `store_fits = TRUE`),
+then the GAMs. The grid needs only the scores (ranges and means of the latent
+columns), so it is built before the GAMs, and each GAM task predicts both the
+cases and the grid rows of its group. One task (`.item_data_fit()` in
+`item_data_fit.R`) gets its own data: the item and its latent variables for
+the cases of its group, and the grid rows of the group (`.item_data_grid_rows()`),
+not the whole table. It returns numeric vectors only (predictions with their
+interval bounds for the cases and the grid, `ce`, `sep`, the category values
+of a logistic GAM, mgcv's error message); no `mgcv::gam` object travels back
+to the main process, and none is kept or returned. The tasks carry a draw
+index `d` (always 1 for factor scores). The main process writes the
+predictions into `original_data` (`.item_data_write_cases()`) and `new_data`
+(`.item_data_write_grid()`) and computes the metrics (`.item_data_metrics()`).
 `.gam_formula()` builds the formula from the complete cases: a smooth needs
 at least as many distinct covariate values as its basis dimension k (mgcv's
 1-D default is 10, the minimum 3), so a latent variable with 3-9 distinct
@@ -492,8 +508,8 @@ policy, issue #16):
   current plan is parallel, `"sequential"` otherwise) to the lavDiag functions
   it calls, so they run under the same plan instead of starting their own
   workers. `item_data()` computes the factor scores (`factor_scores()`, passed
-  to `augment(data = )`), then sets its plan, fits the GAMs and calls
-  `prepare()`: one pool of workers at a time. `prepare()` likewise computes
+  to `augment(data = )`), then sets its plan, calls `prepare()` and fits the
+  GAMs: one pool of workers at a time. `prepare()` likewise computes
   the factor scores once for both branches before it sets its plan.
 - `local_cran_cores()` in `tests/testthat/helper-cores.R` combines a custom
   32-core source in parallelly with `mc.cores = 2` and neutral `min`, `omit` and

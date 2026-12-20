@@ -18,6 +18,7 @@
 #'   \item Verifies that the input `lavaan`/`blavaan` model converged and
 #'         contains latent variables.
 #'   \item Extracts factor loadings and thresholds per group.
+#'   \item Builds the latent grids with [prepare()] (unless `store_fits = FALSE`).
 #'   \item Runs parallelized GAM fitting (`mgcv::gam`) for each item and group,
 #'         using either Gaussian, Beta, or ordinal (`ocat`) families; binary
 #'         items under `ocat` get a logistic (`binomial`) GAM. Each latent
@@ -30,7 +31,8 @@
 #'         determines the item responses and the empirical curves are unstable.
 #'   \item Produces empirical item curves and agreement metrics between
 #'         model-based and empirical predictions (R², RMSE, MAE, and penalized variants).
-#'   \item Optionally, predicts empirical curves for latent grids produced by `prepare()`.
+#'   \item Optionally, predicts the empirical curves on the latent grids, with
+#'         the same GAM fits.
 #' }
 #'
 #' @param fit A fitted `lavaan` or `blavaan` model object. Must include latent variables.
@@ -71,8 +73,10 @@
 #'   host names are not accepted here.
 #' @param progress Logical; whether to display a progress bar (default = `FALSE`).
 #' @param verbose Logical; whether to print progress messages (default = `TRUE`).
-#' @param store_fits Logical; whether to store fitted GAM models and use them to compute
-#'   predictions for latent grids via `prepare()` (default = `TRUE`).
+#' @param store_fits Logical; whether to compute the empirical curves on the
+#'   latent grids of [prepare()] as well (`new_data`; default `TRUE`). With
+#'   `FALSE`, no grid is built and `new_data` is `NULL`. The fitted GAM objects
+#'   themselves are not returned in either case.
 #'
 #' @return
 #' A list of class `lavdiag_item_data` with three elements:
@@ -129,8 +133,8 @@
 #' [factor_scores()] with this call's `workers`: lavaan scores them in parallel
 #' without futures, and only for data with at least 1000 distinct response
 #' patterns unless `workers` is given. `plan = "sequential"` and `"none"` mean
-#' no workers for this step. The GAM fits (`furrr::future_map()` over groups
-#' and items) and the latent grids ([prepare()]) then run under one plan, set
+#' no workers for this step. The latent grids ([prepare()]) and the GAM fits
+#' (`furrr::future_map()` over groups and items) then run under one plan, set
 #' once per call and restored afterwards:
 #' \itemize{
 #'   \item `"auto"` (default): a parallel plan you have set with [future::plan()]
@@ -207,35 +211,11 @@ item_data <- function(fit,
   .validate_cluster(plan, cluster)
   vmsg <- function(...) { if (isTRUE(verbose)) message(...) }
 
-  required_helpers <- c(
-    ".fit_gam_models", ".predict_gam_cols",
-    ".rescale_01", ".sv01", ".clamp01", ".linkinv_fun"
-  )
-
   is_ocat_ord  <- (is.character(fam_ord)  && identical(fam_ord,  "ocat")) ||
     (isTRUE(inherits(fam_ord,  "family")) && identical(fam_ord$family,  "ocat"))
   is_ocat_cont <- (is.character(fam_cont) && identical(fam_cont, "ocat")) ||
     (isTRUE(inherits(fam_cont, "family")) && identical(fam_cont$family, "ocat"))
   is_ocat_any <- is_ocat_ord || is_ocat_cont
-
-  # Backward-compatible flag used later in the function
-  is_ocat <- is_ocat_any
-  if (is_ocat_any) required_helpers <- c(required_helpers, ".predict_ocat_ci_delta")
-
-  missing_helpers <- required_helpers[!vapply(required_helpers, function(nm) exists(nm, mode = "function", inherits = TRUE), logical(1))]
-  if (length(missing_helpers)) {
-    stop("Missing helper functions: ", paste(missing_helpers, collapse = ", "),
-         ". Please source/load them before calling item_data().")
-  }
-  fit_fun    <- .fit_gam_models
-  pred_fun   <- .predict_gam_cols
-  rescale_fn <- .rescale_01
-  sv_fn      <- .sv01
-  clamp_fn   <- .clamp01
-  bin_curve  <- .binary_gam_curve
-  gam_fml    <- .gam_formula
-  gam_sep    <- .gam_separation
-  if (is_ocat_any) pred_ocat <- .predict_ocat_ci_delta
 
   vmsg("Starting item_data()...")
   .assert_lavaan_fit(fit, require_converged = TRUE, require_latent = TRUE, forbid_multilevel = TRUE)
@@ -282,8 +262,8 @@ item_data <- function(fit,
     )
   }
 
-  # Set the plan once for the rest of the call. The GAM fits and the latent
-  # grids (prepare()) run under it, so at most one pool of workers is started.
+  # Set the plan once for the rest of the call. The latent grids (prepare())
+  # and the GAM fits run under it, so at most one pool of workers is started.
   reset_plan <- .set_future_plan(plan = plan, workers = workers, cluster = cluster)
   on.exit(reset_plan(), add = TRUE)
   inner_plan <- .inner_plan()
@@ -364,12 +344,9 @@ item_data <- function(fit,
       set_equal(li[[j]] %||% character(0L), overall %||% character(0L))
     }, logical(1L)))
   }, logical(1L)))
+  loads <- list(overall = loads_by_item_overall, by_group = loads_by_item_by_group,
+                vary_by_group = vary_by_group)
   vmsg("...loadings/thresholds processed.")
-
-  fam_for_item <- function(j) {
-    if (j %in% ov_cont) return(fam_cont)
-    return(fam_ord)
-  }
 
   # Category values of the ordinal items (e.g. 0, 1, 2 for items coded from 0;
   # 1..K for non-numeric labels); the observed columns of `out` use them too.
@@ -409,16 +386,6 @@ item_data <- function(fit,
   })
   names(ord_value_map) <- ov_all
 
-  .emap_expect <- function(E_index, vals) {
-    R <- length(vals)
-    lo <- pmax(1, pmin(R - 1, floor(E_index)))
-    hi <- lo + 1
-    w  <- E_index - lo
-    vals[lo] + w * (vals[hi] - vals[lo])
-  }
-
-  vmsg(sprintf("Fitting empirical GAM curves (%d group%s)...", n_groups, ifelse(n_groups > 1, "s", "")))
-
   rows_by_g <- if (".gid" %in% names(out)) lapply(seq_len(n_groups), function(g) which(out$.gid == g)) else list(seq_len(nrow(out)))
   names(rows_by_g) <- as.character(seq_len(n_groups))
 
@@ -456,297 +423,75 @@ item_data <- function(fit,
       paste(few_scores, collapse = ", ")), call. = FALSE)
   }
 
-  tasks <- expand.grid(g = seq_len(n_groups), j = ov_all, KEEP.OUT.ATTRS = FALSE, stringsAsFactors = FALSE)
-
-  # GAM of one (group, item) task and its predictions for the group's rows
-  fit_task <- function(ii) {
-      g <- tasks$g[[ii]]
-      j <- tasks$j[[ii]]
-      rows_g <- rows_by_g[[as.character(g)]]
-      if (!length(rows_g) || !j %in% names(out)) return(NULL)
-
-      rel_lats <- if (vary_by_group) {
-        li_g <- loads_by_item_by_group[[as.character(g)]] %||% loads_by_item_by_group[[g]]
-        (if (!is.null(li_g)) li_g[[j]] else NULL) %||% loads_by_item_overall[[j]]
-      } else {
-        loads_by_item_overall[[j]]
+  # Latent grids of prepare(), built before the GAMs: they need the factor
+  # scores only (ranges and means), and the workers predict the empirical
+  # curves on them, so that no fitted GAM has to travel back to this process.
+  new_data <- NULL
+  if (store_fits) {
+    vmsg("Building new_data via prepare() using original_data as input...")
+    new_data <- tryCatch(
+      prepare(
+        fit   = fit,
+        info  = info,
+        data  = out,
+        level = level,
+        plan  = inner_plan
+      ),
+      error = function(e) {
+        warning(sprintf("prepare() failed inside item_data(): %s", conditionMessage(e)), call. = FALSE)
+        NULL
       }
-      rel_lats <- intersect(rel_lats %||% eta_cols, eta_cols)
-      if (!length(rel_lats)) return(NULL)
-
-      df_g <- out[rows_g, c(j, rel_lats), drop = FALSE]
-      fam_j <- fam_for_item(j)
-      rj    <- rng_by_item[[j]]
-      bin_vals <- NULL  # set when a two-category item gets a logistic GAM
-
-      ok    <- stats::complete.cases(df_g[, c(j, rel_lats), drop = FALSE])
-      df_ok <- df_g[ok, , drop = FALSE]
-      # Smooth of each latent, with a basis no larger than its distinct scores
-      fml <- gam_fml(df_ok, rel_lats)
-      if (!nrow(df_ok)) {
-        n <- nrow(df_g)
-        return(list(g = g, j = j,
-                    mu  = rep(NA_real_, n),
-                    lwr = rep(NA_real_, n),
-                    upr = rep(NA_real_, n),
-                    ce  = NA_real_,
-                    fit = NULL))
-      }
-
-      if (j %in% ov_cont) {
-        # If fam_cont = "ocat", treat the observed values as ordered categories
-        # even if the CFA declared the item as continuous.
-        use_ocat_cont_j <- is_ocat_cont && (
-          (is.character(fam_j) && identical(fam_j, "ocat")) ||
-            (isTRUE(inherits(fam_j, "family")) && identical(fam_j$family, "ocat"))
-        )
-
-        if (use_ocat_cont_j) {
-          vals <- ord_value_map[[j]]
-          if (is.null(vals) || length(vals) < 2L) {
-            n <- nrow(df_g); mu <- lwr <- upr <- rep(NA_real_, n); ce <- NA_real_; fit_gam <- NULL
-          } else if (length(vals) > max_cat) {
-            warning(sprintf("item_data(): item '%s' has %d unique values (>%d); skipping ocat and using Gaussian instead.", j, length(vals), max_cat))
-            use_ocat_cont_j <- FALSE
-            # Important: also replace the family object, otherwise the downstream
-            # Gaussian branch would still try to use 'ocat' and fail.
-            fam_j <- stats::gaussian()
-          }
-        }
-
-        if (use_ocat_cont_j) {
-          y_fit <- match(df_ok[[j]], vals)
-          X_fit <- df_ok[, rel_lats, drop = FALSE]
-          if (nrow(X_fit) >= length(rel_lats) + 2L && length(unique(y_fit)) == 2L) {
-            # Two observed values: ocat cannot be fitted, use the logistic GAM
-            bc <- bin_curve(y_code = y_fit, values = vals, X = X_fit,
-                            newdata = out[rows_g, rel_lats, drop = FALSE],
-                            formula = fml, args = gam_args_cont, level = level)
-            fit_gam <- bc$fit; bin_vals <- bc$values
-            mu <- bc$mu; lwr <- bc$lwr; upr <- bc$upr; ce <- bc$ce
-          } else if (nrow(X_fit) >= length(rel_lats) + 2L) {
-            fam_use <- mgcv::ocat(link = "identity", R = length(vals))
-            fit_gam <- fit_fun(
-              data    = cbind(y_resp = y_fit, X_fit),
-              formula = fml,
-              family  = fam_use,
-              args    = gam_args_cont
-            )
-            nd <- out[rows_g, rel_lats, drop = FALSE]
-            oc <- pred_ocat(fit_gam, newdata = nd, level = level)
-            pr_mat <- try(suppressWarnings(stats::predict(fit_gam, newdata = nd, type = "response")), silent = TRUE)
-            if (is.matrix(pr_mat) && ncol(pr_mat) == length(vals)) {
-              mu  <- as.numeric(pr_mat %*% vals)
-              lwr <- as.numeric(.emap_expect(oc$E_lwr, vals))
-              upr <- as.numeric(.emap_expect(oc$E_upr, vals))
-            } else {
-              mu  <- as.numeric(.emap_expect(oc$E_est, vals))
-              lwr <- as.numeric(.emap_expect(oc$E_lwr, vals))
-              upr <- as.numeric(.emap_expect(oc$E_upr, vals))
-            }
-            mu  <- pmin(rj[2], pmax(rj[1], mu))
-            lwr <- pmin(rj[2], pmax(rj[1], lwr))
-            upr <- pmin(rj[2], pmax(rj[1], upr))
-            ce  <- sum(fit_gam$edf, na.rm = TRUE)
-          } else {
-            n <- nrow(df_g); mu <- lwr <- upr <- rep(NA_real_, n); ce <- NA_real_; fit_gam <- NULL
-          }
-        } else {
-          # If fam_cont was set to "ocat" and we are not using ocat for this item,
-          # make sure we do not pass 'ocat' further downstream.
-          if ((is.character(fam_j) && identical(fam_j, "ocat")) ||
-              (isTRUE(inherits(fam_j, "family")) && identical(fam_j$family, "ocat"))) {
-            fam_j <- stats::gaussian()
-          }
-
-          use_beta <- isTRUE(inherits(fam_j, "family")) && identical(fam_j$family, "Beta regression")
-          if (use_beta) {
-            y_fit <- sv_fn(rescale_fn(df_ok[[j]]))
-            X_fit <- df_ok[, rel_lats, drop = FALSE]
-            if (nrow(X_fit) >= length(rel_lats) + 2L) {
-              fit_gam <- fit_fun(
-                data    = cbind(y_resp = y_fit, X_fit),
-                formula = fml,
-                family  = fam_j,
-                args    = gam_args_cont
-              )
-              nd <- out[rows_g, rel_lats, drop = FALSE]
-              pred_df <- pred_fun(dat = nd, fit = fit_gam,
-                                  prefixes = c(".tmp_est_", ".tmp_lwr_", ".tmp_upr_"),
-                                  suffix   = "", level = level)
-              to_original_scale <- function(p01) { d <- rj[2] - rj[1]; p01 * d + rj[1] }
-              mu  <- to_original_scale(clamp_fn(pred_df[[1L]]))
-              lwr <- to_original_scale(clamp_fn(pred_df[[2L]]))
-              upr <- to_original_scale(clamp_fn(pred_df[[3L]]))
-              mu  <- pmin(rj[2], pmax(rj[1], mu))
-              lwr <- pmin(rj[2], pmax(rj[1], lwr))
-              upr <- pmin(rj[2], pmax(rj[1], upr))
-              ce  <- sum(fit_gam$edf, na.rm = TRUE)
-            } else {
-              n <- nrow(df_g); mu <- lwr <- upr <- rep(NA_real_, n); ce <- NA_real_; fit_gam <- NULL
-            }
-          } else {
-            y_fit <- df_ok[[j]]
-            X_fit <- df_ok[, rel_lats, drop = FALSE]
-            if (nrow(X_fit) >= length(rel_lats) + 2L) {
-              fit_gam <- fit_fun(
-                data    = cbind(y_resp = y_fit, X_fit),
-                formula = fml,
-                family  = fam_j,
-                args    = gam_args_cont
-              )
-              nd <- out[rows_g, rel_lats, drop = FALSE]
-              pred_df <- pred_fun(dat = nd, fit = fit_gam,
-                                  prefixes = c(".tmp_est_", ".tmp_lwr_", ".tmp_upr_"),
-                                  suffix   = "", level = level)
-              mu  <- pred_df[[1L]]; lwr <- pred_df[[2L]]; upr <- pred_df[[3L]]
-              ce  <- sum(fit_gam$edf, na.rm = TRUE)
-            } else {
-              n <- nrow(df_g); mu <- lwr <- upr <- rep(NA_real_, n); ce <- NA_real_; fit_gam <- NULL
-            }
-          }
-        }
-      } else if (is_ocat_any) {
-        y_ord <- df_ok[[j]]
-        if (!is.ordered(y_ord)) y_ord <- ordered(y_ord)
-        y_fit <- as.integer(y_ord)
-        X_fit <- df_ok[, rel_lats, drop = FALSE]
-        binary_j <- length(unique(y_fit)) == 2L && (
-          (is.character(fam_j) && identical(fam_j, "ocat")) ||
-            (isTRUE(inherits(fam_j, "family")) && identical(fam_j$family, "ocat"))
-        )
-
-        if (nrow(X_fit) >= length(rel_lats) + 2L && binary_j) {
-          # Two observed categories: ocat cannot be fitted, use the logistic GAM.
-          # Category values on the item's scale, as in ord_value_map.
-          lev_vals <- suppressWarnings(as.numeric(levels(y_ord)))
-          if (!all(is.finite(lev_vals))) lev_vals <- seq_len(nlevels(y_ord))
-          bc <- bin_curve(y_code = y_fit, values = lev_vals, X = X_fit,
-                          newdata = out[rows_g, rel_lats, drop = FALSE],
-                          formula = fml, args = gam_args_ord, level = level)
-          fit_gam <- bc$fit; bin_vals <- bc$values
-          mu  <- pmin(rj[2], pmax(rj[1], bc$mu))
-          lwr <- pmin(rj[2], pmax(rj[1], bc$lwr))
-          upr <- pmin(rj[2], pmax(rj[1], bc$upr))
-          ce  <- bc$ce
-        } else if (nrow(X_fit) >= length(rel_lats) + 2L) {
-          fam_use <- fam_j
-          if ((is.character(fam_j) && identical(fam_j, "ocat")) ||
-              (isTRUE(inherits(fam_j, "family")) && identical(fam_j$family, "ocat"))) {
-            Rj <- nlevels(y_ord)
-            if (!is.finite(Rj) || Rj < 2L) stop(sprintf("ocat needs at least 2 categories for item '%s'", j))
-            fam_use <- mgcv::ocat(link = "identity", R = Rj)
-          }
-          fit_gam <- fit_fun(
-            data    = cbind(y_resp = y_fit, X_fit),
-            formula = fml,
-            family  = fam_use,
-            args    = gam_args_ord
-          )
-          nd <- out[rows_g, rel_lats, drop = FALSE]
-          oc <- pred_ocat(fit_gam, newdata = nd, level = level)
-          pr_mat <- try(suppressWarnings(stats::predict(fit_gam, newdata = nd, type = "response")), silent = TRUE)
-          vals <- ord_value_map[[j]]
-          if (is.matrix(pr_mat) && !is.null(vals) && ncol(pr_mat) == length(vals)) {
-            mu  <- as.numeric(pr_mat %*% vals)
-            lwr <- as.numeric(.emap_expect(oc$E_lwr, vals))
-            upr <- as.numeric(.emap_expect(oc$E_upr, vals))
-          } else {
-            if (is.null(vals)) {
-              to_original_from_scores <- function(E) {
-                R <- length(fit_gam$family$getTheta(trans = TRUE)) + 1L
-                if (!is.finite(rj[1]) || !is.finite(rj[2]) || R <= 1L) return(E)
-                rj[1] + (E - 1) * ((rj[2] - rj[1]) / (R - 1))
-              }
-              mu  <- to_original_from_scores(oc$E_est)
-              lwr <- to_original_from_scores(oc$E_lwr)
-              upr <- to_original_from_scores(oc$E_upr)
-            } else {
-              mu  <- .emap_expect(oc$E_est, vals)
-              lwr <- .emap_expect(oc$E_lwr, vals)
-              upr <- .emap_expect(oc$E_upr, vals)
-            }
-          }
-          mu  <- pmin(rj[2], pmax(rj[1], mu))
-          lwr <- pmin(rj[2], pmax(rj[1], lwr))
-          upr <- pmin(rj[2], pmax(rj[1], upr))
-          ce  <- sum(fit_gam$edf, na.rm = TRUE)
-        } else {
-          n <- nrow(df_g); mu <- lwr <- upr <- rep(NA_real_, n); ce <- NA_real_; fit_gam <- NULL
-        }
-      } else {
-        y_fit <- sv_fn(rescale_fn(df_ok[[j]]))
-        X_fit <- df_ok[, rel_lats, drop = FALSE]
-        if (nrow(X_fit) >= length(rel_lats) + 2L) {
-          fit_gam <- fit_fun(
-            data    = cbind(y_resp = y_fit, X_fit),
-            formula = fml,
-            family  = fam_j,
-            args    = gam_args_ord
-          )
-          nd <- out[rows_g, rel_lats, drop = FALSE]
-          pred_df <- pred_fun(dat = nd, fit = fit_gam,
-                              prefixes = c(".tmp_est_", ".tmp_lwr_", ".tmp_upr_"),
-                              suffix   = "", level = level)
-          to_original_scale <- function(p01) { d <- rj[2] - rj[1]; p01 * d + rj[1] }
-          mu  <- to_original_scale(clamp_fn(pred_df[[1L]]))
-          lwr <- to_original_scale(clamp_fn(pred_df[[2L]]))
-          upr <- to_original_scale(clamp_fn(pred_df[[3L]]))
-          mu  <- pmin(rj[2], pmax(rj[1], mu))
-          lwr <- pmin(rj[2], pmax(rj[1], lwr))
-          upr <- pmin(rj[2], pmax(rj[1], upr))
-          ce  <- sum(fit_gam$edf, na.rm = TRUE)
-        } else {
-          n <- nrow(df_g); mu <- lwr <- upr <- rep(NA_real_, n); ce <- NA_real_; fit_gam <- NULL
-        }
-      }
-
-      list(g = g, j = j, mu = as.numeric(mu), lwr = as.numeric(lwr), upr = as.numeric(upr), ce = ce,
-           fit = if (store_fits) fit_gam else NULL, bin_vals = bin_vals,
-           sep = gam_sep(fit_gam))
+    )
+    if (!is.null(new_data)) vmsg("...prepare() done.") else vmsg("...prepare() failed (see warning).")
+    if (!is.null(new_data) && !all(c(".gid", ".latent_var") %in% names(new_data))) {
+      warning("new_data lacks .gid or .latent_var; skipping empirical predictions for new_data.")
+      grid_ok <- FALSE
+    } else {
+      grid_ok <- !is.null(new_data)
+    }
+  } else {
+    grid_ok <- FALSE
   }
 
-  # A GAM that mgcv cannot fit (e.g. "inner loop 1; can't correct step size"
-  # when the factor scores separate the categories of an item) must not stop
-  # the other items: the task returns NA curves and mgcv's message, which are
-  # reported in one warning below. Other errors are not caught.
+  vmsg(sprintf("Fitting empirical GAM curves (%d group%s)...", n_groups, ifelse(n_groups > 1, "s", "")))
+
+  # One task per (draw, group, item): the group varies fastest, then the item.
+  # Each task carries its own data (the item and its latent variables for the
+  # cases of the group, and the grid rows of the group), not the whole table.
+  tasks <- expand.grid(g = seq_len(n_groups), j = ov_all, d = 1L,
+                       KEEP.OUT.ATTRS = FALSE, stringsAsFactors = FALSE)
+  task_list <- lapply(seq_len(nrow(tasks)), function(ii) {
+    g <- tasks$g[[ii]]
+    j <- tasks$j[[ii]]
+    rows_g <- rows_by_g[[as.character(g)]]
+    if (!length(rows_g) || !j %in% names(out)) return(NULL)
+    rel_raw  <- .item_rel_lats(g, j, loads)
+    rel_lats <- intersect(rel_raw %||% eta_cols, eta_cols)
+    if (!length(rel_lats)) return(NULL)
+    list(d = tasks$d[[ii]], g = g, j = j, rel_lats = rel_lats,
+         df = out[rows_g, c(j, rel_lats), drop = FALSE],
+         grid = if (grid_ok) .item_data_grid_rows(new_data, g, rel_raw))
+  })
+
+  spec <- list(
+    level = level, max_cat = max_cat,
+    fam_cont = fam_cont, fam_ord = fam_ord,
+    is_ocat_any = is_ocat_any, is_ocat_cont = is_ocat_cont,
+    ov_cont = ov_cont, ov_ord = ov_ord,
+    rng_by_item = rng_by_item, ord_value_map = ord_value_map,
+    gam_args_cont = gam_args_cont, gam_args_ord = gam_args_ord
+  )
   task_results <- furrr::future_map(
-    seq_len(nrow(tasks)),
-    function(ii) {
-      tryCatch(
-        fit_task(ii),
-        lavdiag_gam_fit_error = function(e) {
-          g <- tasks$g[[ii]]
-          na <- rep(NA_real_, length(rows_by_g[[as.character(g)]]))
-          list(g = g, j = tasks$j[[ii]], mu = na, lwr = na, upr = na,
-               ce = NA_real_, fit = NULL, bin_vals = NULL,
-               error = conditionMessage(e))
-        }
-      )
-    },
+    task_list,
+    .item_data_fit,
+    spec = spec,
     .options  = furrr::furrr_options(
       seed     = TRUE,
-      packages = c("mgcv","stats"),
-      globals  = list(fit_fun = fit_fun, pred_fun = pred_fun, bin_curve = bin_curve,
-                      gam_fml = gam_fml, gam_sep = gam_sep,
-                      rescale_fn = rescale_fn, sv_fn = sv_fn, clamp_fn = clamp_fn,
-                      pred_ocat = if (is_ocat) pred_ocat else NULL,
-                      is_ocat = is_ocat,
-                      ov_cont = ov_cont, ov_ord = ov_ord,
-                      loads_by_item_by_group = loads_by_item_by_group,
-                      loads_by_item_overall = loads_by_item_overall,
-                      vary_by_group = vary_by_group,
-                      eta_cols = eta_cols,
-                      rng_by_item = rng_by_item,
-                      out = out,
-                      fam_for_item = fam_for_item,
-                      rows_by_g = rows_by_g,
-                      level = level,
-                      gam_args_cont = gam_args_cont,
-                      gam_args_ord = gam_args_ord)
+      packages = c("mgcv", "stats")
     ),
     .progress = progress
   )
+  rm(task_list)
 
   failed <- Filter(function(res) !is.null(res$error), task_results)
   failed <- lapply(failed, function(res) {
@@ -764,30 +509,7 @@ item_data <- function(fit,
   })
   if (length(separated)) warning(.gam_separation_warning(separated), call. = FALSE)
 
-  ce_map   <- vector("list", n_groups); names(ce_map) <- as.character(seq_len(n_groups))
-  gam_fits <- vector("list", n_groups); names(gam_fits) <- as.character(seq_len(n_groups))
-  # Category values of items fitted with the logistic GAM (two categories), by group
-  bin_map  <- vector("list", n_groups); names(bin_map) <- as.character(seq_len(n_groups))
-
-  for (res in task_results) {
-    if (is.null(res)) next
-    g <- as.character(res$g); j <- res$j
-    rows_g <- rows_by_g[[g]]
-    nm_est <- paste0("e_est_yhat_", j)
-    nm_lwr <- paste0("e_lwr_yhat_", j)
-    nm_upr <- paste0("e_upr_yhat_", j)
-    out[rows_g, nm_est] <- res$mu
-    out[rows_g, nm_lwr] <- res$lwr
-    out[rows_g, nm_upr] <- res$upr
-    if (is.null(ce_map[[g]])) ce_map[[g]] <- stats::setNames(numeric(length(ov_all)), ov_all)
-    ce_map[[g]][[j]] <- res$ce
-    if (store_fits) {
-      if (is.null(gam_fits[[g]])) gam_fits[[g]] <- stats::setNames(vector("list", length(ov_all)), ov_all)
-      gam_fits[[g]][[j]] <- res$fit
-    }
-    if (!is.null(res$bin_vals)) bin_map[[g]][[j]] <- res$bin_vals
-  }
-
+  out <- .item_data_write_cases(out, task_results, rows_by = list(rows_by_g))
   vmsg("Empirical GAM curves done.")
 
   is_num <- vapply(out, is.numeric, logical(1L))
@@ -796,283 +518,22 @@ item_data <- function(fit,
   for (nm in names(out)[to_double]) out[[nm]] <- as.double(out[[nm]])
 
   vmsg("Computing agreement metrics (r2, rmse, mae, penalized variants)...")
-  metrics <- list()
-  for (g in seq_len(n_groups)) {
-    rows_g <- rows_by_g[[as.character(g)]]
-
-    g_label <- if (n_groups > 1L) {
-      if (gvar %in% names(out)) {
-        gvals <- out[[gvar]][rows_g]
-        idx   <- which(!is.na(gvals) & nzchar(as.character(gvals)))
-        if (length(idx)) as.character(gvals[idx[1]]) else as.character(g)
-      } else {
-        if (!is.null(info$group_labels) && length(info$group_labels) >= g) {
-          as.character(info$group_labels[g])
-        } else {
-          as.character(g)
-        }
-      }
-    } else {
-      if (!is.null(info$group_labels) && length(info$group_labels) >= 1L) {
-        as.character(info$group_labels[1L])
-      } else {
-        "1"
-      }
-    }
-
-    ce_vec  <- ce_map[[as.character(g)]]
-
-    for (j in ov_all) {
-      mcol <- paste0("m_est_yhat_", j)
-      ecol <- paste0("e_est_yhat_", j)
-      if (!all(c(mcol, ecol) %in% names(out))) next
-
-      x <- out[rows_g, mcol, drop = TRUE]
-      y <- out[rows_g, ecol, drop = TRUE]
-      ok <- is.finite(x) & is.finite(y)
-      n_eff <- sum(ok)
-      if (n_eff < 2L || (stats::sd(x[ok]) == 0 && stats::sd(y[ok]) == 0)) {
-        r2 <- rmse <- mae <- NA_real_
-      } else {
-        r  <- suppressWarnings(stats::cor(x[ok], y[ok]))
-        r2 <- if (is.finite(r)) r^2 else NA_real_
-        dif <- y[ok] - x[ok]
-        rmse <- sqrt(mean(dif^2))
-        mae  <- mean(abs(dif))
-      }
-
-      rel_lats <- if (vary_by_group) {
-        li_g <- loads_by_item_by_group[[as.character(g)]] %||% loads_by_item_by_group[[g]]
-        (if (!is.null(li_g)) li_g[[j]] else NULL) %||% loads_by_item_overall[[j]]
-      } else {
-        loads_by_item_overall[[j]]
-      }
-      rel_lats <- rel_lats %||% character(0L)
-      n_rel <- length(rel_lats)
-
-      if (j %in% ov_cont) {
-        cm <- n_rel + 1L
-        type_j <- "continuous"
-      } else {
-        thr_gc <- thr_counts_by_group[[as.character(g)]]
-        n_thr_all  <- if (!is.null(thr_gc)) as.integer(thr_gc$all[[j]]  %||% 0L) else 0L
-        n_thr_free <- if (!is.null(thr_gc)) as.integer(thr_gc$free[[j]] %||% 0L) else 0L
-        n_thr <- if (is.finite(n_thr_all) && n_thr_all > 0L) n_thr_all else n_thr_free
-        if (!is.finite(n_thr) || n_thr <= 0L) {
-          xj <- out[[j]]
-          if (is.factor(xj)) n_thr <- max(0L, nlevels(xj) - 1L) else n_thr <- 0L
-        }
-        cm <- n_rel + n_thr
-        type_j <- "ordinal"
-      }
-
-      ce <- ce_vec[[j]]
-      if (is.finite(ce)) {
-        k_eff <- cm + ce
-      } else {
-        k_eff <- cm
-      }
-
-      if (is.finite(r2) && n_eff > (k_eff + 1)) {
-        r2_pen <- 1 - (1 - r2) * (n_eff - 1) / max(1, n_eff - k_eff - 1)
-      } else {
-        r2_pen <- NA_real_
-      }
-      if (is.finite(rmse) && n_eff > k_eff) {
-        mse <- rmse^2
-        rmse_pen <- sqrt(mse * n_eff / max(1, n_eff - k_eff))
-      } else {
-        rmse_pen <- NA_real_
-      }
-      if (is.finite(mae) && n_eff > k_eff) {
-        mae_pen <- mae * sqrt(n_eff / max(1, n_eff - k_eff))
-      } else {
-        mae_pen <- NA_real_
-      }
-
-      metrics[[length(metrics) + 1L]] <- list(
-        .gid      = g,
-        .group    = g_label,
-        item      = j,
-        type      = type_j,
-        n_eff     = n_eff,
-        c_m       = as.numeric(cm),
-        c_e       = as.numeric(if (is.finite(ce)) ce else NA_real_),
-        k_eff     = as.numeric(k_eff),
-        r2        = r2,
-        rmse      = rmse,
-        mae       = mae,
-        r2_pen    = r2_pen,
-        rmse_pen  = rmse_pen,
-        mae_pen   = mae_pen
-      )
-    }
-  }
-  metrics_tbl <- if (length(metrics)) tibble::as_tibble(do.call(rbind, lapply(metrics, tibble::as_tibble_row)))
-  else tibble::tibble(
-    .gid   = integer(),
-    .group = character(),
-    item   = character(),
-    type   = character(),
-    n_eff  = integer(),
-    c_m    = double(),
-    c_e    = double(),
-    k_eff  = double(),
-    r2     = double(),
-    rmse   = double(),
-    mae    = double(),
-    r2_pen   = double(),
-    rmse_pen = double(),
-    mae_pen  = double()
+  metrics_tbl <- .item_data_metrics(
+    out, task_results, rows_by = list(rows_by_g), ov_all = ov_all, ov_cont = ov_cont,
+    n_groups = n_groups, gvar = gvar, info = info, loads = loads,
+    thr_counts_by_group = thr_counts_by_group
   )
   vmsg("...metrics done.")
 
-  new_data <- NULL
-  if (store_fits) {
-    vmsg("Building new_data via prepare() using original_data as input...")
-    new_data <- tryCatch(
-      prepare(
-        fit   = fit,
-        info  = info,
-        data  = out,
-        level = level,
-        plan  = inner_plan
-      ),
-      error = function(e) {
-        warning(sprintf("prepare() failed inside item_data(): %s", conditionMessage(e)))
-        NULL
-      }
-    )
-    if (!is.null(new_data)) vmsg("...prepare() done.") else vmsg("...prepare() failed (see warning).")
-  }
-
   if (!is.null(new_data) && store_fits) {
     vmsg("Scoring empirical predictions for new_data latent grids...")
-    if (!all(c(".gid", ".latent_var") %in% names(new_data))) {
-      warning("new_data lacks .gid or .latent_var; skipping empirical predictions for new_data.")
-    } else {
-      for (g in seq_len(n_groups)) {
-        rows_ng <- which(new_data$.gid == g)
-        if (!length(rows_ng)) next
-        nd_g <- new_data[rows_ng, , drop = FALSE]
-
-        gf <- gam_fits[[as.character(g)]]
-        if (is.null(gf)) next
-
-        lat_in_row <- as.character(nd_g$.latent_var)
-
-        for (j in ov_all) {
-          fit_gj <- gf[[j]]
-          if (is.null(fit_gj)) next
-
-          rel_lats <- if (vary_by_group) {
-            li_g <- loads_by_item_by_group[[as.character(g)]] %||% loads_by_item_by_group[[g]]
-            (if (!is.null(li_g)) li_g[[j]] else NULL) %||% loads_by_item_overall[[j]]
-          } else {
-            loads_by_item_overall[[j]]
-          }
-          rel_lats <- rel_lats %||% character(0L)
-          if (!length(rel_lats)) next
-
-          for (k in unique(lat_in_row)) {
-            if (!k %in% rel_lats) next
-            sel_k <- which(lat_in_row == k)
-            if (!length(sel_k)) next
-
-            nd_pred <- nd_g[sel_k, rel_lats, drop = FALSE]
-
-            fam_j <- fam_for_item(j)
-            use_beta <- isTRUE(inherits(fam_j, "family")) && identical(fam_j$family, "Beta regression")
-
-            is_ocat_fit <- function(fit_obj) {
-              fam <- fit_obj$family
-              # Robust detection: mgcv::ocat() provides getTheta(); relying on fam$family
-              # string is brittle (it may be "Ordered categorical" etc.).
-              isTRUE(inherits(fam, "family")) && is.function(fam$getTheta)
-            }
-
-            bin_vals <- bin_map[[as.character(g)]][[j]]
-            if (!is.null(bin_vals)) {
-              # Two-category item fitted with the logistic GAM
-              pred_df <- .predict_binary_cols(
-                dat      = nd_pred,
-                fit      = fit_gj,
-                values   = bin_vals,
-                prefixes = c("e_est_", "e_lwr_", "e_upr_"),
-                suffix   = paste0(j, "_", k),
-                level    = level
-              )
-            } else if (is_ocat_fit(fit_gj)) {
-              oc <- pred_ocat(fit_gj, newdata = nd_pred, level = level)
-              pr_mat <- try(suppressWarnings(stats::predict(fit_gj, newdata = nd_pred, type = "response")), silent = TRUE)
-              vals <- ord_value_map[[j]]
-              if (is.matrix(pr_mat) && !is.null(vals) && ncol(pr_mat) == length(vals)) {
-                mu  <- as.numeric(pr_mat %*% vals)
-                lwr <- .emap_expect(oc$E_lwr, vals)
-                upr <- .emap_expect(oc$E_upr, vals)
-                pred_df <- data.frame(
-                  stats::setNames(list(mu),  paste0("e_est_", j, "_", k)),
-                  stats::setNames(list(lwr), paste0("e_lwr_", j, "_", k)),
-                  stats::setNames(list(upr), paste0("e_upr_", j, "_", k))
-                )
-              } else {
-                if (is.null(vals)) {
-                  R <- length(fit_gj$family$getTheta(trans = TRUE)) + 1L
-                  rj <- rng_by_item[[j]]
-                  to_original_from_scores <- function(E) {
-                    if (!is.finite(rj[1]) || !is.finite(rj[2]) || R <= 1L) return(E)
-                    rj[1] + (E - 1) * ((rj[2] - rj[1]) / (R - 1))
-                  }
-                  pred_df <- data.frame(
-                    stats::setNames(list(to_original_from_scores(oc$E_est)), paste0("e_est_", j, "_", k)),
-                    stats::setNames(list(to_original_from_scores(oc$E_lwr)), paste0("e_lwr_", j, "_", k)),
-                    stats::setNames(list(to_original_from_scores(oc$E_upr)), paste0("e_upr_", j, "_", k))
-                  )
-                } else {
-                  pred_df <- data.frame(
-                    stats::setNames(list(.emap_expect(oc$E_est, vals)), paste0("e_est_", j, "_", k)),
-                    stats::setNames(list(.emap_expect(oc$E_lwr, vals)), paste0("e_lwr_", j, "_", k)),
-                    stats::setNames(list(.emap_expect(oc$E_upr, vals)), paste0("e_upr_", j, "_", k))
-                  )
-                }
-              }
-            } else {
-              pred_df <- pred_fun(
-                dat      = nd_pred,
-                fit      = fit_gj,
-                prefixes = c("e_est_", "e_lwr_", "e_upr_"),
-                suffix   = paste0(j, "_", k),
-                level    = level
-              )
-
-              if ((j %in% ov_ord && !is_ocat) || use_beta) {
-                rj <- rng_by_item[[j]]
-                to_original_scale <- function(p01) { d <- rj[2] - rj[1]; p01 * d + rj[1] }
-                cn <- names(pred_df)
-                pred_df[[cn[1]]] <- to_original_scale(clamp_fn(pred_df[[cn[1]]]))
-                pred_df[[cn[2]]] <- to_original_scale(clamp_fn(pred_df[[cn[2]]]))
-                pred_df[[cn[3]]] <- to_original_scale(clamp_fn(pred_df[[cn[3]]]))
-                pred_df[[cn[1]]] <- pmin(rj[2], pmax(rj[1], pred_df[[cn[1]]]))
-                pred_df[[cn[2]]] <- pmin(rj[2], pmax(rj[1], pred_df[[cn[2]]]))
-                pred_df[[cn[3]]] <- pmin(rj[2], pmax(rj[1], pred_df[[cn[3]]]))
-              }
-            }
-
-            for (cn in names(pred_df)) {
-              new_data[rows_ng[sel_k], cn] <- pred_df[[cn]]
-            }
-          }
-        }
-      }
+    if (grid_ok) {
+      new_data <- .item_data_write_grid(new_data, task_results, ov_all = ov_all,
+                                        n_groups = n_groups)
     }
     # Items whose GAM could not be fitted keep their columns, filled with NA
     for (f in failed) {
-      rel_lats <- if (vary_by_group) {
-        li_g <- loads_by_item_by_group[[as.character(f$g)]] %||% loads_by_item_by_group[[f$g]]
-        (if (!is.null(li_g)) li_g[[f$j]] else NULL) %||% loads_by_item_overall[[f$j]]
-      } else {
-        loads_by_item_overall[[f$j]]
-      }
+      rel_lats <- .item_rel_lats(f$g, f$j, loads)
       for (k in intersect(rel_lats, unique(as.character(new_data$.latent_var)))) {
         for (cn in paste0(c("e_est_", "e_lwr_", "e_upr_"), f$j, "_", k)) {
           if (!cn %in% names(new_data)) new_data[[cn]] <- NA_real_
@@ -1129,6 +590,3 @@ item_data <- function(fit,
 
   return(res)
 }
-
-
-

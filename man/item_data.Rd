@@ -80,8 +80,10 @@ host names are not accepted here.}
 
 \item{verbose}{Logical; whether to print progress messages (default = \code{TRUE}).}
 
-\item{store_fits}{Logical; whether to store fitted GAM models and use them to compute
-predictions for latent grids via \code{prepare()} (default = \code{TRUE}).}
+\item{store_fits}{Logical; whether to compute the empirical curves on the
+latent grids of \code{\link[=prepare]{prepare()}} as well (\code{new_data}; default \code{TRUE}). With
+\code{FALSE}, no grid is built and \code{new_data} is \code{NULL}. The fitted GAM objects
+themselves are not returned in either case.}
 
 \item{x}{An object of class \code{lavdiag_item_data} returned by \code{item_data()}.}
 
@@ -156,6 +158,7 @@ Internally, the function:
 \item Verifies that the input \code{lavaan}/\code{blavaan} model converged and
 contains latent variables.
 \item Extracts factor loadings and thresholds per group.
+\item Builds the latent grids with \code{\link[=prepare]{prepare()}} (unless \code{store_fits = FALSE}).
 \item Runs parallelized GAM fitting (\code{mgcv::gam}) for each item and group,
 using either Gaussian, Beta, or ordinal (\code{ocat}) families; binary
 items under \code{ocat} get a logistic (\code{binomial}) GAM. Each latent
@@ -168,7 +171,8 @@ such score belongs to a single response pattern, the score
 determines the item responses and the empirical curves are unstable.
 \item Produces empirical item curves and agreement metrics between
 model-based and empirical predictions (R², RMSE, MAE, and penalized variants).
-\item Optionally, predicts empirical curves for latent grids produced by \code{prepare()}.
+\item Optionally, predicts the empirical curves on the latent grids, with
+the same GAM fits.
 }
 }
 \section{Parallelization}{
@@ -177,8 +181,8 @@ The factor scores of models with ordinal items are computed first, by
 \code{\link[=factor_scores]{factor_scores()}} with this call's \code{workers}: lavaan scores them in parallel
 without futures, and only for data with at least 1000 distinct response
 patterns unless \code{workers} is given. \code{plan = "sequential"} and \code{"none"} mean
-no workers for this step. The GAM fits (\code{furrr::future_map()} over groups
-and items) and the latent grids (\code{\link[=prepare]{prepare()}}) then run under one plan, set
+no workers for this step. The latent grids (\code{\link[=prepare]{prepare()}}) and the GAM fits
+(\code{furrr::future_map()} over groups and items) then run under one plan, set
 once per call and restored afterwards:
 \itemize{
 \item \code{"auto"} (default): a parallel plan you have set with \code{\link[future:plan]{future::plan()}}
