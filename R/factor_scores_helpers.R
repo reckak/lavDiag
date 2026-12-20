@@ -743,9 +743,9 @@
 # Share of re-scored cases above which print() of factor_scores() adds a
 # second line and item_data(scores = "ml") warns that the scores mix two
 # methods. Short ordinal scales often exceed it: every case with all
-# indicators of a factor in an extreme category is re-scored. Provisional
-# value, to be decided by the maintainer; see dev/simulations/extreme_share.R
-# and "Re-scored cases and item curves" in dev/architecture.md.
+# indicators of a factor in an extreme category is re-scored. The value was
+# chosen from the calibration simulation dev/simulations/extreme_share.R
+# (summary in "Re-scored cases and item curves" in dev/architecture.md).
 .fs_extreme_share <- 0.05
 
 # Input of augment() and prepare() -------------------------------------------

@@ -46,8 +46,8 @@
   `scores = "pv"` avoids. Printing a `factor_scores()` table adds its second
   line above the same share (before: above a fifth of the cases), and the
   line now points to `plausible_values()` and `item_data(scores = "pv")`.
-  The share of 5% is provisional; `dev/simulations/extreme_share.R` is the
-  simulation behind it.
+  The share of 5% comes from the calibration simulation in
+  `dev/simulations/extreme_share.R`.
 * `prepare()` accepts `grid_range` (passed through `...`): a data frame
   with the columns `.gid`, `.latent_var`, `lower` and `upper` that fixes the
   range of the latent grid of some latent variables in some groups. Without

@@ -234,9 +234,9 @@ CIs, ...) or `"by_item"` (each item's block together).
   `rule` is the rule actually used, `"mad"` when `"se"` fell back).
   `print.lavdiag_factor_scores()` (`print_lavdiag_factor_scores.R`) writes one
   line above the tibble when `n_corrected > 0`, and a second one, pointing
-  to plausible values, when more than `.fs_extreme_share` (0.05, provisional)
-  of the rows were re-scored; nothing is signalled when the scores are
-  computed. `.fs_note()` builds the lines. `item_data(scores = "ml")` reads
+  to plausible values, when more than `.fs_extreme_share` (0.05) of the rows
+  were re-scored; nothing is signalled when the scores are computed.
+  `.fs_note()` builds the lines. `item_data(scores = "ml")` reads
   the same attribute and warns above the same share (see "Re-scored cases
   and item curves" below).
 
@@ -535,19 +535,22 @@ attribute `lavdiag_fs_meta` of the scores (computed or passed in `data`) and
 warns once when `n_corrected / n_rows > .fs_extreme_share`; without the
 attribute (e.g. a plain table) it does not warn. `factor_scores()` itself
 stays silent, and `print()` of its table adds the second line of
-`.fs_note()` above the same share. The value 0.05 is provisional (the
-maintainer decides).
+`.fs_note()` above the same share. The value 0.05 was chosen from the
+simulation below: up to 5% re-scored cases the ML curves are no worse than
+the reference, from there on they are worse (with the caveats for 3-item
+scales and large N at the end of this section).
 
-`dev/simulations/extreme_share.R` (output `extreme_share.csv`) calibrates
-it: correct one-factor ordinal models, N = 1000, 3/4/6/9/12 items x 2/3/5
-equally likely categories x standardized loadings 0.5/0.8, 20 replications
-per cell (600 runs, fixed seeds, `item_data(plan = "sequential")`). Each data
-set goes through `item_data()` with the default scores (ML + EBM), with the
-true latent values in place of the scores, and with plausible values (two
-draws). Measures, averaged over the items: RMSE between model-implied and
-empirical curve in percent of the item's range, and the share of cases at
-which the model curve lies outside the 95% band of the empirical curve
-("out", the misfit `item_plot()` shows). By share of re-scored cases:
+`dev/simulations/extreme_share.R` (output `extreme_share.csv`) is the
+calibration simulation: correct one-factor ordinal models, N = 1000,
+3/4/6/9/12 items x 2/3/5 equally likely categories x standardized loadings
+0.5/0.8, 20 replications per cell (600 runs, fixed seeds,
+`item_data(plan = "sequential")`). Each data set goes through `item_data()`
+with the default scores (ML + EBM), with the true latent values in place of
+the scores, and with plausible values (two draws). Measures, averaged over
+the items: RMSE between model-implied and empirical curve in percent of the
+item's range, and the share of cases at which the model curve lies outside
+the 95% band of the empirical curve ("out", the misfit `item_plot()` shows).
+By share of re-scored cases:
 
 | share | runs | RMSE true | RMSE ML | RMSE PV | out true | out ML | out PV |
 |---|---|---|---|---|---|---|---|
