@@ -59,7 +59,15 @@
 #'   host names are not accepted here.
 #' @param ... Additional arguments passed unchanged to both sub-functions (e.g.,
 #'   `level`, `vcov_type`, `length.out`, `other_latents`, `latent_var_as_factor`,
-#'   `se`, `se_summary`).
+#'   `se`, `se_summary`, `grid_range`). `grid_range` fixes the range of the
+#'   grid of some latent variables: a data frame with one row per group and
+#'   latent variable and the columns `.gid` (group number, 1, 2, ... in the
+#'   order of the groups in the model), `.latent_var` (name of the latent
+#'   variable), `lower` and `upper` (finite numbers, `lower < upper`). The
+#'   grid of such a latent variable runs from `lower` to `upper` in that
+#'   group; the other latent variables, and all of them without `grid_range`
+#'   (the default), span the range of their factor scores in `data`.
+#'   [item_data()] uses it with plausible values (see there).
 #'
 #' @return A tibble. For mixed models, it is the full join of the two branches
 #'   using shared ID columns (see **Merging**). For single-type models, it is the

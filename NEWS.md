@@ -23,6 +23,10 @@
 * `augment()` and `prepare()` accept one draw as `data`
   (`augment(fit, data = pv[pv$.draw == 1, ])`); `augment()` refuses a table
   with several draws. Results of existing functions are unchanged.
+* `prepare()` accepts `grid_range` (passed through `...`): a data frame
+  with the columns `.gid`, `.latent_var`, `lower` and `upper` that fixes the
+  range of the latent grid of some latent variables in some groups. Without
+  it the grids span the range of the factor scores, as before.
 
 ### Bug fixes
 

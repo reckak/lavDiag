@@ -48,7 +48,9 @@ fitted lavaan model (fit)
 |     +-- .prepare_ordinal()     same for ordinal items; parallel over (group x latent) via future.apply
 |     (each branch runs only if the model has that indicator type; an error in a
 |      branch stops prepare() with the original error as parent; mixed models:
-|      full join of both branches on .rid/.gid/.group/.latent_var)
+|      full join of both branches on .rid/.gid/.group/.latent_var; the optional
+|      `grid_range`, passed through `...`, fixes the range of some (group x latent)
+|      blocks, checked by .check_grid_range() in prepare_helpers.R)
 |
 +-- item_data(fit) ............................. augment() + prepare() grid, then one GAM per
 |     |                                          item and group (furrr) that predicts the cases
@@ -94,7 +96,7 @@ Two patterns recur everywhere:
 | `lavPredict_parallel()` (deprecated) | `lavPredict_parallel.R` | `factor_scores()` | as `factor_scores()`; multi-group with `return_type = "list"` (default): list of plain tibbles per group | `test-lavPredict_parallel.R` |
 | `plausible_values()` | `plausible_values.R` | `plausible_values_helpers.R`, `.fs_as_list()`, `.fs_plain_matrix()`, `.ordinal_scores()`, `.ordinal_codes_to_scores()` | tibble of class `lavdiag_plausible_values`; attribute `lavdiag_pv_meta` | `test-plausible_values.R` |
 | `augment()` | `augment.R` | `.augment_continuous()`, `.augment_ordinal()`, `ordinal_helpers.R` | tibble | `test-augment.R`, `test-ordinal.R`, `test-ordinal_codes.R` |
-| `prepare()` | `prepare.R` | `.prepare_continuous()`, `.prepare_ordinal()`, `ordinal_helpers.R`, `.set_future_plan()` | tibble | `test-prepare.R`, `test-ordinal.R`, `test-ordinal_codes.R` |
+| `prepare()` | `prepare.R` | `.prepare_continuous()`, `.prepare_ordinal()`, `prepare_helpers.R`, `ordinal_helpers.R`, `.set_future_plan()` | tibble | `test-prepare.R`, `test-ordinal.R`, `test-ordinal_codes.R` |
 | `item_data()` | `item_data.R` | `item_data_fit.R`, `item_data_helpers.R`, `.set_future_plan()` | list of class `lavdiag_item_data`: `original_data`, `metrics`, `new_data`; attribute `lavdiag_item_meta` | `test-item_data.R`, `test-ordinal_codes.R` |
 | `item_plot()` | `item_plot.R` | | ggplot | `test-item_plot.R` |
 | `resid_cor()` | `resid_cor.R` | | tibble | `test-resid_cor.R` |

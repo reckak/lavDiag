@@ -45,7 +45,15 @@ host names are not accepted here.}
 
 \item{...}{Additional arguments passed unchanged to both sub-functions (e.g.,
 \code{level}, \code{vcov_type}, \code{length.out}, \code{other_latents}, \code{latent_var_as_factor},
-\code{se}, \code{se_summary}).}
+\code{se}, \code{se_summary}, \code{grid_range}). \code{grid_range} fixes the range of the
+grid of some latent variables: a data frame with one row per group and
+latent variable and the columns \code{.gid} (group number, 1, 2, ... in the
+order of the groups in the model), \code{.latent_var} (name of the latent
+variable), \code{lower} and \code{upper} (finite numbers, \code{lower < upper}). The
+grid of such a latent variable runs from \code{lower} to \code{upper} in that
+group; the other latent variables, and all of them without \code{grid_range}
+(the default), span the range of their factor scores in \code{data}.
+\code{\link[=item_data]{item_data()}} uses it with plausible values (see there).}
 }
 \value{
 A tibble. For mixed models, it is the full join of the two branches
