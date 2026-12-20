@@ -36,6 +36,11 @@
 #'   a group-wise summary of original SEs.
 #' @param se_summary One of `"median"` (default) or `"mean"`. Determines how original
 #'   factor-score SEs are summarised within *(group × latent)* to fill the grid.
+#' @param grid_range Optional data frame that fixes the range of the grid for
+#'   some *(group × latent)* blocks: columns `.gid`, `.latent_var`, `lower`,
+#'   `upper`, one row per block (see `.check_grid_range()`). Blocks without a
+#'   row, and all blocks when `NULL` (default), use the range of the factor
+#'   scores in `data`.
 #'
 #' @return A `tibble` with:
 #' \itemize{
@@ -70,7 +75,8 @@
                                 other_latents        = c("mean", "zero"),
                                 latent_var_as_factor = TRUE,
                                 se                   = TRUE,
-                                se_summary           = c("median","mean")) {
+                                se_summary           = c("median","mean"),
+                                grid_range           = NULL) {
 
   # -- Assertions --------------------------------------------------------------
   .assert_lavaan_fit(
@@ -99,6 +105,7 @@
 
   if (length(ov_cont) == 0L) rlang::abort("No continuous indicators in the model.")
   if (length(latent_names) == 0L) rlang::abort("No latent variables detected.")
+  grid_range <- .check_grid_range(grid_range, n_groups, latent_names)
 
   # -- Factor scores only for ranges (and optional SE summaries) ---------------
   fs_df <- if (is.null(data)) {
@@ -216,7 +223,7 @@
     fs_g <- fs_df[fs_df$.gid == g, latent_names, drop = FALSE]
     for (k in seq_along(latent_names)) {
       kname <- latent_names[k]
-      r_gk  <- rng_or_fallback(fs_g[[kname]])
+      r_gk  <- .grid_range_of(grid_range, g, kname, rng_or_fallback(fs_g[[kname]]))
       seq_k <- seq(from = r_gk[1], to = r_gk[2], length.out = length.out)
 
       # materialize rows; vary only k-th latent

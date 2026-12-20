@@ -26,6 +26,10 @@
 #'   see `.set_future_plan()`. `"none"` keeps the current plan and computes without futures.
 #' @param workers Optional number of local workers (default `parallelly::availableCores(omit = 1)`)
 #' @param cluster Optional cluster (for plan = "cluster")
+#' @param grid_range Optional data frame that fixes the range of the grid for
+#'   some (group x latent) blocks: columns `.gid`, `.latent_var`, `lower`,
+#'   `upper` (see `.check_grid_range()`). Other blocks, and all blocks when
+#'   `NULL` (default), use the range of the factor scores in `data`.
 #'
 #' @return tibble like the original `prepare_ordinal()`
 #' @noRd
@@ -43,7 +47,8 @@
                              se_summary            = c("median","mean"),
                              plan                  = c("auto","none","multisession","multicore","sequential","cluster"),
                              workers               = NULL,
-                             cluster               = NULL) {
+                             cluster               = NULL,
+                             grid_range            = NULL) {
 
   # -- Assertions --------------------------------------------------------------
   .assert_lavaan_fit(
@@ -75,6 +80,7 @@
 
   if (length(ov_ord) == 0L) rlang::abort("No ordinal indicators in the model.")
   if (length(latent_names) == 0L) rlang::abort("No latent variables detected.")
+  grid_range <- .check_grid_range(grid_range, n_groups, latent_names)
 
   # -- Factor scores for ranges (and optional SE summaries) --------------------
   # Computed without futures (factor_scores()), before the plan is set
@@ -163,7 +169,7 @@
     fs_g <- fs_df[fs_df$.gid == g, latent_names, drop = FALSE]
     for (k in seq_along(latent_names)) {
       kname <- latent_names[k]
-      r_gk  <- rng_or_fallback(fs_g[[kname]])
+      r_gk  <- .grid_range_of(grid_range, g, kname, rng_or_fallback(fs_g[[kname]]))
       seq_k <- seq(from = r_gk[1], to = r_gk[2], length.out = length.out)
       mat   <- matrix(base_vec, nrow = length.out, ncol = length(base_vec), byrow = TRUE)
       colnames(mat) <- names(base_vec)

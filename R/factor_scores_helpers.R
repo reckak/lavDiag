@@ -731,19 +731,22 @@
     as.integer(n), as.integer(meta$n_rows), toupper(meta$method),
     meta$fallback_method, meta$rule, format(meta$k)
   )
-  if (isTRUE(n / meta$n_rows > .fs_mixed_share)) {
+  if (isTRUE(n / meta$n_rows > .fs_extreme_share)) {
     note <- c(note, sprintf(
-      "# The scores mix two methods (%s and %s); method = \"%s\" scores all cases with one method.",
-      toupper(meta$method), meta$fallback_method, meta$fallback_method
+      "# The scores mix two methods (%s and %s); for item curves use plausible_values() or item_data(scores = \"pv\").",
+      toupper(meta$method), meta$fallback_method
     ))
   }
   note
 }
 
-# Share of re-scored cases above which print() points out that the table mixes
-# two scoring methods. Short ordinal scales often exceed it: every case with all
-# indicators of a factor in an extreme category is re-scored.
-.fs_mixed_share <- 0.2
+# Share of re-scored cases above which print() of factor_scores() adds a
+# second line and item_data(scores = "ml") warns that the scores mix two
+# methods. Short ordinal scales often exceed it: every case with all
+# indicators of a factor in an extreme category is re-scored. Provisional
+# value, to be decided by the maintainer; see dev/simulations/extreme_share.R
+# and "Re-scored cases and item curves" in dev/architecture.md.
+.fs_extreme_share <- 0.05
 
 # Input of augment() and prepare() -------------------------------------------
 

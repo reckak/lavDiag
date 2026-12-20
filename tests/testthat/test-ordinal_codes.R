@@ -174,8 +174,11 @@ test_that("item_data() gives model and empirical curves on the original codes", 
   skip_on_cran() # mgcv + GAMs can be slower on CRAN
   fit0 <- .fit_hs_ord(.m_visual, first = 0L)
   fit1 <- .fit_hs_ord(.m_visual)
-  r0 <- item_data(fit0, plan = "sequential", progress = FALSE, verbose = FALSE)
-  r1 <- item_data(fit1, plan = "sequential", progress = FALSE, verbose = FALSE)
+  # 55 of 301 cases are re-scored with EBM, which item_data() warns about
+  expect_warning(r0 <- item_data(fit0, plan = "sequential", progress = FALSE, verbose = FALSE),
+                 "re-scored with EBM")
+  expect_warning(r1 <- item_data(fit1, plan = "sequential", progress = FALSE, verbose = FALSE),
+                 "re-scored with EBM")
 
   meta0 <- attr(r0, "lavdiag_item_meta")
   expect_equal(meta0$ord_value_map$x1, c(0, 1, 2))

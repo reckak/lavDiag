@@ -48,10 +48,14 @@ fitted lavaan model (fit)
 |     +-- .prepare_ordinal()     same for ordinal items; parallel over (group x latent) via future.apply
 |     (each branch runs only if the model has that indicator type; an error in a
 |      branch stops prepare() with the original error as parent; mixed models:
-|      full join of both branches on .rid/.gid/.group/.latent_var)
+|      full join of both branches on .rid/.gid/.group/.latent_var; the optional
+|      `grid_range`, passed through `...`, fixes the range of some (group x latent)
+|      blocks, checked by .check_grid_range() in prepare_helpers.R)
 |
-+-- item_data(fit) ............................. augment() + one GAM per item and group (furrr)
-|     |                                          + prepare() grid scored by the GAMs
++-- item_data(fit) ............................. augment() + prepare() grid, then one GAM per
+|     |                                          (draw x) item and group (furrr) that predicts the cases
+|     |                                          and the grid (.item_data_fit()); draws pooled
+|     |                                          by Rubin's rules (.item_data_pool())
 |     +-- item_plot(x, latent) ................ ggplot of model vs empirical curves
 |
 +-- resid_cor(fit) ............................. lavaan::lavResiduals() as a tidy table
@@ -93,8 +97,8 @@ Two patterns recur everywhere:
 | `lavPredict_parallel()` (deprecated) | `lavPredict_parallel.R` | `factor_scores()` | as `factor_scores()`; multi-group with `return_type = "list"` (default): list of plain tibbles per group | `test-lavPredict_parallel.R` |
 | `plausible_values()` | `plausible_values.R` | `plausible_values_helpers.R`, `.fs_as_list()`, `.fs_plain_matrix()`, `.ordinal_scores()`, `.ordinal_codes_to_scores()` | tibble of class `lavdiag_plausible_values`; attribute `lavdiag_pv_meta` | `test-plausible_values.R` |
 | `augment()` | `augment.R` | `.augment_continuous()`, `.augment_ordinal()`, `ordinal_helpers.R` | tibble | `test-augment.R`, `test-ordinal.R`, `test-ordinal_codes.R` |
-| `prepare()` | `prepare.R` | `.prepare_continuous()`, `.prepare_ordinal()`, `ordinal_helpers.R`, `.set_future_plan()` | tibble | `test-prepare.R`, `test-ordinal.R`, `test-ordinal_codes.R` |
-| `item_data()` | `item_data.R` | `item_data_helpers.R`, `.set_future_plan()` | list of class `lavdiag_item_data`: `original_data`, `metrics`, `new_data`; attribute `lavdiag_item_meta` | `test-item_data.R`, `test-ordinal_codes.R` |
+| `prepare()` | `prepare.R` | `.prepare_continuous()`, `.prepare_ordinal()`, `prepare_helpers.R`, `ordinal_helpers.R`, `.set_future_plan()` | tibble | `test-prepare.R`, `test-ordinal.R`, `test-ordinal_codes.R` |
+| `item_data()` | `item_data.R` | `item_data_fit.R`, `item_data_helpers.R`, `.set_future_plan()` | list of class `lavdiag_item_data`: `original_data`, `metrics`, `new_data`; attribute `lavdiag_item_meta` | `test-item_data.R`, `test-ordinal_codes.R` |
 | `item_plot()` | `item_plot.R` | | ggplot | `test-item_plot.R` |
 | `resid_cor()` | `resid_cor.R` | | tibble | `test-resid_cor.R` |
 | `resid_corrplot()` | `resid_corrplot.R` | | invisible `NULL`, or `recordedplot`(s) with `record = TRUE` | `test-resid_corrplot.R` |
@@ -169,7 +173,7 @@ Row-level outputs start with the anchor columns:
 | `.rid` | row id: case index from `lavInspect(fit, "case.idx")`, or the grid row in `prepare()` |
 | `.gid` | group number (1, 2, ...) in lavaan's group order |
 | `.group` | group label (`NA` for single-group models) |
-| `.draw` | `plausible_values()` only: number of the draw (1, 2, ...); dropped by `.fs_group_list()` |
+| `.draw` | `plausible_values()` and `item_data(scores = "pv")$original_data`: number of the draw (1, 2, ...), integer, after `.group`; dropped by `.fs_group_list()` |
 | `.latent_var` | `prepare()` only: the latent varied in this block of grid rows |
 
 Then the factor scores (named after the latent variables), their standard
@@ -229,9 +233,12 @@ CIs, ...) or `"by_item"` (each item's block together).
   is also `NA` for the rule `"se"`, which needs no grouping of the cases;
   `rule` is the rule actually used, `"mad"` when `"se"` fell back).
   `print.lavdiag_factor_scores()` (`print_lavdiag_factor_scores.R`) writes one
-  line above the tibble when `n_corrected > 0`, and a second one when more
-  than `.fs_mixed_share` (0.2) of the rows were re-scored; nothing is
-  signalled when the scores are computed. `.fs_note()` builds the lines.
+  line above the tibble when `n_corrected > 0`, and a second one, pointing
+  to plausible values, when more than `.fs_extreme_share` (0.05, provisional)
+  of the rows were re-scored; nothing is signalled when the scores are
+  computed. `.fs_note()` builds the lines. `item_data(scores = "ml")` reads
+  the same attribute and warns above the same share (see "Re-scored cases
+  and item curves" below).
 
   Why the default rule is `"se"`: a pattern with every ordinal indicator of
   a factor in an extreme category has a monotone likelihood and no ML
@@ -379,7 +386,28 @@ or Phi that is not positive definite. Multilevel models are rejected by
 ## Empirical curves (`item_data()`)
 
 One GAM per item and group, `y ~ s(lv1) + s(lv2) + ...` over the latent
-variables the item loads on, fitted to the factor scores in `original_data`.
+variables the item loads on, fitted to the factor scores in `original_data`
+(or, with `scores = "pv"`, one GAM per draw, item and group; see below).
+
+Order of the steps: scores (`factor_scores()` or `plausible_values()`), plan, `augment()`, the latent
+grids (`prepare(data = <augmented data>)`, only with `store_fits = TRUE`),
+then the GAMs. The grid needs only the scores (ranges and means of the latent
+columns), so it is built before the GAMs, and each GAM task predicts both the
+cases and the grid rows of its group. One task (`.item_data_fit()` in
+`item_data_fit.R`) gets its own data: the item and its latent variables for
+the cases of its group, and the grid rows of the group (`.item_data_grid_rows()`),
+not the whole table. It returns numeric vectors only (predictions with their
+interval bounds for the cases and the grid, `ce`, `sep`, the category values
+of a logistic GAM, mgcv's error message); no `mgcv::gam` object travels back
+to the main process, and none is kept or returned. The tasks carry a draw
+index `d` (1 for factor scores; the draw for plausible values). Each branch of the task (family and
+item type, list below) defines one prediction function, which computes the
+curve of the cases and of the grid, so both are on the same scale. (Before,
+the main process scored the grid with its own rules and took every GAM with
+a `getTheta()` function for an `ocat` fit; all mgcv extended families have
+one, so betar curves on the grid were wrong.) The main process writes the
+predictions into `original_data` (`.item_data_write_cases()`) and `new_data`
+(`.item_data_write_grid()`) and computes the metrics (`.item_data_metrics()`).
 `.gam_formula()` builds the formula from the complete cases: a smooth needs
 at least as many distinct covariate values as its basis dimension k (mgcv's
 1-D default is 10, the minimum 3), so a latent variable with 3-9 distinct
@@ -439,13 +467,150 @@ Families:
 - continuous item: `fam_cont` (Beta on the rescaled item by default, Gaussian
   on the raw item), or `ocat` for items with at most `max_cat` values.
 
+### Plausible values (`scores = "pv"`)
+
+`scores` resolves with `data` like this (`missing()` tells given from default
+arguments; a table with a column `.draw` holds plausible values, whatever its
+class):
+
+| `data` | `scores` | result |
+|---|---|---|
+| `NULL` | `"ml"` (default) | `factor_scores()` as before |
+| `NULL` | `"pv"` | `plausible_values(fit, n_draws, seed, info)`, before the plan is set |
+| with `.draw` | not given or `"pv"` | plausible values; `n_draws` = number of draws in the table, `seed` from `attr(data, "lavdiag_pv_meta")` (else `NULL`) |
+| with `.draw` | `"ml"` | error |
+| without `.draw` | `"pv"` | error |
+| with `.draw` | `n_draws` or `seed` given | warning: ignored |
+| `NULL` or without `.draw` | `"ml"`, `n_draws` or `seed` given | warning: ignored |
+
+`augment()` runs once per draw (it refuses several draws), and `.draw` is put
+back after `.group`; `original_data` is the row bind, draw by draw. `rows_by`
+(a list over draws of the rows of each group) replaces the single list of
+group rows. The grid: for each group and latent variable, `grid_range` is the
+intersection of the ranges of the draws (largest minimum to smallest
+maximum), passed to `prepare()`, which holds the other latent variables at
+their mean over the whole table, i.e. over all draws. When that interval is
+empty or a single point for some (group, latent variable) (tiny groups, or
+draws that barely overlap), `item_data()` does not call `prepare()` at all:
+it warns once, naming the latent variables (and groups), and `new_data` is
+`NULL`, as after a failure of `prepare()`. A grid over the union of the
+ranges would make some draws' GAMs extrapolate. One
+`furrr::future_map()` runs all (draw x group x item) tasks (group fastest,
+then item, then draw), so one pool of workers serves all draws; the grid rows
+of a (group, item) are the same in every draw and are computed once.
+
+Each task returns `bounded`: `TRUE` when its curve is bounded by the item's
+range (clamped, binary or `ocat`), `FALSE` for the raw (Gaussian) curve.
+`.item_data_write_grid()` pools the draws whose GAM was fitted with
+`.item_data_pool()` (Rubin's rules, Rubin 1987): estimate = mean; `W` =
+mean of `((upr - lwr) / (2z))^2`; `B` = variance of the estimates; `T = W +
+(1 + 1/M) B`; Rubin's df (normal quantile for `B = 0`); the mean distances
+of the per-draw bounds from the estimate are widened by `t sqrt(T) / (z
+sqrt(W))` (symmetric `est +- t sqrt(T)` when `W = 0`), and the result is
+clamped to the item's range when all draws are bounded. The intervals live on
+the item's (response) scale, where they are returned; for binary and Beta
+GAMs they come from the logit scale and are asymmetric there, which the
+scaling keeps. One draw (or one successful GAM) is passed through unchanged.
+`.item_data_metrics()` already pools per-draw metrics (`n_eff` of one draw,
+means of `r2`, `mae`, `c_e`, `rmse = sqrt(mean(mse))`).
+
+Warnings are aggregated over draws, one per call: `.gam_fit_warning(failed,
+n_draws)` lists each (item, group) once with "k of M draws" and mgcv's
+messages; the item gets NA columns in `new_data` only when its GAM failed in
+all draws (otherwise the curve is pooled over the rest), and NA rows in
+`original_data` for the failed draws. `.gam_separation_warning(separated,
+n_draws)` gives the mean share over the draws above the threshold and their
+number. The few-distinct-scores warning counts draws, too. With factor scores
+(`n_draws = NULL` in the builders) the texts are those of earlier versions.
+
+The metadata get `scores`, `n_draws` (`NA` for factor scores) and `seed`
+(`NULL` for factor scores). `item_plot()` draws the points of the first draw
+present in `original_data` (`min(.draw)`, also after filtering) and the
+pooled curves of `new_data`.
+
+### Re-scored cases and item curves (`.fs_extreme_share`)
+
+`item_data(scores = "ml")` reads `n_corrected` and `n_rows` from the
+attribute `lavdiag_fs_meta` of the scores (computed or passed in `data`) and
+warns once when `n_corrected / n_rows > .fs_extreme_share`; without the
+attribute (e.g. a plain table) it does not warn. `factor_scores()` itself
+stays silent, and `print()` of its table adds the second line of
+`.fs_note()` above the same share. The value 0.05 is provisional (the
+maintainer decides).
+
+`dev/simulations/extreme_share.R` (output `extreme_share.csv`) calibrates
+it: correct one-factor ordinal models, N = 1000, 3/4/6/9/12 items x 2/3/5
+equally likely categories x standardized loadings 0.5/0.8, 20 replications
+per cell (600 runs, fixed seeds, `item_data(plan = "sequential")`). Each data
+set goes through `item_data()` with the default scores (ML + EBM), with the
+true latent values in place of the scores, and with plausible values (two
+draws). Measures, averaged over the items: RMSE between model-implied and
+empirical curve in percent of the item's range, and the share of cases at
+which the model curve lies outside the 95% band of the empirical curve
+("out", the misfit `item_plot()` shows). By share of re-scored cases:
+
+| share | runs | RMSE true | RMSE ML | RMSE PV | out true | out ML | out PV |
+|---|---|---|---|---|---|---|---|
+| 0-1% | 83 | 1.07 | 0.47 | 0.87 | 1.2 | 0.1 | 0.3 |
+| 1-2.5% | 36 | 1.23 | 0.78 | 0.87 | 3.9 | 1.9 | 0.1 |
+| 2.5-5% | 85 | 1.30 | 1.06 | 0.87 | 6.5 | 3.9 | 0.6 |
+| 5-10% | 91 | 1.34 | 1.89 | 0.91 | 8.5 | 13.5 | 1.1 |
+| 10-20% | 125 | 1.43 | 6.61 | 0.86 | 10.1 | 35.5 | 1.5 |
+| 20-40% | 130 | 1.77 | 16.55 | 1.14 | 12.3 | 28.9 | 4.7 |
+| 40-100% | 50 | 1.79 | 26.75 | 1.31 | 17.3 | 22.4 | 9.6 |
+
+Up to 5% re-scored cases the ML curves agree with the model at least as well
+as the curves on the true values (the ML score contains the item itself, so
+its GAM is less noisy); from 5-10% on, both measures exceed the reference
+and grow quickly. Plausible values stay at or below the reference
+throughout (they are drawn given the estimated parameters, so the
+reference, which also carries the error of the estimates, is a little
+higher). The share is a proxy: with 3 items and 5 categories (loading 0.5,
+4.8% re-scored) the ML curves already miss the model (RMSE 2.4 vs 1.8, out
+27% vs 14%), while 12 items with 3 categories and 10% re-scored show none.
+With 3 binary items "out" fails (the bands are very wide) and only RMSE
+shows the misfit (40% of the range). The spurious misfit is a bias that does
+not shrink with N, while GAM noise does, so at N much larger than 1000 it
+becomes visible at smaller shares.
+
+### Real misfit on plausible values
+
+Plausible values are drawn under the fitted model, so a misfitting item
+pulls less on them than on the true latent values, and its misfit looks
+smaller. `dev/simulations/pv_misfit.R` measures how much: one factor, 3
+categories, N = 3000, 6 or 12 items, 3 replications each, WLSMV. All items
+but the last have y* = 0.7 eta + e; the last has y* = 0.45 eta + 0.45
+(eta^2 - 1) / sqrt(2) + e. `item_data()` runs on the default scores, the true
+values and 5 plausible values. Measure, from `original_data`: 20 quantile
+bins of the latent column (per draw), RMSE over the bins of mean(y) minus
+mean model-implied y, in percent of the item's range (squared deviations
+pooled over the bins of all draws for plausible values):
+
+| items | scores | misfitting item | other items (mean) | ratio |
+|---|---|---|---|---|
+| 6 | ML | 15.1 | 4.0 | 3.8 |
+| 6 | true | 12.8 | 2.5 | 5.1 |
+| 6 | PV | 5.9 | 2.6 | 2.3 |
+| 12 | ML | 10.8 | 2.4 | 4.5 |
+| 12 | true | 12.9 | 2.4 | 5.4 |
+| 12 | PV | 9.0 | 2.5 | 3.6 |
+
+On plausible values the misfit of the item is 46% (6 items) and 70% (12
+items) of its size on the true values, while it still stands out against the
+other items, whose deviation is at the level of sampling noise (about 2.5
+with 150 cases per bin). The roxygen of `item_data()` (section *Scores*)
+therefore tells users to compare items rather than read absolute sizes. With
+6 items the ML scores exaggerate the misfit of all items instead (with six
+linear items of this kind, about 11% of the cases were re-scored in a
+separate check).
+
 ## Parallelism
 
 | Where | Mechanism | Plan set by |
 |---|---|---|
 | `factor_scores()` | lavaan's own loop over the distinct response patterns (`lavaan::lavPredict(parallel = , ncpus = , cl = )`); only for models with ordinal items | no `future` plan: `.fs_parallel()` |
 | `.prepare_ordinal()` | `future.apply::future_lapply()` over (group x latent) tasks | `.set_future_plan(plan, workers, cluster)` in `prepare()` |
-| `item_data()` | `furrr::future_map()` over (group x item) GAM fits | `.set_future_plan(plan, workers, cluster)` |
+| `item_data()` | `furrr::future_map()` over (draw x group x item) GAM fits | `.set_future_plan(plan, workers, cluster)` |
 
 `factor_scores()` does not use `future`. `.fs_parallel(workers, has_ord,
 n_patterns)` returns the mode and the number of workers:
@@ -492,8 +657,8 @@ policy, issue #16):
   current plan is parallel, `"sequential"` otherwise) to the lavDiag functions
   it calls, so they run under the same plan instead of starting their own
   workers. `item_data()` computes the factor scores (`factor_scores()`, passed
-  to `augment(data = )`), then sets its plan, fits the GAMs and calls
-  `prepare()`: one pool of workers at a time. `prepare()` likewise computes
+  to `augment(data = )`), then sets its plan, calls `prepare()` and fits the
+  GAMs: one pool of workers at a time. `prepare()` likewise computes
   the factor scores once for both branches before it sets its plan.
 - `local_cran_cores()` in `tests/testthat/helper-cores.R` combines a custom
   32-core source in parallelly with `mc.cores = 2` and neutral `min`, `omit` and

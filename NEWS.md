@@ -23,6 +23,48 @@
 * `augment()` and `prepare()` accept one draw as `data`
   (`augment(fit, data = pv[pv$.draw == 1, ])`); `augment()` refuses a table
   with several draws. Results of existing functions are unchanged.
+* `item_data()` gets the arguments `scores = c("ml", "pv")`, `n_draws = 5`
+  and `seed = NULL`. With `scores = "pv"` (or a `plausible_values()` table
+  as `data`) the empirical curves are fitted to plausible values: one GAM
+  per draw, item and group, all in one parallel map. `original_data` holds
+  every case once per draw, with an integer column `.draw` after `.group`;
+  the metrics are pooled over the draws (`n_eff` counts the cases of one
+  draw); the empirical curves in `new_data` are pooled over the draws by
+  Rubin's rules (Rubin, 1987) on one latent grid that spans the
+  intersection of the ranges of the draws (if the ranges of a latent
+  variable do not overlap in some group, `new_data` is `NULL`, with a
+  warning). GAM failures and separation are
+  reported once per call with the number of draws concerned; a curve is
+  pooled over the draws in which its GAM was fitted. The metadata record
+  `scores`, `n_draws` and `seed`. `item_plot()` shows the points of the
+  first draw and the pooled curves. The default `scores = "ml"` gives the
+  same results as before (except for the bug fix below).
+* `item_data()` with factor scores warns once when more than 5% of the cases
+  had no finite ML score and were re-scored with EBM (read from the
+  attribute of the `factor_scores()` table): the empirical curves and the
+  metrics can then show misfit that is not in the data, which
+  `scores = "pv"` avoids. Printing a `factor_scores()` table adds its second
+  line above the same share (before: above a fifth of the cases), and the
+  line now points to `plausible_values()` and `item_data(scores = "pv")`.
+  The share of 5% is provisional; `dev/simulations/extreme_share.R` is the
+  simulation behind it.
+* `prepare()` accepts `grid_range` (passed through `...`): a data frame
+  with the columns `.gid`, `.latent_var`, `lower` and `upper` that fixes the
+  range of the latent grid of some latent variables in some groups. Without
+  it the grids span the range of the factor scores, as before.
+
+### Bug fixes
+
+* `item_data()`: the empirical curves on the latent grids (`new_data`, drawn
+  by `item_plot()`) of items fitted with `mgcv::betar()`, the default family
+  of continuous items, were wrong. Every mgcv extended family has a
+  `getTheta()` function, and the grid was scored as if the GAM were an
+  ordered-categorical one, with the precision parameter of the Beta family
+  as a cut point; the curve also depended on which Beta GAM had been fitted
+  last. The grid is now scored with the same GAM and transformation as the
+  cases (`original_data`, which were right, as were the metrics). For the
+  same reason `item_data(fam_ord = mgcv::betar())` stopped with `could not
+  find function "pred_ocat"`; it now works.
 
 # lavDiag 0.2.0
 

@@ -404,26 +404,30 @@ test_that("metadata describe the computation and print() notes re-scored cases",
   expect_identical(meta$n_rows, nrow(out))
 
   # The note is above the tibble. Here 142 of 301 cases are re-scored, more
-  # than .fs_mixed_share, so a second line says that the scores mix two methods.
-  expect_gt(meta$n_corrected / meta$n_rows, .fs_mixed_share)
+  # than .fs_extreme_share, so a second line says that the scores mix two
+  # methods and points to plausible values.
+  expect_identical(.fs_extreme_share, 0.05)
+  expect_gt(meta$n_corrected / meta$n_rows, .fs_extreme_share)
   printed <- capture.output(print(out, n = 3))
   expect_match(printed[1L], sprintf("^# %d of %d cases .* re-scored with EBM \\(rule \"se\", k = 4\\)\\.$",
                                     meta$n_corrected, nrow(out)))
-  expect_match(printed[2L], "^# The scores mix two methods \\(ML and EBM\\); method = \"EBM\"")
+  expect_identical(printed[2L], paste0(
+    "# The scores mix two methods (ML and EBM); for item curves use plausible_values() ",
+    "or item_data(scores = \"pv\")."))
   expect_match(printed[3L], "A tibble")
   expect_identical(print(out, n = 1) |> capture.output() |> length(),
                    length(capture.output(print(tibble::as_tibble(.fs_plain(out)), n = 1))) + 2L)
 
-  # One line at or below the share
-  out_few  <- fs_default("mixed_mg")
+  # One line at or below the share (8 of 500 cases)
+  out_few  <- factor_scores(.fit_mixed(n = 500, n_cat = 4, thr = c(-1, 0, 1)))
   meta_few <- attr(out_few, "lavdiag_fs_meta")
   expect_gt(meta_few$n_corrected, 0L)
-  expect_lte(meta_few$n_corrected / meta_few$n_rows, .fs_mixed_share)
+  expect_lte(meta_few$n_corrected / meta_few$n_rows, .fs_extreme_share)
   printed_few <- capture.output(print(out_few, n = 3))
   expect_match(printed_few[1L], "re-scored with EBM")
   expect_match(printed_few[2L], "A tibble")
-  expect_length(.fs_note(utils::modifyList(meta, list(n_corrected = 60L, n_rows = 300L))), 1L)
-  expect_length(.fs_note(utils::modifyList(meta, list(n_corrected = 61L, n_rows = 300L))), 2L)
+  expect_length(.fs_note(utils::modifyList(meta, list(n_corrected = 15L, n_rows = 300L))), 1L)
+  expect_length(.fs_note(utils::modifyList(meta, list(n_corrected = 16L, n_rows = 300L))), 2L)
 
   # No correction, no note: continuous model, or correct_extremes = FALSE
   cont <- fs_default("cont")

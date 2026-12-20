@@ -7,7 +7,11 @@
 #' continuous, ordinal, and mixed models; supports single- and multi-group fits.
 #'
 #' @param x An object returned by `item_data()`. Results of older versions,
-#'   which stored the metadata in the element `meta`, are accepted too.
+#'   which stored the metadata in the element `meta`, are accepted too. For a
+#'   result of `item_data(scores = "pv")`, the points show the cases with the
+#'   plausible values of one draw, the first one in `original_data` (column
+#'   `.draw`; also when you filter it to other draws); the curves are those
+#'   pooled over all draws.
 #' @param latent Character scalar: latent factor ID shown on x-axis.
 #' @param items Optional character vector of item names to include; inferred if `NULL`.
 #' @param show_model,show_empirical,show_points Logical toggles to draw the model curve,
@@ -109,6 +113,14 @@ item_plot <- function(
   orig <- x$original_data
   new  <- x$new_data
   mets <- x$metrics
+
+  # Plausible values: original_data holds every case once per draw. The points
+  # show one draw, the first one present (also in a result filtered to other
+  # draws); the curves in new_data are pooled over all draws.
+  if (".draw" %in% names(orig) && any(!is.na(orig[[".draw"]]))) {
+    first_draw <- min(orig[[".draw"]], na.rm = TRUE)
+    orig <- orig[which(orig[[".draw"]] == first_draw), , drop = FALSE]
+  }
 
   if (is.null(new)) stop("x$new_data is NULL.")
   if (!latent %in% names(new)) stop(sprintf("Latent '%s' not found as a column in new_data.", latent))

@@ -58,8 +58,11 @@
 #' fails, the ML scores are kept and a warning is raised.
 #'
 #' The number of re-scored cases is stored in the attribute `lavdiag_fs_meta`
-#' and printed above the table, with a second line when more than a fifth of
-#' the cases were re-scored; no message is given when the scores are computed.
+#' and printed above the table, with a second line when more than 5% of the
+#' cases were re-scored; no message is given when the scores are computed.
+#' Item curves fitted to such mixed scores can show misfit that is not in the
+#' data, so [item_data()] warns above the same share; plausible values
+#' ([plausible_values()], `item_data(scores = "pv")`) avoid the problem.
 #'
 #' @section Parallel processing:
 #' Only models with ordinal indicators are scored case by case; lavaan computes
