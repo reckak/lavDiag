@@ -148,10 +148,12 @@ included in the draws. Cases with every indicator missing get \code{NA} in all
 draws.
 
 The chain mixes more slowly the more strongly the categorical items
-discriminate. In six binary items with standardized loadings from 0.48 to
-0.95, the lag-1 autocorrelation of the draws reached 0.88, while at lag 30
-(the default \code{thin}) it was at the level of Monte Carlo noise. For items
-with very high loadings, a larger \code{thin} is advisable.
+discriminate. In simulated data with six binary items (standardized
+loadings from 0.45 to 0.94, 500 cases), the autocorrelation of
+consecutive iterations reached 0.9 for single cases (0.66 pooled over the
+cases), while at lag 30 (the default \code{thin}) it was at the level of Monte
+Carlo noise. For items with very high loadings, a larger \code{thin} is
+advisable.
 }
 
 \section{Unsupported models}{
