@@ -139,6 +139,13 @@ Run `citation("lavDiag")` for the citation of your installed version.
 
 ---
 
+## Acknowledgment
+
+This work was supported by the Czech Science Foundation (GACR), project no. GA26-22982S 
+(*Advancing the Psychometrics of Reverse-Coded Items*).
+
+---
+
 ## License
 
 MIT License © 2025 [Karel Rečka](mailto:reckak@muni.cz)
