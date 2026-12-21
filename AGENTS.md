@@ -127,8 +127,46 @@ These follow the existing code; match the surrounding file when in doubt.
   error: continuous, ordinal and mixed indicators; single- and multi-group;
   `delta` and `theta` parameterization; missing data. Multilevel models are
   not supported and are rejected by `.assert_lavaan_fit()`.
-- Do not present guesses about methods as facts. Cite the source (paper,
+- Do not present guesses about methods as facts. Check `dev/sources.md` and
+  the local literature in `sources/` first, and cite the source (paper,
   lavaan or mgcv documentation) for any formula you introduce.
+
+## Reference sources (`sources/` and `dev/sources.md`)
+
+- **Storage and ignore rules:** Keep downloaded papers, books and technical
+  notes in `sources/`. Both `.gitignore` and `.Rbuildignore` exclude
+  `sources/`; never force-add PDFs to Git or bundle them into source tarballs.
+  Track the inventory and summaries in `dev/sources.md` (in English).
+- **File naming:** Use lowercase ASCII `snake_case` matching
+  `^[a-z0-9_]+\.pdf$` in the form `<firstauthor>_<year>_<short_title>.pdf`
+  (no spaces, diacritics or punctuation; transliterate surnames to ASCII, e.g.
+  `muthen`, `myllymaki`, `ten_berge`, `maydeu_olivares`). Use the published
+  year printed in the journal/book, not a download or preprint year, and append
+  `_<n>ed` for multi-edition books (e.g.
+  `wood_2017_generalized_additive_models_2ed.pdf`). On Windows PowerShell,
+  always use `-LiteralPath` when renaming or removing raw filenames that may
+  contain `[` or `]`.
+- **Duplicates and deletions:** Check `sources/` and `dev/sources.md` for
+  duplicates before adding a file (identical PDFs downloaded at different times
+  can have different hashes due to watermarks). Never delete files in
+  `sources/` without asking the maintainer first.
+- **Indexing and verification:** Whenever sources are added, rename them to the
+  convention above and update `dev/sources.md` (both the *Quick lookup* table
+  and the matching thematic section) in the same task. For batches of PDFs,
+  delegate reading and summarization to lighter read-only subagents
+  (`research` on a fast/flash model, 2–4 articles per batch; one dedicated
+  subagent per large textbook). Never invent citations, DOIs/ISBNs, equation
+  numbers or page numbers — record only what was directly verified in the PDF,
+  and note any read limitations explicitly.
+- **Using sources during development:** Before introducing or changing a
+  formula, parameterization, estimator default or diagnostic criterion, consult
+  `dev/sources.md` and read the relevant equations/sections in `sources/`, then
+  cite exact sections or equations in code comments, `dev/architecture.md` and
+  roxygen docs.
+- **Consistency check:** After changing `sources/` or `dev/sources.md`, verify
+  that every file in `sources/` matches `^[a-z0-9_]+\.pdf$`, that `sources/`
+  and `dev/sources.md` match 1:1 (no unindexed files and no broken paths), and
+  that `git check-ignore -v sources/` still ignores `sources/`.
 
 ## Documentation
 

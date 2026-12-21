@@ -1,7 +1,7 @@
 # lavDiag reference sources
 
 Map of methodological articles, textbooks, and technical documentation stored
-locally in `sources/` (29 PDFs). The `sources/` directory is listed in
+locally in `sources/` (34 PDFs). The `sources/` directory is listed in
 `.gitignore` and `.Rbuildignore`, so copyrighted PDFs and large books stay out
 of Git and out of built package tarballs, while this index stays tracked in the
 repository.
@@ -24,6 +24,7 @@ repository.
 | Topic / `lavDiag` functions | Primary sources |
 |---|---|
 | `lavaan` architecture, syntax, LISREL all-y matrices (`lambda`, `theta`, `psi`, `beta`), `lavInspect()`, `lavPredict()`, `lavResiduals()` | Rosseel (2012), Kline (2023) |
+| Incomplete data (FIML, two-stage, MI) & robust SE/test options in `lavaan` (`MLM`, `MLR`, observed vs. expected information, sandwich SEs, FIML-C/TS RMSEA & CFI, MI-pooled ordinal SRMR/RMSEA) | Savalei & Rosseel (2022), Zhang & Savalei (2023), Shi et al. (2024), Estabrook & Neale (2013) |
 | Ordinal & mixed CFA parameterization (`delta` vs. `theta`, scale factors $\Delta$, thresholds $\tau$, $\theta_{jj}$), WLSMV/WLS, multi-group invariance: `ordinal_helpers.R`, `augment()`, `prepare()`, `model_info()` | Muthén & Asparouhov (2002), Muthén (1984), Millsap & Yun-Tein (2004), Muthén (1998–2004, App. 1–2, 4), Kline (2023, Ch. 18 & 22) |
 | CFA–IRT equivalence (2PL / GRM conversions, scaling constant $D = 1.702$, limited- vs. full-information estimation) | Kamata & Bauer (2008), Forero & Maydeu-Olivares (2009), Muthén & Asparouhov (2002) |
 | Factor scores (ML/Bartlett, Regression, MAP/EBM, posterior $p(\eta_i \mid y_i)$, SE caveats, missing data, indeterminacy): `factor_scores()`, `plausible_values()` | Muthén (1998–2004, App. 11), Estabrook & Neale (2013), Grice (2001), Skrondal & Laake (2001) |
@@ -33,9 +34,10 @@ repository.
 | Extended GAM families (`ocat`, `betar`) & bounded-scale squeezing transformation `.sv01()`: `item_data()`, `item_data_helpers.R` | Wood, Pya & Säfken (2016), Wood (2017, Ch. 6–7), Smithson & Verkuilen (2006) |
 | Nonparametric vs. parametric item curves, latent-scale alignment, curve distance metrics (`rmse`, `mae`, `r2`): `item_data()`, `item_plot()`, `prepare()` | Ramsay (1991), Douglas & Cohen (2001) |
 | Complete/quasicomplete separation & non-finite ML estimates: `.gam_separation()`, `.fs_correct_extremes()` | Albert & Anderson (1984) |
-| Residual covariances/correlations (`cor.bentler`, `cor`, `cov`), SRMR/CRMR, local vs. global fit workflow: `resid_cor()`, `resid_corrplot()`, `resid_qq()`, `hopper_plot()` | Maydeu-Olivares (2017), Maydeu-Olivares & Shi (2017), Kline (2023, Ch. 9, 10, 14, 17, 18, 23), Muthén (1998–2004, App. 5) |
-| Asymptotic SEs of residuals & summary indices; ADF / non-normal inference ($\Gamma_{\text{ADF}}$, sandwich SEs, kurtosis corrections) | Ogasawara (2001), Browne (1984), Maydeu-Olivares (2017), Maydeu-Olivares & Shi (2017) |
+| Residual covariances/correlations (`cor.bentler`, `cor`, `cov`), SRMR/CRMR (close- & exact-fit tests), local vs. global fit workflow: `resid_cor()`, `resid_corrplot()`, `resid_qq()`, `hopper_plot()` | Maydeu-Olivares (2017), Maydeu-Olivares & Shi (2017), Pavlov et al. (2020), Shi et al. (2024), Fife et al. (n.d., `flexplavaan`), Kline (2023, Ch. 9, 10, 14, 17, 18, 23), Muthén (1998–2004, App. 5) |
+| Asymptotic SEs of residuals & summary indices; ADF / non-normal inference ($\Gamma_{\text{ADF}}$, sandwich SEs, kurtosis corrections) | Ogasawara (2001), Browne (1984), Maydeu-Olivares (2017), Maydeu-Olivares & Shi (2017), Savalei & Rosseel (2022) |
 | Power-informed misspecification detection (MI + EPC) & local item dependence (LID: $X^2$, $G^2$, $Q_3$) | Saris, Satorra & van der Veld (2009), Chen & Thissen (1997) |
+| Visual LVM diagnostics (`hopper_plot()` origin, trail plots, disturbance-dependence, measurement & crosshair plots): `hopper_plot()`, `item_plot()`, `plausible_values()` | Fife et al. (n.d., `flexplavaan`) |
 | Simultaneous Q–Q confidence bands, global envelope tests (`rank`, `erl`, `cont`, `area`, `qdir`, `st`), combined & composite-hypothesis envelopes: `resid_qq()`, `item_plot()` | Myllymäki & Mrkvička (2024, `GET`), Myllymäki et al. (2017), Aldor-Noiman et al. (2013) |
 | Bootstrap hypothesis testing guidelines ($H_0$-consistent resampling, pivotal/Studentized statistics) | Hall & Wilson (1991) |
 
@@ -144,6 +146,17 @@ repository.
   - Ch. 18 *Categorical CFA* (pp. 319–330; `delta` vs. `theta` pp. 323–324, WLSMV, mixed indicators p. 325, polychoric residuals Table 18.3 p. 328, IRT–CFA p. 329).
   - Ch. 22 *Measurement Invariance* (pp. 393–413; categorical invariance `delta`/`theta` pp. 409–410).
   - Ch. 23 *Best Practices in SEM* (pp. 414–424; local-fit reporting & tabulation).
+
+### [x] Savalei & Rosseel (2022) — Incomplete-data SEs and test statistics in `lavaan`
+- **File:** `sources/savalei_2022_computational_options_incomplete_data_sem.pdf`
+- **Citation:** Savalei, V., & Rosseel, Y. (2022). Computational Options for Standard Errors and Test Statistics with Incomplete Normal and Nonnormal Data in SEM. *Structural Equation Modeling: A Multidisciplinary Journal*, 29(2), 163–181. https://doi.org/10.1080/10705511.2021.1877548 *(Published online October 8, 2021.)*
+- **Type & length:** Journal article; 20 PDF pages (cover + pp. 163–181).
+- **Used in:** `parameter_estimates()`, `augment()`, `model_info()`, `resid_cor()` / `resid_qq()` (`vcov(fit)` and `lavaan` `se`, `test`, `information`, `h1.information`, `missing = "ML"`, `"MLM"`, `"MLR"` options).
+- **What to find here:**
+  - Casewise and pattern-grouped FIML derivatives, observed vs. expected information matrices ($A_\beta, A_\theta, W_j$), and outer-product score matrices ($B_\beta, B_\theta$) under MCAR/MAR and normality/nonnormality.
+  - Catalog of consistent asymptotic parameter covariance estimators under $H_0$ true vs. false (Table 3), showing only the Huber–White sandwich $\hat{A}_\theta^{-1}\hat{B}_\theta\hat{A}_\theta^{-1}$ stays consistent under misspecification.
+  - Scaling correction variants ($c_0, a_0$) for mean-corrected ($T_M$) and mean-and-variance-adjusted ($T_{MV}$) chi-square tests, mapping all `lavaan` 0.6–8 options (Tables 4–10) and `lavInspect()` code for custom combinations.
+- **Key sections / equations / pages:** Log-likelihood derivatives & information matrices (Eqs. 1–28, Table 1, pp. 164–167); SEs & `lavaan` options (Eqs. 29–34, Tables 2–5, pp. 167–170); Test-statistic scaling corrections & `"MLM"`/`"MLR"` defaults (Eqs. 35–40, Tables 6–10, pp. 171–174); Appendix Parts A–D (pp. 179–181).
 
 ---
 
@@ -351,6 +364,50 @@ repository.
   - Four pairwise LD indexes from observed vs. expected $2 \times 2$ item-pair tables ($X^2$, $G^2$, $\phi_{\text{diff}}$, $\tau_{\text{diff}}$) plus signed $X^2$/$G^2$, compared against Yen's residual correlation $Q_3$ under underlying LD (ULD, multidimensionality) and surface LD (SLD, response copying).
   - Shows $X^2$/$G^2$ behave close to $\chi^2(1)$ under local independence; shows Fisher-$z$ normal approximation for $Q_3$ is poor and $|Q_3| > 0.2$ is conservative/low-power for long tests, while with empirical null cutpoints $Q_3$ outperforms $G^2$ for ULD.
 - **Key sections / equations / pages:** Yen's $Q_3$ (Eqs. 3–4, p. 267); LD indexes (Eqs. 5–12, Table 2, pp. 267–271); ULD & SLD models (Eqs. 13–14, pp. 271–273); Type I error & power simulations (Tables 5–16, Figs. 1–3, pp. 273–287).
+
+### [x] Pavlov, Maydeu-Olivares & Shi (2020) — SRMR for exact fit in SEM
+- **File:** `sources/pavlov_2020_srmr_exact_fit_sem.pdf`
+- **Citation:** Pavlov, G., Maydeu-Olivares, A., & Shi, D. (2020). Using the Standardized Root Mean Squared Residual (SRMR) to Assess Exact Fit in Structural Equation Models. *Educational and Psychological Measurement* [final author version]. https://doi.org/10.1177/0013164420926231 *(Pre-typeset manuscript; volume/issue/journal pages not printed in PDF.)*
+- **Type & length:** Journal article (final author version); 36 PDF pages (cover + abstract + MS pp. 1–34).
+- **Used in:** `resid_cor()`, `resid_corrplot()`, `resid_qq()`, `hopper_plot()` (standardized residual covariance definitions across software, SRMR bias and exact-fit limitations).
+- **What to find here:**
+  - Contrasts LISREL/EQS sample SRMR ($t = p(p+1)/2$) with Mplus default `SRMSR*` (dividing by $t + p$ and standardizing by model-implied SDs), warning about saturated mean structures.
+  - Explains why unbiased $\text{SRMR}_u$ cannot test exact fit (zero-inflation when population SRMR $= 0$) and evaluates Maydeu-Olivares's (2017) exact-fit $z$-test using sample SRMR across 36 simulation conditions ($N = 100\text{–}1000$, $p = 10, 30, 60$).
+  - Shows accurate Type I error under normality ($p \le 30$), whereas under non-normality and $p \ge 30$ the one-term asymptotic SD $\sigma_{\text{SRMR}}$ overestimates empirical SD under ADF and underestimates it under NT.
+- **Key sections / equations / pages:** LISREL/EQS vs. Mplus `SRMSR*` (Eqs. 3–6, MS pp. 5–7); $\text{SRMR}_u$ & exact-fit $z$-test (Eqs. 7–14, MS pp. 7–10); Simulation design & rejection rates (Tables 1–2, MS pp. 10–16, 30–31); MV-corrected SRMR, empirical moments & normality (Eq. 15, Table 3, Figs. 1–2, MS pp. 16–21, 32–34).
+
+### [x] Zhang & Savalei (2023) — RMSEA and CFI following FIML and TS estimation
+- **File:** `sources/zhang_2023_rmsea_cfi_fiml_ts_missing_data.pdf`
+- **Citation:** Zhang, X., & Savalei, V. (2023). New Computations for RMSEA and CFI Following FIML and TS Estimation With Missing Data. *Psychological Methods*, 28(2), 263–283. https://doi.org/10.1037/met0000445 *(Published Online First January 10, 2022; © 2022 APA.)*
+- **Type & length:** Journal article; 21 pages (pp. 263–283).
+- **Used in:** Missing-data global vs. local fit context alongside `resid_cor()`, `resid_corrplot()`, `resid_qq()`, `hopper_plot()`, `model_info()`, `factor_scores()`, and `plausible_values()` (`lavaan` `missing = "fiml"` / `"two-stage"`).
+- **What to find here:**
+  - Explains why standard FIML RMSEA/CFI converge to distorted population limits depending on missingness mechanism/proportion rather than complete-data limits.
+  - Defines **FIML-corrected (FIML-C)** (V1–V6, plugging EM saturated estimates into $F_c$) and **two-stage (TS)** RMSEA/CFI (TS V1–V2) with small-sample and non-normal corrections ($k, k_B, c, c_B$).
+  - Recommends **TS V2** under TS estimation and **FIML-C V3** (non-normal robust) or **FIML-C V6** under FIML, noting failure cases under severe misfit ($\text{RMSEA} > .15$, $\text{CFI} < .75$) with $\ge 50\%$ strong MAR missingness.
+- **Key sections / equations / pages:** Current ML & FIML AFIs (Eqs. 1–10, pp. 264–266); FIML-C variants (Eqs. 11–13, Table 1, pp. 266–267); TS variants (Eqs. 14–15, Table 2, p. 268); MC studies & `HolzingerSwineford1939` example (Tables 3–4, Figs. 1–8, pp. 268–279); Appendices A–B (derivations & `lavaan` `mimic = "Mplus"` notes, pp. 282–283).
+
+### [x] Shi, Zhang, Liu & Jiang (2024) — Close fit in ordinal FA with multiply imputed data
+- **File:** `sources/shi_2024_close_fit_ordinal_fa_multiply_imputed_data.pdf`
+- **Citation:** Shi, D., Zhang, B., Liu, R., & Jiang, Z. (2024). Evaluating Close Fit in Ordinal Factor Analysis Models With Multiply Imputed Data. *Educational and Psychological Measurement*, 84(1), 171–189. https://doi.org/10.1177/00131644231158854 *(© 2023.)*
+- **Type & length:** Journal article; 19 pages (pp. 171–189).
+- **Used in:** `resid_cor()`, `resid_corrplot()`, `resid_qq()`, `hopper_plot()` (ordinal polychoric SRMR & missing-data strategies); conceptual link to Rubin's-rules pooling in `item_data(scores = "pv")` / `plausible_values()`.
+- **What to find here:**
+  - Rubin's-rules pooled point estimates and CIs for unbiased ordinal **SRMR** and bias-corrected ULS **RMSEA** across $m$ multiply imputed datasets (extending complete-data unbiased ordinal SRMR and Lai's $\hat{G}_{BC}$).
+  - 144-condition MC simulation ($N = 200, 500, 1000$; 2 vs. 5 categories; MCAR/MAR; 15%–50% missingness; $m = 100$ imputations, ULS in `lavaan`): accurate recovery except upward bias and lower SRMR CI coverage under minor misfit with small $N$, binary items, and 50% missingness.
+  - Longitudinal CES-D example ($N = 1,000$, 14 four-category items, 30% attrition) and note on inconsistency of sample CFI under ULS/WLSMV (p. 186).
+- **Key sections / equations / pages:** Ordinal unbiased SRMR & ULS RMSEA (Eqs. 1–7, pp. 175–176); Rubin's-rules MI pooling & CIs (Eqs. 8–12, pp. 176–177); Simulation design & results (Tables 1–4, pp. 177–184); Empirical CES-D example & limitations (pp. 182, 185–186).
+
+### [x] Fife, Brunwasser & Merkle (n.d.) — Visualizing LVMs with `flexplavaan`
+- **File:** `sources/fife_nd_visualizing_latent_variable_models_flexplavaan.pdf`
+- **Citation:** Fife, D. A., Brunwasser, S., & Merkle, E. C. (n.d.). *Seeing the Impossible: Visualizing Latent Variable Models with flexplavaan* [Unpublished draft manuscript]. https://github.com/dustinfife/flexplavaan *(No year or DOI printed in PDF; latest cited reference is 2021.)*
+- **Type & length:** Draft manuscript (with Appendix); 35 pages (pp. 1–35).
+- **Used in:** `hopper_plot()` (direct origin), `resid_cor()`, `resid_corrplot()`, `item_data()`, `item_plot()`, `factor_scores()`, `plausible_values()`.
+- **What to find here:**
+  - Motivates visual local-fit diagnostics beyond global fit indices (Anscombe's-quartet-style nonlinear and equivalent-model failures).
+  - Introduces five `flexplavaan` diagnostics: **hopper plots** (rank-ordered residual correlations), **trail plots**, **disturbance-dependence plots (DDPs)**, **measurement plots** (EBM factor scores vs. $z$-scored indicators with implied slope vs. loess), and **structural / cross-hair plots** (using `semTools::plausibleValues()` uncertainty intervals).
+  - Highlights how measurement plots detect misfit even in just-identified/equivalent models, plus multi-model "ghost line" comparisons and case-influence checks.
+- **Key sections / equations / pages:** *(Unnumbered sections.)* Global fit critique & prior approaches (pp. 1–6, Figs. 1–2); Hopper plots (pp. 8–9, Fig. 5); Trail & DDP plots (pp. 8–13, Figs. 6–9); Measurement plots (pp. 13–14, Fig. 10); Structural/cross-hair plots (pp. 15–16, Fig. 11); Model comparisons (pp. 16–20, Figs. 12–17, Table 1); Applied example & influence (pp. 20–27, Figs. 18–25); Appendix `flexplavaan` usage (pp. 34–35).
 
 ---
 
