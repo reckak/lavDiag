@@ -48,6 +48,11 @@ comes before new features, speed or code style.
 - `dev/development.md`: tooling, commands, CI and the CRAN release checklist.
 - `dev/sources.md`: map of local reference literature in `sources/` (where to
   find formulas, parameterizations and methodological background).
+- `dev/decisions.md`: log of the decisions on methods, defaults and exported
+  interfaces, with the alternatives, the evidence and who decided, and the
+  open questions. Read it before you change or reopen one of them.
+- `dev/simulations/README.md`: index of the simulation studies behind those
+  decisions (question, design, main result, files).
 - The roxygen block of the function you change and its test file.
 
 ## Commands
@@ -131,6 +136,13 @@ These follow the existing code; match the surrounding file when in doubt.
 - Do not present guesses about methods as facts. Check `dev/sources.md` and
   the local literature in `sources/` first, and cite the source (paper,
   lavaan or mgcv documentation) for any formula you introduce.
+- Record every decision on a method, a default or an exported interface in
+  `dev/decisions.md`, in the pull request that makes it: the decision, the
+  alternatives, the evidence (the file that holds each number) and who
+  decided. A question that is still open goes to its "Open questions".
+- Every simulation study gets a `README.md` in its own directory under
+  `dev/simulations/` and a line in the index `dev/simulations/README.md`
+  (rules in its section "Adding a study").
 
 ## Reference sources (`sources/` and `dev/sources.md`)
 
@@ -199,7 +211,8 @@ Before you report a change as done:
    explain every NOTE. Exception: until the version is bumped above the
    archived 0.1.0, "checking CRAN incoming feasibility" gives a WARNING
    (insufficient package version); after the bump the archival stays as a NOTE.
-4. `dev/architecture.md`, `NEWS.md` and docs reflect the change.
+4. `dev/architecture.md`, `dev/decisions.md`, `NEWS.md` and docs reflect the
+   change.
 
 Report what you ran, the results, and anything you could not run. Do not claim
 that a check passed if you did not run it.
