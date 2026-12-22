@@ -16,3 +16,8 @@ Rplots.pdf
 
 # Local reference literature (PDFs, books, notes)
 sources/
+
+# Simulation studies: raw per-cell results and smoke runs stay local;
+# scripts, summary tables and run logs are tracked
+dev/simulations/**/*.rds
+dev/simulations/**/results*_smoke/

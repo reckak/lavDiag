@@ -1,0 +1,85 @@
+                       cell file    R    reps max_diff status_same
+       p09_normal_null_N200 TRUE 1000 502,951        0        TRUE
+       p09_normal_null_N500 TRUE 1000 536,821        0        TRUE
+      p09_normal_null_N1000 TRUE 1000 634,924        0        TRUE
+    p09_nonnormal_null_N200 TRUE 1000 217,663        0        TRUE
+    p09_nonnormal_null_N500 TRUE 1000 400,833        0        TRUE
+   p09_nonnormal_null_N1000 TRUE 1000 298,400        0        TRUE
+      p09_ordinal_null_N200 TRUE  500 248,374        0        TRUE
+      p09_ordinal_null_N500 TRUE  500 363,413        0        TRUE
+     p09_ordinal_null_N1000 TRUE  500 252,266        0        TRUE
+    p09_normal_misspec_N500 TRUE 1000 273,443        0        TRUE
+ p09_nonnormal_misspec_N500 TRUE 1000 825,850        0        TRUE
+   p09_ordinal_misspec_N500 TRUE  500   3,136        0        TRUE
+       p09_skewed_null_N200 TRUE 1000 609,671        0        TRUE
+       p09_skewed_null_N500 TRUE 1000 160,287        0        TRUE
+      p09_skewed_null_N1000 TRUE 1000 319,949        0        TRUE
+      p09_skewdep_null_N200 TRUE 1000 424,962        0        TRUE
+      p09_skewdep_null_N500 TRUE 1000 444,537        0        TRUE
+     p09_skewdep_null_N1000 TRUE 1000 485,672        0        TRUE
+    p09_skewed_misspec_N500 TRUE 1000   5,997        0        TRUE
+   p09_skewdep_misspec_N500 TRUE 1000 613,709        0        TRUE
+       p30_normal_null_N200 TRUE 1000     397        0        TRUE
+       p30_normal_null_N500 TRUE 1000       9        0        TRUE
+      p30_normal_null_N1000 TRUE 1000     855        0        TRUE
+    p30_nonnormal_null_N200 TRUE 1000     689        0        TRUE
+    p30_nonnormal_null_N500 TRUE 1000     641        0        TRUE
+   p30_nonnormal_null_N1000 TRUE 1000      74        0        TRUE
+      p30_ordinal_null_N200 TRUE  500     146        0        TRUE
+      p30_ordinal_null_N500 TRUE  500     216        0        TRUE
+     p30_ordinal_null_N1000 TRUE  500      12        0        TRUE
+    p30_normal_misspec_N500 TRUE 1000      87        0        TRUE
+ p30_nonnormal_misspec_N500 TRUE 1000     343        0        TRUE
+   p30_ordinal_misspec_N500 TRUE  500     107        0        TRUE
+       p30_skewed_null_N200 TRUE 1000     531        0        TRUE
+       p30_skewed_null_N500 TRUE 1000     227        0        TRUE
+      p30_skewed_null_N1000 TRUE 1000      40        0        TRUE
+      p30_skewdep_null_N200 TRUE 1000     696        0        TRUE
+      p30_skewdep_null_N500 TRUE 1000     763        0        TRUE
+     p30_skewdep_null_N1000 TRUE 1000     486        0        TRUE
+    p30_skewed_misspec_N500 TRUE 1000     957        0        TRUE
+   p30_skewdep_misspec_N500 TRUE 1000     603        0        TRUE
+all files present: TRUE ; all R as designed: TRUE ; max |recomputed - stored|: 0 ; status identical: TRUE 
+                       cell n_compared max_abs_diff_obs first_rej_max
+       p09_normal_null_N200        500         1.94e-16        0.0480
+       p09_normal_null_N500        500         1.25e-16        0.0540
+      p09_normal_null_N1000        500         4.42e-16        0.0320
+    p09_nonnormal_null_N200        500         1.70e-14        0.0300
+    p09_nonnormal_null_N500        500         1.80e-16        0.0380
+   p09_nonnormal_null_N1000        500         1.08e-12        0.0520
+      p09_ordinal_null_N200        300         0.00e+00        0.0433
+      p09_ordinal_null_N500        300         0.00e+00        0.0400
+     p09_ordinal_null_N1000        300         0.00e+00        0.0767
+    p09_normal_misspec_N500        500         5.04e-14        0.4400
+ p09_nonnormal_misspec_N500        500         4.93e-16        0.1100
+   p09_ordinal_misspec_N500        300         0.00e+00        0.2870
+ ext_rej_rank1_same_reps first_rej_sim_two ext_rej_two_same_reps
+                  0.0420            0.0360                0.0300
+                  0.0520            0.0640                0.0740
+                  0.0400            0.0500                0.0500
+                  0.0240            0.0180                0.0120
+                  0.0300            0.0260                0.0340
+                  0.0460            0.0340                0.0280
+                  0.0367            0.0233                0.0367
+                  0.0467            0.0367                0.0167
+                  0.0567            0.0700                0.0467
+                  0.4720            0.3380                0.2740
+                  0.1120            0.0640                0.0480
+                  0.2730            0.2300                0.1630
+                     cell variant pw_gt_e1 k_one_gt_125 same_rows
+  p30_nonnormal_null_N200    data       30           30      TRUE
+ p30_skewdep_misspec_N500    data        8            8      TRUE
+   p30_skewdep_null_N1000    data        4            4      TRUE
+    p30_skewdep_null_N200    data       29           29      TRUE
+    p30_skewdep_null_N500    data       10           10      TRUE
+  p30_skewed_misspec_N500    data        1            1      TRUE
+     p30_skewed_null_N200    data        2            2      TRUE
+ viol_without_bigk pw_gt_e2 max_k_one max_k_two   max_excess med_gt_e1
+                 0        0       144        66 0.0091327542         0
+                 0        0       140        52 0.0060455340         0
+                 0        0       134        50 0.0022503869         0
+                 0        0       163        60 0.0232914183         0
+                 0        0       156        59 0.0169267319         0
+                 0        0       127        47 0.0003859756         0
+                 0        0       147        57 0.0125485760         0
+cells read: 40 ; total rows with pw > e1: 84 ; of these without k_one > 125: 0 ; rows with pw > two-sided envelope: 0 ; rows with median > e1: 0 

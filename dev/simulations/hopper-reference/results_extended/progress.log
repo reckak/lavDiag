@@ -1,0 +1,51 @@
+2026-12-21 22:43:22  START C: 8 cells, 4 workers, 5000 draws
+2026-12-21 22:43:22  START B: 6 cells, 3 workers, 5000 draws
+2026-12-21 22:43:25  START A: 26 cells, 3 workers, 5000 draws
+2026-12-21 22:45:32  p09_normal_null_N200: R = 1000, ok = 1000, nonconverged = 0, errors = 0, 0.38 s/rep, 2.1 min
+2026-12-21 22:51:38  p30_skewed_null_N200: R = 1000, ok = 1000, nonconverged = 0, errors = 0, 1.98 s/rep, 8.3 min
+2026-12-21 22:52:07  p09_normal_null_N500: R = 1000, ok = 1000, nonconverged = 0, errors = 0, 0.38 s/rep, 6.6 min
+2026-12-21 22:55:32  p30_normal_null_N500: R = 1000, ok = 1000, nonconverged = 0, errors = 0, 2.18 s/rep, 12.1 min
+2026-12-21 22:58:23  p09_normal_null_N1000: R = 1000, ok = 1000, nonconverged = 0, errors = 0, 0.37 s/rep, 6.3 min
+2026-12-21 23:02:23  p30_skewed_null_N500: R = 1000, ok = 1000, nonconverged = 0, errors = 0, 2.04 s/rep, 10.7 min
+2026-12-21 23:03:25  START A: 26 cells, 3 workers, 5000 draws
+2026-12-21 23:03:25  p09_normal_null_N200: already done, skipped
+2026-12-21 23:03:25  p09_normal_null_N500: already done, skipped
+2026-12-21 23:03:25  p09_normal_null_N1000: already done, skipped
+2026-12-21 23:05:20  p09_nonnormal_null_N200: R = 1000, ok = 1000, nonconverged = 0, errors = 0, 0.34 s/rep, 1.9 min
+2026-12-21 23:07:13  p09_nonnormal_null_N500: R = 1000, ok = 1000, nonconverged = 0, errors = 0, 0.34 s/rep, 1.9 min
+2026-12-21 23:09:08  p09_nonnormal_null_N1000: R = 1000, ok = 1000, nonconverged = 0, errors = 0, 0.35 s/rep, 1.9 min
+2026-12-21 23:09:43  p30_normal_null_N1000: R = 1000, ok = 1000, nonconverged = 0, errors = 0, 2.14 s/rep, 14.2 min
+2026-12-21 23:09:59  p09_ordinal_null_N200: R = 500, ok = 500, nonconverged = 0, errors = 0, 0.30 s/rep, 0.8 min
+2026-12-21 23:10:55  p09_ordinal_null_N500: R = 500, ok = 500, nonconverged = 0, errors = 0, 0.34 s/rep, 0.9 min
+2026-12-21 23:11:59  p09_ordinal_null_N1000: R = 500, ok = 500, nonconverged = 0, errors = 0, 0.39 s/rep, 1.1 min
+2026-12-21 23:13:54  p09_normal_misspec_N500: R = 1000, ok = 1000, nonconverged = 0, errors = 0, 0.34 s/rep, 1.9 min
+2026-12-21 23:14:06  p30_skewed_null_N1000: R = 1000, ok = 1000, nonconverged = 0, errors = 0, 2.26 s/rep, 11.7 min
+2026-12-21 23:15:55  p09_nonnormal_misspec_N500: R = 1000, ok = 1000, nonconverged = 0, errors = 0, 0.36 s/rep, 2.0 min
+2026-12-21 23:16:55  p09_ordinal_misspec_N500: R = 500, ok = 500, nonconverged = 0, errors = 0, 0.36 s/rep, 1.0 min
+2026-12-21 23:18:53  p09_skewed_null_N200: R = 1000, ok = 1000, nonconverged = 0, errors = 0, 0.35 s/rep, 2.0 min
+2026-12-21 23:20:47  p09_skewed_null_N500: R = 1000, ok = 1000, nonconverged = 0, errors = 0, 0.34 s/rep, 1.9 min
+2026-12-21 23:22:51  p09_skewed_null_N1000: R = 1000, ok = 1000, nonconverged = 0, errors = 0, 0.37 s/rep, 2.1 min
+2026-12-21 23:25:05  p09_skewdep_null_N200: R = 1000, ok = 1000, nonconverged = 0, errors = 0, 0.41 s/rep, 2.2 min
+2026-12-21 23:25:21  p30_nonnormal_null_N500: R = 1000, ok = 1000, nonconverged = 0, errors = 0, 2.34 s/rep, 15.6 min
+2026-12-21 23:25:45  p30_skewdep_null_N200: R = 1000, ok = 1000, nonconverged = 0, errors = 0, 2.12 s/rep, 11.6 min
+2026-12-21 23:27:27  p09_skewdep_null_N500: R = 1000, ok = 1000, nonconverged = 0, errors = 0, 0.42 s/rep, 2.4 min
+2026-12-21 23:29:21  p09_skewdep_null_N1000: R = 1000, ok = 1000, nonconverged = 0, errors = 0, 0.34 s/rep, 1.9 min
+2026-12-21 23:31:14  p09_skewed_misspec_N500: R = 1000, ok = 1000, nonconverged = 0, errors = 0, 0.34 s/rep, 1.9 min
+2026-12-21 23:33:08  p09_skewdep_misspec_N500: R = 1000, ok = 1000, nonconverged = 0, errors = 0, 0.34 s/rep, 1.9 min
+2026-12-21 23:37:35  p30_skewdep_null_N500: R = 1000, ok = 1000, nonconverged = 0, errors = 0, 2.29 s/rep, 11.8 min
+2026-12-21 23:39:11  p30_ordinal_null_N200: R = 500, ok = 500, nonconverged = 0, errors = 0, 2.17 s/rep, 6.0 min
+2026-12-21 23:40:41  p30_nonnormal_null_N1000: R = 1000, ok = 1000, nonconverged = 0, errors = 0, 2.34 s/rep, 15.3 min
+2026-12-21 23:46:50  p30_ordinal_null_N500: R = 500, ok = 500, nonconverged = 0, errors = 0, 2.75 s/rep, 7.6 min
+2026-12-21 23:49:25  p30_skewdep_null_N1000: R = 1000, ok = 1000, nonconverged = 0, errors = 0, 2.35 s/rep, 11.8 min
+2026-12-21 23:55:37  p30_ordinal_null_N1000: R = 500, ok = 500, nonconverged = 0, errors = 0, 3.15 s/rep, 8.8 min
+2026-12-21 23:56:04  p30_normal_misspec_N500: R = 1000, ok = 1000, nonconverged = 0, errors = 0, 2.32 s/rep, 15.4 min
+2026-12-22 00:01:40  p30_skewed_misspec_N500: R = 1000, ok = 1000, nonconverged = 0, errors = 0, 2.32 s/rep, 12.2 min
+2026-12-22 00:03:09  p30_ordinal_misspec_N500: R = 500, ok = 500, nonconverged = 0, errors = 0, 2.70 s/rep, 7.5 min
+2026-12-22 00:11:32  p30_nonnormal_misspec_N500: R = 1000, ok = 1000, nonconverged = 0, errors = 0, 2.33 s/rep, 15.5 min
+2026-12-22 00:11:32  BLOCK B DONE
+2026-12-22 00:13:35  p30_skewdep_misspec_N500: R = 1000, ok = 1000, nonconverged = 0, errors = 0, 2.29 s/rep, 11.9 min
+2026-12-22 00:13:35  BLOCK C DONE
+2026-12-22 00:13:53  p30_normal_null_N200: R = 1000, ok = 1000, nonconverged = 0, errors = 0, 1.93 s/rep, 10.7 min
+2026-12-22 00:21:51  p30_nonnormal_null_N200: R = 1000, ok = 1000, nonconverged = 0, errors = 0, 1.43 s/rep, 8.0 min
+2026-12-22 00:21:51  BLOCK A DONE
+2026-12-22 00:21:51  ALL DONE

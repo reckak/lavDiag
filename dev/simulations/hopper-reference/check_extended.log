@@ -1,0 +1,182 @@
+
+==== design ====
+cells: 40  unique ids: 40  unique idx: 40 
+, , misspec = FALSE
+
+           p
+type        9 30
+  nonnormal 3  3
+  normal    3  3
+  ordinal   3  3
+  skewdep   3  3
+  skewed    3  3
+
+, , misspec = TRUE
+
+           p
+type        9 30
+  nonnormal 1  1
+  normal    1  1
+  ordinal   1  1
+  skewdep   1  1
+  skewed    1  1
+
+cells 1..12 identical to common.R::cells(): TRUE 
+datasets of cells 1..12 identical to common.R::gen_data() (reps 1, 7, 300): TRUE 
+population matrices: max |Sigma - common.R pop_sigma| (null, misspec): 0 0 
+max |15 largest observed |r| - first study| over reps 1..5, per cell 1..12:
+      p09_normal_null_N200       p09_normal_null_N500      p09_normal_null_N1000    p09_nonnormal_null_N200    p09_nonnormal_null_N500 
+                   9.7e-17                    1.4e-17                    1.4e-17                    4.4e-16                    1.4e-16 
+  p09_nonnormal_null_N1000      p09_ordinal_null_N200      p09_ordinal_null_N500     p09_ordinal_null_N1000    p09_normal_misspec_N500 
+                   2.8e-17                    0.0e+00                    0.0e+00                    0.0e+00                    2.8e-17 
+p09_nonnormal_misspec_N500   p09_ordinal_misspec_N500 
+                   4.2e-17                    0.0e+00 
+misspecified pair, p = 9: y3 y6 ; p = 30: y3 y12 ; residual correlation: 0.15625 
+
+==== acov: V against lavaan::lavResiduals(type = 'cor.bentler', se = TRUE) ====
+p09_normal_null_N500         df = 24, max |Q sigma_hat| / max |sigma_hat| = 5.2e-16 (0 => elliptical V = eta * model V), eta_hat = 0.979
+p09_skewdep_null_N500        df = 24, max |Q sigma_hat| / max |sigma_hat| = 5.5e-16 (0 => elliptical V = eta * model V), eta_hat = 2.018
+p30_normal_null_N500         df = 402, max |Q sigma_hat| / max |sigma_hat| = 1.5e-15 (0 => elliptical V = eta * model V), eta_hat = 1.003
+p30_skewdep_null_N200        df = 402, max |Q sigma_hat| / max |sigma_hat| = 1.2e-15 (0 => elliptical V = eta * model V), eta_hat = 1.326
+p30_nonnormal_misspec_N500   df = 402, max |Q sigma_hat| / max |sigma_hat| = 3.1e-15 (0 => elliptical V = eta * model V), eta_hat = 2.283
+                       cell variant                       lavaan max_abs_se_diff max_abs_r_diff max_abs_V_diff_prototype rank_V
+       p09_normal_null_N500   model ML fit, h1_acov = structured        1.73e-16       9.45e-17                 1.30e-18     24
+       p09_normal_null_N500    data                      MLM fit        2.43e-17       9.45e-17                 1.84e-18     24
+      p09_skewdep_null_N500   model ML fit, h1_acov = structured        1.11e-16       7.96e-17                 2.17e-18     24
+      p09_skewdep_null_N500    data                      MLM fit        4.86e-17       7.96e-17                 2.17e-18     24
+       p30_normal_null_N500   model ML fit, h1_acov = structured        1.22e-15       1.08e-16                 6.51e-18    402
+       p30_normal_null_N500    data                      MLM fit        9.71e-17       1.08e-16                 1.02e-17    402
+      p30_skewdep_null_N200   model ML fit, h1_acov = structured        4.16e-16       9.71e-17                 1.69e-17    402
+      p30_skewdep_null_N200    data                      MLM fit        3.19e-16       9.71e-17                 1.04e-16    199
+ p30_nonnormal_misspec_N500   model ML fit, h1_acov = structured        7.88e-16       1.04e-16                 5.42e-18    402
+ p30_nonnormal_misspec_N500    data                      MLM fit        3.89e-16       1.04e-16                 4.68e-17    402
+      p09_ordinal_null_N500    data                    WLSMV fit        2.78e-17       0.00e+00                 1.30e-18     24
+      p30_ordinal_null_N200    data                    WLSMV fit        1.67e-16       0.00e+00                 2.34e-17    199
+     p30_ordinal_null_N1000    data                    WLSMV fit        8.33e-17       0.00e+00                 4.12e-18    402
+(lean fit of the study versus full lavaan fits; pair order taken from delta.rownames)
+p30 N200 data variant: rank of V = 199 (N - 1 = 199, df = 402); max |B B' - V| / max |V| = 4.71e-15 
+  20000 draws: max |cov(draws) - V| / max |V| = 0.0239 
+  ext_top_abs() equals a row-wise sort: TRUE 
+  ext_curves() (chunked product) equals the unchunked product, max |diff|: 0 
+
+==== envelope: code against a naive implementation ====
+20 random cases, two-sided and one-sided: k, depths, limits, p-interval and Theorem 1 agree: TRUE 
+GET package installed: FALSE (not compared with GET::central_region()) 
+
+==== envelope: size when the observed curve is a draw from N(0, V) ====
+calibration: 9.9 min, Monte Carlo SE of a 5 % rate with 4000 repetitions = 0.0034
+                 [,1]                 [,2]                 [,3]                
+V_from           p09_normal_null_N500 p30_normal_null_N500 p30_normal_null_N200
+variant          data                 data                 data                
+pairs             36                  435                  435                 
+rank_V            24                  402                  199                 
+reps             4000                 4000                 4000                
+n_draws          5000                 5000                 5000                
+rank1_pmax       0.0480               0.0565               0.0510              
+two_eq15         0.0498               0.0548               0.0462              
+two_cons         0.0472               0.0528               0.0460              
+two_p_plus       0.0470               0.0528               0.0458              
+two_p_minus      0.0498               0.0548               0.0462              
+one_eq15         0.0493               0.0538               0.0462              
+one_cons         0.0490               0.0528               0.0460              
+one_p_plus       0.0490               0.0528               0.0460              
+one_p_minus      0.0493               0.0538               0.0462              
+mean_k_two       22.3888              31.9800              33.7670             
+mean_k_one       44.9372              62.5538              65.5042             
+mean_att_two     0.0490               0.0493               0.0494              
+mean_attnext_two 0.0512               0.0509               0.0508              
+mean_att_one     0.0496               0.0497               0.0497              
+mean_attnext_one 0.0506               0.0505               0.0505              
+eq15 = envelope of the simulated curves, index of eq. 15; cons = conservative index;
+p_plus / p_minus = pooled Monte Carlo test (observed curve among the n + 1 curves).
+
+==== generators: covariance, skewness, kurtosis (one sample of N = 200000 per type and size) ====
+  p      type misspec max_abs_cov_diff      skew_emp     skew_pop    exkurt_emp   exkurt_pop eta_hat
+  9    normal   FALSE           0.0088 -0.01 to 0.01 0.00 to 0.00 -0.01 to 0.01 0.00 to 0.00   1.001
+  9    normal    TRUE           0.0043 -0.01 to 0.00 0.00 to 0.00 -0.03 to 0.02 0.00 to 0.00   1.000
+  9 nonnormal   FALSE           0.0155 -0.07 to 0.02 0.00 to 0.00  5.16 to 5.39 5.33 to 5.33   2.772
+  9 nonnormal    TRUE           0.0132 -0.03 to 0.06 0.00 to 0.00  5.13 to 5.42 5.33 to 5.33   2.786
+  9    skewed   FALSE           0.0096  1.20 to 1.47 1.21 to 1.46  2.30 to 3.34 2.31 to 3.24   1.420
+  9    skewed    TRUE           0.0100  1.21 to 1.45 1.21 to 1.46  2.29 to 3.18 2.31 to 3.24   1.407
+  9   skewdep   FALSE           0.0122  1.43 to 1.73 1.43 to 1.73  5.39 to 6.79 5.30 to 6.74   2.193
+  9   skewdep    TRUE           0.0109  1.45 to 1.76 1.43 to 1.73  5.40 to 7.01 5.30 to 6.74   2.199
+ 30    normal   FALSE           0.0056 -0.01 to 0.01 0.00 to 0.00 -0.02 to 0.02 0.00 to 0.00   1.000
+ 30    normal    TRUE           0.0089 -0.01 to 0.01 0.00 to 0.00 -0.02 to 0.01 0.00 to 0.00   1.000
+ 30 nonnormal   FALSE           0.0149 -0.06 to 0.03 0.00 to 0.00  5.21 to 5.55 5.33 to 5.33   2.776
+ 30 nonnormal    TRUE           0.0165 -0.04 to 0.05 0.00 to 0.00  5.14 to 5.55 5.33 to 5.33   2.770
+ 30    skewed   FALSE           0.0092  1.19 to 1.48 1.21 to 1.46  2.20 to 3.47 2.31 to 3.24   1.172
+ 30    skewed    TRUE           0.0134  1.20 to 1.47 1.21 to 1.46  2.33 to 3.37 2.31 to 3.24   1.172
+ 30   skewdep   FALSE           0.0196  1.42 to 1.77 1.43 to 1.73  5.12 to 7.06 5.30 to 6.74   1.828
+ 30   skewdep    TRUE           0.0082  1.41 to 1.71 1.43 to 1.73  5.07 to 6.77 5.30 to 6.74   1.822
+exact population covariance of the skewed sources: max |A A' - Sigma| = 2.220446e-16 
+population skewness / excess kurtosis by loading (p = 30, true model):
+ loading skewed_skew skewed_exkurt skewdep_skew skewdep_exkurt
+     0.8       1.456         3.235        1.727          6.742
+     0.7       1.414         3.001        1.677          6.377
+     0.6       1.456         3.235        1.727          6.742
+
+==== generators: asymptotic robustness (ratio of data-based to normal-theory SEs, N = 100000, p = 9) ====
+normal     SE(data) / SE(model): min 0.995, median 1.000, max 1.008
+nonnormal  SE(data) / SE(model): min 1.642, median 1.672, max 1.693
+skewed     SE(data) / SE(model): min 0.983, median 0.998, max 1.018
+skewdep    SE(data) / SE(model): min 1.215, median 1.252, max 1.295
+(a ratio of 1 means that the normal-theory reference is asymptotically valid for that distribution)
+
+==== generators: ordinal category proportions, p = 30 (N = 200000) ====
+population proportions, odd items:  0.1587 0.3413 0.3413 0.1587 ; even items: 0.4013 0.2902 0.2029 0.1056 
+max |empirical - population| over 30 items x 4 categories: 0.0029 
+thresholds alternate over the 30 items: TRUE 
+p30 ordinal N = 200: smallest category count over 200 datasets: min 7 , median 14 
+
+==== generators: reproducibility of seeds ====
+every cell: same data for the same replicate, different data for another replicate: TRUE 
+ext_one_rep() gives identical results when repeated: TRUE 
+data seeds and reference seeds do not collide: TRUE 
+
+==== smoke run (results_extended_smoke) ====
+                         id  R ok nonconv errors sec_per_rep workers full_R cpu_min_full block
+       p09_normal_null_N200 20 20       0      0        0.72      10   1000         12.0     A
+       p09_normal_null_N500 20 20       0      0        0.41      10   1000          6.8     A
+      p09_normal_null_N1000 20 20       0      0        0.37      10   1000          6.1     A
+    p09_nonnormal_null_N200 20 20       0      0        0.36      10   1000          6.0     A
+    p09_nonnormal_null_N500 20 20       0      0        0.43      10   1000          7.2     A
+   p09_nonnormal_null_N1000 20 20       0      0        0.39      10   1000          6.6     A
+      p09_ordinal_null_N200 20 20       0      0        0.34      10    500          2.8     A
+      p09_ordinal_null_N500 20 20       0      0        0.34      10    500          2.8     A
+     p09_ordinal_null_N1000 20 20       0      0        0.40      10    500          3.4     A
+    p09_normal_misspec_N500 20 20       0      0        0.39      10   1000          6.6     A
+ p09_nonnormal_misspec_N500 20 20       0      0        0.39      10   1000          6.5     A
+   p09_ordinal_misspec_N500 20 20       0      0        0.37      10    500          3.1     A
+       p09_skewed_null_N200 20 20       0      0        0.39      10   1000          6.5     A
+       p09_skewed_null_N500 20 20       0      0        0.40      10   1000          6.6     A
+      p09_skewed_null_N1000 20 20       0      0        0.36      10   1000          6.1     A
+      p09_skewdep_null_N200 20 20       0      0        0.36      10   1000          6.0     A
+      p09_skewdep_null_N500 20 20       0      0        0.40      10   1000          6.6     A
+     p09_skewdep_null_N1000 20 20       0      0        0.34      10   1000          5.7     A
+    p09_skewed_misspec_N500 20 20       0      0        0.35      10   1000          5.8     A
+   p09_skewdep_misspec_N500 20 20       0      0        0.34      10   1000          5.6     A
+       p30_normal_null_N200 20 20       0      0        2.18      10   1000         36.4     B
+       p30_normal_null_N500 20 20       0      0        2.91      10   1000         48.4     B
+      p30_normal_null_N1000 20 20       0      0        2.52      10   1000         42.1     B
+    p30_nonnormal_null_N200 20 20       0      0        2.15      10   1000         35.8     B
+    p30_nonnormal_null_N500 20 20       0      0        2.45      10   1000         40.8     B
+   p30_nonnormal_null_N1000 20 20       0      0        2.81      10   1000         46.8     B
+      p30_ordinal_null_N200 20 20       0      0        2.39      10    500         19.9     D
+      p30_ordinal_null_N500 20 20       0      0        3.01      10    500         25.1     D
+     p30_ordinal_null_N1000 20 20       0      0        3.39      10    500         28.2     D
+    p30_normal_misspec_N500 20 20       0      0        2.45      10   1000         40.8     B
+ p30_nonnormal_misspec_N500 20 20       0      0        2.39      10   1000         39.8     B
+   p30_ordinal_misspec_N500 20 20       0      0        2.78      10    500         23.2     D
+       p30_skewed_null_N200 20 20       0      0        2.17      10   1000         36.2     C
+       p30_skewed_null_N500 20 20       0      0        2.41      10   1000         40.2     C
+      p30_skewed_null_N1000 20 20       0      0        2.47      10   1000         41.2     C
+      p30_skewdep_null_N200 20 20       0      0        2.06      10   1000         34.4     C
+      p30_skewdep_null_N500 20 20       0      0        2.41      10   1000         40.1     C
+     p30_skewdep_null_N1000 20 20       0      0        2.56      10   1000         42.6     C
+    p30_skewed_misspec_N500 20 20       0      0        2.62      10   1000         43.7     C
+   p30_skewdep_misspec_N500 20 20       0      0        2.45      10   1000         40.8     C
+missing cells:  
+CPU minutes of the full run per block (sec/rep measured with 10 workers):
+    A     B     C     D 
+118.8 330.9 319.2  96.4 
+total CPU minutes: 865.3 
