@@ -1,0 +1,187 @@
+# Reference band for the hopper plot: simulation studies
+
+Developer material, not part of the built package (`dev/` is in `.Rbuildignore`).
+
+`hopper_plot()` shows the largest absolute Bentler residual correlations of a
+fitted model, ordered by size. These studies ask how such a curve can be
+compared with what a correct model would produce: does a reference band hold
+its nominal level when the model is true, and how much power does it have
+against a small misspecification?
+
+The studies led to the design chosen for the package: draws from
+the asymptotic distribution of the residuals with the fourth-order moments
+taken from the data ("robust" reference), shown as a one-sided band.
+
+## Reference methods compared
+
+| Method | How the reference is obtained | Script |
+|---|---|---|
+| parametric | normal data simulated from the fitted model, model refitted | `method_parametric.R` |
+| bootstrap | centred nonparametric bootstrap (rows resampled, model refitted, residuals centred at the observed ones) | `method_bootstrap.R` |
+| asymptotic (robust) | draws from N(0, V), V = Q Γ Q′ / N with Γ from the data | `method_asymptotic.R`, `extended_common.R` |
+| asymptotic (normal theory) | the same with the normal-theory Γ at the fitted model | `method_asymptotic.R`, `extended_common.R` |
+| elliptical (exploratory) | normal-theory V multiplied by Mardia's relative kurtosis | `extended_common.R` |
+
+Q = I − Δ(Δ′WΔ)⁻¹Δ′W is the residual projector of Maydeu-Olivares & Shi (2017,
+*Methodology*, 13, Eq. 6 and 8). V is built from exported lavaan functions
+(`lavTech()`) and reproduces the standard errors of `lavaan::lavResiduals()` to
+machine precision (see `check_asymptotic.R`, `check_extended.log`).
+
+## The three studies
+
+All use a three-factor CFA, 5 % nominal level and the 15 largest residuals
+(the default `n_max`). Misspecified cells omit one residual covariance of 0.10
+(N = 500).
+
+| Study | Design | Scripts | Results |
+|---|---|---|---|
+| First | 9 indicators; normal, heavy-tailed and ordinal (4 categories) data; N = 200, 500, 1000; 500 replicates (300 ordinal); 79 reference draws | `common.R`, `method_*.R`, `run_study.R`, `run_asymptotic_nt.R`, `summarise.R`, `check_*.R` | `results/` |
+| Missing data | 9 continuous indicators, MCAR and MAR, FIML with MLR; 500 replicates | `missing_study.R` | `results_missing/` |
+| Extended | 9 and 30 indicators; normal, heavy-tailed, two kinds of skewed data and ordinal data; 1000 replicates (500 ordinal); 5000 reference draws; one- and two-sided global rank envelopes | `extended_common.R`, `extended_run.R`, `extended_summarise.R`, `check_extended.R`, `verify_extended.R` | `results_extended/` |
+
+The two skewed generators differ in one respect. `skewed` mixes independent
+skewed sources and satisfies the conditions of asymptotic robustness, so normal
+theory is asymptotically correct for it. `skewdep` multiplies the rows by a
+random scale, which breaks those conditions.
+
+## Main results
+
+Rejection rate of a **true** model (nominal 0.05). First number: test of the
+largest residual; second: one-sided simultaneous test over the 15 largest (a
+studentized maximum in the first study, the global rank envelope in the
+extended study).
+
+First study, 9 indicators (ranges over N):
+
+| Data | parametric | bootstrap | asymptotic robust | asymptotic normal theory |
+|---|---|---|---|---|
+| normal | .036–.048 / .034–.056 | .034–.050 / .030–.058 | .032–.054 / .038–.062 | .036–.050 / .048–.070 |
+| heavy tails | .656–.692 / .828–.876 | .026–.054 / .016–.042 | .030–.052 / .018–.036 | .672–.696 / .844–.888 |
+| ordinal | .040–.053 / .040–.067 | .033–.057 / .030–.053 | .040–.077 / .023–.067 | not applicable |
+
+Extended study, robust reference (ranges over N):
+
+| Data | 9 indicators | 30 indicators |
+|---|---|---|
+| normal | .040–.050 / .042–.052 | .042–.055 / .029–.050 |
+| ordinal | .038–.054 / .032–.060 | .042–.048 / .024–.050 |
+| skewed | .033–.047 / .032–.041 | .018–.027 / .004–.027 |
+| heavy tails | .023–.041 / .018–.034 | .003–.022 / .002–.011 |
+| skewdep | .011–.041 / .016–.036 | .001–.020 / .000–.008 |
+
+What follows from them:
+
+- The robust reference never exceeds the nominal level beyond Monte Carlo
+  error, with complete and with missing data (missing-data study: .010–.054 for
+  the largest residual).
+- It is as accurate as the centred bootstrap and needs no refitting.
+- With non-normal continuous data it is conservative, and more so in larger
+  models: with 30 indicators the upper limit is 6–27 % too high. The reference
+  median is accurate (0.95–1.04 of the true median).
+- References that assume normality (parametric, normal theory) reject a true
+  model in 22–100 % of replicates when the data have heavy tails or a random
+  row scale.
+- The elliptical correction fails in both directions (band 16–19 % too wide
+  for 9 skewed indicators; rejection rates of 10–88 % with 30 heavy-tailed
+  indicators).
+- The one-sided band has more power than the two-sided one (0.34 against 0.27
+  for 9 normal indicators) and holds its level.
+- Power against one omitted residual covariance of 0.10 at N = 500 matches an
+  ideal test for normal data (0.34 with 9 and 0.14 with 30 indicators) and is
+  lower for non-normal data (0.01–0.10 with 30 indicators). Even the ideal test
+  reaches only 0.05–0.18 with 30 indicators.
+- The envelope index of Eq. 15 of Myllymäki et al. (2017), computed from the
+  simulated curves only, is liberal by one rank for a new curve; the
+  conservative index lowers rejection rates by at most 0.006 (one-sided) and
+  0.010 (two-sided).
+
+Full tables: `results/summary.csv`, `results/band.csv`,
+`results_missing/summary.csv`, `results_extended/summary.csv` (column
+definitions at the top of `extended_summarise.R`), `results_extended/pooled.csv`
+and the printed version `results_extended/summary_printout.txt`.
+
+## Limitations
+
+- Only `n_max = 15`, N of at least 200, three-factor models and a single
+  omitted residual covariance of one size.
+- The extended study covers complete data, single-group models and the delta
+  parameterization only; missing data were studied with 9 indicators.
+- The cause of the conservativeness with non-normal data was not isolated and
+  no correction was tried.
+- The envelope code was checked against a naive implementation, not against
+  the GET package.
+
+## Running the studies
+
+From the repository root; `<workers>` is the number of worker processes and
+must not exceed the cores available on the machine.
+
+```sh
+# first study: one call per method, then the normal-theory variant
+Rscript dev/simulations/hopper-reference/run_study.R parametric <workers>
+Rscript dev/simulations/hopper-reference/run_study.R bootstrap <workers>
+Rscript dev/simulations/hopper-reference/run_study.R asymptotic <workers>
+Rscript dev/simulations/hopper-reference/run_asymptotic_nt.R
+Rscript dev/simulations/hopper-reference/summarise.R
+
+# missing data
+Rscript dev/simulations/hopper-reference/missing_study.R check
+Rscript dev/simulations/hopper-reference/missing_study.R run <workers>
+Rscript dev/simulations/hopper-reference/missing_study.R summary
+
+# extended study (blocks A, B, C or "all"; an interrupted run can be restarted)
+Rscript dev/simulations/hopper-reference/check_extended.R
+Rscript dev/simulations/hopper-reference/extended_run.R run all <workers>
+Rscript dev/simulations/hopper-reference/extended_run.R report all
+Rscript dev/simulations/hopper-reference/extended_summarise.R
+Rscript dev/simulations/hopper-reference/verify_extended.R
+```
+
+The run scripts accept a replicate limit for a smoke run (see their headers);
+smoke runs write to `results*_smoke/`.
+
+Seeds are fixed per cell and replicate, so every method analyses the same
+datasets and a rerun reproduces the stored results.
+
+## What is tracked in git
+
+Scripts, summary tables, run logs and the prototype figure. The per-cell result
+files (`*.rds`, about 110 MB) and the smoke runs are ignored by `.gitignore`
+and exist only on the machine that ran the study; rerun the scripts to recreate
+them.
+
+`prototype_reference.R` is the first sketch of the band (it draws
+`prototype_reference.png`). The package code is to be based on `extended_common.R`,
+not on the prototype.
+
+## Notes on the stored runs
+
+- Run on Windows 11 with R 4.6.2 and lavaan 0.7.4, on 21 and 22 December 2026.
+- Extended study: block A was restarted once after a fix of the task dispatch
+  in `extended_run.R` (results unaffected). `results_extended/progress.log`
+  therefore has two `START A` lines, and the run times of
+  `p09_normal_null_N500` and `p09_normal_null_N1000` are inflated.
+- Because `extended_run.R` was edited while blocks B and C were running, their
+  main processes ended with a parse error after all their cells and the
+  `BLOCK DONE` line had been written. The stored script was afterwards run on
+  a smoke cell and reproduced the earlier smoke result exactly.
+- In 84 replicates (30 indicators, non-normal data) the one-sided 95 %
+  simultaneous limit lies below the two-sided pointwise 97.5 % limit. This is
+  legitimate: the envelope index is above 125 of 5000 in all of them (see
+  `results_extended/verify_extended.txt`).
+- The absolute path of the results directory in the first and last line of
+  `results_extended/summary_printout.txt` was replaced by the relative path.
+
+## References
+
+- Maydeu-Olivares, A., & Shi, D. (2017). Effect sizes of model misfit in
+  structural equation models: Standardized residual covariances and residual
+  correlations. *Methodology*, 13(Supplement), 23–30.
+- Myllymäki, M., Mrkvička, T., Grabarnik, P., Seijo, H., & Hahn, U. (2017).
+  Global envelope tests for spatial processes. *Journal of the Royal
+  Statistical Society: Series B*, 79, 381–404.
+- Myllymäki, M., & Mrkvička, T. (2024). GET: Global envelopes in R. *Journal of
+  Statistical Software*, 111(3).
+- Browne, M. W. (1984). Asymptotically distribution-free methods for the
+  analysis of covariance structures. *British Journal of Mathematical and
+  Statistical Psychology*, 37, 62–83.

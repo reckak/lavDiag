@@ -1,0 +1,13 @@
+2026-12-21 17:10:32  normal_null_N200: R = 500, ok = 500, obs. nonconverged = 0, errors = 0, mean valid draws = 79.0, 6.1 min
+2026-12-21 17:16:35  normal_null_N500: R = 500, ok = 500, obs. nonconverged = 0, errors = 0, mean valid draws = 79.0, 6.0 min
+2026-12-21 17:22:46  normal_null_N1000: R = 500, ok = 500, obs. nonconverged = 0, errors = 0, mean valid draws = 79.0, 6.2 min
+2026-12-21 17:33:00  nonnormal_null_N200: R = 500, ok = 500, obs. nonconverged = 0, errors = 0, mean valid draws = 77.9, 10.2 min
+2026-12-21 17:38:54  nonnormal_null_N500: R = 500, ok = 500, obs. nonconverged = 0, errors = 0, mean valid draws = 79.0, 5.9 min
+2026-12-21 17:44:25  nonnormal_null_N1000: R = 500, ok = 500, obs. nonconverged = 0, errors = 0, mean valid draws = 79.0, 5.5 min
+2026-12-21 17:49:39  normal_misspec_N500: R = 500, ok = 500, obs. nonconverged = 0, errors = 0, mean valid draws = 79.0, 5.2 min
+2026-12-21 17:54:49  nonnormal_misspec_N500: R = 500, ok = 500, obs. nonconverged = 0, errors = 0, mean valid draws = 79.0, 5.2 min
+2026-12-21 18:07:05  ordinal_null_N200: R = 300, ok = 300, obs. nonconverged = 0, errors = 0, mean valid draws = 79.0, 12.3 min
+2026-12-21 18:21:24  ordinal_null_N500: R = 300, ok = 300, obs. nonconverged = 0, errors = 0, mean valid draws = 79.0, 14.3 min
+2026-12-21 18:39:22  ordinal_null_N1000: R = 300, ok = 300, obs. nonconverged = 0, errors = 0, mean valid draws = 79.0, 18.0 min
+2026-12-21 18:52:40  ordinal_misspec_N500: R = 300, ok = 300, obs. nonconverged = 0, errors = 0, mean valid draws = 79.0, 13.3 min
+2026-12-21 18:52:40  ALL DONE
