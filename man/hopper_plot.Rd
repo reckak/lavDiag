@@ -4,26 +4,122 @@
 \alias{hopper_plot}
 \title{Hopper plot of the largest residual correlations}
 \usage{
-hopper_plot(fit, title = NULL, n_max = 15, sep = "___")
+hopper_plot(
+  fit,
+  title = NULL,
+  n_max = 15,
+  sep = "___",
+  reference = c("none", "robust", "normal"),
+  band = c("simultaneous", "pointwise"),
+  level = 0.95,
+  n_draws = 5000,
+  cutoff = NULL,
+  seed = NULL
+)
 }
 \arguments{
-\item{fit}{A fitted \code{lavaan} object.}
+\item{fit}{A fitted \code{lavaan} object. For a reference band, see \emph{Supported
+models} in \code{\link[=resid_reference]{resid_reference()}}.}
 
 \item{title}{Optional plot title.}
 
-\item{n_max}{Number of variable pairs to show (per group when multi-group).}
+\item{n_max}{Number of variable pairs to show (per group when multi-group).
+The simultaneous band covers these pairs and changes with \code{n_max}.}
 
-\item{sep}{Separator used by \code{.reorder_within()} for multi-group axis
-labeling. You usually don't need to change this.}
+\item{sep}{Separator used by the internal axis labels of multi-group plots. You
+usually don't need to change this.}
+
+\item{reference}{Reference band: \code{"none"} (default) for the residuals only,
+\code{"robust"} for a band that does not assume normal data, or \code{"normal"} for a
+band that is valid for normal continuous data only and, with missing values,
+only if they are missing completely at random (prefer \code{"robust"} then).}
+
+\item{band}{\code{"simultaneous"} (default) or \code{"pointwise"}; the limit shown as the
+band. Not used with \code{reference = "none"}.}
+
+\item{level}{Single number between 0 and 1 (default 0.95); the coverage of the
+band. Not used with \code{reference = "none"}.}
+
+\item{n_draws}{Single whole number (default 5000); the number of simulated
+vectors of residual correlations. Not used with \code{reference = "none"}.}
+
+\item{cutoff}{\code{NULL} (default) or a single number of at least 0; draws a dotted
+horizontal line at this absolute residual correlation, for example 0.10, in
+every panel. Works with and without a reference band.}
+
+\item{seed}{\code{NULL} (default) or a single whole number. \code{NULL} uses the current
+state of R's random number generator; with a number, the band is reproducible
+and the random number generator of the session is left as it was. Not used
+with \code{reference = "none"}.}
 }
 \value{
 A \code{ggplot2} object.
 }
 \description{
-Draws a "hopper" plot of the top-\code{n_max} absolute residual correlations
-(Bentler type) computed by \code{resid_cor()} — either for a single group or
-per-group facets for multi-group models.
+Draws a "hopper" plot of the \code{n_max} largest absolute residual correlations
+(Bentler type) computed by \code{\link[=resid_cor]{resid_cor()}}, ordered from the largest, with one
+panel per group for multi-group models. The plot was proposed by Fife et al.
+(n.d., p. 8). With \code{reference = "robust"} it also shows how large these
+residuals would be if the model were correct.
 }
+\section{Reference band}{
+
+With \code{reference = "robust"} or \code{"normal"}, a shaded area runs from zero to the
+upper limit chosen by \code{band}, and a dashed line shows the median, both for
+samples in which the model is correct. The values are those of
+\code{\link[=resid_reference]{resid_reference()}} for the same arguments and the same \code{seed}; its help page
+describes the method, the evidence for it, its limitations and the supported
+models. Limits and median belong to the rank (largest, second largest, ...),
+not to the pair of variables at this position.
+\itemize{
+\item \code{band = "simultaneous"} (default) holds for all residuals shown together. If a
+point lies above it, a joint test of these residuals rejects the model at the
+level \code{1 - level}. In a multi-group plot the band is joint over all panels.
+\item \code{band = "pointwise"} holds for one rank at a time. With several points, a
+correct model has at least one above it with a probability of more than
+\code{1 - level}.
+}
+
+Use \code{reference = "normal"} only for normal continuous data, or for a model
+fitted to summary statistics, for which no other reference is available. With
+heavy-tailed data its band is far too low and rejects most correct models. With
+missing values, it is valid only if they are missing completely at random;
+prefer \code{"robust"} (see \emph{Normal-theory reference} in \code{\link[=resid_reference]{resid_reference()}}).
+
+A caption describes the band; remove it with
+\code{+ ggplot2::labs(caption = NULL)}. In a panel with a single residual, the band
+is drawn as a bar and the median as a dashed segment. The band carries Monte
+Carlo error: set \code{seed} for a reproducible plot.
+}
+
+\section{How to read the reference}{
+
+This is a test of exact fit, the hypothesis that the model holds exactly in
+the population.
+\itemize{
+\item \strong{A point above the simultaneous limit} is, with the robust reference, a
+reliable sign that the largest residuals are larger than a correct model would
+produce. It does not say that the misfit matters: like the chi-square test,
+the comparison detects any small misspecification if the sample is large
+enough (Saris et al., 2009, p. 565). Nor does it name the misspecified
+parameter, because an error in one part of a model distorts the estimates in
+other parts (Kline, 2023, p. 173).
+\item \strong{All points below the limit} is weak evidence of fit. Whether a
+misspecification is detected depends on the sample size and on features of the
+model that have nothing to do with the misspecification (Saris et al., 2009,
+p. 569), and power can be low (see \emph{Evidence and limits} in
+\code{\link[=resid_reference]{resid_reference()}}), especially for large models and for non-normal
+continuous data, where the robust limits are too high. A residual below the
+limit is not thereby small: in a small sample the limits themselves are
+large.
+\item \strong{Look at the size of the residuals as well.} A rule of thumb is that
+absolute residual correlations above 0.10 may signal appreciable
+disagreement between model and data; Kline (2023, p. 119) considers it
+reasonable for continuous variables. \code{hopper_plot(cutoff = 0.10)} draws a
+line at this value.
+}
+}
+
 \examples{
 HS.model <- '
   visual  =~ x1 + x2 + x3
@@ -34,9 +130,26 @@ fit <- lavaan::cfa(HS.model,
                    data = lavaan::HolzingerSwineford1939)
 hopper_plot(fit, n_max = 10)
 
+# What a correct model would produce: simultaneous 95\% band and median, with a
+# guide line at 0.10. n_draws = 2000 keeps the example fast; the default is 5000
+hopper_plot(fit, reference = "robust", cutoff = 0.10, n_draws = 2000, seed = 1)
+
+}
+\references{
+Fife, D. A., Brunwasser, S., & Merkle, E. C. (n.d.). \emph{Seeing the impossible:
+Visualizing latent variable models with flexplavaan} (Unpublished manuscript).
+\url{https://github.com/dustinfife/flexplavaan}
+
+Kline, R. B. (2023). \emph{Principles and practice of structural equation modeling}
+(5th ed.). Guilford Press.
+
+Saris, W. E., Satorra, A., & van der Veld, W. M. (2009). Testing structural
+equation models or detection of misspecifications? \emph{Structural Equation
+Modeling, 16}(4), 561-582. \doi{10.1080/10705510903203433}
 }
 \seealso{
-\link{resid_cor}, \link{resid_corrplot}
+\code{\link[=resid_reference]{resid_reference()}} for the reference values as a table with the
+p-value, \code{\link[=resid_cor]{resid_cor()}}, \code{\link[=resid_corrplot]{resid_corrplot()}}
 
 Other lavDiag-visualization:
 \code{\link[=item_plot]{item_plot()}}

@@ -1,5 +1,34 @@
 # lavDiag (development version)
 
+### Reference band for residual correlations: `resid_reference()`, `hopper_plot()`
+
+* New function `resid_reference()`. It compares the `n_max` largest absolute
+  residual correlations (Bentler type) with those that a correct model
+  produces by sampling error alone, and returns for each rank the observed
+  value, the median and a pointwise and a simultaneous upper limit, and the
+  p-value of a joint test of all ranks (a one-sided global envelope test,
+  Myllymäki & Mrkvička, 2024). The reference is drawn from the asymptotic
+  distribution of the residuals (Maydeu-Olivares & Shi, 2017) without
+  refitting the model. In multi-group models the test is joint over all
+  groups.
+* `hopper_plot()` gets the arguments `reference = c("none", "robust",
+  "normal")`, `band = c("simultaneous", "pointwise")`, `level`, `n_draws` and
+  `seed`, which add this reference to the plot as a shaded band with a dashed
+  median, and `cutoff`, which draws a horizontal guide line (for example at
+  0.10) with or without a band. The default `reference = "none"` gives the
+  same plot as before.
+* `reference = "robust"` does not assume normal data and covers continuous,
+  ordinal, mixed and incomplete data. In simulations it kept the nominal level
+  and was conservative for non-normal continuous data, especially in large
+  models.
+  `reference = "normal"` is classical normal theory with the expected
+  information matrix at the fitted model, whatever information matrix or
+  robust ML estimator the fit uses. It is valid for normal continuous data only;
+  with heavy tails it rejects most correct models. With missing values it also
+  assumes that they are missing completely at random, so prefer `"robust"` then.
+  The help page of `resid_reference()` describes the evidence, the limitations
+  and the supported models.
+
 ### Plausible values: `plausible_values()`
 
 * New function `plausible_values()`. It draws plausible values: random draws

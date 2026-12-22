@@ -1,0 +1,7 @@
+2026-12-22 15:00:30  complete_MLR_null: R = 2000, used = 2000, not converged = 0, negative variance = 0, 1.7 min
+2026-12-22 15:06:08  FIML_MCAR_null: R = 2000, used = 2000, not converged = 0, negative variance = 0, 5.6 min
+2026-12-22 15:13:15  FIML_MAR_null: R = 2000, used = 2000, not converged = 0, negative variance = 0, 7.1 min
+2026-12-22 15:15:00  complete_MLR_misfit: R = 2000, used = 2000, not converged = 0, negative variance = 0, 1.8 min
+2026-12-22 15:20:29  FIML_MCAR_misfit: R = 2000, used = 1993, not converged = 0, negative variance = 7, 5.5 min
+2026-12-22 15:27:21  FIML_MAR_misfit: R = 2000, used = 1993, not converged = 0, negative variance = 7, 6.9 min
+2026-12-22 15:27:21  ALL DONE

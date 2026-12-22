@@ -12,7 +12,8 @@ models fitted with lavaan: factor-score prediction (`factor_scores()`),
 data augmentation with model predictions, residuals and delta-method SEs/CIs
 (`augment()`), model-based latent grids (`prepare()`), empirical (GAM) versus
 model-implied item curves (`item_data()`, `item_plot()`), residual diagnostics
-(`resid_cor()`, `resid_corrplot()`, `resid_qq()`, `hopper_plot()`) and helpers
+(`resid_cor()`, `resid_corrplot()`, `resid_qq()`, `hopper_plot()`,
+`resid_reference()`) and helpers
 (`model_info()`, `parameter_estimates()`, `plot_cfa()`).
 
 Status: version 0.1.0 was on CRAN and was **archived on 2026-05-15 for a policy
