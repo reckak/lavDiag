@@ -327,7 +327,12 @@ misspecification; missing data with 9 indicators only.
   `check_extended_envelope.csv`). `check_envelope_get.R` compares
   `.global_envelope()` with GET: the p-values agree, the limits can differ by
   one curve (header of the script; PR #48, "Known limitations").
-- **Decided by:** the implementer, with the maintainer informed (PR #48).
+- **Decided by:** the maintainer, by approving the implementation plan, which
+  was reviewed in writing and approved before the implementation. The review
+  suggested the extreme rank length ordering; the implementer proposed the
+  conservative index (the observed curve counted among the curves). Only the
+  point where the definition differs from the convention of the GET package
+  was settled by the implementer and reported in PR #48.
 
 ### 17. `n_draws = 5000`
 
@@ -469,9 +474,13 @@ misspecification; missing data with 9 indicators only.
 - **Evidence:** standard errors against `lavResiduals()` for 17 model types,
   largest difference 1.7e-14 (PR #48, "Checks");
   `test-resid_reference_helpers.R`.
-- **Decided by:** the implementer, following the rule in `AGENTS.md` that a
-  method handles the whole support matrix or fails with a clear error; the
-  maintainer was informed (PR #48).
+- **Decided by:** the maintainer. The written review of the implementation
+  plan asked for an explicit list of supported estimators instead of an
+  if/else, and set when the run-time check must not fail; both were in the
+  plan that the maintainer approved before the implementation. The implementer
+  settled which models passed the verification against lavaan (the content of
+  the lists) and the limit of 500 moments, with the maintainer informed in
+  PR #48.
 
 ### 23. Calibration of the level is deferred
 
