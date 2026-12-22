@@ -100,6 +100,51 @@ Full tables: `results/summary.csv`, `results/band.csv`,
 definitions at the top of `extended_summarise.R`), `results_extended/pooled.csv`
 and the printed version `results_extended/summary_printout.txt`.
 
+## Which information matrix for the normal-theory reference?
+
+lavaan uses the observed information matrix for `estimator = "MLR"` and
+`missing = "ml"`. `information_study.R` compares four definitions of the reference
+for such fits. W is the matrix in Q, and both information matrices are those of the
+saturated model at the fitted model:
+
+| Definition | W | Γ | In the package |
+|---|---|---|---|
+| observed | observed | inverse of observed | no |
+| hybrid | observed | inverse of expected | no |
+| expected | expected | inverse of expected | `reference = "normal"` |
+| robust | observed | from the data | `reference = "robust"` |
+
+Design: three factors with nine indicators (df = 24), normal data, N = 300, 2000
+replicates per cell, one-sided envelope test of the 15 largest residuals with the
+package code (extreme rank length, 2000 draws), nominal level 0.05. MCAR: 20 %
+missing in y4-y9; MAR: y4-y9 missing with probability plogis(-1.4 + 1.5 y1). The
+misspecified model omits a residual covariance of 0.20 and a cross-loading of 0.30.
+Rejection rates (Monte Carlo standard error of a rate of 0.05: 0.005):
+
+| Model | Data | observed | hybrid | expected | robust |
+|---|---|---|---|---|---|
+| true | complete, MLR | .026 | .038 | .046 | .036 |
+| true | FIML, MCAR | .024 | .043 | .057 | .038 |
+| true | FIML, MAR | .023 | .072 | .093 | .035 |
+| misspecified | complete, MLR | .891 | .942 | .952 | .928 |
+| misspecified | FIML, MCAR | .609 | .769 | .802 | .734 |
+| misspecified | FIML, MAR | .540 | .784 | .820 | .691 |
+
+- With the observed information the test rejects a true model in only half of the
+  nominal rate and has the lowest power. In addition its V is indefinite for some
+  models that fit poorly.
+- The expected information holds the level with complete data and MCAR. With MAR
+  data it rejects a true model too often: it is consistent only for MCAR or
+  complete data (Savalei & Rosseel, 2022, p. 168).
+- The robust reference stays below the nominal level in all three cases, which is
+  why the documentation recommends it for missing data.
+
+Seven replicates with a negative variance estimate were left out in each of the two
+FIML cells with the misspecified model.
+
+Limits: one model, one sample size, normal data only, one MAR mechanism. Full
+table: `results_information/summary.csv` (columns explained at `info_summary()`).
+
 ## Limitations
 
 - Only `n_max = 15`, N of at least 200, three-factor models and a single
@@ -108,8 +153,9 @@ and the printed version `results_extended/summary_printout.txt`.
   parameterization only; missing data were studied with 9 indicators.
 - The cause of the conservativeness with non-normal data was not isolated and
   no correction was tried.
-- The envelope code was checked against a naive implementation, not against
-  the GET package.
+- The envelope code of the studies (`extended_common.R`) was checked against a
+  naive implementation, not against the GET package. The package's own
+  `.global_envelope()` is compared with GET in `check_envelope_get.R`.
 
 ## Running the studies
 
@@ -135,7 +181,18 @@ Rscript dev/simulations/hopper-reference/extended_run.R run all <workers>
 Rscript dev/simulations/hopper-reference/extended_run.R report all
 Rscript dev/simulations/hopper-reference/extended_summarise.R
 Rscript dev/simulations/hopper-reference/verify_extended.R
+
+# information matrix of the normal-theory reference (needs the installed lavDiag)
+Rscript dev/simulations/hopper-reference/information_study.R run <workers>
+Rscript dev/simulations/hopper-reference/information_study.R summary
+
+# envelope code of the package against the GET package (needs GET, not a dependency)
+Rscript dev/simulations/hopper-reference/check_envelope_get.R
 ```
+
+`check_envelope_get.R` is independent of the studies: it compares
+`.global_envelope()` in `R/resid_reference_helpers.R` with GET on random curves and
+explains in its header why the limits can differ by one curve.
 
 The run scripts accept a replicate limit for a smoke run (see their headers);
 smoke runs write to `results*_smoke/`.
@@ -182,6 +239,9 @@ not on the prototype.
   Statistical Society: Series B*, 79, 381–404.
 - Myllymäki, M., & Mrkvička, T. (2024). GET: Global envelopes in R. *Journal of
   Statistical Software*, 111(3).
+- Savalei, V., & Rosseel, Y. (2022). Computational options for standard errors and
+  test statistics with incomplete normal and nonnormal data in SEM. *Structural
+  Equation Modeling*, 29(2), 163–181.
 - Browne, M. W. (1984). Asymptotically distribution-free methods for the
   analysis of covariance structures. *British Journal of Mathematical and
   Statistical Psychology*, 37, 62–83.
