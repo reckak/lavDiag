@@ -1,0 +1,158 @@
+# resid_reference(): the exported table of the reference for the largest residual
+# correlations. The engine .hopper_reference() and its parts are tested in
+# test-resid_reference_helpers.R.
+
+# Fits used by several tests, fitted once
+.ref_cache <- new.env()
+ref_fit <- function(nm) {
+  if (is.null(.ref_cache[[nm]])) {
+    .ref_cache[[nm]] <- switch(
+      nm,
+      ml     = .fit_hs_cont(),
+      mg     = .fit_hs_cont(group = "school", group.equal = "loadings"),
+      mixed  = .fit_mixed(),
+      ord    = .fit_hs_ord(),
+      rescov = .fit_rescov()
+    )
+  }
+  .ref_cache[[nm]]
+}
+
+ref_cols <- c("rank", "pair", "abs_cor", "median", "pointwise", "simultaneous", "p_value")
+
+# Observed part of the table against resid_cor(). The tolerance is needed for
+# pairs without sampling variance only, whose residuals are set to exactly zero.
+expect_observed <- function(ref, fit) {
+  r   <- resid_cor(fit)
+  key <- function(x) if ("group" %in% names(x)) paste(x$group, x$pair) else x$pair
+  i   <- match(key(ref), key(r))
+  expect_false(anyNA(i))
+  expect_equal(ref$abs_cor, r$abs_cor[i], tolerance = 1e-6)
+}
+
+test_that("columns, order and types for a single group", {
+  fit <- ref_fit("ml")
+  x <- resid_reference(fit, n_draws = 200, seed = 1)
+  expect_s3_class(x, "tbl_df")
+  expect_named(x, ref_cols)
+  expect_type(x$rank, "integer")
+  expect_type(x$pair, "character")
+  for (v in ref_cols[-(1:2)]) expect_type(x[[v]], "double")
+  expect_identical(x$rank, 1:15)
+  r <- resid_cor(fit)[1:15, ]
+  expect_identical(x$pair, r$pair)
+  expect_identical(x$abs_cor, r$abs_cor)
+})
+
+test_that("columns, order and types for several groups", {
+  fit <- ref_fit("mg")
+  x <- resid_reference(fit, n_max = 4, n_draws = 200, seed = 1)
+  expect_named(x, c("group", ref_cols))
+  # labels and type of resid_cor(), groups in the order of the fit
+  expect_type(x$group, typeof(resid_cor(fit)$group))
+  expect_identical(x$group, rep(c("Pasteur", "Grant-White"), each = 4))
+  expect_identical(x$rank, rep(1:4, 2))
+  r <- resid_cor(fit)
+  for (g in unique(x$group)) {
+    expect_identical(x$pair[x$group == g], r$pair[r$group == g][1:4])
+    expect_identical(x$abs_cor[x$group == g], r$abs_cor[r$group == g][1:4])
+  }
+  # one joint test
+  expect_length(unique(x$p_value), 1)
+})
+
+test_that("the table holds the values of .hopper_reference()", {
+  same <- function(fit, ...) {
+    x <- resid_reference(fit, ..., seed = 3)
+    expect_identical(x, .hopper_reference(fit, ..., seed = 3)[names(x)])
+  }
+  same(ref_fit("ml"), n_draws = 200)
+  same(ref_fit("ml"), n_max = 6, reference = "normal", level = 0.9, n_draws = 300)
+  same(ref_fit("mg"), n_max = 6, level = 0.8, n_draws = 100)
+  skip_on_cran()
+  # defaults: the robust reference, 95 percent, 5000 draws, 15 ranks
+  expect_identical(
+    resid_reference(ref_fit("mixed"), seed = 1),
+    resid_reference(ref_fit("mixed"), 15, "robust", 0.95, 5000, 1)
+  )
+})
+
+test_that("limits, p-value and observed values are consistent", {
+  skip_on_cran()
+  # n_draws: (1 - level) * (n_draws + 1) is not a whole number, so that the
+  # comparison of p_value with 1 - level does not depend on rounding
+  check <- function(fit, level = 0.95, ...) {
+    x <- resid_reference(fit, level = level, n_draws = 500, seed = 1, ...)
+    expect_true(all(x$simultaneous >= x$pointwise))
+    expect_true(all(x$pointwise >= x$median))
+    expect_true(all(x$median >= 0))
+    expect_length(unique(x$p_value), 1)
+    expect_true(x$p_value[1] > 0 && x$p_value[1] <= 1)
+    expect_identical(any(x$abs_cor > x$simultaneous), x$p_value[1] <= 1 - level)
+    expect_observed(x, fit)
+    x
+  }
+  for (nm in c("ml", "mg", "mixed", "ord", "rescov")) check(ref_fit(nm))
+  check(ref_fit("ml"), reference = "normal")
+  check(ref_fit("mixed"), level = 0.8)
+  expect_equal(nrow(check(ref_fit("mixed"), n_max = 1)), 1)
+  expect_equal(nrow(check(ref_fit("mg"), n_max = 1)), 2)
+  # more ranks than pairs: all pairs
+  expect_equal(nrow(check(ref_fit("mixed"), n_max = 100)), 15)
+  x <- check(ref_fit("mg"), n_max = 100)
+  expect_equal(as.integer(table(x$group)), c(36, 36))
+})
+
+test_that("the p-value separates a misspecified from a correct model", {
+  # data with a residual correlation of 0.5 between r1 and r2
+  wrong <- lavaan::cfa("F =~ r1 + r2 + r3 + r4", .make_rescov_data(),
+                       ordered = paste0("r", 1:4), estimator = "WLSMV")
+  x <- resid_reference(wrong, n_draws = 500, seed = 1)
+  expect_lt(x$p_value[1], 0.01)
+  expect_gt(x$abs_cor[1], x$simultaneous[1])
+  x <- resid_reference(ref_fit("rescov"), n_draws = 500, seed = 1)
+  expect_gt(x$p_value[1], 0.05)
+  expect_true(all(x$abs_cor <= x$simultaneous))
+  # data simulated from a model of this form
+  expect_gt(resid_reference(ref_fit("mixed"), n_draws = 500, seed = 1)$p_value[1], 0.05)
+})
+
+test_that("`seed` makes the table reproducible and leaves the session's RNG alone", {
+  fit <- ref_fit("mixed")
+  withr::local_seed(5)
+  before <- .Random.seed
+  a <- resid_reference(fit, n_draws = 200, seed = 1)
+  expect_identical(resid_reference(fit, n_draws = 200, seed = 1), a)
+  expect_false(identical(resid_reference(fit, n_draws = 200, seed = 2)$median, a$median))
+  expect_identical(.Random.seed, before)
+  b <- resid_reference(fit, n_draws = 200)
+  expect_false(identical(.Random.seed, before))
+  set.seed(5)
+  expect_identical(resid_reference(fit, n_draws = 200), b)
+})
+
+test_that("a model fitted to a covariance matrix has the normal-theory reference only", {
+  s   <- stats::cov(.hs_cont()[paste0("x", 1:9)])
+  fit <- lavaan::cfa(.model_hs_ord, sample.cov = s, sample.nobs = 301)
+  expect_error(resid_reference(fit), "raw data.*Only reference = \"normal\" is available")
+  # and it is that of the same model fitted to the data
+  x <- resid_reference(fit, reference = "normal", n_draws = 2000, seed = 1)
+  y <- resid_reference(ref_fit("ml"), reference = "normal", n_draws = 2000, seed = 1)
+  expect_identical(x$pair, y$pair)
+  expect_equal(x$abs_cor, y$abs_cor, tolerance = 1e-5)
+  # Monte Carlo error: about 1 percent
+  expect_equal(x$pointwise, y$pointwise, tolerance = 0.1)
+})
+
+test_that("unsupported models and invalid arguments are errors", {
+  expect_error(resid_reference(lm(x1 ~ x2, .hs_cont())), "must be a fitted lavaan")
+  expect_error(resid_reference(.fit_cont()), "zero degrees of freedom")
+  expect_error(resid_reference(.fit_hs_cont(estimator = "GLS")), "estimator \"GLS\"")
+  expect_error(resid_reference(ref_fit("ord"), reference = "normal"), "categorical indicators")
+  fit <- ref_fit("mixed")
+  expect_error(resid_reference(fit, reference = "none"), "should be one of")
+  expect_error(resid_reference(fit, n_max = 0), "`n_max` must be")
+  expect_error(resid_reference(fit, level = 95), "`level` must be")
+  expect_error(resid_reference(fit, n_draws = 10), "at least 19")
+  expect_error(resid_reference(fit, seed = "a"), "`seed` must be")
+})

@@ -281,3 +281,34 @@
     std.lv           = std.lv
   )
 }
+
+# Real data for value tests of continuous models with df > 0 -------------------
+# Holzinger & Swineford (1939) data shipped with lavaan. With n_miss > 0, each of
+# x1-x9 has n_miss missing values, drawn completely at random.
+.hs_cont <- function(n_miss = 0, seed = 2025) {
+  d <- lavaan::HolzingerSwineford1939
+  if (n_miss > 0) {
+    withr::with_seed(seed, {
+      for (v in paste0("x", 1:9)) d[[v]][sample.int(nrow(d), n_miss)] <- NA
+    })
+  }
+  d
+}
+
+# Fit of `model` to .hs_cont(n_miss) with all items continuous. The default, the
+# three-factor model for x1-x9, has 24 degrees of freedom (.fit_cont() has none)
+# and does not fit well. FIML: missing = "ml", n_miss = 30. Further arguments are
+# passed on to lavaan::cfa().
+.fit_hs_cont <- function(model = .model_hs_ord, estimator = "ML",
+                         group = NULL, group.equal = "",
+                         missing = "listwise", n_miss = 0, ...) {
+  lavaan::cfa(
+    model,
+    data        = .hs_cont(n_miss = n_miss),
+    estimator   = estimator,
+    group       = group,
+    group.equal = group.equal,
+    missing     = missing,
+    ...
+  )
+}

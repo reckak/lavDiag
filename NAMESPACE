@@ -17,6 +17,7 @@ export(prepare)
 export(resid_cor)
 export(resid_corrplot)
 export(resid_qq)
+export(resid_reference)
 importFrom(lavaan,
   parameterEstimates,
   standardizedSolution

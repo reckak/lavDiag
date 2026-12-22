@@ -61,6 +61,15 @@ fitted lavaan model (fit)
 +-- resid_cor(fit) ............................. lavaan::lavResiduals() as a tidy table
 |     +-- resid_qq(fit) ....................... Q-Q plot of residual z-statistics
 |     +-- hopper_plot(fit) .................... largest absolute residual correlations
+|     |     +-- .hopper_plot_band()   reference = "robust" or "normal": the data of
+|     |         .hopper_reference() with band, median and caption
+|     +-- resid_reference(fit) ................ the same reference as a table
+|           +-- .hopper_reference()   shared by both functions (resid_reference_helpers.R)
+|               +-- .resid_reference_supported()  list of supported models, error otherwise
+|               +-- .resid_cor_acov()             covariance matrix V = B B' of the residuals
+|               +-- .resid_acov_check()           standard errors against lavResiduals()
+|               +-- .resid_reference_curves()     ordered |B z|, z standard normal
+|               +-- .global_envelope()            simultaneous limit and p-value
 +-- resid_corrplot(fit) ........................ corrplot of residual matrices (base graphics)
 |
 +-- parameter_estimates(fit) ................... lavaan::parameterEstimates()/standardizedSolution()
@@ -103,7 +112,8 @@ Two patterns recur everywhere:
 | `resid_cor()` | `resid_cor.R` | | tibble | `test-resid_cor.R` |
 | `resid_corrplot()` | `resid_corrplot.R` | | invisible `NULL`, or `recordedplot`(s) with `record = TRUE` | `test-resid_corrplot.R` |
 | `resid_qq()` | `resid_qq.R` | `resid_cor()`, `.is_single_group()` | ggplot | `test-resid_qq.R` |
-| `hopper_plot()` | `hopper_plot.R` | `resid_cor()`, `.is_single_group()`, `.reorder_within()` | ggplot | none |
+| `hopper_plot()` | `hopper_plot.R` | `resid_cor()`, `.is_single_group()`, `.reorder_within()`; with a reference `hopper_plot_band.R`, `.hopper_reference()` | ggplot | `test-hopper_plot.R` |
+| `resid_reference()` | `resid_reference.R` | `resid_reference_helpers.R` (`.hopper_reference()`), `.is_single_group()` | tibble | `test-resid_reference.R`, `test-resid_reference_helpers.R` |
 | `parameter_estimates()` | `parameter_estimates.R` | | data frame in the style of `lavaan::parameterEstimates()` | `test-parameter_estimates.R` |
 | `plot_cfa()` | `plot_cfa.R` | `parameter_estimates()`, `.fnum()`, `.ci()`, `.rescale()`, `.compute_xy()`, `.generate_node_labels()`, `.vis_network()` | list of visNetwork widgets, one per group | none |
 
@@ -144,6 +154,11 @@ Shared internal helpers:
   Their argument `first = 0L` codes the categories 0, 1, 2 instead of 1, 2, 3,
   and `ordinal` selects the items that are cut (the others stay continuous);
   `test-ordinal_codes.R` compares fits with `first = 0L` and `1L`.
+  `.hs_cont()` returns the same data with x1-x9 as they are, optionally with
+  values missing completely at random (`n_miss` per item), and
+  `.fit_hs_cont()` fits the three-factor model to them (24 degrees of freedom,
+  poor fit; estimator, groups and `missing` can be chosen). `.fit_cont()` is
+  saturated and has no residuals to test.
   `.make_bin_data()` simulates one factor with six binary items (`b1`-`b6`,
   optionally two groups) and `.fit_bin()` fits them as ordinal or continuous
   (tests of binary items in `item_data()`). The binary items of `.make_data()`
@@ -606,6 +621,60 @@ therefore tells users to compare items rather than read absolute sizes. With
 6 items the ML scores exaggerate the misfit of all items instead (with six
 linear items of this kind, about 11% of the cases were re-scored in a
 separate check).
+
+## Reference for the largest residual correlations
+
+`resid_reference()` and `hopper_plot(reference = )` compare the ordered
+absolute Bentler residual correlations with their distribution under a correct
+model. Both call `.hopper_reference()`, so they agree exactly for the same
+`seed`. The simulations behind the design are in
+`dev/simulations/hopper-reference/` (`README.md` there).
+
+1. **Covariance matrix.** Under a correct model the residuals are asymptotically
+   N(0, V) with V = D Q Γ Q' D / n, Q = I - Δ(Δ'WΔ)⁻¹Δ'W and D the scaling of
+   the Bentler type (Maydeu-Olivares & Shi, 2017, Eq. 6 and 8, p. 25).
+   `.resid_cor_acov()` builds a factor B with V = B B' from `lavaan::lavTech()`.
+   - `"robust"` (variant `"data"`): Γ estimated from the data, W as lavaan uses
+     it for the fit (for ML the information of the saturated model of the type
+     of the fit).
+   - `"normal"` (variant `"model"`): W is the expected information of the
+     saturated model at the fitted model and Γ = W⁻¹, whatever type of
+     information the fit uses. With missing values this assumes that they are
+     missing completely at random (Savalei & Rosseel, 2022, Eq. 8-11, p. 166,
+     and p. 168). The observed information of MLR and FIML fits is not used: its
+     inverse is indefinite for some poorly fitting models, and it made the
+     reference too wide in `information_study.R`. `"normal"` therefore differs
+     from `lavResiduals(h1_acov = "structured")` for these fits.
+
+   `.resid_acov_check()` compares standard errors with those of
+   `lavaan::lavResiduals()` at run time. For ML fits with the observed
+   information and standard errors that are not robust it computes a third
+   variant, `"structured"` (normal theory with the information of the fit), only
+   for this comparison. It verifies everything the variants share, but the
+   expected information itself is checked against lavaan only in the tests.
+2. **Curves.** `.resid_reference_curves()` draws B z, takes absolute values and
+   orders them within each group. The model is not refitted. Draws of several
+   groups are joint, because equality constraints make their residuals
+   dependent.
+3. **Limits.** `median` and `pointwise` are quantiles of the simulated values at
+   each rank. `simultaneous` and `p_value` come from a one-sided global envelope
+   test with the extreme rank length ordering over all ranks of all groups
+   (Myllymäki & Mrkvička, 2024, Definition 2.1 and Appendix A.2).
+   `check_envelope_get.R` in the simulation directory compares
+   `.global_envelope()` with the GET package.
+
+In the plot the pairs are placed by `rank` within the group, never by row order
+or by `abs_cor`, which can have ties. A ribbon needs two positions, so a panel
+with a single rank gets a bar and a dashed segment instead.
+
+Limitations: the band is conservative for non-normal continuous data,
+increasingly so in larger models; power against a single local misfit is low in
+large models; `"normal"` rejects most correct models when the data have heavy
+tails; N below 200, `n_max` other than 15 and multi-group models were not
+simulated. `"normal"` stops for FIML fits with uncorrelated factors of three
+indicators: the residuals within a factor have no asymptotic variance under
+the expected information, but unlike with complete data they are not zero.
+Unsupported models are errors (`.resid_reference_supported()`).
 
 ## Parallelism
 
