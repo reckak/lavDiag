@@ -1,7 +1,7 @@
 # lavDiag reference sources
 
 Map of methodological articles, textbooks, and technical documentation stored
-locally in `sources/` (34 PDFs). The `sources/` directory is listed in
+locally in `sources/` (77 indexed PDFs). The `sources/` directory is listed in
 `.gitignore` and `.Rbuildignore`, so copyrighted PDFs and large books stay out
 of Git and out of built package tarballs, while this index stays tracked in the
 repository.
@@ -34,11 +34,18 @@ repository.
 | Extended GAM families (`ocat`, `betar`) & bounded-scale squeezing transformation `.sv01()`: `item_data()`, `item_data_helpers.R` | Wood, Pya & Säfken (2016), Wood (2017, Ch. 6–7), Smithson & Verkuilen (2006) |
 | Nonparametric vs. parametric item curves, latent-scale alignment, curve distance metrics (`rmse`, `mae`, `r2`): `item_data()`, `item_plot()`, `prepare()` | Ramsay (1991), Douglas & Cohen (2001) |
 | Complete/quasicomplete separation & non-finite ML estimates: `.gam_separation()`, `.fs_correct_extremes()` | Albert & Anderson (1984) |
-| Residual covariances/correlations (`cor.bentler`, `cor`, `cov`), SRMR/CRMR (close- & exact-fit tests), local vs. global fit workflow: `resid_cor()`, `resid_corrplot()`, `resid_qq()`, `hopper_plot()` | Maydeu-Olivares (2017), Maydeu-Olivares & Shi (2017), Pavlov et al. (2020), Shi et al. (2024), Fife et al. (n.d., `flexplavaan`), Kline (2023, Ch. 9, 10, 14, 17, 18, 23), Muthén (1998–2004, App. 5) |
+| Residual covariances/correlations (`cor.bentler`, `cor`, `cov`), SRMR/CRMR (close- & exact-fit tests), local vs. global fit workflow: `resid_cor()`, `resid_corrplot()`, `resid_qq()`, `hopper_plot()` | Maydeu-Olivares (2017), Maydeu-Olivares & Shi (2017), Pavlov et al. (2020), Shi et al. (2024), Fife et al. (2023, `flexplavaan`), Kline (2023, Ch. 9, 10, 14, 17, 18, 23), Kline (2024), Thoemmes et al. (2018), Muthén (1998–2004, App. 5) |
 | Asymptotic SEs of residuals & summary indices; ADF / non-normal inference ($\Gamma_{\text{ADF}}$, sandwich SEs, kurtosis corrections) | Ogasawara (2001), Browne (1984), Maydeu-Olivares (2017), Maydeu-Olivares & Shi (2017), Savalei & Rosseel (2022) |
-| Power-informed misspecification detection (MI + EPC) & local item dependence (LID: $X^2$, $G^2$, $Q_3$) | Saris, Satorra & van der Veld (2009), Chen & Thissen (1997) |
-| Visual LVM diagnostics (`hopper_plot()` origin, trail plots, disturbance-dependence, measurement & crosshair plots): `hopper_plot()`, `item_plot()`, `plausible_values()` | Fife et al. (n.d., `flexplavaan`) |
-| Simultaneous Q–Q confidence bands, global envelope tests (`rank`, `erl`, `cont`, `area`, `qdir`, `st`), combined & composite-hypothesis envelopes: `resid_qq()`, `item_plot()` | Myllymäki & Mrkvička (2024, `GET`), Myllymäki et al. (2017), Aldor-Noiman et al. (2013) |
+| Power-informed misspecification detection (MI + EPC) & local item dependence (LID: $X^2$, $G^2$, $Q_3$) | Saris, Satorra & van der Veld (2009), Chen & Thissen (1997), Yen (1984), Liu & Maydeu-Olivares (2013), Maydeu-Olivares & Liu (2015) |
+| Null reference for the largest or ordered residual correlations: `resid_reference()`, `hopper_plot()` | Christensen et al. (2017), Guo & Tang (2021), Chen et al. (2013), Hills (1969), Debelak & Koller (2020), Byukusenge (2022, Sec. 3.5), Byukusenge et al. (2022), Ludlow (1986), Levy et al. (2009, per pair, Bayesian), Spector et al. (2024, estimated residuals are dependent) |
+| Practical size of local misfit (.10 and .15 reference values, limits of fixed cut-offs): `hopper_plot(cutoff = )`, `resid_cor()` | Shi et al. (2018), Kline (2024), McNeish (2025), McNeish & Wolf (2023), Nason & DeMars (2025), Meyer (2025) |
+| Simulated reference without refitting, cumulative and generalized residuals: `resid_reference()`, `item_plot()` | Sánchez et al. (2009), Lin et al. (2002), Holst (2015), Haberman & Sinharay (2013), Sung et al. (2025) |
+| Rank-by-rank simulated reference for ordered statistics (parallel analysis): `resid_reference()`, `hopper_plot()` | Horn (1965), Buja & Eyuboglu (1992) |
+| Person-level residuals of observed variables and latent disturbances: `augment()` | Bollen & Arminger (1991), Sánchez et al. (2009) |
+| Local misfit beyond global fit, causes of local dependence: `resid_cor()`, `hopper_plot()` | Kyriazos & Poga (2026), Black (2026), Thoemmes et al. (2018) |
+| Maximum-type tests, multiplier bootstrap, multiplicity control: `resid_reference()`, `hopper_plot()` | Guo & Tang (2021), Maydeu-Olivares & Liu (2015, pairwise z with Bonferroni/BH), Hothorn et al. (2008), Chernozhukov et al. (2013), Fan et al. (2018), Heiny et al. (2021), Leung & Drton (2018), Smith & Cribbie (2013) |
+| Visual LVM diagnostics (`hopper_plot()` origin, trail plots, disturbance-dependence, measurement & crosshair plots): `hopper_plot()`, `item_plot()`, `plausible_values()` | Fife et al. (2023, `flexplavaan`), Buja et al. (2009, inference from plots) |
+| Simultaneous Q–Q confidence bands, global envelope tests (`rank`, `erl`, `cont`, `area`, `qdir`, `st`), combined & composite-hypothesis envelopes: `resid_qq()`, `item_plot()` | Myllymäki & Mrkvička (2024, `GET`), Myllymäki et al. (2017), Aldor-Noiman et al. (2013), Warton (2023), Weine et al. (2023, `qqconf`), Buja & Rolke (n.d.), Atkinson (1981, min-max envelope), Moral et al. (2017, pointwise, `hnp`) |
 | Bootstrap hypothesis testing guidelines ($H_0$-consistent resampling, pivotal/Studentized statistics) | Hall & Wilson (1991) |
 
 ---
@@ -409,6 +416,380 @@ repository.
   - Highlights how measurement plots detect misfit even in just-identified/equivalent models, plus multi-model "ghost line" comparisons and case-influence checks.
 - **Key sections / equations / pages:** *(Unnumbered sections.)* Global fit critique & prior approaches (pp. 1–6, Figs. 1–2); Hopper plots (pp. 8–9, Fig. 5); Trail & DDP plots (pp. 8–13, Figs. 6–9); Measurement plots (pp. 13–14, Fig. 10); Structural/cross-hair plots (pp. 15–16, Fig. 11); Model comparisons (pp. 16–20, Figs. 12–17, Table 1); Applied example & influence (pp. 20–27, Figs. 18–25); Appendix `flexplavaan` usage (pp. 34–35).
 
+### [x] Fife, Brunwasser & Merkle (2023) — Visualizing LVMs with `flexplavaan` (published version)
+- **File:** `sources/fife_2023_visualizing_latent_variable_models.pdf`
+- **Citation:** Fife, D. A., Brunwasser, S. M., & Merkle, E. C. (2023). Seeing the impossible: Visualizing latent variable models with flexplavaan. *Psychological Methods*, 28(6), 1456–1477. https://doi.org/10.1037/met0000468. *Published version; cite this one instead of the manuscript in the entry above.*
+- **Type & length:** Journal article; 22 pages (pp. 1456–1477).
+- **Used in:** `hopper_plot()` (origin of the plot), `item_plot()`, `plausible_values()`.
+- **What to find here:**
+  - Same content areas as the manuscript above; page numbers here are those to cite. Hopper plots show the size of the residuals against their rank order, as an alternative to stem-and-leaf plots of the residual matrix.
+  - Limits for `lavDiag`: no reference distribution, critical value or band for the hopper plot was found. The authors stress that it shows only compressed data (p. 1460).
+- **Key sections / equations / pages:** hopper plots (p. 1460; Fig. 5, p. 1461); hopper plot for two models (p. 1465; Fig. 13, p. 1466); applied example (p. 1468; Fig. 20, p. 1472). *(Only the passages on hopper plots were read in this version.)*
+
+### [x] Shi, Maydeu-Olivares & DiStefano (2018) — SRMR and model misspecification
+- **File:** `sources/shi_2018_srmr_model_misspecification.pdf`
+- **Citation:** Shi, D., Maydeu-Olivares, A., & DiStefano, C. (2018). The relationship between the standardized root mean square residual and model misspecification in factor analysis models. *Multivariate Behavioral Research*, 53(5), 676–694. https://doi.org/10.1080/00273171.2018.1476221. *Author manuscript (Word layout with "Insert Figure" placeholders); the journal reference and DOI are printed, but the version is not named.*
+- **Type & length:** Journal article (population-level study and example); 54 PDF pages; manuscript page numbers equal PDF pages.
+- **Used in:** `resid_cor()`, `hopper_plot()`, `resid_qq()`: the largest absolute standardized residual detects localized misfit that SRMR averages away.
+- **What to find here:**
+  - Population covariance matrices, ML in lavaan: two-factor population with ignored dimensionality, omitted cross-loadings or omitted residual correlations; loadings .4/.6/.8; p = 12 to 144.
+  - With omitted residual correlations SRMR shrinks strongly with p, while the largest residual barely depends on p but falls with higher loadings (one omitted .40: .313 at λ = .4, .139 at λ = .8).
+  - Reference values: close fit is largest |standardized residual| ≤ .10 and SRMR ≤ .05 × mean R²; acceptable fit is ≤ .15 and ≤ .10 × mean R². They rest on the authors' judgement of ignorable misfit (close: factor r ≥ .90, omitted parameters ≤ .10; acceptable: .80 and .20).
+  - **Status of .10/.15:** they are population values for the standardized residual covariance of Eq. 2, not sample cut-offs. The authors say not to compare sample values with them unless N is very large, and to use CIs or close-fit tests with multiplicity control (pp. 30–31).
+- **Key sections / equations / pages:** definition of ignorable misfit (pp. 7–9); SRMR theory (Eqs. 1–7, pp. 10–12); design (pp. 12–15); results (pp. 15–22; .10 supported on p. 20 for cross-loadings and p. 22 for residual correlations); SPSI-R example, N = 601, 52 items (pp. 23–25); .10 criteria (p. 28) and .15 (p. 29), also in the Abstract (p. 2); caveats (pp. 30–31); App. 1, SRMR bias (pp. 32–33); App. 2, check of the close-fit values only (pp. 34–36); Table 1, SRMR reference values (p. 44); Tables 2–3 (pp. 45–46); Figures 1–8 (pp. 47–54, plots not inspected).
+
+### [x] Kline (2024) — Evaluating local fit (residuals) in large SEMs
+- **File:** `sources/kline_2024_local_fit_large_sem.pdf`
+- **Citation:** Kline, R. B. (2024). How to evaluate local fit (residuals) in large structural equation models. *International Journal of Psychology*, 59(6), 1293–1306. https://doi.org/10.1002/ijop.13252. *Publisher's version of record (Wiley, open access, CC BY-NC-ND).*
+- **Type & length:** Journal tutorial; 14 PDF pages (pp. 1293–1306).
+- **Used in:** `resid_cor()` (correlation residuals and their z-tests) and `hopper_plot()` (the `cutoff = .10` line; a simultaneous alternative to element-wise screening). Only background for `resid_qq()` and `resid_reference()`, and no direct link to `item_plot()`.
+- **What to find here:**
+  - Methods:
+    - Global fit plus local fit reporting.
+    - For large models, correct residual p-values by Bonferroni (BF) or Benjamini–Hochberg (BH).
+    - Flag pairs that are both significant and have |correlation residual| > .10 (or a field-specific value), then tally them and judge qualitatively.
+  - Example: CES-D, 20 ordinal items, N = 2814, four-factor categorical CFA (DWLS, lavaan).
+    - χ²_S(164) = 1329.946, p < .001; CFI = .961, RMSEA = .050, SRMR = .053.
+    - 190 residuals, 11 with |r| > .10, maximum .244.
+    - Significant at .05: 84 uncorrected, 66 BH, 35 BF. All 11 large residuals are significant under BF.
+  - Reporting devices: residual-by-p scatterplot, histograms of all and of significant residuals, and a table of the 25 pairs with the smallest p-values.
+  - Limits:
+    - There is no automatic reject rule, and residuals have no certain link to the type or severity of misspecification.
+    - The paper is a tutorial with one example. It has no simulation study of the screening rule.
+- **Key sections / equations / pages:**
+  - Table 1 (assessment steps), p. 1295.
+  - Residual types and the .10 rule, pp. 1296–1297.
+  - "How to deal with the residuals for large models", pp. 1297–1299; Table 2, p. 1298.
+  - Example, pp. 1298–1303: Tables 4–5, p. 1300; Figures 1–2, p. 1301; Table 6, p. 1302.
+  - Appendix A, pp. 1304–1306; Eqs. A1–A2 (RMSEA, CFI), p. 1306.
+  - Data S1 (also https://osf.io/8vbm5/, p. 1299) was not read.
+
+### [x] McNeish (2025) — Less heuristic approximate local fit
+- **File:** `sources/mcneish_2025_approximate_local_fit.pdf`
+- **Citation:** McNeish, D. (2025). Less heuristic approximate local fit evaluation in structural equation models. *Structural Equation Modeling*, 32(4), 590–605. https://doi.org/10.1080/10705511.2025.2473342. *The PDF is an author manuscript, apparently a pre-acceptance preprint (file dated September 2024; the text says "should this paper be accepted"); it prints no journal data or DOI.*
+- **Type & length:** Methodological article (manuscript); 37 PDF pages (title page plus MS pp. 1–36).
+- **Used in:** `resid_cor()`, `resid_qq()`, `hopper_plot()`: argues against one fixed |residual correlation| threshold such as .10 for all pairs.
+- **What to find here:**
+  - The fixed ±.10 rule ignores bounds, skew and positive-definiteness restrictions. The proposal locates each model-implied correlation as a percentile of an Opdyke distribution centred (median) on the observed correlation, via polar angles.
+  - Holzinger–Swineford example (6 items, 2 factors, N = 301): the ±.10 interval covers 25% to 53% of the distribution depending on the pair; Spearman correlation with the raw residuals is .98 for the percentiles and .65 for the z statistics.
+  - Tentative guide: 40th–60th percentile roughly matches ±.10 when restrictions are minimal; explicitly not a test or firm cut-off.
+  - Limits: the distribution does not depend on N, so it is not a sampling distribution; continuous data only (polychorics untested); no simulation study of performance; software is the `opdyke` R package (GitHub at time of writing).
+- **Key sections / equations / pages (MS p. = PDF page − 1):** exact local fit (§3.1, Eq. 3, pp. 7–8); ±.10 sources (§3.2, p. 8); hyperspherical decomposition (§5, Eqs. 4–5, pp. 11–12); polar-angle density (Eq. 6, p. 12); Opdyke distribution (§5.4, Eqs. 7–13, pp. 14–15); use for local fit (§6, p. 18); example (§6.2, Eqs. 17–19, pp. 20–22); interpretation (§6.3, pp. 23–24); Discussion (pp. 24–27); Tables 1–2 (pp. 32–33); Figures 1–3 (pp. 34–36).
+
+### [x] McNeish & Wolf (2023) — Dynamic fit index cutoffs for CFA models
+- **File:** `sources/mcneish_2023_dynamic_fit_index_cutoffs.pdf`
+- **Citation:** McNeish, D., & Wolf, M. G. (2023). Dynamic fit index cutoffs for confirmatory factor analysis models. *Psychological Methods*, 28(1), 61–88. https://doi.org/10.1037/met0000425. *Published version.*
+- **Type & length:** Journal article (simulation-based method with a Shiny app); 28 PDF pages (pp. 61–88).
+- **Used in:** `resid_reference()`, `hopper_plot()` (related work: reference values simulated for the model at hand instead of one fixed cut-off, but for global indices, not for residuals).
+- **What to find here:**
+  - Algorithm: add a path of known size to the standardized estimates, generate 500 multivariate normal data sets, refit the empirical model to each, and take the 5th percentile of SRMR and RMSEA (95th of CFI) as the cut-off. The step is repeated with the empirical model as the true model, and a cut-off is reported only if the false positive and false negative rates are both at most 5% (or, failing that, 10%).
+  - Several levels of misspecification give a set of cut-offs. In one-factor models the added misspecification is one or more residual correlations of .30.
+  - Residual matrix as a follow-up: in a 7-item example one residual correlation of .19 (items 6 and 7) locates the misfit.
+  - Limits for `lavDiag`: covers SRMR, RMSEA and CFI only; the reference is a misspecified model, not a null distribution of residuals; the model is refitted to every data set.
+- **Key sections / equations / pages:** algorithm Steps 1–5 (p. 68); simulated example (pp. 69–74; Tables 4–6, pp. 72–73); fit indices as a continuum and the residual matrix (pp. 74–75); levels of misspecification (pp. 76–77, Table 9); one-factor models (pp. 79–82; Table 12, p. 82); model modification with the residual matrix (pp. 82–83); comparison with equivalence testing (p. 84). *(Read selectively, not in full.)*
+
+### [x] Kyriazos & Poga (2026) — Beyond fit indices: multi-criterion appraisal of reflective CFA/SEM models
+- **File:** `sources/kyriazos_2026_beyond_fit_indices.pdf`
+- **Citation:** Kyriazos, T. A., & Poga, M. L. (2026). Beyond fit indices: A standards-informed multi-criterion appraisal framework for reflective measurement models in CFA and SEM. *Measurement: Interdisciplinary Research and Perspectives*. Advance online publication. https://doi.org/10.1080/15366367.2026.2768924. *Publisher's online version of record (Taylor & Francis, published 15 Dec 2026; no volume or issue).*
+- **Type & length:** Conceptual and methodological article with a worked illustration; 21 PDF pages (cover sheet, then printed pp. 1–20).
+- **Used in:** Background only, for `resid_cor()` and `hopper_plot()` (local misfit can hide behind acceptable global fit). No direct link to `resid_reference()`, `resid_qq()` or `item_plot()`.
+- **What to find here:**
+  - Methods:
+    - Three phases: standards appraisal before modelling, internal-structure appraisal, and integration into a validity argument.
+    - Four internal-structure criteria: BIC weights, posterior predictive model checking (PPMC), cross-validation of held-out correlations, and parameter stability across specifications.
+    - The CV loss is the Euclidean norm of the off-diagonal held-out correlation residuals (p. 7).
+  - Example: HolzingerSwineford1939, N = 301, nine indicators, MLR in lavaan 0.7-2, Bayesian fits in blavaan 0.5-10, five candidate models (Table 4, p. 12).
+    - Cross-loading and x7~~x8 models: BIC weights .609 and .391, PPP = .016 for both, CV loss .860 and .859.
+    - Three-factor model: ΔBIC 27.22, PPP < .001, CV loss .929.
+    - No candidate is judged sufficient for score interpretation (p. 14).
+  - Residuals: PPMC discrepancy functions can target individual residual correlations (p. 10). The example does not do this; it uses the default likelihood-ratio discrepancy.
+  - Limits (pp. 15–16): no simulation study of error rates or operating characteristics; no automated decision rule; the implementation assumes continuous indicators and ML. Supplementary Appendix A (code, fold results, Table A2) is not in the PDF and was not read.
+- **Key sections / equations / pages (printed pages; PDF page = printed + 1):** research questions (p. 2); Tables 1–2 (p. 6); BIC, PPMC and cross-validation (pp. 5–8); formal notation, unnumbered equations (pp. 8–9); Table 3 (p. 11); Table 4 (p. 12); appraisal record (p. 14); limitations (pp. 15–16). Headings are unnumbered, although the text cites "Section 4.1" and similar.
+
+### [x] Black (2026) — Item design, local dependence and underdetermination in measurement-model validation
+- **File:** `sources/black_2026_when_fit_is_not_enough.pdf`
+- **Citation:** Black, R. A. (2026). When fit is not enough: Item design, local dependence, and underdetermination in measurement-model validation. *Measurement: Interdisciplinary Research and Perspectives*. Advance online publication. https://doi.org/10.1080/15366367.2026.2705323. *Publisher's online version of record (Taylor & Francis, published 30 Jul 2026; no volume or issue).*
+- **Type & length:** Methodological article (workflow, toy derivation, public-data demonstrations, simulation); 19 PDF pages (cover sheet, then printed pp. 1–18).
+- **Used in:** Background for interpreting large residual correlations flagged by `resid_cor()` or `hopper_plot()`: item wording and design can produce local dependence. No direct link to `resid_reference()`, `resid_qq()` or `item_plot()`.
+- **What to find here:**
+  - Methods:
+    - An "item-design baseline": an item-pair matrix built before fitting from text similarity, design codes or blind ratings, used to predict item associations.
+    - Residual covariance sets are chosen from design thresholds, not from modification indices (pp. 7–8).
+    - A toy example shows that a two-factor model and a general factor plus same-domain dependence imply the same off-diagonal covariances (pp. 6–7).
+  - DASS-42, N = 39,775, WLSMV in lavaan:
+    - Text plus design features (no subscale): apparent R² = .432, leave-one-item-out R² = .372; with subscale membership, .622 and .573 (Table 4, p. 8).
+    - Three-factor model: CFI = .943, RMSEA = .066, SRMR = .041. Adding 44 planned residual covariances gives .958, .059, .037 (Tables 5–6, p. 10).
+  - Simulation (p. 13): general factor plus content local dependence gave a "domain-positive" rate of 1.000, the same as true domains. A pure general factor gave 0.000.
+  - Limits (pp. 15–16): opportunistic public data; no blind human ratings; planned residual models can become parameter-heavy. Leave-domain-pair-out prediction was poor in some regions, e.g. Depression–Depression R² = −4.038 (p. 8). The supplement was not read.
+- **Key sections / equations / pages (printed pages; PDF page = printed + 1):** workflow and four evidence layers (pp. 2–4; Tables 1–2, p. 4); equivalence demonstration (pp. 6–7; Table 3, p. 7); Table 4 (p. 8); Figs. 2–3 (p. 9); Tables 5–6 (p. 10); Fig. 4 and bifactor diagnostics (p. 11); Table 7 (p. 12); Table 8 (p. 13); reporting checklist, Table 9 (p. 15). No numbered equations.
+
+### [x] Thoemmes, Rosseel & Textor (2018) — Local fit evaluation of SEMs using graphical criteria
+- **File:** `sources/thoemmes_2018_local_fit_graphical_criteria.pdf`
+- **Citation:** Thoemmes, F., Rosseel, Y., & Textor, J. (2018). Local fit evaluation of structural equation models using graphical criteria. *Psychological Methods*, 23(1), 27–41. https://doi.org/10.1037/met0000147. *PDF is an accepted manuscript ("This article is in press… not the copy of record", copyright 2017 APA), so page numbers below are MS pages, not journal pages.*
+- **Type & length:** Journal article (tutorial with software); 28 PDF pages (text MS pp. 1–16, references pp. 16–17, R code appendix pp. 18–28).
+- **Used in:** `resid_cor()`, `hopper_plot()` (inspecting local rather than only global misfit) and `item_plot()` (precedent for using a flexible regression to separate nonlinearity from structural misfit).
+- **What to find here:**
+  - Two kinds of local tests read off the model graph: conditional independencies (d-separation) and vanishing tetrads (t-separation). They can be tested by significance, CI or close-fit test (e.g. against .05), even before fitting or when the model does not converge. Software is the R package `dagitty`.
+  - Path-model example (N = 1000): χ²(4) = 311.2, CFI = .821, RMSEA = .277, SRMR = .129. Local tests isolate r(M2,M3 | X) = .46 and r(X,Y | M1,M2,M3) = .33, while the other two partial correlations are .02.
+  - Latent example: χ²(8) = 263, CFI = .892, RMSEA = .179, but SRMR = .049; 27 implied tetrads, 12 violated after Holm correction. A nonlinear example shows the linear partial correlation of –.32 dropping to –.02 with LOESS.
+  - Limits: simplified single-dataset illustrations, not a simulation comparison; tetrad counts grow quickly and need multiplicity control; t-separation applies only to linear models without cycles.
+- **Key sections / equations / pages:** d-separation (MS pp. 3–5, Table 1, Fig. 1); trek separation and tetrads (pp. 5–6, Fig. 2, Eq. 3); effect sizes and close-fit tests (pp. 6–7); software (p. 8); examples (pp. 8–13, Figs. 3–7; comparison with modification indices and standardized residuals pp. 9–11, 13); single-implication models, RMSEA-P and local RMSEA (pp. 13–15, Fig. 8, Table 2); multiplicity and summary (pp. 15–16).
+
+### [x] Meyer (2025) — Unsystematic dispersion of misfit in SEM (dissertation)
+- **File:** `sources/meyer_2025_dispersion_misfit_sem.pdf`
+- **Citation:** Meyer, C. T. (2025). *Characterizing unsystematic dispersion of misfit in structural equation models* [Doctoral dissertation, University of Maryland, College Park]. https://doi.org/10.13016/zzdm-gbc5. *PDF is the dissertation itself; its title page says "Anticipated 2025"..*
+- **Type & length:** Doctoral dissertation; 120 PDF pages (printed pp. 1–110 = PDF pp. 11–120).
+- **Used in:** `resid_cor()`, `hopper_plot()`, `resid_reference()` (background on what size of local misfit to tolerate when the model is only approximately correct; it does not treat residual reference distributions directly).
+- **What to find here:**
+  - "Evenly dispersed misfit": the misfit proportion χ²_diff/χ² for releasing a constraints in a model with df degrees of freedom is asymptotically Beta(a/2, (df − a)/2), independent of global χ²; exceeding the 1 − α quantile signals concentrated misfit. Under unevenly dispersed approximation error it follows a doubly noncentral beta.
+  - Example with df = 100 and 100 effective tests under evenly dispersed error (RMSEA .05): Bonferroni-type correction of exact-fit MI tests gives familywise error .752 (N = 401) and .990 (N = 801); the proportion test (threshold .115) keeps it at .05 under the assumed dependence.
+  - Simulations (CFA, latent path, repeated-measures CFA; df = 25, 86, 133; N = 101–1601; RMSEA 0–.10): mostly converged by N = 201; largest relative bias 38% at N = 101 and 17% from N = 401.
+  - Limits: assumes sampling and approximation error behave alike; often underpowered with small N and small RMSEA; only continuous normal data, linear models and NT-ML.
+- **Key sections / equations / pages:** equations are unnumbered. Abstract (front matter); purpose (Ch. 1, pp. 1–4); exact and approximate fit (Ch. 2, pp. 5–10); theory (Ch. 3, pp. 23–29); test and applications incl. the MI example (pp. 30–36); simulation design (Ch. 4, pp. 37–53); false-positive results (pp. 53–57, Table 1 p. 61, Figs. 4–6); power (from p. 62, Figs. 7–12, Table 2 p. 73); discussion, comparison with local RMSEA and McNeish's Opdyke intervals, omnibus ideas, conclusion (Ch. 5, pp. 74–88); Appendices A–D pp. 89–99.
+- **Read coverage:** read abstract, contents, Ch. 1 (pp. 1–4), Ch. 2 (pp. 5–10 only), Ch. 3, Ch. 4 design and false-positive results (to about p. 57), Ch. 5 (pp. 75–88, plus the start of p. 74). The power results (pp. 62–73) were only skimmed as filtered lines. **Not read:** Ch. 2 pp. 11–22, Appendices A–D, references.
+
+### [x] Smith & Cribbie (2013) — Multiplicity control in SEM with parameter dependencies
+- **File:** `sources/smith_2013_multiplicity_control_sem.pdf`
+- **Citation:** Smith, C. E., & Cribbie, R. A. (2013). Multiplicity control in structural equation modeling: Incorporating parameter dependencies. *Structural Equation Modeling*, 20(1), 79–85. https://doi.org/10.1080/10705511.2013.742385. *PDF is the published version (Taylor & Francis, with a cover page).*
+- **Type & length:** Journal article (Monte Carlo study); 8 PDF pages (cover + pp. 79–85).
+- **Used in:** `hopper_plot()`, `resid_cor()`, `resid_qq()` (background for flagging many dependent tests; the paper itself studies parameter tests, not residuals).
+- **What to find here:**
+  - Two Bonferroni adjustments using the mean absolute correlation |r̄_j| of parameter j with the other parameters: AB1: α_FW / [k − (k−1)·√|r̄_j|]; AB2: α_FW / k^(1 − √|r̄_j|).
+  - Simulation: structural parameters in two latent models (k = 15 and 29; 237 and 565 df), N = 100 and 400, 1,000 replications; results discussed for Model B only.
+  - Familywise error exceeded .25 without control and was about .01 with Bonferroni; AB1 gave .02–.03, AB2 only slightly above Bonferroni. At N = 100 and latent r = .35, per-parameter power exceeded Bonferroni by 11% (AB1) and 28% (AB2); at N = 400 gains were 2–5% and 5–15%.
+  - Limits: heuristic corrections with no proof of familywise control, tested only on structural paths; error stayed below the nominal .05.
+- **Key sections / equations / pages:** AB1 and AB2 formulas (unnumbered, p. 81, checked on the page image); Method (pp. 81–82, Figs. 1–2); Results (pp. 82–84, Figs. 3–4); Discussion incl. remark on Holm and on other parts of the model (pp. 84–85).
+
+### [x] Yen (1984) — Local item dependence, Q2 and Q3
+- **File:** `sources/yen_1984_local_item_dependence.pdf`
+- **Citation:** Yen, W. M. (1984). Effects of local item dependence on the fit and equating performance of the three-parameter logistic model. *Applied Psychological Measurement*, 8(2), 125–145. https://doi.org/10.1177/014662168400800201. *Scan of the published article with a text layer, from the University of Minnesota Digital Conservancy (http://purl.umn.edu/93227).*
+- **Type & length:** Journal article (simulated and real data); 21 PDF pages (pp. 125–145).
+- **Used in:** `resid_cor()`, `hopper_plot()`, `resid_reference()` (original source of Q3, the correlation of item residuals; its theoretical null distribution did not hold).
+- **What to find here:**
+  - Defines Q3 as the correlation over examinees of the residuals d_ik = u_ik − P̂_i(θ̂_k) (Eqs. 7–8, p. 127), alongside the cell-based Q2 and signed Q2. Proposes Fisher's z of Q3 with variance 1/(N − 3) as a possible null distribution (p. 127).
+  - Unidimensional simulation (N = 1,000; 20 and 40 items): mean Q3 was −.05 and −.02, and normality of z with that variance was rejected (p < .001) in both; the correlations were more negative than expected (p. 132). The z transforms also departed from the null in all real data sets (p. 134).
+  - Two-dimensional simulations and Grade 3 and 6 mathematics tests: dependence is positive within content sets and negative between them when the estimated trait mixes several traits (pp. 133–134, 141–142). Q3 and signed Q2 behave very similarly (r = .70–.94 simulated, .78–.93 real).
+  - High Q3 occurred only for item pairs with similar parameters, but similarity was not sufficient (pp. 136–138, 142). Equating showed substantial unsystematic error, and systematic error only for quite different dimensions (pp. 138, 143–144).
+  - Limits: 3PL with LOGIST estimates and dichotomous items. No .2 cut-off was found in the text.
+- **Key sections / equations / pages:** Method, fit measures Q1, Q2, Q3 (pp. 125–127; Eqs. 3–6, p. 126; Eqs. 7–8, p. 127); two-dimensional model (Eq. 9, p. 128); simulation results (pp. 132–134; Table 5, p. 133); real data (pp. 134–138; Tables 6–7, pp. 135–136; Figs. 1–2, pp. 137–138); Tables 8–11 (pp. 139–141); Discussion (pp. 139–144).
+
+### [x] Christensen, Makransky & Horton (2017) — Critical values for Yen's Q3
+- **File:** `sources/christensen_2017_critical_values_yen_q3.pdf`
+- **Citation:** Christensen, K. B., Makransky, G., & Horton, M. (2017). Critical values for Yen's Q3: Identification of local dependence in the Rasch model using residual correlations. *Applied Psychological Measurement*, 41(3), 178–194. https://doi.org/10.1177/0146621616677520. *Accepted Version (White Rose Research Online), not the publisher's layout.*
+- **Type & length:** Journal article (Monte Carlo study and empirical example); 37 PDF pages including a cover sheet; no printed page numbers seen.
+- **Used in:** `resid_reference()`, `resid_cor()`, `hopper_plot()`: precedent for a parametric-bootstrap reference for the largest residual correlation instead of a fixed cut-off.
+- **What to find here:**
+  - Simulated: Rasch data without local dependence, dichotomous or 4-category items, I = 10/15/20, N = 200 to 1000 in steps of 50, θ ~ N(μ, 1) with μ = 0 or 2; 204 setups with 10,000 data sets each. Each data set: pairwise conditional item estimation, WML person estimates, raw residuals, Pearson correlations, maximum.
+  - Statistics: Q3,max and Q3,* = Q3,max minus the mean Q3. Null percentiles depend on N, I and categories; Q3,* is more stable. The authors suggest that Q3,* > 0.2 indicates local dependence within the parameter ranges tested.
+  - Empirical bootstrap (9 items, 566 children): Q3,max 95th/99th percentiles 0.19/0.24, observed 0.34; Q3,* critical values 0.26 (5%) and 0.31 (1%), observed 0.46. Pair-wise percentiles are for a priori pairs only.
+  - Beyond the maximum, one sentence, not studied: the bootstrap could be extended to "looking at the empirical distribution of largest and the second largest Q3 value" (PDF p. 17).
+  - Limits: Rasch models with their own person estimates, not factor models or lavaan factor scores; no power study.
+- **Key sections / equations / pages (PDF pages):** Q3 (Eqs. 2–3, p. 6); Q3,max (Eq. 4, p. 7); mean and Q3,* (Eqs. 5–6, p. 9); simulation design (Eqs. 7–10, pp. 10–11); simulation results (pp. 11–13); empirical bootstrap (pp. 13–17); Discussion and Recommendations (pp. 18–20); Figures 1–7 (pp. 28–34); Tables 1–3 (pp. 35–37). Plotted values in Figures 1–6 were not read.
+
+### [x] Debelak & Koller (2020) — Quasi-exact Q3 tests of local independence in the Rasch model
+- **File:** `sources/debelak_2020_local_independence_q3_tests.pdf`
+- **Citation:** Debelak, R., & Koller, I. (2020). Testing the local independence assumption of the Rasch model with Q3-based nonparametric model tests. *Applied Psychological Measurement*, 44(2), 103–117. https://doi.org/10.1177/0146621619835501. *Publisher's typeset version (SAGE, © The Author(s) 2019).*
+- **Type & length:** Journal article (method and simulation); 15 PDF pages (pp. 103–117).
+- **Used in:** `resid_qq()` (precedent for a Q–Q plot over all item pairs), `resid_cor()`, `hopper_plot()`, `resid_reference()` (simulation-based reference for pairwise residual correlations).
+- **What to find here:**
+  - Two quasi-exact tests, Q3h (high) and Q3l (low). Data matrices with the observed row and column sums are sampled by MCMC (Verhelst, 2008; `eRm`), response probabilities are averaged over the samples, and Q3 is the residual correlation. No item or person parameters are estimated.
+  - Simulations: 1,000 replications, N = 100–1,000, 10–40 items, 500 sampled matrices (burn-in 3,200, step 16). Type I error was at or below nominal. Q3h had the highest power for response dependence (d = 0.3, 0.5); Q3l and Q3h were the most powerful under testlet effects (variance 0.5, 0.75). The parametric bootstrap of Christensen et al. (2017) was conservative. Detailed rates are only in the Online Appendix, which is not in the PDF.
+  - **Q–Q plot, Figure 1 (p. 112, text pp. 111–112):** sample quantiles of the Q3l p-values for all item pairs against the uniform distribution, for two simulated data sets (N = 500, 20 items): no violation (left) and testlet effect with variance 0.75 (right). It shows a solid red reference line and two dashed red band lines. Software: R package `car` (Fox & Weisberg, 2011); the circle matrices above use `corrplot`. The number of p-values is not stated and the points are too dense to count. **The band's type and level are not stated anywhere in the paper.**
+  - **Figure 2 (p. 113):** the same display for Q3h p-values in the ZAREKI-R data (n = 221, 5 items). The page image shows about 25 points, which matches all 25 cells of the 5 × 5 matrix (each pair twice, plus 5 diagonal cells as zeros) rather than the 10 distinct pairs. This is inferred from the figure; the paper does not say it. Holm-corrected p = .002 for items 1–2 and < .001 for items 3–4.
+  - Limits: dichotomous Rasch model only and no missing data (p. 114). The authors advise testing pairs chosen in advance rather than all pairs at once, and suggest the Q–Q plot as a graphical check for multidimensionality (p. 114).
+- **Key sections / equations / pages:** X², G² and Q3 (pp. 104–105); quasi-exact framework, T1 statistics, Q3h/Q3l (pp. 105–107); simulation settings (p. 108); Studies I–III (pp. 108–111; Eq. 1, the Rasch model, and Eq. 2, response dependence, p. 109); Figs. 1–2 (pp. 112–113); Discussion (p. 114); Software (p. 115).
+
+### [x] Nason & DeMars (2025) — Is .2 an appropriate cut-off for Yen's Q3?
+- **File:** `sources/nason_2025_yen_q3_cutoff.pdf`
+- **Citation:** Nason, K., & DeMars, C. (2025). Another look at Yen's Q3: Is .2 an appropriate cut-off? *Journal of Educational Measurement*, 62(2), 345–359. https://doi.org/10.1111/jedm.12432. *Publisher's version of record (Wiley), open access, CC BY-NC-ND.*
+- **Type & length:** Journal article (simulation); 15 PDF pages (pp. 345–359).
+- **Used in:** `resid_cor()`, `hopper_plot()`, `resid_reference()` (argument against fixed cut-offs for residual correlations; practical size is a separate question from significance).
+- **What to find here:**
+  - Design: testlet IRT model, 48 dichotomous items (24 in testlets), N = 5,000, 200 replications, testlet SD 0, .7, .9, 1.1, testlet length 2, 3, 4, 6, 8; common discrimination 1.7; unidimensional model fitted with `mirt` (MML, EAP).
+  - Within-testlet mean Q3 was below .2 at SD = .7, near or just above .2 at SD = .9 and above .2 at SD = 1.1 (Fig. 1, p. 350), yet estimates were already biased at SD = .7.
+  - Model-based reliability is overestimated: for three testlets of 8 items, .937 vs. empirical .893 at SD = .7 and .933 vs. .844 at SD = 1.1; for 12 pairs at SD = 1.1, .932 vs. .924 (Table 1, p. 351). Discriminations of testlet items are underestimated.
+  - No new threshold is proposed (a value below .2 "may be more appropriate"). Recommendation: avoid binary decisions and compare the unidimensional and testlet models (pp. 356–357). Limits: one discrimination value, one test length, testlets known in advance (p. 357).
+- **Key sections / equations / pages:** Testlet model (Eq. 1, p. 346); Q3 and the history of .2 (p. 347); Simulation design (pp. 347–348); Analysis (p. 349); Results (pp. 349–355; Fig. 1, p. 350; Table 1, p. 351; Figs. 2–4, pp. 352, 353, 355); Discussion (pp. 354–357).
+
+### [x] Chen, de la Torre & Zhang (2013) — Largest residual correlation as an absolute fit test in CDMs
+- **File:** `sources/chen_2013_fit_evaluation_cognitive_diagnosis.pdf`
+- **Citation:** Chen, J., de la Torre, J., & Zhang, Z. (2013). Relative and absolute fit evaluation in cognitive diagnosis modeling. *Journal of Educational Measurement*, 50(2), 123–140. https://doi.org/10.1111/j.1745-3984.2012.00185.x. *Published version (JSTOR copy with a cover page).*
+- **Type & length:** Journal article (simulation study, empirical example); 19 PDF pages (cover + pp. 123–140).
+- **Used in:** `resid_reference()`, `hopper_plot()`: precedent for testing the largest residual correlation with a Bonferroni critical value, and an example of how conservative that is.
+- **What to find here:**
+  - Residual $|Z(\text{observed } r) - Z(\text{predicted } r)|$ for each item pair, with predicted responses generated from the fitted model and SE $= [N-3]^{-1/2}$, which does not account for parameter estimation. The maximum z is compared with the critical value for $\alpha^* = 2\alpha/\{J(J-1)\}$. Log-odds ratios are treated the same way.
+  - Simulation (15 or 30 items, N = 500 or 1,000, 500 replications, α = .05): rejection rates of the true model were at most .01, so the test is conservative. Most misspecified models were rejected in at least 91% of replications; the exceptions include over-specified Q-matrices and two conditions with .71–.83.
+  - Limits: cognitive diagnosis models for binary items; only the maximum, no ordered values, plot or band.
+- **Key sections / equations / pages:** fit statistics and SEs (Eqs. 5–10, pp. 126–127); maximum z and Bonferroni correction (p. 128); design (pp. 128–129); absolute fit results (Table 8, pp. 133–134); discussion (p. 137). *(Read selectively, not in full.)*
+
+### [x] Liu & Maydeu-Olivares (2013) — Local dependence diagnostics for binary IRT
+- **File:** `sources/liu_2013_local_dependence_diagnostics_irt.pdf`
+- **Citation:** Liu, Y., & Maydeu-Olivares, A. (2013). Local dependence diagnostics in IRT modeling of binary data. *Educational and Psychological Measurement*, 73(2), 254–274. https://doi.org/10.1177/0013164412453841. *Published version (SAGE layout, © 2012).*
+- **Type & length:** Journal article (theory, simulation, example); 21 PDF pages, pp. 254–274.
+- **Used in:** `resid_cor()`, `hopper_plot()`: standardized bivariate residuals need an SE that accounts for parameter estimation; contrast with Q3.
+- **What to find here:**
+  - Compares Chen–Thissen X², standardized bivariate residual z, two score tests, M3 on triplets, trivariate X², and a new sum-score statistic R2; fitted model is always the 2PL with ML.
+  - Null case (10 items, N = 300 and 1,000, 1,000 replications): z and M3 keep Type I error even at N = 300; bivariate X² under-rejects and trivariate X² over-rejects.
+  - Power (N = 1,000, α = .05): z .96–.99 for the dependent pairs under the bifactor alternative and about .80 for between-factor pairs (1,2) and (3,4) under the two-factor alternative; M3 and R2 are weak.
+  - Limits: binary items, two forms of local dependence only; expected information is impractical for long tests (the authors give about 30 items).
+- **Key sections / equations / pages:** Q3 (Eq. 4, p. 256); X² (Eq. 5, p. 257); score tests (Eqs. 7–11, pp. 257–258); residual asymptotics (Eqs. 12–14, p. 259); standardized bivariate residual (Eq. 15, p. 260); Mk, M2 (Eqs. 16–18, pp. 260–261); M3 (Eqs. 20–23, pp. 261–262); R2 (Eq. 24, pp. 262–263); Tables 1–4 (pp. 265–268); LSAT-7 example (Tables 5–8, pp. 268–270); App. B, expected vs. observed information (pp. 272–273).
+
+### [x] Maydeu-Olivares & Liu (2015) — Item diagnostics in multivariate discrete data
+- **File:** `sources/maydeu_olivares_2015_item_diagnostics_discrete_data.pdf`
+- **Citation:** Maydeu-Olivares, A., & Liu, Y. (2015). Item diagnostics in multivariate discrete data. *Psychological Methods*, 20(2), 276–292. https://doi.org/10.1037/a0039015. *The online supplement (detailed Type I error tables, ordinal factor analysis results) is not in the PDF.*
+- **Type & length:** Journal article (methods, small simulation, two examples); 17 PDF pages (pp. 276–292).
+- **Used in:** `resid_cor()`, `hopper_plot()`: standardized residuals of item pairs and multiplicity control for binary and ordinal items.
+- **What to find here:**
+  - z statistics for items and item pairs: residual mean or cross-product divided by an SE that includes parameter estimation. They extend Reiser's binary statistics to ordinal items scored 0, 1, …, K − 1; the authors advise caution in interpreting them for polytomous items (p. 279).
+  - **Multiplicity:** Bonferroni is the simplest correction, Benjamini–Hochberg is more powerful and is used in the examples. An overall test (such as M2) should come first; the pairwise check is recommended even when the model is not rejected (pp. 280, 284). No reference for the largest or the ordered residuals.
+  - Pearson's X² for a pair with the df of M_ij rejects too often under a correct model (.08–.10 at α = .05); z and M_ij keep the level at N = 100 and 1,000 (Table 3).
+  - Power at N = 1,000: z for pairs is 1.00–.99 for items of the same dimension with K = 2; z is generally more powerful than M_ij (Table 4). An overall test can reject a model while the pairwise statistics lack the power to find the source (p. 283).
+  - Example with 12 binary items: the four largest z (6.5 to 11.82) are pairs that the authors attribute to similar wording; four doublet dimensions reduce M2 from 484.2 (54 df) to 157.45 (50 df) (pp. 285–286).
+  - Limits: unidimensional 2PL and graded response models estimated by ML with expected information; 6 or 9 items; statistics are on the scale of proportions and cross-products, not polychoric residual correlations.
+- **Key sections / equations / pages:** X² and M_n (Eqs. 1–5, pp. 277–278); z for binary items (Eqs. 6–7, p. 279); z for ordinal items (Eqs. 8–11, p. 279); z for categories vs. standardized residuals (Eqs. 12–13, p. 280); controlling the overall Type I error (p. 280); simulation (Tables 3–5, pp. 281–284); guidelines (p. 284); examples (Tables 6–10, pp. 285–288); covariance matrix of the residuals and SEs (Appendix, Eqs. 16–29, pp. 290–291).
+
+### [x] Levy, Mislevy & Sinharay (2009) — PPMC for multidimensionality in IRT
+- **File:** `sources/levy_2009_ppmc_multidimensionality.pdf`
+- **Citation:** Levy, R., Mislevy, R. J., & Sinharay, S. (2009). Posterior predictive model checking for multidimensionality in item response theory. *Applied Psychological Measurement*, 33(7), 519–537. https://doi.org/10.1177/0146621608329504. *Published article (journal layout).*
+- **Type & length:** Journal article (simulation study); 19 PDF pages (pp. 519–537).
+- **Used in:** `resid_reference()` (Bayesian per-pair analogue of a simulated reference), `resid_cor()` (Q3 and residual covariance as pair measures), `hopper_plot()` (related work).
+- **What to find here:**
+  - Pair measures compared by posterior predictive p values: X², G², covariance, model-based covariance (MBC), Q3, residual covariance, log odds ratio, standardized log odds ratio residual, Mantel–Haenszel (MH) (Eqs. 4–6, pp. 527–528).
+  - Design: 2PL fitted to 3-dimensional data, 32 items (496 pairs), N = 250, 750, 2500; 147 conditions, 50 replications, 500 posterior draws (pp. 525–527).
+  - Unidimensional data: empirical Type I error at nominal .10 was .08 for MBC and Q3 and .10 for MH; the other measures were well below .10 (pp. 529–530, Fig. 3).
+  - MH, MBC and Q3 had the most power; X² and G² are nondirectional and had minimal power. Power depends on loading strength, factor correlation, share of multidimensional items and N (Table 2, p. 531; Table 3, p. 535; pp. 532–534).
+  - Limits: PPP values are treated as diagnostics, not tests (p. 525); dichotomous items, unidimensional fitted model (p. 536).
+- **Key sections / equations / pages:** PPMC and PPP value (Eq. 3, p. 524); discrepancy measures (pp. 527–528); null results (pp. 528–530; Fig. 3, p. 529); Table 2 (p. 531); median-PPP contour display of all pairs (Fig. 4, p. 533; text p. 531–532); computation (p. 534); conclusions (pp. 534–536).
+
+### [x] Ludlow (1986) — Graphical analysis of IRT residuals against simulated baselines
+- **File:** `sources/ludlow_1986_graphical_analysis_irt_residuals.pdf`
+- **Citation:** Ludlow, L. H. (1986). Graphical analysis of item response theory residuals. *Applied Psychological Measurement*, 10(3), 217–229. https://doi.org/10.1177/014662168601000301. *Scan of the published article with a text layer.*
+- **Type & length:** Journal article (method illustrated on real data); 13 PDF pages (pp. 217–229).
+- **Used in:** Early precedent for `resid_reference()` (simulate from the fitted model, refit, compare residual patterns), `hopper_plot()` (ordered quantities against a simulated baseline) and `augment()` (person-by-item standardized residuals).
+- **What to find here:**
+  - "Tailored" data are generated from the empirical parameter estimates and calibrated separately; their residuals are the baseline (pp. 217–219).
+  - Rating scale Rasch model, 19 attitude items, 4 categories, N = 222; three tailored simulations, results of only one presented. The author suggests three to five may suffice for major irregularities (pp. 218–220).
+  - Ordered empirical vs. tailored residuals (Q-Q, shown as a Tukey sum–difference plot) reveal too many large negative residuals (p. 220; Fig. 1, p. 221). Box plots, density-difference and dot plots trace them to a start-up and an interviewer effect (pp. 221–225).
+  - Principal components of the inter-item residual correlation matrix: first eigenvalue 2.96 empirical vs. 1.63 tailored (pp. 225–227; Fig. 7).
+  - Limits: visual and subjective, no error rate; how many replications and how to combine them is left open (pp. 218, 228).
+- **Key sections / equations / pages:** Graphical residual analysis and tailored simulations (pp. 218–219); probability distributions (p. 220); Figs. 1–3 (pp. 221–223); Fig. 4 (p. 224); Figs. 5–6 (pp. 225–226); structural differences and Fig. 7 (pp. 225–228); conclusions (p. 228). The displayed model formulas are missing from the text layer and were not checked on page images.
+
+### [x] Byukusenge (2022) — Residual analysis in the GMANOVA-MANOVA model
+- **File:** `sources/byukusenge_2022_residual_analysis_gmanova_manova.pdf`
+- **Citation:** Byukusenge, B. (2022). *Residual analysis in the GMANOVA-MANOVA model* (Doctoral dissertation, Linköping Studies in Science and Technology, Dissertations No. 2221). Linköping University. https://doi.org/10.3384/9789179292850 *(Published dissertation, electronic version; the appended papers are removed for copyright reasons.)*
+- **Type & length:** Doctoral dissertation, summary part only; 60 PDF pages (roman front matter, then arabic pages; printed page = PDF page − 14 in the body).
+- **Used in:** `resid_reference()`, `hopper_plot()`: precedent for parametric-bootstrap cut-offs for the ordered largest absolute residuals (in a growth-curve model, not SEM).
+- **What to find here:**
+  - Defines $R_1 = X(I - P_{C_2':C_1'})$ (individuals deviating from their group mean) and $R_2 = (I - P_{A,S})XP_{Q_{C_2'}C_1'}$ (fit of the mean structure).
+  - Bootstrap (Algorithm 1): draw $E^* \sim N_{p,n}(0,\hat\Sigma, I_n)$, set $X^* = A\hat B_1C_1 + \hat B_2C_2 + E^*$, and compute the largest, second and third largest absolute elements of $R_2^*$.
+  - Table 3.1 ($m = 10{,}000$) gives **marginal** quantiles for **only the three largest ordered absolute elements** ${}_1R_2$, ${}_2R_2$, ${}_3R_2$. 95%: 0.37, 0.36, 0.191. 99%: 0.473, 0.470, 0.25. Observed values 1.028, 0.94, 0.87 exceed both, so the linear growth model is judged inappropriate.
+  - Limits: no joint distribution of the three, no simultaneous limit or joint $p$-value, nothing beyond the third rank, and no study of level or power was found in the summary part. Cut-offs are specific to the data set and fitted model.
+- **Key sections / equations / pages:** Abstract (p. v); residual definitions (Sec. 3.2, Def. 3.1, Eqs. 3.4–3.7, p. 17); moments (Sec. 3.4, Theorems 3.2–3.4, pp. 18–20); bootstrap (Sec. 3.5, Eqs. 3.14–3.15, Def. 3.2, pp. 21–23; Algorithm 1 and Table 3.1, p. 23; marginal bootstrap distributions are referred to as Fig. 3.3); Conclusions and future research (Ch. 4, pp. 31–32).
+
+### [x] Byukusenge, von Rosen & Singull (2022) — Extreme elements in a GMANOVA-MANOVA residual (book chapter)
+- **File:** `sources/bekker_2022_innovations_multivariate_statistical_modeling.pdf`
+- **Citation:** Byukusenge, B., von Rosen, D., & Singull, M. (2022). On the identification of extreme elements in a residual for the GMANOVA-MANOVA model. In A. Bekker, J. T. Ferreira, M. Arashi, & D.-G. Chen (Eds.), *Innovations in Multivariate Statistical Modeling* (pp. 119–135). Springer. https://doi.org/10.1007/978-3-031-13971-0_6. *The PDF is the whole edited book; only this chapter is indexed and was read.*
+- **Type & length:** Book chapter; pp. 119–135 = PDF pp. 126–142 (book: 434 PDF pages).
+- **Used in:** `resid_reference()`, `hopper_plot()`: published version of the bootstrap cut-offs for ordered largest absolute residuals (see also the dissertation, Byukusenge 2022).
+- **What to find here:**
+  - Parametric bootstrap from the fitted model (10,000 samples) for the three largest absolute elements of $R_2$, the residual of the mean structure; 95% and 99% quantiles of each **marginal** distribution are the cut-offs. As printed in Eq. 9, the projection $P_{A,S}$ is taken from the data and not recomputed in each sample.
+  - Two examples. A fitting model: observed 0.39, 0.24, 0.14 against 95% cut-offs 0.96, 0.70, 0.55 (Table 1). A linear model fitted to data with a quadratic group mean: 5.77, 4.37, 2.33 against 2.02, 1.63, 1.23 (Table 2).
+  - The authors call the choice of three elements arbitrary, say that three values tell more than one, and name as an open problem the case in which only the second largest is flagged but not the largest (p. 130). A simultaneous limit with one joint decision addresses this problem (inference).
+  - Limits: growth-curve models with normal errors; no joint distribution, simultaneous limit or joint $p$-value; two data examples and no study of level or power.
+- **Key sections / equations / pages:** model and estimators (Eqs. 1–7, pp. 121–122); residuals (Definition 2, p. 122); bootstrap (Eqs. 8–9, Definition 3, Algorithm 1, p. 124); fitting example (pp. 124–128, Table 1); misfitting example (pp. 128–130, Table 2); concluding remarks (p. 130).
+
+### [x] Bollen & Arminger (1991) — Observational residuals in factor analysis and SEM
+- **File:** `sources/bollen_1991_observational_residuals.pdf`
+- **Citation:** Bollen, K. A., & Arminger, G. (1991). Observational residuals in factor analysis and structural equation models. *Sociological Methodology*, 21, 235–262. https://doi.org/10.2307/270937. *JSTOR copy of the published chapter (cover page plus original layout).*
+- **Type & length:** Methodological article (derivations, two simulations, two empirical examples); 29 PDF pages (cover + pp. 235–262).
+- **Used in:** `augment()` (standardized casewise residuals from factor scores, for both observed variables and latent disturbances). Not a source for `resid_cor()` or `hopper_plot()`: covariance residuals are mentioned only as a contrast (p. 236), although Fife et al. (2023, p. 1458) cite it next to plots of them.
+- **What to find here:**
+  - Unstandardized residuals e_i = (I − ΛW)y_i with regression or Bartlett weights W (Eqs. 8–13, pp. 238–239); standardize by the variance of e_i, not by Θ (Eqs. 19–25, pp. 240–242).
+  - Chi-square test across variables for one case and a Bonferroni correction across cases (Eqs. 26–27, pp. 242–243).
+  - Simulation 1 (N = 100, 100 samples): the expected count of significant residuals is 5. Naive standardization gave means of 0.1–2.5; correct standardization with sample estimates gave 4.5–5.0 (Tables 1–2, p. 245).
+  - Simulation 2: planted outliers are detected (mean standardized residual about 2.4) but induce small opposite-signed residuals on variables of the same factor (Tables 3–4, p. 247; pp. 248–249).
+  - Limits: normality and large-sample approximation; a small residual does not rule out high influence (p. 261).
+- **Key sections / equations / pages:** Secs. 1–3 (pp. 237–243); Sec. 4 (pp. 243–249); cloud-cover example with index plots and a Heywood case (Sec. 5, pp. 249–252; Fig. 1, p. 251); general SEM (Sec. 6, pp. 252–254; Eqs. 40–48); industrialization–democracy example with stem-and-leaf and box plots (pp. 254–260; Figs. 2–4).
+
+### [x] Sánchez, Houseman & Ryan (2009) — Residual-based diagnostics for SEMs
+- **File:** `sources/sanchez_2009_residual_diagnostics_sem.pdf`
+- **Citation:** Sánchez, B. N., Houseman, E. A., & Ryan, L. M. (2009). Residual-based diagnostics for structural equation models. *Biometrics*, 65(1), 104–115. https://doi.org/10.1111/j.1541-0420.2008.01022.x. *Publisher's version (journal layout and pagination).*
+- **Type & length:** Methodological journal article; 12 PDF pages (pp. 104–115).
+- **Used in:** Related work for `resid_reference()` / `hopper_plot()` (simulated null reference that accounts for estimation) and `resid_qq()` (Q-Q with limits). Conceptually related to `item_plot()` (linearity of item–latent relations). The diagnostics are casewise, not residual correlations.
+- **What to find here:**
+  - Methods:
+    - Standardized marginal, conditional and latent-variable residuals for each subject in linear SEMs with continuous indicators.
+    - KS and CvM tests of normality.
+    - Cumulative-residual sup and L2 tests of linearity, covariate form, item bias and links.
+  - Simulation design: p = 6 indicators, 2 latent variables, 2 covariates, n = 200 or 300, 30% or 50% measurement error, fitted in Mplus. Size used 2000 data sets and power 1000, each with 1000 null realizations.
+  - Results:
+    - Empirical size of the normality tests at nominal .05 is about .039–.061.
+    - CvM is described as more powerful than KS, and L2 more powerful than sup.
+    - Omnibus power can be low (e.g., .11 for a skewed latent error, n = 200, 30% error, CvM), against .99 for the component test.
+    - Link tests had at most 30% power.
+  - Limits:
+    - Linear, normal-theory ML models only; nothing for ordinal items.
+    - Normality tests assume a correct mean and variance structure.
+    - The order of diagnostics is left open (p. 114).
+- **Key sections / equations / pages:**
+  - Model, Eqs. 1–4, p. 105.
+  - Residuals, Eqs. 5–7, pp. 106–107.
+  - ECDFs and simulated null, Eqs. 8–11, p. 107.
+  - Cumulative sums, Eqs. 12–17, pp. 107–108.
+  - Simulations, pp. 108–112: Table 2, p. 109; Tables 3–4, pp. 111–112.
+  - Fetal lead example (n = 209), pp. 111–114: Fig. 2 (cumulative sums), p. 110; Fig. 3 (Q-Q), p. 113.
+  - Web Appendices A–E and the R code are not in the PDF and were not read.
+
+### [x] Lin, Wei & Ying (2002) — Model checking with cumulative residuals
+- **File:** `sources/lin_2002_cumulative_residuals.pdf`
+- **Citation:** Lin, D. Y., Wei, L. J., & Ying, Z. (2002). Model-checking techniques based on cumulative residuals. *Biometrics*, 58(1), 1–12. https://doi.org/10.1111/j.0006-341x.2002.00001.x
+- **Type & length:** Journal article (theory, three data examples); 12 PDF pages (pp. 1–12).
+- **Used in:** `resid_reference()`, `hopper_plot()`: precedent for a simulated reference of residuals that accounts for estimated parameters without refitting the model; `item_plot()`: check of functional form.
+- **What to find here:**
+  - Residuals $e_i$ of a generalized linear model are cumulated over a covariate or the fitted values, $W_j(x) = n^{-1/2}\sum_i I(X_{ji} \le x)e_i$. The null process is simulated by multiplying each person's term by an independent standard normal $Z_i$ while the data stay fixed; the term with $\eta'(x;\hat\beta)\,\mathcal{I}^{-1}(\hat\beta)$ in Eq. 2.6 carries the effect of estimating $\beta$.
+  - The observed curve is plotted with a few simulated curves (20 in Fig. 1), and one p-value comes from the supremum of the absolute process (10,000 realizations in the examples). There is no simultaneous band. The authors compare the plots to Atkinson's simulation envelopes and say that empirical quantiles could be drawn instead of the curves (p. 10).
+  - Moving sums and moving averages with block size b: large b for global, small b for local misspecification; b should be prespecified for a formal test (p. 10). Fig. 2 shows typical patterns for wrong functional forms.
+  - All the plots check the whole model: a pattern against one covariate can be an artifact of another correlated covariate (p. 6).
+  - Limits: regression residuals of persons, not residual correlations; no SEM. The size and power results are mentioned in one or two sentences without tables (pp. 4, 7).
+- **Key sections / equations / pages:** GLM and estimator (Sec. 2.1, Eqs. 2.1–2.3, p. 3); processes and simulated null (Sec. 2.2, Eqs. 2.4–2.6, pp. 3–4); supremum test (p. 4); moving sums (Eqs. 2.7–2.9, p. 4); link function (Eq. 2.10, p. 5); consistency and model-building strategy (pp. 5–6); dependent observations, GEE (Sec. 3, Eqs. 3.1–3.6, pp. 7–8); discussion (Sec. 4, p. 10); weak convergence (Appendix, pp. 11–12).
+
+### [x] Holst (2015) — Cumulative-residual model diagnostics (R package `gof`)
+- **File:** `sources/holst_2015_cumulative_residuals_gof.pdf`
+- **Citation:** Holst, K. K. (2015). *Model diagnostics based on cumulative residuals: The R-package gof*. arXiv:1507.01173. https://arxiv.org/abs/1507.01173 *(Preprint, arXiv:1507.01173v1 [stat.ME], 5 Jul 2015.)*
+- **Type & length:** Preprint (software paper); 19 PDF pages, printed pp. 1–19.
+- **Used in:** `item_plot()`: person-level residual processes as a formal check of item-curve and functional-form misfit; related simulation-reference idea for `resid_reference()` and `hopper_plot()`.
+- **What to find here:**
+  - Cumulative residual process $W_j(x) = n^{-1/2}\sum_i 1\{x_{ji}\le x\}e_i$. Its null distribution is imitated by Gaussian-multiplier realizations that account for parameter estimation, with supremum (KS) and Cramér–von Mises $p$-values.
+  - SEM version (linear, normal; `lava`): predicted measurement errors $\hat\epsilon_{ik}$ and latent disturbances $\hat\zeta_{ig}$ are cumulated against covariates or predicted values to detect wrong functional form or item bias.
+  - GLM examples: wrong link gives KS $p = .014$, CvM $p$ reported as 0. A quadratic effect in a Poisson model gives $p = .001$ when ordered by $x$, but $p = .453$ when ordered by predicted values, so the ordering variable matters.
+  - Limits: no simulation study of size or power; no ordinal indicators; no multiplicity adjustment across several processes; construction of the plotted 95% "prediction band" is not explained.
+- **Key sections / equations / pages:** GLM theory (Sec. 2.1, Eqs. 1–12, pp. 2–4); SEM (Sec. 2.2, Eqs. 13–19, pp. 4–6); Cox (Sec. 2.3, Eqs. 20–35, pp. 6–8); GLM examples (Sec. 3.1, Figs. 1–2, pp. 9–13); SEM example (Sec. 3.2, Eqs. 39–41, Fig. 3, pp. 13–16).
+
+### [x] Haberman & Sinharay (2013) — Generalized residuals for contingency-table and IRT models
+- **File:** `sources/haberman_2013_generalized_residuals_irt.pdf`
+- **Citation:** Haberman, S. J., & Sinharay, S. (2013). Generalized residuals for general models for contingency tables with application to item response theory. *Journal of the American Statistical Association*, 108(504), 1435–1444. https://doi.org/10.1080/01621459.2013.835660. *JSTOR copy of the published article (cover page plus journal layout).*
+- **Type & length:** Journal article (theory and two real-data applications); 11 PDF pages (cover + pp. 1435–1444).
+- **Used in:** `resid_cor()`, `hopper_plot()` (asymptotic z for observed minus model-implied joint proportions of item pairs); theory behind generalized residuals relevant to `item_plot()` / `item_data()` and to Sung et al. (2025).
+- **What to find here:**
+  - Residual z = (O − Ê)/s, approximately N(0,1) under a correct model (p. 1435). Theorem 1 gives the variance accounting for ML estimation, plus an easier "Louis" version z_LN (p. 1436).
+  - Applied to IRT: item pairs, sum-score distribution and conditional versions O − mean of E(·|X_i) (Eqs. 45–55, pp. 1439–1440). For 1PL/2PL with the conditional adjustment, the four cells of an item pair give the same residual up to sign (p. 1440).
+  - 2PL, 45 items, N = 8686: |z_LN| > 5 for 66 of 990 pairs, 18 of them among the 28 pairs of items 38–45, all positive. Items 44–45: z = 23.35, observed vs. model-implied correlation .341 vs. .125 (p. 1441).
+  - 1PL, 65 items, N = 45,787: sum-score distribution residuals below −30 for sums 6–13 (p. 1441). The authors stress that significance does not imply practical impact (pp. 1440–1442).
+  - Limits: asymptotic normality needs few parameters relative to N and a condition on d(x) (p. 1437); no simulation study of Type I error or power was seen in this article.
+- **Key sections / equations / pages:** Sec. 2, Theorems 1–3 (pp. 1436–1437); Sec. 3.3 (pp. 1439–1440; Eqs. 44–51); Sec. 3.4 (Eqs. 52–55, p. 1440); Sec. 4 (pp. 1440–1442); Sec. 5 (p. 1442); proofs (pp. 1442–1443).
+
+### [x] Sung, Han & Liu (2025) — Generalized residuals for common factor model fit
+- **File:** `sources/sung_2025_generalized_residuals_factor_models.pdf`
+- **Citation:** Sung, Y., Han, Y., & Liu, Y. (2025). A new fit assessment framework for common factor models using generalized residuals. *Psychometrika*, 90(4), 1419–1444. https://doi.org/10.1017/psy.2025.10037. *PDF is the published open-access version (CC BY); it prints "Psychometrika (2025), 90, 1419–1444".*
+- **Type & length:** Journal article (theory and methods); 26 PDF pages (pp. 1419–1444).
+- **Used in:** `item_plot()`, `item_data()` (formal, inferential counterpart of plotting item means and residual spread against the latent variable); `resid_reference()` only as related work on model-based reference values.
+- **What to find here:**
+  - Extends Haberman–Sinharay generalized residuals to continuous-indicator factor models: asymptotically normal pointwise z statistics and a quadratic-form χ² summary (df s can be 1), with the covariance matrix estimated by Monte Carlo (M = 10,000).
+  - Three diagnostics on a grid of latent values: latent density (z1, T1), linearity of the item mean function (z2, T2), homoscedasticity (z3, T3). Conditioning uses posterior-density weights, not factor scores.
+  - Type I error was well controlled at N = 100–1000. Power for the latent density summary test was .18, .58, .85 at N = 100, 500, 1000; for quadratic means (QMCV) .27, .79, .97. Satorra–Bentler χ², CFI, TLI, SRMR and RMSEA essentially missed these misspecifications.
+  - Limits: needs ML and a correct likelihood elsewhere in the model; rejects trivial misfit in large N (no effect size); robustness to mixed misspecification untested; grids become costly with many latent variables.
+- **Key sections / equations / pages:** common factor model (Sec. 2.1, Eqs. 1–10, pp. 1421–1423); asymptotic distribution (Sec. 2.2, Eqs. 11–18, pp. 1423–1424; Eq. 15 is the key result); z and χ² statistics (Sec. 2.3, Eqs. 19–23, pp. 1424–1425); latent density (Eqs. 24–29, p. 1426); linearity (Eqs. 30–40, pp. 1426–1427); variance (Eqs. 43–46, p. 1428; Table 1, p. 1429); simulations (Sec. 3, pp. 1429–1437, Figs. 1–7, Tables 2–4); response-time example, N = 744, 8 items (Sec. 4, pp. 1437–1440, Table 5, Figs. 8–10); limitations (Sec. 5, pp. 1440–1442). The supplement with proofs and code is not in the PDF.
+
 ---
 
 ## E. Graphical goodness-of-fit tests, global envelopes, and bootstrap
@@ -456,9 +837,203 @@ repository.
   - **Guideline 2:** Use asymptotically pivotal (Studentized / bootstrap-pivoted) statistics $(\hat{\theta}^* - \hat{\theta})/\hat{\sigma}^*$ to improve level accuracy when a stable scale estimator exists.
 - **Key sections / equations / pages:** Guidelines 1 & 2, Eq. 2.1 (Sec. 2, pp. 758–759); Worked examples incl. centred residuals & LR pivoting (Sec. 3, Tables 1–3, pp. 759–762).
 
+### [x] Warton (2023) — Global simulation envelopes for regression diagnostics
+- **File:** `sources/warton_2023_global_simulation_envelopes.pdf`
+- **Citation:** Warton, D. I. (2023). Global simulation envelopes for diagnostic plots in regression models. *The American Statistician*, 77(4), 425–431. https://doi.org/10.1080/00031305.2022.2139294. *PDF is the arXiv preprint arXiv:2208.01811v2 [stat.ME], 24 Oct 2022, not the published version.*
+- **Type & length:** Methods article (preprint); 23 PDF pages. Page numbers below are those of the preprint.
+- **Used in:** `resid_reference()` / `hopper_plot()` (simulation-based simultaneous limits) and `resid_qq()` (possible global Q–Q envelope).
+- **What to find here:**
+  - **Envelope type:** studentized MAD global envelope, `GET::global_envelope_test(type = "st")`, after Myllymäki et al. (2017). Implemented in `ecostats::plotenvelope` (default 95%, B = 199) for Q–Q, residual-vs-fitted and scale–location plots.
+  - **The model is refitted** to every simulated response (parametric bootstrap: simulate, refit, recompute residuals). For smoother-based plots the linear predictors stay fixed at their observed values.
+  - **Simulations:** lm, Poisson GLM and Poisson GLMM; n = 10, 20, 40, 80; 1000 datasets per scenario, 999 simulations per envelope. Type I error was controlled, sometimes conservatively. Q–Q envelopes were comparable to Shapiro–Wilk and beat P–P envelopes. Power results are shown only graphically.
+  - **Limits:** exact only up to Monte Carlo error for simple hypotheses, often conservative for composite ones; refitting is costly; results depend on residual type, plot scale and smoother; leaving the envelope says nothing about practical importance.
+- **Key sections / equations / pages:** pointwise vs global (Sec. 1, pp. 3–4); MAD and studentized MAD envelopes (Sec. 2.1, unnumbered equations, pp. 4–6); plot functions T(r) (Sec. 2.2, pp. 6–7); refitting algorithm (Sec. 2.3, p. 8); software (Sec. 2.4, pp. 9–10; Fig. 1, p. 11); simulations (Sec. 3, pp. 10–17; Fig. 2, p. 16); Discussion (Sec. 4, pp. 17–20).
+
+### [x] Hills (1969) — Half-normal plot of a correlation matrix
+- **File:** `sources/hills_1969_large_correlation_matrices.pdf`
+- **Citation:** Hills, M. (1969). On looking at large correlation matrices. *Biometrika*, 56(2), 249–253. https://doi.org/10.1093/biomet/56.2.249. *Published version.*
+- **Type & length:** Journal article (short methods note); 5 pages (pp. 249–253).
+- **Used in:** `hopper_plot()`, `resid_qq()`: early plot of ordered absolute correlations against a null reference.
+- **What to find here:**
+  - Fisher-transforms the correlations, orders them by absolute value and plots them against half-normal quantiles; the reference is a straight line whose slope is the theoretical SE. Example: 13 physiological differences, 48 students, 78 correlations; values above |z| = 0.3 leave the line, and the plot is repeated without the 16 largest.
+  - The dependence between correlations is ignored. The note argues that it probably matters little, and calls the method graphical and "in no way 'exact'" (p. 252).
+  - Limits: raw correlations against zero population values, no fitted model or residuals, no band, no error rate and no simulation.
+- **Key sections / equations / pages:** half-normal plot (pp. 249–250, Figs. 1–2); correlation matrix (Table 1, p. 251); dependence (pp. 250, 252); visual clustering (pp. 252–253, Fig. 3).
+
+### [x] Atkinson (1981) — Half-normal plots with simulated envelopes for regression diagnostics
+- **File:** `sources/atkinson_1981_two_graphical_displays.pdf`
+- **Citation:** Atkinson, A. C. (1981). Two graphical displays for outlying and influential observations in regression. *Biometrika*, 68(1), 13–20. https://doi.org/10.1093/biomet/68.1.13. *Published version (publisher's scan).*
+- **Type & length:** Journal article; 8 pages (pp. 13–20).
+- **Used in:** `resid_reference()`, `hopper_plot()`, `resid_qq()`: early source of the simulated envelope around ordered absolute diagnostics on a half-normal plot.
+- **What to find here:**
+  - Two half-normal plots in multiple regression: absolute jackknife (deletion) residuals and a modified Cook statistic, chosen to limit overinterpretation.
+  - **Envelope:** 19 samples of standard normal y with the data's X matrix. The statistics are recomputed for each sample and ordered, and the envelope is the min and max at each order position.
+  - Examples: a 2^4 factorial plus centre point with planted errors (jackknife residual 7.67 for a bad y). In the stack loss data (n = 21, p = 4), observation 21 falls outside the envelope of the Cook plot but not of the residual plot. Logging the response and adding terms removes the sign of a bad value, though observation 21 stays influential.
+  - **Limits:** the size of the envelope as a test is not determined. Only single-case deletion is covered. The setting is linear regression with normal errors, with no correlations or latent variable models.
+- **Key sections / equations / pages:** jackknife residual (Sec. 2, Eq. 2, p. 14); Cook statistic (Eq. 3, p. 14) and its modified form (unnumbered, p. 15); envelope and test caveat (Sec. 3, p. 15); examples (Sec. 4, pp. 16–18; Figs. 1–6, p. 17); transformations (Sec. 5, pp. 18–19); Discussion (Sec. 6, p. 19).
+
+### [x] Moral, Hinde & Demétrio (2017) — Half-normal plots with simulated envelopes (`hnp`)
+- **File:** `sources/moral_2017_half_normal_plots_hnp.pdf`
+- **Citation:** Moral, R. A., Hinde, J., & Demétrio, C. G. B. (2017). Half-normal plots and overdispersed models in R: The hnp package. *Journal of Statistical Software*, 81(10). https://doi.org/10.18637/jss.v081.i10. *Published version.*
+- **Type & length:** Journal article (software paper); 23 pages (pp. 1–23).
+- **Used in:** `resid_qq()` and `resid_reference()` (background and contrast: pointwise, refitted simulation envelope).
+- **What to find here:**
+  - **Algorithm:** fit, take sorted absolute diagnostics, simulate 99 (or more) responses, refit each, and take percentiles (e.g., 2.5 and 97.5) at each order statistic. Atkinson's variant uses 19 simulations and the min/max.
+  - The envelope is **pointwise**, and the authors present it as a guide to what a well-fitted model produces, not as an acceptance or rejection region.
+  - Covers GLMs, overdispersed, zero-inflated and mixed models; other classes need user-supplied diagnostic, simulation and fitting functions. lavaan/SEM is not among the listed classes.
+  - **Limits:** no simultaneity correction or error-rate study; refitting can be slow; envelopes change between runs; residual choice for mixed models is unsettled.
+- **Key sections / equations / pages:** purpose of the envelope (Sec. 1, pp. 1–3); expected half-normal and normal order statistics (Sec. 3, Eqs. 7–8, p. 5); algorithm (p. 6); simulation procedures (Sec. 3.2, pp. 6–7); overdispersion examples (Secs. 4.1–4.2, Figs. 1–2, pp. 7–12); new model classes (Sec. 4.3, Figs. 3–6, pp. 12–19); Discussion (Sec. 5, pp. 18–20).
+
+### [x] Weine, McPeek & Abney (2023) — Equal local levels Q–Q testing bands (`qqconf`)
+- **File:** `sources/weine_2023_qqconf_testing_bands.pdf`
+- **Citation:** Weine, E., McPeek, M. S., & Abney, M. (2023). Application of equal local levels to improve Q-Q plot testing bands with R package qqconf. *Journal of Statistical Software*, 106(10). https://doi.org/10.18637/jss.v106.i10. *Published version.*
+- **Type & length:** Journal article (software paper); 31 pages (pp. 1–31).
+- **Used in:** `resid_qq()` (candidate simultaneous bands, with the caveat that lavaan residuals are dependent).
+- **What to find here:**
+  - **ELL:** the same pointwise level η at every order statistic, chosen to give global level α; bounds come from Beta quantiles. η depends only on n and α when the null distribution is fully known. Computed with FFT-based boundary crossing, look-up tables and an asymptotic formula (n > 100K), without simulation.
+  - **Unknown normal parameters:** median + Sn is the default. Type I error at nominal 0.05 was .043, .044, .050 for n = 100, 500, 10,000; sample SD gave .001–.011 (very conservative); MAD about .10.
+  - Better tail sensitivity than Kolmogorov–Smirnov: in the t(3) regression example (n = 100) ELL detects non-normality and KS does not.
+  - **Limits:** assumes i.i.d. data; non-normal references with estimated parameters tend to be conservative in small samples; dependent data are named as a possible extension (simulation-based, known or estimated covariance).
+- **Key sections / equations / pages:** local levels and two-sided ELL (Secs. 2.1–2.3, Eqs. 1–4, pp. 3–5); large-n approximation (Sec. 2.4, Eq. 5, pp. 5–6); one-sided ELL (Sec. 2.5, Eq. 6, p. 6); parameter estimation (Sec. 2.6, Table 1, pp. 7–8); regression residuals (Sec. 3.1, Figs. 1–5, pp. 8–12); p-value calibration (Sec. 3.2, pp. 13–16); GWAS (Sec. 3.3, pp. 16–20); Discussion (Sec. 4, pp. 20–21); algorithms (Apps. A–B, pp. 24–30).
+
+### [x] Buja & Rolke (n.d.) — Calibration for simultaneity
+- **File:** `sources/buja_nd_calibration_simultaneity.pdf`
+- **Citation:** Buja, A., & Rolke, W. (n.d.). *Calibration for simultaneity: (Re)sampling methods for simultaneous inference with applications to function estimation and functional data.* *Unpublished manuscript; the PDF prints no date, venue or DOI; often cited as 2006, but the latest reference in it is from 2003, so check the year before citing.*
+- **Type & length:** Unpublished manuscript (partial survey and method); 37 pages (pp. 1–37).
+- **Used in:** `resid_reference()` / `hopper_plot()` (rationale for calibrated simultaneous limits) and `resid_qq()`, `item_plot()` (simultaneous bands).
+- **What to find here:**
+  - **CfS:** restrict to a one-parameter family of nested bands (e.g., pointwise quantiles) and pick the member whose simulated simultaneous coverage equals 1 − α. Applies to fixed, permutation, bootstrap, posterior and predictive distributions.
+  - **Numbers:** normal Q–Q with 506 values needs pointwise level about 0.0012 for simultaneous 0.10; ACE bootstrap bands at 1,006 points need 99.94% pointwise coverage for 90% simultaneous (equivalent Bonferroni factor 167).
+  - Defines pointwise, adjusted and simultaneous p-values, the last being the minimum of the adjusted ones. Gives an equivalent rank-based calibration after Besag et al. (1995).
+  - **Limits:** power and choice of statistics are not addressed; high coverage pushes far into the marginal tails; bootstrap bands are only approximate and regression confidence bands have bias problems; analytic Beta bands are not strictly valid after standardization.
+- **Key sections / equations / pages:** idea (Sec. 1, pp. 1–3); history and band shapes (Sec. 2, Fig. 1, pp. 3–6); objections (Sec. 3, pp. 7–8); settings covered (Sec. 4, pp. 8–12); normal Q–Q (Sec. 5.1, Fig. 3, pp. 12–13); other applications (Secs. 5.2–5.5, pp. 13–24); framework (Secs. 6.1–6.3, Eq. 1, pp. 24–29); computation (Secs. 6.4–6.5, pp. 29–32); p-values (Sec. 7, pp. 32–34); Conclusions (p. 35); references (pp. 35–37).
+
+### [x] Buja, Cook, Hofmann, Lawrence, Lee, Swayne & Wickham (2009) — Statistical inference for exploratory data analysis and model diagnostics
+- **File:** `sources/buja_2009_inference_model_diagnostics.pdf`
+- **Citation:** Buja, A., Cook, D., Hofmann, H., Lawrence, M., Lee, E.-K., Swayne, D. F., & Wickham, H. (2009). Statistical inference for exploratory data analysis and model diagnostics. *Philosophical Transactions of the Royal Society A*, 367(1906), 4361–4383. https://doi.org/10.1098/rsta.2009.0120 *(Published journal version, downloaded from the Royal Society site.)*
+- **Type & length:** Journal article (theme issue); 23 PDF pages, printed pp. 4361–4383.
+- **Used in:** `hopper_plot()`, `resid_qq()`, `item_plot()`: rationale for judging a diagnostic plot against plots from data simulated under the fitted model.
+- **What to find here:**
+  - Plots act as test statistics and the viewer as the test. The null reference for composite hypotheses comes from conditional sampling, parametric bootstrap, or Bayesian posterior predictive sampling.
+  - "Rorschach" protocol (null plots only) measures the analyst's family-wise false-discovery rate. "Lineup" protocol (real plot among 19 nulls) gives $p = 0.05$; with $K$ independent viewers, $p = P(X \ge k)$, $X \sim B(K, 1/20)$.
+  - Examples cover permutation nulls, simulated normal histograms and residual rotation for linear-model residuals. An aside contrasts lineups with null-band envelopes, which lose curve-to-curve variation.
+  - Limits: validity requires a viewer who has not seen the real plot; results depend on instructions and viewer; no SEM or latent-variable application.
+- **Key sections / equations / pages:** Sec. 1 (pp. 4361–4364); discoveries as rejections and multiplicity (Sec. 2, pp. 4365–4367); reference distributions (Sec. 3, pp. 4367–4368); Rorschach (Sec. 4, pp. 4368–4369); lineup (Sec. 5, pp. 4369–4370); examples and solutions (Sec. 6, Figs. 3–8, pp. 4370–4380); null-band aside (p. 4380); caveats (Sec. 7, pp. 4380–4381). No numbered equations seen.
+
+### [x] Horn (1965) — Parallel analysis for the number of factors
+- **File:** `sources/horn_1965_number_of_factors.pdf`
+- **Citation:** Horn, J. L. (1965). A rationale and test for the number of factors in factor analysis. *Psychometrika*, 30(2), 179–185. https://doi.org/10.1007/bf02289447. *Published version (scan).*
+- **Type & length:** Journal article; 7 pages (pp. 179–185).
+- **Used in:** `resid_reference()`, `hopper_plot()`: origin of comparing ordered sample quantities rank by rank with a simulated null. It concerns eigenvalues, not residual correlations.
+- **What to find here:**
+  - **Rationale:** sampling error and least-squares "bias" inflate the leading latent roots even for unrelated variables, so the root-greater-than-one rule needs correcting.
+  - **Method:** generate K random data matrices (m variables by N subjects), average the first roots, the second roots and so on, and take the number of factors where the real-data curve meets the random curve.
+  - **Example:** 65 measures, N = 297, one random matrix only (K = 1). There are 16 real roots above 1.0, but the method indicates 9 factors (root 9: 1.62 vs 1.61; root 10: 1.39 vs 1.56).
+  - **Limits:** offered as a temporary expedient until theory exists. There are no quantiles, error rate or allowance for dependence between roots, and the normality of the random data matters for the expectations.
+- **Key sections / equations / pages:** rationale (Sec. 1, pp. 179–181; Fig. 1, p. 180); procedure (Sec. 2, pp. 181–182); example (Sec. 3, pp. 182–184; Table 1, p. 183; Fig. 2, p. 184). There are no numbered equations.
+
+### [x] Buja & Eyuboglu (1992) — Quasi-inferential and permutation parallel analysis
+- **File:** `sources/buja_1992_remarks_parallel_analysis.pdf`
+- **Citation:** Buja, A., & Eyuboglu, N. (1992). Remarks on parallel analysis. *Multivariate Behavioral Research*, 27(4), 509–540. https://doi.org/10.1207/s15327906mbr2704_2. *Published version (Taylor & Francis scan with a cover page).*
+- **Type & length:** Journal article (methods and simulation); 33 PDF pages (cover plus pp. 509–540; PDF page = printed page − 507).
+- **Used in:** `resid_reference()`, `hopper_plot()`: rank-wise null quantiles and p-values for ordered statistics, and the caveat on reading ranks after the first.
+- **What to find here:**
+  - **Methods:** null quantiles replace Horn's means. The null is generated by permuting each column independently (or from normal deviates), with p = (number of null values ≥ observed + 1)/(R + 1) at each rank.
+  - **Example** (15 items, N = 28, R = 499): the first three eigenvalues are 5.54, 2.46 and 1.81, with p = .002, .026 and .524. Null medians for ranks 1 and 2 are 2.53 and 2.10.
+  - **Robustness:** with four non-normal distributions and 1000 replications, null quantiles stayed within ±0.04 of the normal ones in all but 3 of 1280 cases (maximum 0.07).
+  - **Limits:** inference is "quasi" for all ranks but the first, and no joint band or joint test across ranks is given. Appendix tables cover N from 20 to 200 (2500 replications).
+- **Key sections / equations / pages:** aims and quasi-inference (pp. 510–512); permutation scheme and algorithm (pp. 512–515); PCA results (Table 1, p. 516; Figs. 1–2, pp. 517–518); summation constraint (pp. 518–519); principal factor analysis (pp. 519–522; Table 2, p. 519); resistant correlations (pp. 522–525); loadings (pp. 525–527; Table 5); marginal distributions (pp. 528–529); tables (pp. 529–530); Summary (p. 530); Appendix (pp. 533–540; eigenvalue quantiles pp. 533–536).
+
+### [x] Hothorn, Bretz & Westfall (2008) — Simultaneous inference in general parametric models
+- **File:** `sources/hothorn_2008_simultaneous_inference.pdf`
+- **Citation:** Hothorn, T., Bretz, F., & Westfall, P. (2008). Simultaneous inference in general parametric models. *Biometrical Journal*, 50(3), 346–363. https://doi.org/10.1002/bimj.200810425 *(The PDF is Technical Report Number 019, Department of Statistics, University of Munich, dated February 15, 2008, not the journal version.)*
+- **Type & length:** Technical report (methods and software paper, `multcomp`); 25 PDF pages, printed pp. 1–23 in the body (printed page = PDF page − 2).
+- **Used in:** `resid_reference()`, `hopper_plot()`, `resid_qq()`: theory for max-type, family-wise error controlling limits for many correlated, asymptotically normal residual statistics.
+- **What to find here:**
+  - Requires only an asymptotically normal $\hat\vartheta_n$ with a consistent covariance estimate. Linear functions $K\theta$ are standardized and referred to $N_k(0,\mathbf{R})$, or to multivariate $t$ in the exact linear-model case.
+  - Single-step max-$|t|$ test: global $p = 1 - g(\mathbf{R}_n, \max|t|)$, adjusted $p_j = 1 - g(\mathbf{R}_n, |t_j|)$, and simultaneous CIs with one critical value $q_\alpha$. Closed-testing step-down extensions always improve on it.
+  - Alpha-synuclein example: $q = 2.3718$. The "long − short" adjusted $p$ changes from .0615 to .0227 with a sandwich covariance, so the choice of covariance estimator matters.
+  - Limits: inference is asymptotic except in the normal linear model. The illustrations are applied examples, and no simulation study was found of error rates. SEM and residual statistics are not treated.
+- **Key sections / equations / pages:** Model and limit distribution (Sec. 2, Eqs. 1–4, pp. 1–3); global max-$t$ (Sec. 3.1, Eq. 5, pp. 4–5); adjusted $p$-values, simultaneous CIs, closed testing (Sec. 3.2, pp. 5–6); applications including robust covariance (Sec. 4, pp. 6–8); `glht()` (Sec. 5, pp. 8–9); examples (Sec. 6.1–6.5, pp. 9–19; Figs. 1–4); Conclusion (Sec. 7, pp. 19–20).
+
+### [x] Guo & Tang (2021) — Maximum-type specification tests for covariance structures
+- **File:** `sources/guo_2021_specification_tests_covariance_structures.pdf`
+- **Citation:** Guo, X., & Tang, C. Y. (2021). Specification tests for covariance structures in high-dimensional statistical models. *Biometrika*, 108(2), 335–351. https://doi.org/10.1093/biomet/asaa073. *Published version; the supplementary material (proofs, further simulations, least-squares details) is not in the PDF.*
+- **Type & length:** Journal article (theory, simulations, data example); 18 PDF pages (pp. 335–351).
+- **Used in:** `resid_reference()`, `hopper_plot()`: closest theoretical precedent for a simulated reference of the **largest** residual covariance or correlation that includes parameter estimation and does not refit the model.
+- **What to find here:**
+  - Statistic $\max\sqrt{T}\,|\hat\sigma_{ij} - \sigma_{ij}(\hat\theta)|$ (and the version for correlations) for a covariance structure with estimated parameters. The null distribution comes from a Gaussian multiplier bootstrap whose summands subtract the first-order effect of $\hat\theta$, $\partial\sigma_{ij}/\partial\theta^\top\, \hat g$ (Eqs. 12–13). Without that term the level is far from nominal (Fig. 1, p. 348).
+  - Covers errors of an additive model with observed regressors and, in Sec. 2.3, a latent factor model estimated by principal components. There the tested matrix is the covariance of the estimated errors $\hat u = y - \tilde B\tilde z$, not observed minus model-implied correlations.
+  - Relation to `lavDiag` (inference, not stated in the paper): with $\Sigma(\theta)$ of a CFA in Eq. 11 the multiplier draws have the covariance $Q\hat\Gamma Q^\top$ with the distribution-free $\hat\Gamma$, so the reference for the first rank is a special case of the same idea. The paper does not mention SEM or CFA; its examples are homogeneous variance, autoregressive and equal-correlation structures.
+  - Limits: only the maximum, no lower ranks and no band; continuous data with exponential tails; the latent-factor version needs large p (weaker results for small p, p. 348); the maximum is sensitive to sparse strong deviations (Theorem 3) and less sensitive to many small ones than tests based on squared differences (p. 349).
+- **Key sections / equations / pages:** settings and hypotheses (Sec. 2.1, Eqs. 1–2, pp. 337–338); maximum statistic, correction term and multiplier bootstrap (Sec. 2.2, Eqs. 3–10, Theorems 1–5, pp. 338–342); latent factor models (Sec. 2.3, Theorem 6, pp. 342–343); nuisance parameters (Sec. 2.4, Eqs. 11–15, Theorems 7–10, pp. 343–347); simulations with T = 200 and 500 replications (Sec. 3, Figs. 1–2, pp. 347–349); weather data (Sec. 4, pp. 348–349).
+
+### [x] Chernozhukov, Chetverikov & Kato (2013) — Gaussian approximation and multiplier bootstrap for maxima
+- **File:** `sources/chernozhukov_2013_gaussian_approximations_maxima.pdf`
+- **Citation:** Chernozhukov, V., Chetverikov, D., & Kato, K. (2013). Gaussian approximations and multiplier bootstrap for maxima of sums of high-dimensional random vectors. *The Annals of Statistics*, 41(6), 2786–2819. https://doi.org/10.1214/13-aos1161 *(PDF version: arXiv:1212.6906v6 [math.ST], 23 Jan 2018, marked "Submitted to the Annals of Statistics", with appendices.)*
+- **Type & length:** Journal article (theory), arXiv version; 68 PDF pages.
+- **Used in:** `hopper_plot()`, `resid_reference()`: theoretical background for calibrating a maximum of many dependent statistics by simulation that keeps their correlation.
+- **What to find here:**
+  - The maximum of a normalized sum of independent p-vectors is approximated by the maximum of a Gaussian vector with the same covariance, even for p much larger than n. The Kolmogorov distance is at most Cn^(-c) under moment and growth conditions, with no restriction on the correlations between coordinates.
+  - A Gaussian multiplier (wild) bootstrap estimates the quantiles when the covariance is unknown. Theorem 3.2 covers statistics that are only approximately averages, and Theorem 5.1 gives a stepdown procedure with strong FWER control using estimated influence functions.
+  - Simulations concern Dantzig selector prediction error, not test size. With non-Gaussian, heteroscedastic noise, σ0 = 0.5 and ρ = 0, the error is 0.656 (canonical penalty), 0.252 (Gaussian approximation) and 0.393 (multiplier bootstrap).
+  - Limits: the results concern maxima of (approximate) sample means. They do not treat residual correlations of a fitted SEM or lower-ranked order statistics.
+- **Key sections / equations / pages:** Introduction, Eqs. 1–6, Figure 1 (pp. 1–5); Theorem 2.1 (p. 7); Lemma 2.1 and Theorem 2.2 (p. 8); Corollary 2.1 (p. 10); Lemma 3.1 (p. 11); Eqs. 12–13 and Theorem 3.1 (pp. 11–12); Eqs. 14–15 and Theorem 3.2 (p. 13); stepdown, Eqs. 20–23 (pp. 21–22); Theorem 5.1 (p. 23); Monte Carlo, Appendix G, Tables 1–2 (pp. 42–45).
+
+### [x] Fan, Shao & Zhou (2018) — Maximum spurious correlations
+- **File:** `sources/fan_2018_maximum_spurious_correlations.pdf`
+- **Citation:** Fan, J., Shao, Q.-M., & Zhou, W.-X. (2018). Are discoveries spurious? Distributions of maximum spurious correlations and their applications. *The Annals of Statistics*, 46(3). https://doi.org/10.1214/17-aos1575 *(PDF version: arXiv:1502.04237v4 [math.ST], 21 Jul 2017, marked "Submitted to the Annals of Statistics", with supplementary material.)*
+- **Type & length:** Journal article (theory, simulations, data example), arXiv version; 66 PDF pages.
+- **Used in:** `hopper_plot()`, `resid_reference()`: shows that a largest absolute correlation is large under the null and must be judged against a simulated reference, also when it is computed from fitted residuals.
+- **What to find here:**
+  - Derives the null distribution of the largest (multiple) correlation between a variable and the best s of p covariates (Theorem 3.1), and a multiplier bootstrap for it (Theorem 3.2), with a corrected version that stays between 0 and 1.
+  - Estimated residuals: after sparse regression (oracle or one-step LLA fit), the limit of the maximum residual–covariate correlation is governed by the Schur complement covariance (Theorems 4.1–4.2). The bootstrap must be adjusted by first regressing the unselected covariates on the selected ones (Eq. 5.9).
+  - Simulations with p = 2000 and n = 400–1200 (200 data sets): at nominal 10% the mean sizes are 8.67–9.97% (isotropic, Table 1) and 9.04–10.48% (anisotropic, Table 2). At nominal 5% they are 3.78–5.62% and 4.39–5.71%.
+  - Limits: concerns correlations between a response or residual and many covariates in regression, not all pairs of residuals from a factor model. Requires sub-Gaussian data and growth conditions on p.
+- **Key sections / equations / pages:** Introduction (pp. 1–6); Conditions 2.1–2.2 (p. 7); Theorem 3.1 (pp. 8–9); Eqs. 3.9–3.12 and Theorem 3.2 (pp. 11–12); sparse linear models, Theorems 4.1–4.2 (pp. 12–15); applications, exogeneity test Eqs. 5.5–5.9 (pp. 15–19); simulations and gene data, Tables 1–5 (pp. 19–26); supplementary Table 6 (p. 66).
+
+### [x] Heiny, Mikosch & Yslas (2021) — Extremes of off-diagonal sample covariances and correlations
+- **File:** `sources/heiny_2021_off_diagonal_entries.pdf`
+- **Citation:** Heiny, J., Mikosch, T., & Yslas, J. (2021). Point process convergence for the off-diagonal entries of sample covariance matrices. *The Annals of Applied Probability*, 31(2), 538–560. https://doi.org/10.1214/20-aap1597 *(PDF version: arXiv:2002.07771v2 [math.PR], 9 Nov 2020.)*
+- **Type & length:** Journal article (probability theory), arXiv version; 22 PDF pages.
+- **Used in:** `hopper_plot()`, `resid_reference()`: asymptotic background on the joint behaviour of the k largest of all pairwise correlations, the ranked quantities the functions compare.
+- **What to find here:**
+  - Point process convergence of the off-diagonal sample covariances (Theorem 3.2) and correlations (Theorem 3.7) to a Poisson limit. The maximum is therefore asymptotically Gumbel, and the k largest values converge jointly (Corollaries 3.3 and 3.8).
+  - Under a finite s-th moment the results need p = O(n^((s−2)/4)). Lighter tails allow faster growth of p.
+  - Proposes independence tests based on the k largest entries or their spacings (Sec. 4.3).
+  - Limits: assumes iid entries, or at least independent components. It has no model fitting or estimated residuals, and no simulations were found. Asymptotic in p and n.
+- **Key sections / equations / pages:** Introduction and Jiang's Gumbel limits, Eqs. 1.1–1.5 (pp. 1–3); centering d_p, Eq. 2.2, and Theorem 2.1 (p. 4); Theorem 3.2 (p. 6); Corollary 3.3 (p. 7); Theorem 3.7 and Corollary 3.8 (p. 9); independence test (p. 11); proof of Theorem 3.7 (pp. 17–18).
+
+### [x] Leung & Drton (2018) — Algebraic tests of Gaussian latent tree models
+- **File:** `sources/leung_2018_gaussian_latent_tree_tests.pdf`
+- **Citation:** Leung, D., & Drton, M. (2018). Algebraic tests of general Gaussian latent tree models. arXiv:1810.11526. https://arxiv.org/abs/1810.11526 *(PDF version: arXiv:1810.11526v1 [math.ST], 26 Oct 2018, marked "Preprint. Work in progress.")*
+- **Type & length:** Preprint (conference-style paper with supplement); 11 PDF pages.
+- **Used in:** `hopper_plot()`, `resid_reference()`: related approach that tests a one-factor model with a maximum statistic calibrated by multiplier bootstrap.
+- **What to find here:**
+  - Gives polynomial equality and inequality constraints that characterize Gaussian latent tree models. For the star tree (one factor) the equalities are the vanishing tetrads.
+  - Test statistic: the maximum studentized unbiased tetrad estimate, with a batched multiplier bootstrap (batch size 3, 1000 multiplier sets). The model is not fitted, so no estimated residuals are involved.
+  - 500 replications, shown in figures only. For (m, n) = (20, 250) and (20, 500), the test is conservative at practical levels in the regular setup and behaves better than the likelihood ratio test near singularities. For m = 100 and n = 250 (10,000 randomly chosen tetrads), the likelihood ratio test fails to control type I error.
+  - Limits: experiments cover only one-factor Gaussian models and test size (no power). The theory is not adapted to this application, and batch size choice is left open.
+- **Key sections / equations / pages:** Introduction (pp. 1–2); Lemma 2.1 and Corollary 2.2 (pp. 3–4); one-factor model and tetrads, Eqs. 3.1–3.2 (p. 4); bootstrap test, Eqs. 3.3–3.8 (pp. 5–6); experiments, Figures 4.1–4.2 (pp. 6–8); Discussion (pp. 8–9).
+
+### [x] Spector, Barber, Hastie, Kahn & Candès (2024) — Mosaic permutation test for factor models
+- **File:** `sources/spector_2024_mosaic_permutation_test.pdf`
+- **Citation:** Spector, A., Barber, R. F., Hastie, T., Kahn, R. N., & Candès, E. (2024). The mosaic permutation test: an exact and nonparametric goodness-of-fit test for factor models. arXiv:2404.15017. https://arxiv.org/abs/2404.15017 *(PDF version: arXiv:2404.15017v2 [stat.ME], 26 Sep 2024; dated September 30, 2024.)*
+- **Type & length:** Preprint (method, theory, application); 42 PDF pages.
+- **Used in:** `hopper_plot()`, `resid_reference()`: warns that estimated residuals are dependent even under a correct model, so naive permutation or bootstrap of the largest residual correlations is invalid.
+- **What to find here:**
+  - With OLS residuals, a naive permutation test and a naive bootstrap give essentially 100% false positives in a semisynthetic example (T = 350, p = 183, k = 18).
+  - Mosaic test: estimate residuals separately in tiles (batches of observations × groups of variables) and permute rows within tiles. The p-value is exact in finite samples for any test statistic under local exchangeability (Theorem 3.2), including maximum and quantile-of-maximum absolute correlation statistics.
+  - Simulations with T = 50: little power loss against an oracle test on OLS residuals (average difference 3%, maximum 10%). The application is to the BlackRock equity risk model.
+  - Limits: the exposures (loadings) must be known and locally constant, and the regressions must be unregularized. It therefore does not transfer directly to SEMs with estimated loadings (inference; the authors list psychology as a possible domain for pre-existing factor models, p. 24).
+- **Key sections / equations / pages:** Motivation and maximum-correlation statistic (pp. 1–4); invalid naive tests, Eqs. 2.3–2.5 (pp. 9–10); two-group version, Theorem 3.1 (pp. 11–12); Algorithm 1, Theorem 3.2, default tiling (pp. 12–15); application (pp. 15–20); adaptive statistics, Eq. 5.1, Algorithm 2, Lemma 5.1 (pp. 21–23); power simulations, Figure 10 (pp. 23–25); Discussion (pp. 24–25).
+
 ---
 
 ## Optional / not yet downloaded
+
+The reference below has not been checked against a database, and the book has not
+been read.
 
 - **Bollen, K. A. (1989).** *Structural Equations with Latent Variables.* Wiley. *(Classic reference for LISREL matrix algebra, residual definitions, and delta-method derivations.)*
 
