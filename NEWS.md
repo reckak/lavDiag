@@ -17,6 +17,9 @@
   median, and `cutoff`, which draws a horizontal guide line (for example at
   0.10) with or without a band. The default `reference = "none"` gives the
   same plot as before.
+* The reference is based on `n_draws = 10000` simulated vectors of residuals by
+  default, in `resid_reference()`, `hopper_plot()` and `resid_qq()` (below). The
+  limits and p-values vary a little between runs; `seed` makes them reproducible.
 * `reference = "robust"` does not assume normal data and covers continuous,
   ordinal, mixed and incomplete data. In simulations it kept the nominal level
   and was conservative for non-normal continuous data, especially in large
@@ -24,10 +27,49 @@
   `reference = "normal"` is classical normal theory with the expected
   information matrix at the fitted model, whatever information matrix or
   robust ML estimator the fit uses. It is valid for normal continuous data only;
-  with heavy tails it rejects most correct models. With missing values it also
-  assumes that they are missing completely at random, so prefer `"robust"` then.
-  The help page of `resid_reference()` describes the evidence, the limitations
-  and the supported models.
+  with heavy tails it rejects most correct models. The help page of
+  `resid_reference()` describes the evidence, the limitations and the supported
+  models.
+* New last argument `information = c("expected", "observed")` of
+  `resid_reference()` and `hopper_plot()`: the type of information matrix that
+  `reference = "robust"` uses for ML fits. The default is now the expected
+  information for every fit. **This changes the results** compared with earlier
+  development versions for models that lavaan fits with the observed information
+  (`estimator = "MLR"`, `missing = "ml"`): their limits are lower, most of all in
+  small samples with many indicators. The observed information made the limits too
+  high in simulations with correct models. `information = "observed"` gives the
+  previous results. Other fits, the residuals and the standard errors and
+  z-statistics of `resid_cor()` do not change.
+* With missing values and `missing = "ml"`, the expected information assumes that
+  the values are missing completely at random (Savalei & Rosseel, 2022).
+  `resid_reference()` and `hopper_plot()` therefore warn (class
+  `lavdiag_mcar_warning`), with `reference = "robust"` as well as `"normal"`;
+  compare the result with `reference = "robust", information = "observed"`.
+
+### Reference band for the Q-Q plot of residual z-statistics: `resid_qq()`
+
+* `resid_qq()` gets the arguments `reference = c("none", "robust", "normal")`,
+  `level`, `n_draws`, `seed` and `information`. With a reference, the plot shows
+  where the lowest and the highest 10% of the points of each group would lie if the
+  model were correct: a shaded band per tail, a dashed line for the median and, in
+  the caption, the p-value of a joint test of these points (two-sided global
+  envelope test, Myllymäki & Mrkvička, 2024). The reference is the one of
+  `resid_reference()`. The default `reference = "none"` gives the same plot as
+  before.
+* The mean of the points of a group is removed before the comparison. In simulations a
+  test of all points without this step rejected up to a third of the correct models
+  with 30 ordinal indicators. With `reference = "robust"` the test kept the nominal
+  level; it was conservative for heavy-tailed data. The help page describes the
+  evidence and the limitations. For a single omitted residual covariance,
+  `hopper_plot()` had more power.
+* `reference = "normal"` is available in `resid_qq()` only for ML fits without missing
+  values whose standard errors are not robust and use the expected information matrix
+  (lavaan's default for complete data). It is an error for fits with robust standard
+  errors (such as `estimator = "MLR"`), with missing values (`missing = "ml"`) or with
+  the observed information matrix (`information = "observed"`, and `missing = "ml"`
+  even if no value is missing), because the z-statistics of these fits do not match
+  this reference: in simulations with 30 normal indicators it rejected up to 49% of
+  the correct models. `hopper_plot()` and `resid_reference()` still accept it.
 
 ### Plausible values: `plausible_values()`
 

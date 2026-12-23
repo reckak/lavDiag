@@ -9,6 +9,8 @@ ref_fit <- function(nm) {
     .ref_cache[[nm]] <- switch(
       nm,
       ml     = .fit_hs_cont(),
+      mlr    = .fit_hs_cont(estimator = "MLR"),
+      fiml   = .fit_hs_cont(missing = "ml", n_miss = 30),
       mg     = .fit_hs_cont(group = "school", group.equal = "loadings"),
       mixed  = .fit_mixed(),
       ord    = .fit_hs_ord(),
@@ -69,12 +71,48 @@ test_that("the table holds the values of .hopper_reference()", {
   same(ref_fit("ml"), n_draws = 200)
   same(ref_fit("ml"), n_max = 6, reference = "normal", level = 0.9, n_draws = 300)
   same(ref_fit("mg"), n_max = 6, level = 0.8, n_draws = 100)
+  same(ref_fit("mlr"), n_draws = 200, information = "observed")
   skip_on_cran()
-  # defaults: the robust reference, 95 percent, 5000 draws, 15 ranks
+  # defaults: the robust reference, 95 percent, 15 ranks, expected information
+  # (the number of draws is tested in test-resid_qq.R)
   expect_identical(
-    resid_reference(ref_fit("mixed"), seed = 1),
-    resid_reference(ref_fit("mixed"), 15, "robust", 0.95, 5000, 1)
+    resid_reference(ref_fit("mlr"), n_draws = 200, seed = 1),
+    resid_reference(ref_fit("mlr"), 15, "robust", 0.95, 200, 1, "expected")
   )
+})
+
+test_that("`information` selects the limits, not the residuals", {
+  fit <- ref_fit("mlr")
+  x <- resid_reference(fit, n_draws = 1000, seed = 1)
+  y <- resid_reference(fit, n_draws = 1000, seed = 1, information = "observed")
+  observed <- c("rank", "pair", "abs_cor")
+  expect_identical(x[observed], y[observed])
+  # the limits belong to the standard errors of lavaan for information = "expected" and
+  # for the MLR fit itself, of which the latter are larger for this fit
+  se <- function(...) {
+    unname(sum(lavaan::lavResiduals(.fit_hs_cont(estimator = "MLR", ...), type = "cor.bentler",
+                                    se = TRUE, summary = FALSE)$cov.se^2))
+  }
+  expect_gt(se(), se(information = "expected"))
+  expect_gt(mean(y$simultaneous), mean(x$simultaneous))
+  expect_gt(mean(y$pointwise), mean(x$pointwise))
+  # no effect for least squares
+  expect_identical(resid_reference(ref_fit("ord"), n_draws = 200, seed = 1),
+                   resid_reference(ref_fit("ord"), n_draws = 200, seed = 1,
+                                   information = "observed"))
+  expect_error(resid_reference(fit, reference = "normal", information = "observed"),
+               "`information = \"observed\"` is not available with `reference = \"normal\"`")
+  expect_error(resid_reference(fit, information = "default"), "should be one of")
+})
+
+test_that("missing values: a warning about MCAR with the expected information", {
+  fit <- ref_fit("fiml")
+  for (ref in c("robust", "normal")) {
+    expect_warning(resid_reference(fit, reference = ref, n_draws = 20, seed = 1),
+                   "missing completely at random", class = "lavdiag_mcar_warning")
+  }
+  expect_no_warning(resid_reference(fit, n_draws = 20, seed = 1, information = "observed"))
+  expect_no_warning(resid_reference(ref_fit("mlr"), n_draws = 20, seed = 1))
 })
 
 test_that("limits, p-value and observed values are consistent", {

@@ -4,33 +4,280 @@
 \alias{resid_qq}
 \title{Q-Q plot of residual correlation z-statistics}
 \usage{
-resid_qq(fit, n = 5, title = NULL)
+resid_qq(
+  fit,
+  n = 5,
+  title = NULL,
+  reference = c("none", "robust", "normal"),
+  level = 0.95,
+  n_draws = 10000,
+  seed = NULL,
+  information = c("expected", "observed")
+)
 }
 \arguments{
-\item{fit}{A fitted \code{lavaan} object.}
+\item{fit}{A fitted \code{lavaan} object. For a reference band, see \emph{Supported models}.}
 
-\item{n}{Number of most extreme |z| points to label (per group). Default 5.}
+\item{n}{Number of pairs to label, those with the largest absolute z (per group).
+Default 5.}
 
 \item{title}{Optional plot title.}
+
+\item{reference}{Reference band: \code{"none"} (default) for the points and the diagonal
+only, \code{"robust"} for a band that does not assume normal data, or \code{"normal"} for a
+band that is valid for normal continuous data only. \code{"normal"} is an error for fits
+with missing values, robust standard errors or the observed information matrix (see
+\emph{Normal-theory reference}).}
+
+\item{level}{Single number between 0 and 1 (default 0.95); the simultaneous coverage
+of the band. Not used with \code{reference = "none"}.}
+
+\item{n_draws}{Single whole number (default 10000); the number of simulated vectors of
+residual correlations. At least \code{1 / (1 - level) - 1}, i.e. 19 for \code{level = 0.95};
+use thousands. Not used with \code{reference = "none"}.}
+
+\item{seed}{\code{NULL} (default) or a single whole number. \code{NULL} uses the current state
+of R's random number generator; with a number, the band is reproducible and the
+random number generator of the session is left as it was. Not used with
+\code{reference = "none"}.}
+
+\item{information}{\code{"expected"} (default) or \code{"observed"}; the type of information
+matrix that \code{reference = "robust"} uses for ML fits. With missing values,
+\code{"expected"} assumes that they are missing completely at random, and the function
+warns. No effect for the least-squares estimators (e.g. WLSMV); \code{"observed"} is an
+error with \code{reference = "normal"}. Not used with \code{reference = "none"}.}
 }
 \value{
-A \code{ggplot2} object.
+A \code{ggplot2} object. With a reference, its data are the plotted points with the
+median and the limits of the band.
 }
 \description{
-Draws a Q-Q plot for residual correlation z-statistics returned by
-\code{resid_cor()}. For multi-group models, a separate panel is drawn for
-each group. The \code{n} most extreme pairs (by |z|) are labeled.
+Plots the ordered z-statistics of all residual correlations (Bentler type, see
+\code{\link[=resid_cor]{resid_cor()}}) against the quantiles of the standard normal distribution, with one
+panel per group for multi-group models. The \code{n} pairs with the largest absolute z are
+labeled. With \code{reference = "robust"} the plot also shows where the lowest and the
+highest points would lie if the model were correct.
 }
 \details{
-The z-statistics are expected to follow approximately a standard normal
-distribution N(0, 1) under correct model specification, so systematic
-deflections from the diagonal in the Q-Q plot indicate potential model
-misfit or localized residual dependencies.
+The z-statistics of a correct model follow approximately a standard normal
+distribution, so systematic deviations from the diagonal can indicate misfit. The
+diagonal is only a rough guide, though: it does not show how far the points of a
+correct model lie from it by chance, the z-statistics of one model are correlated, and
+their variance is not always 1. The reference band takes all of this into account.
 
-If \code{z} is not available from \code{lavaan::lavResiduals()}, the
-function attempts to compute it as \code{cor / se}. If neither \code{z}
-nor \code{se} are available, the function stops with an informative error.
+If \code{\link[lavaan:lavResiduals]{lavaan::lavResiduals()}} reports no z-statistics, they are computed as \code{cor / se}.
+If neither \code{z} nor \code{se} is available, the function stops.
 }
+\section{Reference band}{
+
+With \code{reference = "robust"} or \code{"normal"}, vectors of all residual correlations are
+drawn from their asymptotic distribution under a correct model (\emph{What the reference
+is} in \code{\link[=resid_reference]{resid_reference()}}). Each vector is divided by standard errors, as the
+displayed z-statistics are, and ordered within each group. The observed and the
+simulated points are then compared in two steps:
+\enumerate{
+\item The mean of all points of the group is subtracted, from the observed z-statistics
+and from each simulated vector.
+\item Only the lowest 10\% and the highest 10\% of the points of each group (rounded up)
+are compared. The points between them are not tested.
+}
+
+The shaded areas are the limits of this comparison and the dashed line is the median
+of the simulated values. Both are drawn at the mean of the observed z-statistics, so
+that they can be compared with the points directly. The limits are two-sided and
+simultaneous: they are those of a global envelope test with the extreme rank length
+ordering (Myllymäki et al., 2017, Section 6.1; Myllymäki & Mrkvička, 2024,
+Appendix A.2), and hold for all compared points of all groups together. The caption
+gives the p-value of the test. Some point lies outside the shaded areas exactly when
+\code{p <= 1 - level}.
+
+\strong{Why the mean is removed.} With 30 ordinal indicators, the z-statistics of correct
+models had a small negative mean, which the asymptotic distribution does not contain.
+A test of all points without step 1 rejected 32.5, 17.0 and 8.5\% of these models with
+200, 500 and 1000 cases, at a nominal level of 5\%.
+
+\strong{Why only the tails.} With all points and the mean removed, the test had less power
+in most settings, and with \code{information = "observed"} it rejected up to 19\% of the
+correct models fitted with \code{estimator = "MLR"}. The simulations behind these numbers
+are described in \emph{Evidence and limits}.
+
+In a group with up to ten points, each tail is a single point, and the band is drawn
+as a bar. Pairs without sampling variance, whose residual is zero by construction, are
+shown at exactly zero. Positions at which the simulated values do not vary either once
+the mean is removed have no band. If no position is left, for example because there is
+only one residual correlation per group, the function stops.
+
+The band carries Monte Carlo error. In models with 9 and 30 indicators and with the
+default number of draws, the standard deviation of the outermost limits over repeated runs
+was 0.9 to 1.4\% of their size, and that of a p-value near 0.05 was 0.005 to 0.011. A
+borderline p-value can therefore lie on either side of \code{1 - level}, depending on the
+random numbers. Set \code{seed} for a reproducible result, and increase \code{n_draws} for a more
+precise one.
+
+Remove the caption with \code{+ ggplot2::labs(caption = NULL)}.
+}
+
+\section{How to read the band}{
+
+The band is a test of the shape of the distribution of the z-statistics in its tails:
+are the extreme z-statistics as far from the mean as in samples from a correct model?
+It is a test of exact fit.
+\itemize{
+\item \strong{A point outside the band} is, with \code{reference = "robust"}, a reliable sign that
+the model is not exactly correct. Points beyond the outer limits mean extreme
+residuals that are too large, points beyond the inner limits residuals that are too
+small. It does not say that the misfit matters, because any small
+misspecification is detected if the sample is large enough (Saris et al., 2009, p.
+565), and it does not name the misspecified parameter, because an error in one part
+of a model distorts the estimates in other parts (Kline, 2023, p. 173).
+\item \strong{All points inside} is weak evidence of fit, because the power can be low (see
+\emph{Evidence and limits}).
+\item \strong{The middle of the plot has no band.} The position of the points there, and of the
+whole curve above or below the diagonal, is not tested.
+\item \strong{The band need not follow the diagonal.} For \code{estimator = "ML"} with its default
+standard errors, lavaan's z-statistics assume normal data. If the data have heavier
+tails, the z-statistics vary too much even for a correct model, and the robust band
+is steeper than the diagonal. Points on the band but off the diagonal are then no
+sign of misfit. In the simulations with heavy-tailed data, the standard deviation of
+these z-statistics was about 1.6 instead of 1 for correct models.
+}
+
+\code{\link[=hopper_plot]{hopper_plot()}} with a reference band tests the sizes of the largest residual
+correlations. It detected a single omitted residual covariance more often than this
+plot and is the better choice for local misfit of that kind.
+}
+
+\section{Evidence and limits}{
+
+The test was chosen from 13 candidates in a simulation study, documented in
+\code{dev/simulations/resid-qq-envelope} of the source repository
+(\url{https://github.com/reckak/lavDiag}). It covered single-group models with three
+factors, complete data, a nominal level of 5\% and \code{n_draws = 5000}. Percentage of
+correct models rejected with \code{reference = "robust"} in samples of 200, 500 and 1000
+cases:\tabular{llll}{
+   Indicators \tab Data \tab Estimator \tab Rejected \cr
+   9 \tab normal \tab ML \tab 3.8, 5.0, 4.8 \cr
+   9 \tab normal \tab MLR \tab 3.8, 5.5, 4.7 \cr
+   9 \tab heavy-tailed \tab ML \tab 1.0, 1.3, 3.9 \cr
+   9 \tab heavy-tailed \tab MLR \tab 1.5, 1.7, 4.3 \cr
+   9 \tab ordinal \tab WLSMV \tab 6.0, 3.4, 5.8 \cr
+   30 \tab normal \tab ML \tab 1.0, 3.3, 2.7 \cr
+   30 \tab normal \tab MLR \tab 3.0, 5.0, 2.7 \cr
+   30 \tab heavy-tailed \tab ML \tab 0.0, 0.0, 0.3 \cr
+   30 \tab heavy-tailed \tab MLR \tab 1.0, 1.3, 2.0 \cr
+   30 \tab ordinal \tab WLSMV \tab 4.8, 3.0, 2.2 \cr
+}
+
+
+Each percentage comes from 1000 (9 continuous indicators), 500 (9 ordinal), 400 (30
+ordinal) or 300 samples (30 continuous); the Monte Carlo standard error of a rate of
+5\% is 0.7, 1.0, 1.1 and 1.3 percentage points.
+\itemize{
+\item \strong{Conservative for heavy-tailed data:} the band is then too wide, most of all with
+30 indicators.
+\item \strong{Power is low:} one omitted residual covariance of 0.10 between standardized
+indicators was detected in samples of 500 with these probabilities (in parentheses:
+the test of \code{\link[=hopper_plot]{hopper_plot()}} for the same samples). 9 indicators: 0.18 with ML and
+0.22 with MLR for normal data (0.34 for both), 0.16 for ordinal data (0.22). 30
+indicators: 0.07 with ML and 0.11 with MLR for normal data (0.14 for both), 0.07 for
+ordinal data (0.10). With heavy-tailed data, neither test detected it in more than 8\%
+of the samples.
+}
+
+Other sample sizes, multi-group models, other factor structures and other kinds of
+misfit were not studied.
+}
+
+\section{Normal-theory reference}{
+
+\code{reference = "normal"} assumes that the indicators are multivariate normal. \strong{Use it
+only if normality is plausible}, or for a model fitted to a covariance matrix, for
+which no other reference exists. In this plot it is available only for continuous
+indicators and \code{estimator = "ML"}, for complete data (or after listwise deletion,
+lavaan's default), and only if the standard errors of the fit are lavaan's default ones
+for such data: not robust, and based on the expected information matrix.
+\itemize{
+\item With normal data it rejected 4.3, 5.3 and 4.5\% of the correct models with 9
+indicators and 4.7, 8.7 and 4.3\% with 30 (samples of 200, 500 and 1000 cases). The
+8.7\% are 2.9 Monte Carlo standard errors above the nominal level.
+\item With heavy-tailed data it rejected 68 to 100\% of the correct models.
+}
+
+For other ML fits it is an error, because their z-statistics and this reference do not
+match, and the test can reject far too many correct models although the data are normal.
+Use \code{reference = "robust"} for them:
+\itemize{
+\item \strong{Robust standard errors} (\code{estimator = "MLR"}, \code{"MLM"} or \code{"MLMV"}, or a robust \code{se}):
+the z-statistics do not assume normal data, but the reference does. With
+\code{estimator = "MLR"} and 30 indicators, 49\% of the correct models were rejected in
+samples of 200 cases.
+\item \strong{Missing values} (\code{missing = "ml"}): in samples of 300 cases with 30 indicators, 19\%
+of the correct models were rejected when values were missing completely at random, and
+18\% when they were missing depending on an observed variable. With 9 indicators it was
+4.1 and 3.2\%. These fits used the observed information matrix, lavaan's default for
+them; fits with \code{information = "expected"} were not studied and are an error as well.
+\item \strong{Observed information matrix} (\code{information = "observed"}, or \code{missing = "ml"}, with
+which it is lavaan's default even if no value is missing): the reference uses the
+expected information. In samples of 300 cases with 30 indicators, 27.3\% of the
+correct models were rejected with \code{information = "observed"} and 24.7\% with
+\code{missing = "ml"}; with 9 indicators it was 5.8 and 5.4\%.
+}
+
+\code{\link[=hopper_plot]{hopper_plot()}} and \code{\link[=resid_reference]{resid_reference()}} do not use z-statistics and accept \code{"normal"} for
+all of these fits.
+}
+
+\section{Information matrix and missing values}{
+
+\code{information} selects the information matrix that \code{reference = "robust"} uses for ML
+fits; see \emph{Information matrix} in \code{\link[=resid_reference]{resid_reference()}}. It changes the band, never the
+points. The table above holds for the default, \code{"expected"}. With \code{"observed"}, the test
+rejected 1.0 to 6.7\% of the correct models fitted with \code{estimator = "MLR"}.
+
+For a model fitted with \code{missing = "ml"} to data with missing values, the expected
+information assumes that the values are missing completely at random (Savalei &
+Rosseel, 2022, p. 168), and the function warns. If that does not hold, a correct model
+can leave the band more often than the nominal level. Compare the plot with
+\verb{reference = "robust", information = "observed"}.
+
+A second simulation study covered missing values, with normal data, 300 cases,
+\code{estimator = "MLR"} and \code{reference = "robust"}. In samples with missing values, 13\% of
+the values were missing completely at random, or 18\% were missing depending on an
+observed variable. The misspecified model omitted a residual covariance of 0.20 and a
+cross-loading of 0.30. Percentage of models rejected with each type of information, at a
+nominal level of 5\%:\tabular{llllll}{
+   Indicators \tab Missing values \tab Correct, \code{"expected"} \tab Correct, \code{"observed"} \tab Misspecified, \code{"expected"} \tab Misspecified, \code{"observed"} \cr
+   9 \tab none \tab 4.6 \tab 4.8 \tab 96 \tab 92 \cr
+   9 \tab completely at random \tab 5.1 \tab 4.0 \tab 84 \tab 77 \cr
+   9 \tab depending on a variable \tab 4.4 \tab 4.0 \tab 67 \tab 56 \cr
+   30 \tab none \tab 3.5 \tab 3.5 \tab 98 \tab 96 \cr
+   30 \tab completely at random \tab 2.8 \tab 1.8 \tab 92 \tab 86 \cr
+   30 \tab depending on a variable \tab 3.8 \tab 1.8 \tab 87 \tab 68 \cr
+}
+
+
+Each percentage comes from 2000 samples (9 indicators), 400 (30 indicators, correct
+model) or 200 (30, misspecified). The default did not reject too many correct models
+here, not even when the values were not missing completely at random. This is one
+mechanism with one amount of missing values; it does not show how far the rate can rise
+with others.
+
+The correct models were also fitted with \code{estimator = "ML"} and \code{missing = "ml"}, to 1000
+samples (9 indicators) or 300 (30) of the same kind. With \code{"expected"}, the test rejected
+4.8\% (values missing completely at random) and 3.4\% (depending on a variable) with 9
+indicators, and 1.0 and 2.0\% with 30; with \code{"observed"} 4.2, 3.9, 1.3 and 2.3\%. Missing
+values in non-normal data were not studied for this plot.
+}
+
+\section{Supported models}{
+
+Without a reference, every model for which \code{\link[=resid_cor]{resid_cor()}} works. With a reference, the
+models listed under \emph{Supported models} in \code{\link[=resid_reference]{resid_reference()}}, except that
+\code{reference = "normal"} is available for fewer fits (see \emph{Normal-theory reference}). A
+model fitted to a covariance matrix with \code{information = "observed"} therefore has no
+reference in this plot. Everything else is an error, not a silent approximation.
+}
+
 \examples{
 # Single-group example
 HS.model <- '
@@ -41,13 +288,42 @@ HS.model <- '
 fit <- lavaan::cfa(HS.model, data = lavaan::HolzingerSwineford1939)
 resid_qq(fit, n = 5)
 
-# Multi-group example (groups by "school")
+# Where the lowest and highest points of a correct model would lie.
+# n_draws = 2000 keeps the example fast; the default is 10000
+resid_qq(fit, reference = "robust", n_draws = 2000, seed = 1)
+
+\donttest{
+# Multi-group example (groups by "school"): one joint test for both panels
 fit_mg <- lavaan::cfa(HS.model,
                       data  = lavaan::HolzingerSwineford1939,
                       group = "school")
-resid_qq(fit_mg, n = 7, title = "Residual z Q-Q by group")
+resid_qq(fit_mg, n = 7, title = "Residual z Q-Q by group",
+         reference = "robust", n_draws = 2000, seed = 1)
+}
 
 }
+\references{
+Kline, R. B. (2023). \emph{Principles and practice of structural equation modeling}
+(5th ed.). Guilford Press.
+
+Myllymäki, M., & Mrkvička, T. (2024). GET: Global envelopes in R. \emph{Journal of
+Statistical Software, 111}(3), 1-40. \doi{10.18637/jss.v111.i03}
+
+Myllymäki, M., Mrkvička, T., Grabarnik, P., Seijo, H., & Hahn, U. (2017).
+Global envelope tests for spatial processes. \emph{Journal of the Royal
+Statistical Society: Series B (Statistical Methodology), 79}(2), 381-404.
+\doi{10.1111/rssb.12172}
+
+Saris, W. E., Satorra, A., & van der Veld, W. M. (2009). Testing structural
+equation models or detection of misspecifications? \emph{Structural Equation
+Modeling, 16}(4), 561-582. \doi{10.1080/10705510903203433}
+
+Savalei, V., & Rosseel, Y. (2022). Computational options for standard errors
+and test statistics with incomplete normal and nonnormal data in SEM.
+\emph{Structural Equation Modeling, 29}(2), 163-181.
+\doi{10.1080/10705511.2021.1877548}
+}
 \seealso{
-\code{\link{resid_cor}}, \code{\link{resid_corrplot}}, \code{\link{hopper_plot}}
+\code{\link[=hopper_plot]{hopper_plot()}} and \code{\link[=resid_reference]{resid_reference()}} for the largest residual
+correlations, \code{\link[=resid_cor]{resid_cor()}}, \code{\link[=resid_corrplot]{resid_corrplot()}}
 }

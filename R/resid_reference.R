@@ -30,6 +30,10 @@
 #'   missing completely at random. See *Normal-theory reference* before you use
 #'   it.
 #'
+#' How the estimates follow the sample moments also enters the covariance matrix of
+#' the residuals. For ML this part contains an information matrix, which
+#' `information` selects; see *Information matrix*.
+#'
 #' @section Limits and p-value:
 #' Only large absolute residuals speak against the model, so both limits are
 #' one-sided upper limits:
@@ -113,19 +117,76 @@
 #' misfit. All but the smaller study used an envelope based on the most extreme
 #' rank of each curve, which the extreme rank length refines by breaking ties.
 #'
+#' The results listed above for complete data hold for the default
+#' `information = "expected"`; those of the smaller study and for incomplete data were
+#' obtained with `information = "observed"`. The next section compares the two.
+#'
+#' @section Information matrix:
+#' For ML, the covariance matrix of the residuals contains the information matrix of
+#' the saturated model, evaluated at the fitted model. `information` selects its type
+#' for `reference = "robust"`; `"normal"` always uses the expected one.
+#'
+#' * `"expected"` (the default) depends on the fitted model only. It is used for every
+#'   ML fit, whatever information matrix the fit itself uses.
+#' * `"observed"` also depends on the sample moments. lavaan uses it for
+#'   `estimator = "MLR"` and for `missing = "ml"`, and the standard errors of the
+#'   residuals from [lavaan::lavResiduals()] and [resid_cor()] for these fits are based
+#'   on it.
+#'
+#' The argument does not change the residuals, nor the standard errors and
+#' z-statistics that lavaan, [resid_cor()] and [resid_qq()] report. For the
+#' least-squares estimators (WLSMV and others) it has no effect, because the weight
+#' matrix of the fit function takes the place of the information matrix.
+#'
+#' **Why the expected information is the default.** In simulations the limits with the
+#' observed information were higher, so that the test rejected fewer correct models and
+#' had less power. The study (`dev/simulations/resid-qq-envelope` of the source
+#' repository) used `estimator = "MLR"`, the 15 largest residuals and a nominal level
+#' of 5%. Percentage of correct models rejected, complete data, samples of 200, 500
+#' and 1000 cases:
+#'
+#' | Indicators | Data | `"expected"` | `"observed"` |
+#' |---|---|---|---|
+#' | 9 | normal | 4.1, 5.1, 5.2 | 2.7, 4.3, 4.8 |
+#' | 9 | heavy-tailed | 2.2, 2.0, 3.3 | 0.3, 1.4, 2.4 |
+#' | 30 | normal | 2.0, 7.0, 2.3 | 0.0, 3.3, 1.7 |
+#' | 30 | heavy-tailed | 0.0, 0.3, 1.0 | 0.0, 0.0, 0.7 |
+#'
+#' With 30 indicators there were only 300 samples per value (Monte Carlo standard
+#' error of a rate of 5%: 1.3 percentage points; with 9 indicators 0.7).
+#'
+#' **With missing values, the expected information needs an additional assumption:**
+#' they must be missing completely at random (MCAR; Savalei & Rosseel, 2022, p. 168).
+#' If whether a value is missing depends on the values of the variables, a correct
+#' model can exceed the limits more often than the nominal level. The function
+#' therefore warns when it uses the expected information for a model fitted with
+#' `missing = "ml"` to data with missing values, and the result should be compared with
+#' `information = "observed"`. In the same study with
+#' normal data and 300 cases, the test rejected with the expected information 5.8%
+#' (9 indicators) and 4.0% (30 indicators) of the correct models when 13% of the values
+#' were missing completely at random, and with the observed information 4.7% and 2.5%.
+#' When 18% of the values were missing depending on an observed variable, the rates were
+#' 5.9% and 6.5% against 3.7% and 2.0%. This is one mechanism with one amount of missing
+#' values; it does not show how far the rate can rise with others.
+#'
+#' For some models with missing values, such as three uncorrelated factors with three
+#' indicators each, no reference is available with the expected information. The
+#' function then stops and names the alternative, `information = "observed"`.
+#'
 #' @section Normal-theory reference:
 #' **Use `reference = "normal"` only for continuous indicators that are close to
 #' multivariate normal.** With missing values, it is valid only if they are also
-#' missing completely at random. Its limits are far too low when the data have
-#' heavy tails: in the simulations described above, the simultaneous test then
-#' rejected 84 to 100% of the correct models (complete data, nominal level 5%). It
-#' is the only choice for a model fitted to summary statistics (a covariance
-#' matrix), because the robust reference needs the raw data. In that case
-#' normality cannot be checked either, so interpret the result with caution.
+#' missing completely at random, and the function warns. Its limits are far too low
+#' when the data have heavy tails: in the simulations described above, the
+#' simultaneous test then rejected 84 to 100% of the correct models (complete data,
+#' nominal level 5%). It is the only choice for a model fitted to summary statistics
+#' (a covariance matrix), because the robust reference needs the raw data. In that
+#' case normality cannot be checked either, so interpret the result with caution.
 #'
 #' This is classical normal theory: the covariance matrix of the sample moments is
 #' the inverse of the expected information matrix of the saturated model,
-#' evaluated at the fitted model. It does not depend on the options `se` and
+#' evaluated at the fitted model; `information = "observed"` is an error. It does not
+#' depend on the options `se` and
 #' `information` of the fit or on the choice of a robust ML estimator, so that
 #' `estimator = "MLR"` and `"ML"` have the same normal-theory reference. For fits
 #' with the observed information (`estimator = "MLR"`, `missing = "ml"`) it
@@ -135,13 +196,13 @@
 #' study it made the limits too high (2.3 to 2.6% of the correct models rejected
 #' instead of 5%; the expected matrix: 4.6% with complete data).
 #'
-#' **With missing values, prefer `reference = "robust"`.** The expected information is
-#' valid only for values missing completely at random (Savalei & Rosseel, 2022,
-#' p. 168). If they are missing at random, but not completely, the test can reject
-#' a correct model too often: in the smaller study 9.3% of the correct models,
-#' against 5.7% with values missing completely at random. For some models with
-#' missing values, such as three uncorrelated factors with three indicators each,
-#' the normal-theory reference is not available and the function stops.
+#' **With missing values, prefer `reference = "robust"`, and compare it with
+#' `information = "observed"`.** The expected information is valid only for values
+#' missing completely at random (Savalei & Rosseel, 2022, p. 168). If they are missing
+#' at random, but not completely, the test can reject a correct model too often: in the
+#' smaller study 9.3% of the correct models, against 5.7% with values missing
+#' completely at random. In the study of *Information matrix* it was 9.8% against 6.4%
+#' with 9 indicators and 15.8% against 6.8% with 30.
 #'
 #' @section Supported models:
 #' * the estimators ML (including MLM, MLMV and MLR, and full-information ML with
@@ -158,10 +219,13 @@
 #' Everything else is an error, not a silent approximation; among others models
 #' with zero degrees of freedom, other estimators, multilevel models,
 #' exploratory factor models, composites (`<~`), inequality constraints or bounds
-#' on parameters, `conditional.x = TRUE`, bootstrap standard errors, and models
-#' fitted with `lavaan::sam()` or blavaan. The computation is also checked at run
+#' on parameters, `conditional.x = TRUE`, bootstrap standard errors, robust
+#' full-information ML with `information = "expected"` as an option of the fit itself,
+#' and models fitted with `lavaan::sam()` or blavaan. The computation is also checked at run
 #' time against the standard errors of [lavaan::lavResiduals()] (except for large
-#' models where this would take long), and a difference is an error.
+#' models where this would take long), and a difference is an error. lavaan reports
+#' them only for the type of information that the fit uses, so for another
+#' `information` the check covers all parts of the computation except this matrix.
 #'
 #' @section Practical notes:
 #' * `p_value` is about the `n_max` largest residuals of each group and changes
@@ -169,9 +233,11 @@
 #'   largest residual alone. Choose `n_max` before you look at the results.
 #' * The limits carry Monte Carlo error. Set `seed` for a reproducible result; for
 #'   more precise limits increase `n_draws`. For the single-group model of the
-#'   example, the standard deviation of the simultaneous limits over repeated runs
-#'   was about 2% of their size with 2000 draws, 1% with 5000 (the default) and
-#'   0.5% with 20000.
+#'   example, the standard deviation of the simultaneous limits over 200 runs was on
+#'   average 1.8% of their size with 2000 draws, 1.1% with 5000, 0.8% with 10000 (the
+#'   default) and 0.5% with 20000. On the computer of this measurement, a call took 0.16,
+#'   0.17, 0.20 and 0.29 seconds; for a model with 30 indicators it took 1.7, 2.1, 2.5 and
+#'   3.4 seconds.
 #' * Residual correlations without sampling variance are shown as zero with limits
 #'   of zero. The model reproduces these sample correlations by construction, for
 #'   example those of a pair with a free residual covariance under DWLS (WLSMV),
@@ -186,18 +252,24 @@
 #' @param reference `"robust"` (default) or `"normal"`; how the distribution of
 #'   the residual correlations under a correct model is obtained. `"normal"` is
 #'   valid for normal continuous data only and, with missing values, only if they
-#'   are missing completely at random (prefer `"robust"` then). See *What the
-#'   reference is* and *Normal-theory reference*.
+#'   are missing completely at random. See *What the reference is* and *Normal-theory
+#'   reference*.
 #' @param level Single number between 0 and 1 (default 0.95); the coverage of the
 #'   one-sided limits. The simultaneous limit corresponds to a test at the level
 #'   `1 - level`.
-#' @param n_draws Single whole number (default 5000); the number of simulated
+#' @param n_draws Single whole number (default 10000); the number of simulated
 #'   vectors of residual correlations. At least `1 / (1 - level) - 1`, i.e. 19 for
 #'   `level = 0.95`; use thousands.
 #' @param seed `NULL` (default) or a single whole number. `NULL` uses the current
 #'   state of R's random number generator. With a number, the draws are made with
 #'   `withr::with_seed(seed, ...)`: they are reproducible and the random number
 #'   generator of the session is left as it was.
+#' @param information `"expected"` (default) or `"observed"`; the type of information
+#'   matrix that `reference = "robust"` uses for ML fits. It matters most for small
+#'   samples and many indicators. With missing values, `"expected"` assumes that they
+#'   are missing completely at random, and the function warns. No effect for the
+#'   least-squares estimators (e.g. WLSMV); `"observed"` is an error with
+#'   `reference = "normal"`. See *Information matrix*.
 #'
 #' @return
 #' A tibble with one row per rank, for multi-group models one row per group and
@@ -258,7 +330,7 @@
 #' '
 #' fit <- lavaan::cfa(HS.model, data = lavaan::HolzingerSwineford1939)
 #'
-#' # n_draws = 2000 keeps the example fast; the default is 5000
+#' # n_draws = 2000 keeps the example fast; the default is 10000
 #' ref <- resid_reference(fit, n_draws = 2000, seed = 1)
 #' ref
 #'
@@ -272,21 +344,24 @@
 #'
 #' @export
 resid_reference <- function(fit,
-                            n_max     = 15,
-                            reference = c("robust", "normal"),
-                            level     = 0.95,
-                            n_draws   = 5000,
-                            seed      = NULL) {
+                            n_max       = 15,
+                            reference   = c("robust", "normal"),
+                            level       = 0.95,
+                            n_draws     = 10000,
+                            seed        = NULL,
+                            information = c("expected", "observed")) {
   .assert_lavaan_fit(fit)
-  reference <- match.arg(reference)
+  reference   <- match.arg(reference)
+  information <- match.arg(information)
 
   ref <- .hopper_reference(
     fit,
-    n_max     = n_max,
-    reference = reference,
-    level     = level,
-    n_draws   = n_draws,
-    seed      = seed
+    n_max       = n_max,
+    reference   = reference,
+    level       = level,
+    n_draws     = n_draws,
+    seed        = seed,
+    information = information
   )
   cols <- c("rank", "pair", "abs_cor", "median", "pointwise", "simultaneous", "p_value")
   ref[c(if (!.is_single_group(fit)) "group", cols)]

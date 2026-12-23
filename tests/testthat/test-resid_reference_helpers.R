@@ -2,13 +2,14 @@
 # covariance matrix of the residual correlations, runtime guard, global envelope
 # and the engine .hopper_reference().
 #
-# The standard errors are compared with lavaan::lavResiduals(). lavaan has two
-# definitions that match a variant of .resid_cor_acov():
-#   * "data" variant: the default call, for fits with robust standard errors and
-#     for the least-squares estimators;
-#   * "structured" variant: h1_acov = "structured", for ML fits with
-#     se = "standard". For fits with the expected information it equals the
-#     "model" variant, which always uses the expected information.
+# The standard errors are compared with lavaan::lavResiduals(). lavaan always uses the
+# type of information of the fit. With this type, two of its definitions match
+# .resid_cor_acov():
+#   * gamma = "data": the default call, for fits with robust standard errors and for
+#     the least-squares estimators;
+#   * gamma = "model": h1_acov = "structured", for ML fits with se = "standard".
+# The other type of information is compared with another fit of the same model that
+# uses it: information = "expected" for MLR, estimator = "MLR" for ML.
 
 # Fits used by several tests, fitted once
 .rr_cache <- new.env()
@@ -28,6 +29,13 @@ rr_fit <- function(nm) {
   .rr_cache[[nm]]
 }
 
+# Type of information that the fit uses
+rr_info <- function(fit) lavaan::lavInspect(fit, "options")$information[1]
+
+# Without the warning that the expected information assumes MCAR, which has its own
+# tests
+no_mcar <- function(expr) suppressWarnings(expr, classes = "lavdiag_mcar_warning")
+
 # Standard errors of lavaan::lavResiduals() for the rows of `pairs`
 rr_lav_se <- function(fit, pairs, ...) {
   x <- lavaan::lavResiduals(fit, type = "cor.bentler", se = TRUE, summary = FALSE, ...)
@@ -35,20 +43,21 @@ rr_lav_se <- function(fit, pairs, ...) {
   unname(mapply(function(g, a, b) x[[g]]$cov.se[a, b], pairs$group, pairs$v1, pairs$v2))
 }
 
-# "data" variant against the default standard errors of lavaan
-expect_data_se <- function(fit) {
-  a <- .resid_cor_acov(fit, "data")
-  expect_lt(max(abs(a$se - rr_lav_se(fit, a$pairs))), 1e-8)
+# gamma = "data" against the default standard errors of lavaan for `ref`, by default
+# the same fit and its type of information
+expect_data_se <- function(fit, ref = fit, information = rr_info(ref)) {
+  a <- .resid_cor_acov(fit, "data", information)
+  expect_lt(max(abs(a$se - rr_lav_se(ref, a$pairs))), 1e-8)
+  expect_equal(rowSums(a$B^2), a$se^2, tolerance = 1e-10)
   invisible(a)
 }
 
-# "model" (or "structured") variant of `fit` against h1_acov = "structured" of
-# `ref`, by default the same fit
-expect_model_se <- function(fit, ref = fit, variant = "model") {
-  a <- .resid_cor_acov(fit, variant)
+# gamma = "model" against h1_acov = "structured" of `ref`, by default the same fit
+expect_model_se <- function(fit, ref = fit, information = "expected") {
+  a <- .resid_cor_acov(fit, "model", information)
   expect_lt(max(abs(a$se - rr_lav_se(ref, a$pairs, h1_acov = "structured"))), 1e-8)
   # positive semidefinite: B B' has the variances on its diagonal
-  if (variant == "model") expect_equal(rowSums(a$B^2), a$se^2, tolerance = 1e-10)
+  if (information == "expected") expect_equal(rowSums(a$B^2), a$se^2, tolerance = 1e-10)
   invisible(a)
 }
 
@@ -64,7 +73,7 @@ test_that("standard errors of the basic model types match lavResiduals()", {
   expect_data_se(rr_fit("mixed"))
 })
 
-test_that("model variant: standard errors of ML match lavResiduals(h1_acov = 'structured')", {
+test_that("normal theory: standard errors of ML match lavResiduals(h1_acov = 'structured')", {
   skip_on_cran()
   expect_model_se(.fit_hs_cont(meanstructure = TRUE))
   expect_model_se(.fit_hs_cont(se = "none", test = "none"))
@@ -72,25 +81,24 @@ test_that("model variant: standard errors of ML match lavResiduals(h1_acov = 'st
   expect_model_se(.fit_hs_cont(.rr_x, orthogonal.x = FALSE, fixed.x = TRUE))
 })
 
-test_that("model variant: expected information, whatever the fit uses", {
+test_that("normal theory: expected information, whatever the fit uses", {
   skip_on_cran()
-  info <- function(fit) lavaan::lavInspect(fit, "options")$information[1]
   strong <- c("loadings", "intercepts")
 
   # Complete data: the reference of the plain ML fit of the same model
   same_as_ml <- function(...) {
     ml <- .fit_hs_cont(...)
     a  <- .resid_cor_acov(ml, "model")
-    expect_identical(info(ml), "expected")
+    expect_identical(rr_info(ml), "expected")
     for (fit in list(
       .fit_hs_cont(..., estimator = "MLR"),
       .fit_hs_cont(..., information = "observed")
     )) {
-      expect_identical(info(fit), "observed")
+      expect_identical(rr_info(fit), "observed")
       b <- expect_model_se(fit, ref = ml)
       expect_equal(tcrossprod(b$B), tcrossprod(a$B), tolerance = 1e-8)
       # not the matrix of the fit's own information
-      expect_gt(max(abs(.resid_cor_acov(fit, "structured")$se / b$se - 1)), 0.01)
+      expect_gt(max(abs(.resid_cor_acov(fit, "model", "observed")$se / b$se - 1)), 0.01)
     }
   }
   same_as_ml()
@@ -101,24 +109,129 @@ test_that("model variant: expected information, whatever the fit uses", {
 
   # Missing values: the same model fitted with information = "expected"
   fiml <- function(...) .fit_hs_cont(missing = "ml", n_miss = 30, ...)
-  expect_identical(info(rr_fit("fiml")), "observed")
+  expect_identical(rr_info(rr_fit("fiml")), "observed")
   a <- expect_model_se(rr_fit("fiml"), ref = fiml(information = "expected"))
   expect_equal(.resid_cor_acov(fiml(estimator = "MLR"), "model")$se, a$se, tolerance = 1e-8)
   expect_model_se(fiml(group = "school", group.equal = strong),
                   ref = fiml(group = "school", group.equal = strong, information = "expected"))
 })
 
-test_that("structured variant: the information of the fit, as in lavResiduals()", {
+test_that("normal theory with the observed information, as in lavResiduals()", {
   skip_on_cran()
-  expect_model_se(rr_fit("fiml"), variant = "structured")
-  expect_model_se(.fit_hs_cont(information = "observed"), variant = "structured")
+  # used by the guard only
+  expect_model_se(rr_fit("fiml"), information = "observed")
+  expect_model_se(.fit_hs_cont(information = "observed"), information = "observed")
   expect_model_se(.fit_hs_cont(group = "school", group.equal = c("loadings", "intercepts"),
-                               missing = "ml", n_miss = 30), variant = "structured")
-  expect_equal(.resid_cor_acov(rr_fit("ml"), "structured")$se,
-               .resid_cor_acov(rr_fit("ml"), "model")$se)
+                               missing = "ml", n_miss = 30), information = "observed")
 })
 
-test_that("data variant: robust ML standard errors match lavResiduals()", {
+test_that("the expected information is the default, whatever the fit uses", {
+  # lavaan's standard errors for the same model fitted with information = "expected"
+  expect_expected_se <- function(...) {
+    fit <- .fit_hs_cont(...)
+    expect_identical(rr_info(fit), "observed")
+    a <- expect_data_se(fit, ref = .fit_hs_cont(..., information = "expected"))
+    expect_identical(a$information, "expected")
+    expect_identical(.resid_cor_acov(fit), a)
+    # not those of the fit itself
+    expect_gt(max(abs(.resid_cor_acov(fit, "data", "observed")$se - a$se)), 0.01 * max(a$se))
+  }
+  expect_expected_se(estimator = "MLR")
+  skip_on_cran()
+  expect_expected_se(estimator = "MLR", group = "school",
+                     group.equal = c("loadings", "intercepts"))
+  expect_expected_se(estimator = "MLR", likelihood = "wishart")
+  expect_expected_se(.rr_x, estimator = "MLR", fixed.x = TRUE)
+  # missing = "ml" without missing values
+  expect_expected_se(estimator = "MLR", missing = "ml")
+
+  # weights and clusters
+  d <- .hs_cont()
+  withr::with_seed(1, {
+    d$w  <- stats::runif(nrow(d), 0.5, 2)
+    d$cl <- sample(rep(1:43, 7))
+  })
+  for (a in list(list(sampling.weights = "w"), list(cluster = "cl"))) {
+    fit <- function(...) do.call(lavaan::cfa, c(list(.model_hs_ord, d, ...), a))
+    expect_identical(rr_info(fit()), "observed")
+    expect_data_se(fit(), ref = fit(information = "expected"))
+  }
+})
+
+test_that("expected information with missing values: Q is that of lavaan", {
+  skip_on_cran()
+  # For a FIML fit with information = "expected", lavaan's standard errors have the
+  # expected information in Q and in the sandwich estimator of Gamma, at the estimates
+  # of the saturated model. lavTech(fit, "gamma") has the observed information there.
+  fit  <- .fit_hs_cont(estimator = "MLR", missing = "ml", n_miss = 30)
+  ref  <- .fit_hs_cont(estimator = "MLR", missing = "ml", n_miss = 30, information = "expected")
+  sat  <- .fit_hs_cont(estimator = "MLR", missing = "ml", n_miss = 30, h1.information = "unstructured")
+  tech <- function(what) lavaan::lavTech(sat, paste0("h1.information.", what))[[1]]
+  sandwich <- function(what) solve(tech(what)) %*% tech("first.order") %*% solve(tech(what))
+  expect_equal(lavaan::lavTech(fit, "gamma")[[1]], sandwich("observed"), tolerance = 1e-8,
+               ignore_attr = TRUE)
+  a   <- .resid_cor_acov(fit)
+  lav <- rr_lav_se(ref, a$pairs)
+  expect_gt(max(abs(a$se / lav - 1)), 0.1)
+  original <- .resid_ref_tech
+  local_mocked_bindings(.resid_ref_tech = function(fit, what) {
+    if (what == "gamma") list(sandwich("expected")) else original(fit, what)
+  })
+  expect_equal(.resid_cor_acov(fit)$se, lav, tolerance = 1e-8)
+})
+
+test_that("the observed information for fits that use the expected one", {
+  # ML and MLR have the same estimates: lavaan's standard errors of the MLR fit
+  expect_identical(rr_info(rr_fit("ml")), "expected")
+  a <- expect_data_se(rr_fit("ml"), ref = rr_fit("mlr"))
+  expect_identical(a$information, "observed")
+  expect_gt(max(abs(.resid_cor_acov(rr_fit("ml"), "data")$se / a$se - 1)), 0.01)
+  skip_on_cran()
+  expect_data_se(.fit_hs_cont(estimator = "MLM"), ref = rr_fit("mlr"))
+  expect_data_se(rr_fit("mg"), ref = .fit_hs_cont(estimator = "MLR", group = "school",
+                                                  group.equal = "loadings"))
+  # missing values: standard errors that are not robust, and information = "expected"
+  mlr <- .fit_hs_cont(estimator = "MLR", missing = "ml", n_miss = 30)
+  expect_data_se(rr_fit("fiml"), ref = mlr)
+  expect_data_se(.fit_hs_cont(missing = "ml", n_miss = 30, information = "expected"), ref = mlr)
+})
+
+test_that("`information` has no effect for the least-squares estimators", {
+  for (nm in c("ord", "mixed", "rescov")) {
+    a <- .resid_cor_acov(rr_fit(nm), "data", "expected")
+    b <- .resid_cor_acov(rr_fit(nm), "data", "observed")
+    same <- setdiff(names(a), "information")
+    expect_identical(b[same], a[same], info = nm)
+  }
+})
+
+test_that("h1.information = 'unstructured': one matrix, that of lavResiduals()", {
+  skip_on_cran()
+  # both types of information are evaluated at the sample moments, where they are equal
+  fit <- .fit_hs_cont(estimator = "MLR", h1.information = "unstructured")
+  a <- expect_data_se(fit, information = "expected")
+  b <- expect_data_se(fit, information = "observed")
+  expect_equal(a$se, b$se, tolerance = 1e-8)
+})
+
+test_that("complete-data ML estimates solve Delta' W (s - sigma) = 0 with the expected W", {
+  # largest element of the left side for all groups, in terms of the free parameters
+  condition <- function(fit, information) {
+    parts <- .resid_ref_parts(fit, information)
+    s <- lavaan::lavTech(fit, "sampstat")
+    m <- lavaan::lavTech(fit, "implied")
+    max(abs(Reduce(`+`, Map(function(wdk, s, m) {
+      crossprod(wdk, c(as.vector(s$mean - m$mean), lavaan::lav_matrix_vech(s$cov - m$cov)))
+    }, parts$WDK, s, m))))
+  }
+  for (fit in list(rr_fit("mlr"),
+                   .fit_hs_cont(estimator = "MLR", group = "school", group.equal = "loadings"))) {
+    expect_lt(condition(fit, "expected"), 1e-5)
+    expect_gt(condition(fit, "observed"), 0.1)
+  }
+})
+
+test_that("Gamma from the data: robust ML standard errors match lavResiduals()", {
   skip_on_cran()
   expect_data_se(.fit_hs_cont(estimator = "MLM"))
   expect_data_se(.fit_hs_cont(estimator = "MLR", missing = "ml", n_miss = 30))
@@ -129,7 +242,7 @@ test_that("data variant: robust ML standard errors match lavResiduals()", {
   expect_data_se(.fit_hs_cont(estimator = "MLR", likelihood = "wishart"))
 })
 
-test_that("data variant: standard errors of categorical and mixed models match lavResiduals()", {
+test_that("Gamma from the data: standard errors of categorical and mixed models match lavResiduals()", {
   skip_on_cran()
   # saturated: all standard errors are zero
   expect_equal(expect_data_se(.fit_ord())$rank, 0L)
@@ -143,7 +256,7 @@ test_that("data variant: standard errors of categorical and mixed models match l
   expect_data_se(lavaan::cfa(.model_hs_ord, d, ordered = paste0("x", 1:9), missing = "pairwise"))
 })
 
-test_that("data variant: ULS and WLS standard errors match lavResiduals()", {
+test_that("Gamma from the data: ULS and WLS standard errors match lavResiduals()", {
   skip_on_cran()
   ord <- paste0("x", 1:9)
   for (est in c("ULSMV", "WLS")) {
@@ -155,7 +268,7 @@ test_that("data variant: ULS and WLS standard errors match lavResiduals()", {
   expect_data_se(.fit_hs_cont(estimator = "WLSMV", ordered = FALSE))
 })
 
-test_that("data variant: covariates, constraints, weights and clusters match lavResiduals()", {
+test_that("Gamma from the data: covariates, constraints, weights and clusters match lavResiduals()", {
   skip_on_cran()
   # fixed exogenous covariates: no sampling variance
   a <- expect_data_se(.fit_hs_cont(.rr_x, estimator = "MLR", fixed.x = TRUE))
@@ -183,7 +296,7 @@ test_that("data variant: covariates, constraints, weights and clusters match lav
 test_that(".resid_cor_acov() returns the documented structure", {
   fit <- rr_fit("mg")
   a <- .resid_cor_acov(fit, "data")
-  expect_named(a, c("pairs", "B", "se", "rank", "n", "n_moments", "gamma"))
+  expect_named(a, c("pairs", "B", "se", "rank", "n", "n_moments", "gamma", "information"))
   expect_s3_class(a$pairs, "tbl_df")
   expect_named(a$pairs, c("group", "v1", "v2", "pair", "scale"))
   # groups in the order of the fit, not in alphabetical order
@@ -194,6 +307,7 @@ test_that(".resid_cor_acov() returns the documented structure", {
   expect_equal(a$n, 301)
   expect_equal(a$n_moments, 2 * (9 + 45))   # mean structure
   expect_equal(a$gamma, "data")
+  expect_equal(a$information, "expected")
   # the pairs are those of resid_cor()
   r <- resid_cor(fit)
   expect_setequal(paste(a$pairs$group, a$pairs$pair), paste(r$group, r$pair))
@@ -262,6 +376,9 @@ test_that("supported models are accepted", {
   expect_true(.resid_reference_supported(rr_fit("ord")))
   # no test statistic requested
   expect_true(.resid_reference_supported(.fit_hs_cont(se = "none", test = "none"), "data"))
+  for (nm in c("ml", "mlr", "fiml", "ord")) {
+    expect_true(.resid_reference_supported(rr_fit(nm), "data", "observed"))
+  }
 })
 
 test_that("the degrees of freedom are those of lavaan", {
@@ -303,6 +420,15 @@ test_that("unsupported estimators and options are rejected", {
   rejects(.fit_hs_cont(missing = "pairwise", n_miss = 30), "missing = \"pairwise\"")
   rejects(suppressWarnings(.fit_hs_cont(missing = "available.cases", n_miss = 30)),
           "missing = \"available.cases\"")
+  # robust FIML with the expected information: lavaan's standard errors have another Gamma
+  rejects(.fit_hs_cont(estimator = "MLR", missing = "ml", n_miss = 30, information = "expected"),
+          "information = \"expected\" and robust standard errors to data with missing values")
+  for (fit in list(
+    .fit_hs_cont(estimator = "MLR", missing = "ml", information = "expected"),
+    .fit_hs_cont(missing = "ml", n_miss = 30, information = "expected")
+  )) {
+    expect_s3_class(no_mcar(.hopper_reference(fit, n_draws = 100, seed = 1)), "tbl_df")
+  }
 })
 
 test_that("models that did not converge and multilevel models are rejected", {
@@ -366,7 +492,7 @@ test_that("unsupported models are rejected", {
   rejects(suppressWarnings(lavaan::cfa("f =~ x1 + x2", hs)), "not identified")
 })
 
-test_that("each variant is rejected where it does not exist", {
+test_that("each reference is rejected where it does not exist", {
   s   <- stats::cov(.hs_cont()[paste0("x", 1:9)])
   fit <- lavaan::cfa(.model_hs_ord, sample.cov = s, sample.nobs = 301)
   expect_error(.resid_reference_supported(fit, "data"),
@@ -392,20 +518,24 @@ test_that("a missing item of lavTech() is reported with lavaan's message", {
 
 # ---- .resid_acov_check() -----------------------------------------------------
 
-test_that("the guard passes for both variants, whatever lavaan's default is", {
+test_that("the guard passes for all references, whatever lavaan's default is", {
   skip_on_cran()
-  check <- function(nm, gamma) {
+  check <- function(nm, gamma, information) {
     fit <- rr_fit(nm)
-    .resid_acov_check(.resid_cor_acov(fit, gamma), fit, resid_cor(fit), gamma)
+    .resid_acov_check(.resid_cor_acov(fit, gamma, information), fit, resid_cor(fit), gamma,
+                      information)
   }
-  for (gamma in c("data", "model")) {
-    expect_true(check("ml", gamma))      # lavaan: normal theory
-    expect_true(check("mlr", gamma))     # lavaan: robust
-    expect_true(check("fiml", gamma))
-    expect_true(check("mg", gamma))
+  for (nm in c("ml",                       # lavaan: normal theory
+               "mlr",                      # lavaan: robust
+               "fiml", "mg")) {
+    expect_true(check(nm, "data", "expected"))
+    expect_true(check(nm, "data", "observed"))
+    expect_true(check(nm, "model", "expected"))
   }
-  expect_true(check("ord", "data"))
-  expect_true(check("rescov", "data"))   # pairs without sampling variance
+  for (nm in c("ord", "rescov")) {        # rescov: pairs without sampling variance
+    expect_true(check(nm, "data", "expected"))
+    expect_true(check(nm, "data", "observed"))
+  }
 })
 
 test_that("lavResiduals() is not called again if its standard errors settle the check", {
@@ -413,17 +543,19 @@ test_that("lavResiduals() is not called again if its standard errors settle the 
     list(fit = rr_fit(nm), resid = resid_cor(rr_fit(nm)), acov = .resid_cor_acov(rr_fit(nm), "data"))
   })
   local_mocked_bindings(lavResiduals = function(...) stop("second call"), .package = "lavaan")
-  expect_true(.resid_acov_check(x$mlr$acov, x$mlr$fit, x$mlr$resid, "data"))
+  expect_true(.resid_acov_check(x$mlr$acov, x$mlr$fit, x$mlr$resid, "data", "expected"))
   # needed for ML with se = "standard"; the message of lavaan is kept
-  expect_error(.resid_acov_check(x$ml$acov, x$ml$fit, x$ml$resid, "data"),
+  expect_error(.resid_acov_check(x$ml$acov, x$ml$fit, x$ml$resid, "data", "expected"),
                "h1_acov = \"structured\"\\) failed with: second call")
 })
 
 test_that("the guard fails for a corrupted covariance matrix", {
   fit <- rr_fit("mlr")
   r   <- resid_cor(fit)
-  a   <- .resid_cor_acov(fit, "data")
-  check <- function(...) .resid_acov_check(utils::modifyList(a, list(...)), fit, r, "data")
+  a   <- .resid_cor_acov(fit, "data", "observed")
+  check <- function(...) {
+    .resid_acov_check(utils::modifyList(a, list(...)), fit, r, "data", "observed")
+  }
   expect_true(check())
   # internally consistent, but 1 percent too large
   expect_error(check(B = 1.01 * a$B, se = 1.01 * a$se),
@@ -440,24 +572,27 @@ test_that("the guard fails for a corrupted covariance matrix", {
   expect_error(check(pairs = p), "do not match those of resid_cor")
   p$pair[1] <- p$pair[2]
   expect_error(check(pairs = p), "do not match those of resid_cor")
-  expect_error(.resid_acov_check(a, fit, r[-1, ], "data"), "do not match those of resid_cor")
-  # invalid values and dimensions, wrong variant
+  expect_error(.resid_acov_check(a, fit, r[-1, ], "data", "observed"),
+               "do not match those of resid_cor")
+  # invalid values and dimensions, wrong kind of reference
   expect_error(check(se = replace(a$se, 1, NA)), "invalid values")
   expect_error(check(se = replace(a$se, 1, -0.1)), "invalid values")
   expect_error(check(B = a$B[, -1]), "dimensions")
-  expect_error(.resid_acov_check(a, fit, r, "model"), "another variant")
+  expect_error(.resid_acov_check(a, fit, r, "model", "observed"), "another kind of reference")
+  expect_error(.resid_acov_check(a, fit, r, "data", "expected"), "another kind of reference")
   # a residual that should be zero but is not
   a0 <- .resid_cor_acov(rr_fit("rescov"), "data")
   r0 <- resid_cor(rr_fit("rescov"))
   r0$cor[r0$pair == a0$pairs$pair[a0$se == 0][1]] <- 0.01
-  expect_error(.resid_acov_check(a0, rr_fit("rescov"), r0, "data"), "asymptotic variance is zero")
+  expect_error(.resid_acov_check(a0, rr_fit("rescov"), r0, "data", "expected"),
+               "asymptotic variance is zero")
 
   # ML with se = "standard": the comparison with h1_acov = "structured"
   fit <- rr_fit("ml")
   a   <- .resid_cor_acov(fit, "model")
   a$B  <- 1.01 * a$B
   a$se <- 1.01 * a$se
-  expect_error(.resid_acov_check(a, fit, resid_cor(fit), "model"), "differ")
+  expect_error(.resid_acov_check(a, fit, resid_cor(fit), "model", "expected"), "differ")
 })
 
 test_that("only the structure is checked above the size limit", {
@@ -465,15 +600,15 @@ test_that("only the structure is checked above the size limit", {
   a   <- .resid_cor_acov(fit, "model")
   bad <- utils::modifyList(a, list(B = 1.01 * a$B, se = 1.01 * a$se))
   local_mocked_bindings(.resid_ref_max_moments = 44L)
-  expect_true(.resid_acov_check(bad, fit, resid_cor(fit), "model"))
+  expect_true(.resid_acov_check(bad, fit, resid_cor(fit), "model", "expected"))
   local_mocked_bindings(.resid_ref_max_moments = 45L)
-  expect_error(.resid_acov_check(bad, fit, resid_cor(fit), "model"), "differ")
+  expect_error(.resid_acov_check(bad, fit, resid_cor(fit), "model", "expected"), "differ")
   # robust standard errors of lavaan are compared at any size
   fit <- rr_fit("mlr")
-  a   <- .resid_cor_acov(fit, "data")
+  a   <- .resid_cor_acov(fit, "data", "observed")
   bad <- utils::modifyList(a, list(B = 1.01 * a$B, se = 1.01 * a$se))
   local_mocked_bindings(.resid_ref_max_moments = 1L)
-  expect_error(.resid_acov_check(bad, fit, resid_cor(fit), "data"), "differ")
+  expect_error(.resid_acov_check(bad, fit, resid_cor(fit), "data", "observed"), "differ")
 })
 
 test_that("normal theory works where the observed information gives an indefinite matrix", {
@@ -488,15 +623,18 @@ test_that("normal theory works where the observed information gives an indefinit
     .fit_hs_cont(information = "observed", orthogonal = TRUE),
     .fit_hs_cont(missing = "ml", n_miss = 15, group = "school", group.equal = strong)
   )) {
-    expect_gt(indefinite(.resid_cor_acov(fit, "structured")), 1e-3)
-    expect_lt(indefinite(.resid_cor_acov(fit, "model")), 1e-10)
+    expect_gt(indefinite(.resid_cor_acov(fit, "model", "observed")), 1e-3)
+    expect_lt(indefinite(.resid_cor_acov(fit, "model", "expected")), 1e-10)
     for (ref in c("normal", "robust")) {
-      expect_s3_class(.hopper_reference(fit, reference = ref, n_draws = 100, seed = 1), "tbl_df")
+      expect_s3_class(no_mcar(.hopper_reference(fit, reference = ref, n_draws = 100, seed = 1)),
+                      "tbl_df")
     }
+    expect_s3_class(.hopper_reference(fit, n_draws = 100, seed = 1, information = "observed"),
+                    "tbl_df")
   }
   # negative variances in the comparison with lavaan, which reports NA for them
   fit <- .fit_hs_cont(information = "observed", orthogonal = TRUE)
-  a   <- .resid_cor_acov(fit, "structured")
+  a   <- .resid_cor_acov(fit, "model", "observed")
   lav <- rr_lav_se(fit, a$pairs, h1_acov = "structured")
   expect_gt(sum(is.na(lav)), 0)
   expect_identical(a$se == 0, is.na(lav))
@@ -504,10 +642,11 @@ test_that("normal theory works where the observed information gives an indefinit
 })
 
 test_that("the guard verifies the shared computation for fits with observed information", {
-  # an error in a part that all variants share, for `normal` and `robust`
+  # an error in a part that all references share
   parts <- .resid_ref_parts
   fit   <- rr_fit("fiml")
-  expect_s3_class(.hopper_reference(fit, reference = "normal", n_draws = 100, seed = 1), "tbl_df")
+  expect_s3_class(no_mcar(.hopper_reference(fit, reference = "normal", n_draws = 100, seed = 1)),
+                  "tbl_df")
   local_mocked_bindings(.resid_ref_parts = function(...) {
     x <- parts(...)
     x$n_g <- 1.01 * x$n_g
@@ -518,20 +657,95 @@ test_that("the guard verifies the shared computation for fits with observed info
     expect_error(.hopper_reference(rr_fit("mlr"), reference = ref, n_draws = 100),
                  "standard errors differ")
   }
+  expect_error(.hopper_reference(rr_fit("mlr"), n_draws = 100, information = "observed"),
+               "standard errors differ")
 })
 
 test_that("residuals that are not zero but have no variance are an error", {
   skip_on_cran()
-  # FIML and uncorrelated factors: under normal theory the residuals within a
-  # factor of three indicators have no variance, but they are zero only for
+  # FIML and uncorrelated factors: with the expected information the residuals
+  # within a factor of three indicators have no variance, but they are zero only for
   # complete data
   fit <- .fit_hs_cont(missing = "ml", n_miss = 30, orthogonal = TRUE)
+  expect_error(.hopper_reference(fit, n_draws = 100),
+               "variance is zero.*With missing values, use `information = \"observed\"`")
   expect_error(.hopper_reference(fit, reference = "normal", n_draws = 100),
-               "asymptotic variance is zero.*use reference = \"robust\"")
-  expect_s3_class(.hopper_reference(fit, reference = "robust", n_draws = 100, seed = 1), "tbl_df")
+               "is zero.*use `reference = \"robust\", information = \"observed\"`")
+  expect_s3_class(.hopper_reference(fit, n_draws = 100, seed = 1, information = "observed"),
+                  "tbl_df")
   fit <- .fit_hs_cont(orthogonal = TRUE)
-  x   <- .hopper_reference(fit, n_max = 36, reference = "normal", n_draws = 100, seed = 1)
-  expect_equal(sum(x$simultaneous == 0), 9)
+  for (ref in c("normal", "robust")) {
+    x <- .hopper_reference(fit, n_max = 36, reference = ref, n_draws = 100, seed = 1)
+    expect_equal(sum(x$simultaneous == 0), 9)
+  }
+})
+
+# ---- .resid_ref_observed(): choice of the information ------------------------
+
+test_that("normal theory with the observed information is an error", {
+  pattern <- "`information = \"observed\"` is not available with `reference = \"normal\"`"
+  expect_error(.resid_ref_observed(rr_fit("ml"), "normal", "observed"), pattern)
+  expect_error(.hopper_reference(rr_fit("mlr"), reference = "normal", information = "observed"),
+               pattern)
+  # before the slow part
+  local_mocked_bindings(.resid_reference_supported = function(...) stop("slow part"))
+  expect_error(.resid_ref_observed(rr_fit("ml"), "normal", "observed"), pattern)
+})
+
+test_that("missing values are recognized", {
+  expect_true(.resid_ref_incomplete(rr_fit("fiml")))
+  for (nm in c("ml", "mlr", "mg", "ord")) expect_false(.resid_ref_incomplete(rr_fit(nm)))
+  expect_false(.resid_ref_incomplete(.fit_hs_cont(missing = "ml")))
+  expect_false(.resid_ref_incomplete(.fit_hs_cont(n_miss = 5)))      # listwise deletion
+  skip_on_cran()
+  cfa <- function(d, ...) suppressWarnings(lavaan::cfa(.model_hs_ord, d, missing = "ml", ...))
+  # one value in one of two groups
+  d <- .hs_cont()
+  d$x1[1] <- NA
+  expect_true(.resid_ref_incomplete(cfa(d, group = "school")))
+  # cases without any value are left out by lavaan and change nothing
+  d <- .hs_cont()
+  d[1:5, paste0("x", 1:9)] <- NA
+  expect_false(.resid_ref_incomplete(cfa(d)))
+  expect_equal(.resid_cor_acov(cfa(d))$se, .resid_cor_acov(cfa(d[-(1:5), ]))$se)
+})
+
+test_that("the expected information with missing values gives one warning about MCAR", {
+  # the classes and messages of all warnings of one call
+  warnings_of <- function(...) {
+    w <- list()
+    withCallingHandlers(
+      .hopper_reference(..., n_draws = 20, seed = 1),
+      warning = function(cnd) {
+        w[[length(w) + 1L]] <<- cnd
+        invokeRestart("muffleWarning")
+      }
+    )
+    w
+  }
+  w <- warnings_of(rr_fit("fiml"))
+  expect_length(w, 1)
+  expect_s3_class(w[[1]], "lavdiag_mcar_warning")
+  expect_match(conditionMessage(w[[1]]), "missing completely at random \\(MCAR")
+  expect_match(conditionMessage(w[[1]]), "more often than the nominal level")
+  expect_match(conditionMessage(w[[1]]), "Compare the result with `information = \"observed\"`.",
+               fixed = TRUE)
+  w <- warnings_of(rr_fit("fiml"), reference = "normal")
+  expect_length(w, 1)
+  expect_s3_class(w[[1]], "lavdiag_mcar_warning")
+  expect_match(conditionMessage(w[[1]]),
+               "with `reference = \"robust\", information = \"observed\"`.", fixed = TRUE)
+
+  expect_length(warnings_of(rr_fit("fiml"), information = "observed"), 0)
+  for (ref in c("robust", "normal")) {
+    expect_length(warnings_of(rr_fit("mlr"), reference = ref), 0)
+    expect_length(warnings_of(.fit_hs_cont(missing = "ml"), reference = ref), 0)
+  }
+  # least squares: no information matrix
+  d <- .hs_ord()
+  d$x1[1:20] <- NA
+  fit <- lavaan::cfa(.model_hs_ord, d, ordered = paste0("x", 1:9), missing = "pairwise")
+  expect_length(warnings_of(fit), 0)
 })
 
 # ---- .resid_reference_curves() -----------------------------------------------
@@ -711,8 +925,8 @@ test_that(".hopper_reference() summarizes the simulated curves", {
 test_that("limits, p-value and observed curve are consistent", {
   skip_on_cran()
   check <- function(fit, reference = "robust", level = 0.95, ...) {
-    x <- .hopper_reference(fit, reference = reference, level = level, n_draws = 2000,
-                           seed = 1, ...)
+    x <- no_mcar(.hopper_reference(fit, reference = reference, level = level, n_draws = 2000,
+                                   seed = 1, ...))
     expect_true(all(x$simultaneous >= x$pointwise))
     expect_true(all(x$pointwise >= x$median))
     expect_length(unique(x$p_value), 1)
@@ -722,6 +936,7 @@ test_that("limits, p-value and observed curve are consistent", {
   }
   for (nm in c("ml", "mlr", "fiml", "mg")) {
     check(rr_fit(nm), "robust")
+    check(rr_fit(nm), "robust", information = "observed")
     check(rr_fit(nm), "normal")
   }
   for (nm in c("ord", "mixed", "rescov")) {
@@ -807,6 +1022,7 @@ test_that(".hopper_reference() validates its arguments", {
     expect_error(.hopper_reference(fit, seed = bad), "`seed` must be")
   }
   expect_error(.hopper_reference(fit, reference = "bootstrap"), "should be one of")
+  expect_error(.hopper_reference(fit, information = "default"), "should be one of")
   expect_error(.hopper_reference(fit, n_draws = 10), "at least 19")
   expect_error(.hopper_reference(fit, reference = "normal"), "categorical indicators")
   expect_error(.hopper_reference(.fit_cont()), "zero degrees of freedom")

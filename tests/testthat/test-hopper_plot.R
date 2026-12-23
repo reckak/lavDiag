@@ -8,6 +8,8 @@ hp_fit <- function(nm) {
     .hp_cache[[nm]] <- switch(
       nm,
       ml     = .fit_hs_cont(),
+      mlr    = .fit_hs_cont(estimator = "MLR"),
+      fiml   = .fit_hs_cont(missing = "ml", n_miss = 30),
       mg     = .fit_hs_cont(group = "school"),
       mixed  = .fit_mixed(),
       ord    = .fit_hs_ord(),
@@ -239,6 +241,35 @@ test_that("ordinal and mixed models", {
   expect_error(hopper_plot(hp_fit("ord"), reference = "normal"), "categorical indicators")
 })
 
+test_that("`information` selects the band as in resid_reference()", {
+  fit <- hp_fit("mlr")
+  top <- function(information) {
+    p <- hopper_plot(fit, reference = "robust", n_draws = 200, seed = 1,
+                     information = information)
+    h <- expect_band(p, resid_reference(fit, n_draws = 200, seed = 1, information = information))
+    hp_layer(h, "GeomRibbon")$ymax
+  }
+  expected <- top("expected")
+  expect_false(identical(top("observed"), expected))
+  p <- hopper_plot(fit, reference = "robust", n_draws = 200, seed = 1)
+  expect_identical(hp_layer(hp(p), "GeomRibbon")$ymax, expected)
+  expect_error(hopper_plot(fit, reference = "normal", information = "observed"),
+               "`information = \"observed\"` is not available with `reference = \"normal\"`")
+  # not used without a reference
+  expect_equal(hp(hopper_plot(fit, information = "observed")), hp(hopper_plot(fit)))
+})
+
+test_that("missing values: a warning about MCAR only for a band with expected information", {
+  fit <- hp_fit("fiml")
+  for (ref in c("robust", "normal")) {
+    expect_warning(hopper_plot(fit, reference = ref, n_draws = 20, seed = 1),
+                   class = "lavdiag_mcar_warning")
+  }
+  expect_no_warning(hopper_plot(fit, reference = "robust", n_draws = 20, seed = 1,
+                                information = "observed"))
+  expect_no_warning(hopper_plot(fit))
+})
+
 test_that("`cutoff` draws a line in every panel, with and without a reference", {
   fit <- hp_fit("mg")
   h0  <- hp(hopper_plot(fit))
@@ -307,6 +338,7 @@ test_that("invalid arguments are errors", {
   }
   expect_error(hopper_plot(fit, reference = "bootstrap"), "should be one of")
   expect_error(hopper_plot(fit, reference = "robust", band = "both"), "should be one of")
+  expect_error(hopper_plot(fit, information = "default"), "should be one of")
   expect_error(hopper_plot(fit, reference = "robust", level = 95), "`level` must be")
   expect_error(hopper_plot(fit, reference = "robust", n_max = 0), "`n_max` must be")
   expect_error(hopper_plot(fit, reference = "robust", n_draws = 10), "at least 19")
