@@ -1,0 +1,10 @@
+2026-12-23 23:03:30  START: 10 workers, 200 seeds, R version 4.6.2 (2026-10-29 ucrt), lavaan 0.7.4, lavDiag 0.2.0.9000
+2026-12-23 23:03:40  example, 2000 draws: done
+2026-12-23 23:03:48  example, 5000 draws: done
+2026-12-23 23:03:56  example, 10000 draws: done
+2026-12-23 23:04:08  example, 20000 draws: done
+2026-12-23 23:05:22  p30, 2000 draws: done
+2026-12-23 23:06:48  p30, 5000 draws: done
+2026-12-23 23:08:36  p30, 10000 draws: done
+2026-12-23 23:11:01  p30, 20000 draws: done
+2026-12-23 23:11:01  ALL DONE

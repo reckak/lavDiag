@@ -12,7 +12,8 @@ of the index are its entries.
 |---|---|---|---|
 | Share of re-scored cases | From which share of re-scored factor scores do the item curves of `item_data()` show misfit that is not in the data? | `extreme_share.R`, `extreme_share.csv` | 12 |
 | Misfit on plausible values | How large does the real misfit of an item look on plausible values? | `pv_misfit.R` | 11 |
-| Reference band for the hopper plot | How large are the largest residual correlations of a correct model, and does a reference band hold its level? | `hopper-reference/` (with its own `README.md`) | 13-19 |
+| Reference band for the hopper plot | How large are the largest residual correlations of a correct model, and does a reference band hold its level? | `hopper-reference/` (with its own `README.md`) | 13-19, 31 |
+| Envelope for the residual Q-Q plot | Which points of the Q-Q plot should its reference band compare, does the band hold its level, and which information matrix should the reference use? | `resid-qq-envelope/` (with its own `README.md`) | 26-31 |
 
 ## Share of re-scored cases
 
@@ -95,6 +96,7 @@ the limitations and the stored runs. In short:
   | Missing data | 9 continuous indicators (normal, heavy-tailed), MCAR and MAR, FIML with MLR; 500 replicates. | `results_missing/summary.csv` |
   | Extended | 9 and 30 indicators; normal, heavy-tailed, two kinds of skewed data, ordinal data; 1000 replicates (500 ordinal); 5000 draws; one- and two-sided global rank envelopes; an elliptical correction. | `results_extended/summary.csv`, `results_extended/pooled.csv` |
   | Information matrix | 9 normal indicators, N = 300, 2000 replicates; complete data with MLR, FIML under MCAR and MAR; four definitions of the normal-theory reference. | `results_information/summary.csv` |
+  | Number of draws | Two datasets (9 and 30 indicators), 2000 to 20000 draws, 200 seeds: variation of the limits and time of a call. | `results_draws/summary.csv`, `results_draws/limits.csv` |
 
 - **Main results** (rejection rates of a correct model unless stated):
   - The robust reference never exceeds the nominal level beyond Monte Carlo
@@ -113,9 +115,55 @@ the limitations and the stored runs. In short:
     information holds the level with complete data and under MCAR (.046,
     .057) but not under MAR (.093); the observed information gives .023-.026
     and the robust reference .035-.038.
+  - With 10000 draws, the default, the simultaneous limits vary by 0.8% (9 indicators)
+    and 0.4% (30) of their size between seeds, with 5000 draws by 1.1% and 0.5%.
 - **Other files:** `check_envelope_get.R` compares the envelope code of the
   package with the GET package (GET is not a dependency); the `check_*.R` and
   `verify_extended.R` scripts verify the code of the studies.
+
+## Envelope for the residual Q-Q plot
+
+`resid-qq-envelope/README.md` describes the designs, the commands, the results, the
+limitations and the stored runs. In short:
+
+- **Question:** `resid_qq()` plots the ordered z-statistics of all residual correlations.
+  Which of these points should a reference band compare with those of a correct model,
+  and does the band hold its nominal level? Which information matrix should the reference
+  of `resid_qq()` and `hopper_plot()` use for MLR and FIML fits?
+- **Design:** three-factor CFA models with 9 and 30 indicators, nominal level 0.05, 13
+  candidate statistics for the Q-Q plot and the test of `hopper_plot()` on the same
+  datasets.
+
+  | Study | Design | Results |
+  |---|---|---|
+  | Main | Datasets of the extended hopper plot study: normal, heavy-tailed and ordinal data; N = 200, 500, 1000; 300 to 1000 replicates; ML, MLR and WLSMV; one omitted residual covariance of 0.10. | `results/summary.csv`, `results/limits.csv` |
+  | Missing data | Normal data, N = 300, MLR; complete, MCAR and MAR; 200 to 2000 replicates; an omitted residual covariance of 0.20 and cross-loading of 0.30. | `results_missing/summary.csv` |
+  | Plain ML, missing data or observed information | The same datasets, correct model only, fitted with ML and standard errors that are not robust; the complete datasets also with standard errors from the observed information; 300 to 1000 replicates. | `results_missing_ml/summary.csv` |
+  | Number of draws | Datasets of the main study with N = 500, 1000 to 10000 draws, 200 seeds. | `results/stability_limits.csv`, `results/stability_tests.csv` |
+
+- **Main results** (rejection rates of a correct model unless stated):
+  - A band over all points rejects up to .325 of the correct models with 30 ordinal
+    indicators, because their z-statistics have a small negative mean. The chosen
+    statistic removes the mean and compares the lowest and the highest 10% of the
+    points; it rejects .000 to .060 with the defaults of the package.
+  - It has less power against one local misfit than the test of `hopper_plot()`: .219
+    against .335 with 9 normal indicators, .107 against .140 with 30 (MLR).
+  - The observed information makes the limits of `hopper_plot()` too high in small
+    samples; the expected one does not, and under MAR neither test rejected too many
+    correct models beyond Monte Carlo error.
+  - Normal theory does not fit the z-statistics of MLR: .490 of the correct models with
+    30 normal indicators are rejected at N = 200.
+  - For plain ML fits with missing values, normal theory rejects .190 (MCAR) and .180 (MAR)
+    of the correct models with 30 indicators, although the data are normal; the robust
+    reference rejects .010 to .023. With complete data and standard errors from the observed
+    information, normal theory rejects .2733 (`information = "observed"`) and
+    .2467 (`missing = "ml"`).
+  - `resid_qq()` therefore offers `reference = "normal"` only for ML fits of complete data, or
+    of a covariance matrix, with standard errors that are not robust and use the expected
+    information. `hopper_plot()` still offers it for all fits of this study.
+  - With 5000 draws, the limits vary by 1.1 to 1.9% of their size between seeds, and a
+    p-value near .05 has a standard deviation of .008 to .016; with 10000 draws, the
+    default, 0.9 to 1.4% and .005 to .011.
 
 ## Adding a study
 

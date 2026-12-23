@@ -1,0 +1,30 @@
+2026-12-23 20:54:08  START: 28 combinations of cell, variant and replicate, 10 workers, 200 seeds
+2026-12-23 20:54:19  p09_normal_null_N500 A_robust, replicate 1: 0.2 min
+2026-12-23 20:54:27  p09_normal_null_N500 A_normal, replicate 1: 0.1 min
+2026-12-23 20:54:35  p09_normal_null_N500 B_robust, replicate 1: 0.1 min
+2026-12-23 20:54:43  p09_normal_null_N500 B_hybrid, replicate 1: 0.1 min
+2026-12-23 20:54:51  p09_normal_null_N500 A_robust, replicate 163: 0.1 min
+2026-12-23 20:54:59  p09_normal_null_N500 B_hybrid, replicate 705: 0.1 min
+2026-12-23 20:55:08  p09_nonnormal_null_N500 A_robust, replicate 1: 0.1 min
+2026-12-23 20:55:15  p09_nonnormal_null_N500 A_normal, replicate 1: 0.1 min
+2026-12-23 20:55:23  p09_nonnormal_null_N500 B_robust, replicate 1: 0.1 min
+2026-12-23 20:55:31  p09_nonnormal_null_N500 B_hybrid, replicate 1: 0.1 min
+2026-12-23 20:55:40  p09_nonnormal_null_N500 A_robust, replicate 347: 0.1 min
+2026-12-23 20:55:48  p09_nonnormal_null_N500 B_hybrid, replicate 166: 0.1 min
+2026-12-23 20:55:56  p09_ordinal_null_N500 robust, replicate 1: 0.1 min
+2026-12-23 20:56:04  p09_ordinal_null_N500 robust, replicate 373: 0.1 min
+2026-12-23 20:58:02  p30_normal_null_N500 A_robust, replicate 1: 2.0 min
+2026-12-23 20:59:58  p30_normal_null_N500 A_normal, replicate 1: 1.9 min
+2026-12-23 21:01:51  p30_normal_null_N500 B_robust, replicate 1: 1.9 min
+2026-12-23 21:03:46  p30_normal_null_N500 B_hybrid, replicate 1: 1.9 min
+2026-12-23 21:05:44  p30_normal_null_N500 A_robust, replicate 126: 2.0 min
+2026-12-23 21:07:47  p30_normal_null_N500 B_hybrid, replicate 142: 2.1 min
+2026-12-23 21:09:51  p30_nonnormal_null_N500 A_robust, replicate 1: 2.1 min
+2026-12-23 21:11:48  p30_nonnormal_null_N500 A_normal, replicate 1: 2.0 min
+2026-12-23 21:13:42  p30_nonnormal_null_N500 B_robust, replicate 1: 1.9 min
+2026-12-23 21:15:38  p30_nonnormal_null_N500 B_hybrid, replicate 1: 1.9 min
+2026-12-23 21:17:39  p30_nonnormal_null_N500 A_robust, replicate 269: 2.0 min
+2026-12-23 21:19:36  p30_nonnormal_null_N500 B_hybrid, replicate 87: 1.9 min
+2026-12-23 21:21:25  p30_ordinal_null_N500 robust, replicate 1: 1.8 min
+2026-12-23 21:23:14  p30_ordinal_null_N500 robust, replicate 216: 1.8 min
+2026-12-23 21:23:14  ALL DONE
