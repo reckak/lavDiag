@@ -1,6 +1,7 @@
-# resid_reference(): the exported table of the reference for the largest residual
-# correlations. The engine .hopper_reference() and its parts are tested in
-# test-resid_reference_helpers.R.
+# resid_reference(): the exported tables of the reference for the largest residual
+# correlations (plot = "hopper") and for the Q-Q plot (plot = "qq"). The engines are tested
+# in test-resid_reference_helpers.R and test-resid_qq_helpers.R; test-resid_qq.R compares
+# the table for the Q-Q plot with the plot.
 
 # Fits used by several tests, fitted once
 .ref_cache <- new.env()
@@ -21,6 +22,7 @@ ref_fit <- function(nm) {
 }
 
 ref_cols <- c("rank", "pair", "abs_cor", "median", "pointwise", "simultaneous", "p_value")
+ref_cols_qq <- c("pair", "z", "expected", "median", "tail", "lower", "upper", "p_value")
 
 # Observed part of the table against resid_cor(). The tolerance is needed for
 # pairs without sampling variance only, whose residuals are set to exactly zero.
@@ -77,8 +79,96 @@ test_that("the table holds the values of .hopper_reference()", {
   # (the number of draws is tested in test-resid_qq.R)
   expect_identical(
     resid_reference(ref_fit("mlr"), n_draws = 200, seed = 1),
-    resid_reference(ref_fit("mlr"), 15, "robust", 0.95, 200, 1, "expected")
+    resid_reference(ref_fit("mlr"), 15, "robust", 0.95, 200, 1, "expected", "hopper")
   )
+})
+
+test_that("`plot = \"hopper\"` is the default", {
+  for (nm in c("ml", "mg")) {
+    fit <- ref_fit(nm)
+    expect_identical(resid_reference(fit, n_draws = 100, seed = 1, plot = "hopper"),
+                     resid_reference(fit, n_draws = 100, seed = 1))
+  }
+  expect_error(resid_reference(fit, plot = "none"), "should be one of")
+})
+
+test_that("`plot = \"qq\"`: one row per point of the Q-Q plot", {
+  check <- function(x, r) {
+    expect_s3_class(x, "tbl_df")
+    for (v in c("pair", "tail")) expect_type(x[[v]], "character")
+    for (v in setdiff(ref_cols_qq, c("pair", "tail"))) expect_type(x[[v]], "double")
+    # the points: all pairs with the z-statistics of lavaan, from the lowest
+    expect_identical(x$z, sort(r$z))
+    expect_identical(x$z, r$z[match(x$pair, r$pair)])
+    m <- nrow(r)
+    k <- ceiling(m / 10)
+    expect_equal(x$expected, stats::qnorm(stats::ppoints(m)))
+    # limits for the lowest and the highest tenth of the points, the median for all
+    expect_identical(x$tail, rep(c("lower", NA, "upper"), c(k, m - 2 * k, k)))
+    expect_identical(is.na(x$lower), is.na(x$tail))
+    expect_identical(is.na(x$upper), is.na(x$tail))
+    expect_false(anyNA(x$median))
+  }
+  fit <- ref_fit("ml")
+  x <- resid_reference(fit, n_draws = 200, seed = 1, plot = "qq")
+  expect_named(x, ref_cols_qq)
+  check(x, resid_cor(fit))
+  expect_length(unique(x$p_value), 1)
+
+  fit <- ref_fit("mg")
+  x <- resid_reference(fit, n_draws = 200, seed = 1, plot = "qq")
+  expect_named(x, c("group", ref_cols_qq))
+  r <- resid_cor(fit)
+  # labels and type of resid_cor(), groups in the order of the fit
+  expect_type(x$group, typeof(r$group))
+  expect_identical(x$group, rep(c("Pasteur", "Grant-White"), each = 36))
+  for (g in unique(x$group)) check(x[x$group == g, ], r[r$group == g, ])
+  # one joint test
+  expect_length(unique(x$p_value), 1)
+})
+
+test_that("`plot = \"qq\"` returns the values of .resid_qq_reference()", {
+  skip_on_cran()    # test-resid_qq.R compares the table with the plot
+  same <- function(fit, ...) {
+    x <- resid_reference(fit, ..., seed = 3, plot = "qq")
+    expect_identical(x, .resid_qq_reference(fit, ..., seed = 3)[names(x)])
+  }
+  same(ref_fit("ml"), n_draws = 200)
+  same(ref_fit("mg"), reference = "normal", level = 0.8, n_draws = 100)
+  same(ref_fit("mlr"), n_draws = 200, information = "observed")
+  for (nm in c("mixed", "ord", "rescov")) same(ref_fit(nm), n_draws = 100)
+  # defaults
+  expect_identical(
+    resid_reference(ref_fit("mlr"), n_draws = 200, seed = 1, plot = "qq"),
+    resid_reference(ref_fit("mlr"), 15, "robust", 0.95, 200, 1, "expected", "qq")
+  )
+})
+
+test_that("`n_max` is not used with `plot = \"qq\"`", {
+  fit <- ref_fit("ml")
+  x   <- resid_reference(fit, n_draws = 50, seed = 1, plot = "qq")
+  for (n_max in list(3, "a")) {
+    expect_no_condition(y <- resid_reference(fit, n_max, n_draws = 50, seed = 1, plot = "qq"))
+    expect_identical(y, x)
+  }
+})
+
+test_that("`plot = \"qq\"` follows the rules of resid_qq() for `reference`", {
+  # normal theory: available for the table of the largest residuals, not for this one
+  mlr <- ref_fit("mlr")
+  expect_s3_class(resid_reference(mlr, reference = "normal", n_draws = 20, seed = 1), "tbl_df")
+  expect_error(resid_reference(mlr, reference = "normal", plot = "qq"),
+               paste0("not available for the Q-Q plot of a model with robust standard errors.*",
+                      "information = \"expected\", plot = \"qq\"\\)`\\.$"))
+  skip_on_cran()
+  fiml <- ref_fit("fiml")
+  expect_error(resid_reference(fiml, reference = "normal", plot = "qq"),
+               "Q-Q plot of a model fitted to data with missing values")
+  # the MCAR warning
+  expect_warning(resid_reference(fiml, n_draws = 20, seed = 1, plot = "qq"),
+                 "missing completely at random", class = "lavdiag_mcar_warning")
+  expect_no_warning(resid_reference(fiml, n_draws = 20, seed = 1, information = "observed",
+                                    plot = "qq"))
 })
 
 test_that("`information` selects the limits, not the residuals", {
@@ -155,18 +245,21 @@ test_that("the p-value separates a misspecified from a correct model", {
   expect_gt(resid_reference(ref_fit("mixed"), n_draws = 500, seed = 1)$p_value[1], 0.05)
 })
 
-test_that("`seed` makes the table reproducible and leaves the session's RNG alone", {
+test_that("`seed` makes the tables reproducible and leaves the session's RNG alone", {
   fit <- ref_fit("mixed")
-  withr::local_seed(5)
-  before <- .Random.seed
-  a <- resid_reference(fit, n_draws = 200, seed = 1)
-  expect_identical(resid_reference(fit, n_draws = 200, seed = 1), a)
-  expect_false(identical(resid_reference(fit, n_draws = 200, seed = 2)$median, a$median))
-  expect_identical(.Random.seed, before)
-  b <- resid_reference(fit, n_draws = 200)
-  expect_false(identical(.Random.seed, before))
-  set.seed(5)
-  expect_identical(resid_reference(fit, n_draws = 200), b)
+  for (plot in c("hopper", "qq")) {
+    ref <- function(seed = NULL) resid_reference(fit, n_draws = 200, seed = seed, plot = plot)
+    withr::local_seed(5)
+    before <- .Random.seed
+    a <- ref(1)
+    expect_identical(ref(1), a)
+    expect_false(identical(ref(2)$median, a$median))
+    expect_identical(.Random.seed, before)
+    b <- ref()
+    expect_false(identical(.Random.seed, before))
+    set.seed(5)
+    expect_identical(ref(), b)
+  }
 })
 
 test_that("a model fitted to a covariance matrix has the normal-theory reference only", {

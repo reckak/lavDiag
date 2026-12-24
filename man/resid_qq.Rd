@@ -114,7 +114,9 @@ borderline p-value can therefore lie on either side of \code{1 - level}, dependi
 random numbers. Set \code{seed} for a reproducible result, and increase \code{n_draws} for a more
 precise one.
 
-Remove the caption with \code{+ ggplot2::labs(caption = NULL)}.
+Remove the caption with \code{+ ggplot2::labs(caption = NULL)}. The numbers behind the band,
+with the p-value, are available as a table from \code{\link[=resid_reference]{resid_reference()}} with
+\code{plot = "qq"}, for the same arguments and the same \code{seed}.
 }
 
 \section{How to read the band}{
@@ -223,8 +225,8 @@ correct models were rejected with \code{information = "observed"} and 24.7\% wit
 \code{missing = "ml"}; with 9 indicators it was 5.8 and 5.4\%.
 }
 
-\code{\link[=hopper_plot]{hopper_plot()}} and \code{\link[=resid_reference]{resid_reference()}} do not use z-statistics and accept \code{"normal"} for
-all of these fits.
+\code{\link[=hopper_plot]{hopper_plot()}} and \code{\link[=resid_reference]{resid_reference()}} with \code{plot = "hopper"} (its default) do not use
+z-statistics and accept \code{"normal"} for all of these fits.
 }
 
 \section{Information matrix and missing values}{
@@ -324,6 +326,7 @@ and test statistics with incomplete normal and nonnormal data in SEM.
 \doi{10.1080/10705511.2021.1877548}
 }
 \seealso{
-\code{\link[=hopper_plot]{hopper_plot()}} and \code{\link[=resid_reference]{resid_reference()}} for the largest residual
-correlations, \code{\link[=resid_cor]{resid_cor()}}, \code{\link[=resid_corrplot]{resid_corrplot()}}
+\code{\link[=resid_reference]{resid_reference()}} with \code{plot = "qq"} for the numbers of the band as a
+table, \code{\link[=hopper_plot]{hopper_plot()}} for the largest residual correlations, \code{\link[=resid_cor]{resid_cor()}},
+\code{\link[=resid_corrplot]{resid_corrplot()}}
 }

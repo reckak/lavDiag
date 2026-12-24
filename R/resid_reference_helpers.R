@@ -961,16 +961,20 @@
 #' @param reference,information The requested combination.
 #' @param prepare Function of `reference` and `information` that runs what `fun` does with
 #'   the fit for this combination, and fails if `fun` fails.
+#' @param plot `"hopper"` or `"qq"`; the plot whose reference is not available.
+#'   `resid_reference()` gives both, so that its call must name the Q-Q plot.
 #' @return Nothing; always an error, reported for the same function as `cnd`.
 #' @keywords internal
 #' @noRd
-.resid_ref_unavailable <- function(cnd, fit, fun, reference, information, prepare) {
+.resid_ref_unavailable <- function(cnd, fit, fun, reference, information, prepare,
+                                   plot = "hopper") {
   # what is wrong with the object itself does not depend on the reference
   .assert_lavaan_fit(fit)
   stop_with <- function(...) {
     rlang::abort(paste0(...), call = conditionCall(cnd), trace = cnd$trace)
   }
 
+  plot_arg <- if (fun == "resid_reference" && plot == "qq") ", plot = \"qq\""
   combos   <- .resid_ref_combinations(reference, information)
   failures <- vector("list", nrow(combos))
   for (i in seq_len(nrow(combos))) {
@@ -986,11 +990,12 @@
     }, error = identity)
     if (is.null(failure)) {
       stop_with(.resid_ref_sentence(cnd), " Use `", fun, "(fit, reference = \"", ref,
-                "\", information = \"", info, "\")`.")
+                "\", information = \"", info, "\"", plot_arg, ")`.")
     }
     failures[[i]] <- failure
   }
-  stop_with(.resid_ref_no_reference(failures, combos, fun))
+  # for a table of the Q-Q plot, the wording of the plot
+  stop_with(.resid_ref_no_reference(failures, combos, if (plot == "qq") "resid_qq" else fun))
 }
 
 #' Message of an error as a complete sentence
@@ -1009,7 +1014,7 @@
 #' each combination if the two types of information fail for different reasons.
 #' @param failures List of errors, one per row of `combos`.
 #' @param combos Data frame from `.resid_ref_combinations()`.
-#' @param fun Name of the exported function that the user called.
+#' @param fun Name of an exported function; `"resid_qq"` for the wording of the Q-Q plot.
 #' @return Single string.
 #' @keywords internal
 #' @noRd

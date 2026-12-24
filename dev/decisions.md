@@ -419,6 +419,8 @@ misspecification; missing data with 9 indicators only.
   panel of a plot with the table.
 - **Decided by:** the maintainer (export, name and columns).
 - **Later change:** the default of `n_draws` is 10000 (entry 31).
+- **Extended by 33:** a last argument `plot`; `plot = "qq"` returns the reference of the
+  Q-Q plot.
 
 ### 21. Arguments of the band in `hopper_plot()`
 
@@ -721,6 +723,8 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
 - **Narrowed by 30:** `"normal"` is now also an error for fits with missing values and for
   fits with standard errors from the observed information.
 - **Refined by 32:** the error names a call only if it works for the model.
+- **Extended by 33:** the rule also holds for `resid_reference(plot = "qq")`; what this entry
+  says about `resid_reference()` is about `plot = "hopper"`.
 
 ### 29. Scaling, display and arguments of the reference in `resid_qq()`
 
@@ -749,6 +753,8 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
   compare are left out or are an error".
 - **Decided by:** the orchestrating agent, with the maintainer informed; the rule for
   positions without variation by the implementer.
+- **Extended by 33:** `resid_reference(plot = "qq")` returns the numbers of the band as a
+  table.
 
 ### 30. `reference = "normal"` in `resid_qq()` only for complete data and the expected information
 
@@ -795,6 +801,8 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
   - A model fitted to a covariance matrix with `information = "observed"` has no reference
     in the Q-Q plot, because `"robust"` needs the raw data.
 - **Refined by 32:** the error names a call only if it works for the model.
+- **Extended by 33:** the rule also holds for `resid_reference(plot = "qq")`; what this entry
+  says about `resid_reference()` is about `plot = "hopper"`.
 
 ### 31. `n_draws = 10000` in `resid_qq()`, `hopper_plot()` and `resid_reference()`
 
@@ -873,6 +881,50 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
     recommended reference suits the data.
   - The MCAR warning (entry 26) is not covered: it names the arguments of the reference to
     compare with, without checking that this reference is available.
+
+### 33. `resid_reference(plot = "qq")` returns the reference of the Q-Q plot
+
+- **Date:** 2026-12-24.
+- **Decision:** `resid_reference()` gets a last argument `plot = c("hopper", "qq")`.
+  - `"hopper"`, the default, returns the table of entry 20, unchanged.
+  - `"qq"` returns one row per point of the Q-Q plot, groups in the order of the fit and
+    `z` increasing within a group, with the columns `group` (multi-group fits only),
+    `pair`, `z`, `expected`, `median`, `tail`, `lower`, `upper` and `p_value`. `tail`,
+    `lower` and `upper` are `NA` for the points that are not compared (entry 27). `n_max`
+    is not used.
+  - `resid_qq()` and this table come from the same internal function, so that they agree
+    for the same arguments and the same `seed`. The rules of the Q-Q plot hold for the
+    table too: `"normal"` is available for the same fits (entries 28 and 30; what they say
+    about `resid_reference()` is about `plot = "hopper"`), and missing values give the
+    MCAR warning of entry 26.
+  - If the reference is not available, the call that the error recommends (entry 32) ends
+    with `plot = "qq"`. Without it, the call would work but return the other table.
+- **Alternatives:**
+  - a second exported function for the table of the Q-Q plot;
+  - the name `type`, which is the type of residual in `resid_cor()`;
+  - leaving the limits and the p-value in the data of the `ggplot2` object only, the state
+    before;
+  - both tables as a list by default, with `plot = c("hopper", "qq")` meaning both. Reasons
+    against it:
+    1. In the same signature, `reference = c("robust", "normal")` means that the first value
+       is the default, so that the same notation would have two meanings.
+    2. The default call would return a list instead of a tibble, the type of the result would
+       depend on the argument, and existing code such as `resid_reference(fit)$p_value`
+       would break.
+    3. The references are not available for the same fits: `"normal"` for an MLR fit works
+       for the hopper table and is an error for the Q-Q table (entry 28). A default of both
+       would fail where only one table is wanted.
+    4. Every default call would simulate twice.
+
+    A third value that returns both tables as a named list, and needs lavaan's table of
+    residuals only once, can be added later without breaking anything.
+- **Evidence:** none needed (interface). `test-resid_qq.R`, "resid_reference(plot = \"qq\")
+  returns the numbers that the plot shows", compares the table with the points, the median
+  line and the ribbons of the plot; `test-resid_reference_advice.R` runs the recommended
+  calls.
+- **Decided by:** the maintainer (the interface, the columns and the default of one table,
+  the last on the recommendation of the orchestrating agent; in a pull request of its own);
+  the form of the recommended call by the orchestrating agent.
 
 ## Development material
 

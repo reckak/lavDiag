@@ -110,6 +110,46 @@ test_that("several groups: two ribbons per panel and one test", {
   expect_equal(nrow(p$layers[[5]]$data), 4)
 })
 
+test_that("resid_reference(plot = \"qq\") returns the numbers that the plot shows", {
+  same <- function(fit, ...) {
+    p <- resid_qq(fit, ..., n_draws = 200, seed = 2)
+    x <- resid_reference(fit, ..., n_draws = 200, seed = 2, plot = "qq")
+    if (!"group" %in% names(x)) x$group <- "1"
+    points <- qq_layer(p, "GeomPoint")
+    median <- qq_layer(p, "GeomLine")
+    ribbon <- qq_layer(p, "GeomRibbon")
+    expect_equal(nrow(points), nrow(x))
+    groups <- sort(unique(x$group))     # panels in alphabetical order
+    for (g in seq_along(groups)) {
+      xg   <- x[x$group == groups[g], ]
+      tail <- xg[!is.na(xg$tail), ]
+      expect_identical(points$x[points$PANEL == g], xg$expected)
+      expect_identical(points$y[points$PANEL == g], xg$z)
+      expect_identical(median$x[median$PANEL == g], xg$expected)
+      expect_identical(median$y[median$PANEL == g], xg$median)
+      # one ribbon per tail
+      band <- ribbon[ribbon$PANEL == g, ]
+      band <- band[order(band$x), ]
+      expect_identical(band$x, tail$expected)
+      expect_identical(band$ymin, tail$lower)
+      expect_identical(band$ymax, tail$upper)
+      expect_identical(match(band$group, unique(band$group)),
+                       match(tail$tail, c("lower", "upper")))
+    }
+    expect_match(p$labels$caption, paste("p =", format(x$p_value[1], digits = 3)), fixed = TRUE)
+  }
+  same(.fit_hs_cont(), reference = "robust")
+  same(.fit_hs_cont(group = "school"), reference = "normal", level = 0.8)
+  skip_on_cran()
+  same(.fit_hs_cont(), reference = "normal", level = 0.9)
+  same(.fit_hs_cont(group = "school", group.equal = "loadings"), reference = "robust")
+  same(.fit_hs_cont(estimator = "MLR"), reference = "robust", information = "observed")
+  # missing values: one warning each
+  fit <- .fit_hs_cont(missing = "ml", n_miss = 30)
+  expect_length(testthat::capture_warnings(same(fit, reference = "robust")), 2)
+  expect_no_warning(same(fit, reference = "robust", information = "observed"))
+})
+
 test_that("pairs without sampling variance are at zero, small tails are drawn as bars", {
   # 6 and 10 pairs: one point per tail
   for (fit in list(.fit_rescov(), .fit_mixed_rescov())) {

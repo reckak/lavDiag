@@ -60,7 +60,8 @@ fitted lavaan model (fit)
 |
 +-- resid_cor(fit) ............................. lavaan::lavResiduals() as a tidy table
 |     +-- resid_qq(fit) ....................... Q-Q plot of residual z-statistics
-|     |     +-- .resid_qq_reference()   reference = "robust" or "normal" (resid_qq_helpers.R)
+|     |     +-- .resid_qq_reference()   reference = "robust" or "normal" (resid_qq_helpers.R);
+|     |     |   |                           also resid_reference(plot = "qq")
 |     |     |   +-- .resid_qq_prepare()     points, factor B, divisors; .resid_ref_observed(),
 |     |     |   |                           the first half of .hopper_reference() below
 |     |     |   +-- .resid_qq_envelope()    draws, centring, tails, two-sided .global_envelope()
@@ -68,8 +69,10 @@ fitted lavaan model (fit)
 |     +-- hopper_plot(fit) .................... largest absolute residual correlations
 |     |     +-- .hopper_plot_band()   reference = "robust" or "normal": the data of
 |     |         .hopper_reference() with band, median and caption
-|     +-- resid_reference(fit) ................ the same reference as a table
-|           +-- .hopper_reference()   shared by both functions (resid_reference_helpers.R)
+|     +-- resid_reference(fit) ................ the numbers of either band as a table
+|           +-- .resid_qq_reference() plot = "qq": see resid_qq() above
+|           +-- .hopper_reference()   plot = "hopper", the default; shared with hopper_plot()
+|               |                     (resid_reference_helpers.R)
 |               +-- .resid_reference_supported()  list of supported models, error otherwise
 |               +-- .resid_cor_acov()             covariance matrix V = B B' of the residuals
 |               +-- .resid_acov_check()           standard errors against lavResiduals()
@@ -632,10 +635,12 @@ separate check).
 
 ## Reference for the largest residual correlations
 
-`resid_reference()` and `hopper_plot(reference = )` compare the ordered
-absolute Bentler residual correlations with their distribution under a correct
-model. Both call `.hopper_reference()`, so they agree exactly for the same
-`seed`. The simulations behind the design are in
+`resid_reference()` (with `plot = "hopper"`, its default) and
+`hopper_plot(reference = )` compare the ordered absolute Bentler residual
+correlations with their distribution under a correct model. Both call
+`.hopper_reference()`, so they agree exactly for the same `seed`. With
+`plot = "qq"`, `resid_reference()` returns the reference of the next section
+instead. The simulations behind the design are in
 `dev/simulations/hopper-reference/` (`README.md` there).
 
 1. **Covariance matrix.** Under a correct model the residuals are asymptotically
@@ -699,7 +704,10 @@ model. Both call `.hopper_reference()`, so they agree exactly for the same
    other information). `"normal"` with `"observed"` never exists.
    - If one works, the error is the reason plus one sentence with the complete call, e.g.
      ``Use `hopper_plot(fit, reference = "robust", information = "observed")`.`` The
-     argument `fun` of `.hopper_reference()` is the name of the exported function.
+     argument `fun` of both engines is the name of the exported function. The call must
+     return what the user asked for, so that for `resid_reference(plot = "qq")` it ends
+     with `plot = "qq"`; the Q-Q engine passes `plot = "qq"` to
+     `.resid_ref_unavailable()` for this purpose.
    - If none works, the error has no advice. It gives the reason once if it is the same
      for all combinations (numbers in it may differ), otherwise for each reference or
      combination (`.resid_ref_no_reference()`). Errors that concern one reference only
@@ -737,8 +745,10 @@ Unsupported models are errors (`.resid_reference_supported()`).
 `resid_qq(reference = )` compares the ordered z-statistics of all Bentler residual
 correlations with their distribution under a correct model. The covariance matrix V,
 the supported models, the run-time check and the MCAR warning are those of the previous
-section (`.resid_ref_observed()`). The simulations behind the design are in
-`dev/simulations/resid-qq-envelope/`, the decisions in `dev/decisions.md`, entries 27-32.
+section (`.resid_ref_observed()`). `resid_reference(plot = "qq")` returns the same
+numbers as a table: both call `.resid_qq_reference()`. The simulations behind the design
+are in `dev/simulations/resid-qq-envelope/`, the decisions in `dev/decisions.md`, entries
+27-33.
 
 1. **Displayed statistic** (`.resid_qq_prepare()`). The points are the z-statistics of
    `resid_cor()`, or `cor / se` without them. Pairs without sampling variance are shown
@@ -766,11 +776,11 @@ section (`.resid_ref_observed()`). The simulations behind the design are in
    `.resid_qq_prepare()` turns the reason into the error. If a check of
    `.resid_reference_supported()` that concerns every reference rejects the fit too (e.g.
    bootstrap standard errors, zero degrees of freedom), the user gets that reason instead.
-   The rule is not in the shared helpers, because `hopper_plot()` and `resid_reference()`
-   accept these fits. What the user can do instead is added as described in point 4 of the
-   previous section: usually `"robust"`. A model fitted to a covariance matrix with
-   `information = "observed"` has no reference at all: `"robust"` needs the raw data, and
-   both errors say so.
+   The rule is not in the shared helpers, because `hopper_plot()` and
+   `resid_reference(plot = "hopper")` accept these fits. What the user can do instead is
+   added as described in point 4 of the previous section: usually `"robust"`. A model
+   fitted to a covariance matrix with `information = "observed"` has no reference at all:
+   `"robust"` needs the raw data, and both errors say so.
 4. **Test** (`.resid_qq_envelope()`). Every curve, observed or simulated, has its mean over
    all points of the group subtracted. The lowest and the highest k = ceiling(0.10 m) of
    the m points of each group (`.resid_qq_tail_share`) are then compared for all groups
@@ -792,6 +802,9 @@ order of the fit and `z` increasing within a group:
 | `tail` | `"lower"`, `"upper"`, or `NA` for points that are not compared |
 | `lower`, `upper` | limits; `NA` where `tail` is |
 | `p_value` | of the joint test, the same in all rows |
+
+`resid_reference(plot = "qq")` returns these columns in this order, without `group` for a
+single group.
 
 The plot draws one ribbon per value of `tail` in each panel, so that nothing connects the
 two tails. A tail with a single point (up to ten points in the group) gets a bar.
