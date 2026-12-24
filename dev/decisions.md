@@ -1007,7 +1007,7 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
     of the same three; `"normalized"`, `"standardized"` and `"standardized.mplus"` are not on
     the scale of a correlation or covariance.
 - **Evidence:**
-  - The pull request of this entry: the list against which lavaan checks `type`, read in
+  - PR #56: the list against which lavaan checks `type`, read in
     `R/lav_residuals.R` of every release on CRAN from 0.5-14 to 0.7-4. It is the same from
     0.6-3, the first release with `lavResiduals()`, to 0.7-4, and none of the three values
     is in it. Run with lavaan 0.6-19 and 0.7-4: the three values end in the error above.
