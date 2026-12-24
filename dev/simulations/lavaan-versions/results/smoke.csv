@@ -1,0 +1,1051 @@
+"lavaan","fit","call","status","digest","error","warning"
+"0.6-19","hs_ml","<fit>","ok",NA,NA,NA
+"0.6-19","hs_ml","model_info","ok",304,NA,NA
+"0.6-19","hs_ml","parameter_estimates(std.all)","ok",348.36776,NA,NA
+"0.6-19","hs_ml","factor_scores(se=TRUE)","ok",58271.288,NA,NA
+"0.6-19","hs_ml","factor_scores(method=EBM)","ok",57703.696,NA,NA
+"0.6-19","hs_ml","lavPredict_parallel(seq)","ok",57860.436,NA,"lavPredict_parallel() is deprecated; use factor_scores() instead. See help(""lavPredict_parallel"") for the differences in the output."
+"0.6-19","hs_ml","plausible_values","ok",116452.98,NA,NA
+"0.6-19","hs_ml","augment","ERROR",NA,"Model was not fitted with meanstructure = TRUE, but it is required.",NA
+"0.6-19","hs_ml","prepare(plan=none)","ok",49876.874,NA,NA
+"0.6-19","hs_ml","item_data(seq)","ERROR",NA,"Model was not fitted with meanstructure = TRUE, but it is required.",NA
+"0.6-19","hs_ml","resid_cor","ok",72.157139,NA,NA
+"0.6-19","hs_ml","resid_corrplot","ok",NA,NA,NA
+"0.6-19","hs_ml","resid_qq","ok",118.65726,NA,NA
+"0.6-19","hs_ml","resid_qq(robust)","ERROR",NA,"No reference band is available for the Q-Q plot of this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lavInspect.lavaan(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-19","hs_ml","resid_qq(normal)","ERROR",NA,"No reference band is available for the Q-Q plot of this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lavInspect.lavaan(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-19","hs_ml","hopper_plot","ok",45.565145,NA,NA
+"0.6-19","hs_ml","hopper_plot(robust)","ERROR",NA,"No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lavInspect.lavaan(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-19","hs_ml","hopper_plot(normal)","ERROR",NA,"No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lavInspect.lavaan(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-19","hs_ml","resid_reference(robust)","ERROR",NA,"No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lavInspect.lavaan(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-19","hs_ml","resid_reference(normal)","ERROR",NA,"No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lavInspect.lavaan(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-19","hs_ml","resid_reference(robust, qq)","ERROR",NA,"No reference band is available for the Q-Q plot of this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lavInspect.lavaan(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-19","hs_ml","plot_cfa","ok",0,NA,"Model was not fitted with meanstructure = TRUE; intercepts will not be shown. Refit the model with meanstructure = TRUE if you need intercepts."
+"0.6-19","hs_mlr","<fit>","ok",NA,NA,NA
+"0.6-19","hs_mlr","model_info","ok",304,NA,NA
+"0.6-19","hs_mlr","parameter_estimates(std.all)","ok",310.77426,NA,NA
+"0.6-19","hs_mlr","factor_scores(se=TRUE)","ok",58271.288,NA,NA
+"0.6-19","hs_mlr","factor_scores(method=EBM)","ok",57703.696,NA,NA
+"0.6-19","hs_mlr","lavPredict_parallel(seq)","ok",57860.436,NA,"lavPredict_parallel() is deprecated; use factor_scores() instead. See help(""lavPredict_parallel"") for the differences in the output."
+"0.6-19","hs_mlr","plausible_values","ok",116452.98,NA,NA
+"0.6-19","hs_mlr","augment","ERROR",NA,"Model was not fitted with meanstructure = TRUE, but it is required.",NA
+"0.6-19","hs_mlr","prepare(plan=none)","ok",49876.874,NA,NA
+"0.6-19","hs_mlr","resid_cor","ok",61.165679,NA,NA
+"0.6-19","hs_mlr","resid_corrplot","ok",NA,NA,NA
+"0.6-19","hs_mlr","resid_qq","ok",107.6658,NA,NA
+"0.6-19","hs_mlr","resid_qq(robust)","ERROR",NA,"No reference band is available for the Q-Q plot of this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lavInspect.lavaan(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-19","hs_mlr","resid_qq(normal)","ERROR",NA,"No reference band is available for the Q-Q plot of this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lavInspect.lavaan(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-19","hs_mlr","hopper_plot","ok",41.994317,NA,NA
+"0.6-19","hs_mlr","hopper_plot(robust)","ERROR",NA,"No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lavInspect.lavaan(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-19","hs_mlr","hopper_plot(normal)","ERROR",NA,"No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lavInspect.lavaan(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-19","hs_mlr","resid_reference(robust)","ERROR",NA,"No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lavInspect.lavaan(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-19","hs_mlr","resid_reference(normal)","ERROR",NA,"No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lavInspect.lavaan(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-19","hs_mlr","resid_reference(robust, qq)","ERROR",NA,"No reference band is available for the Q-Q plot of this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lavInspect.lavaan(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-19","hs_mlr","plot_cfa","ok",0,NA,"Model was not fitted with meanstructure = TRUE; intercepts will not be shown. Refit the model with meanstructure = TRUE if you need intercepts."
+"0.6-19","hs_mg","<fit>","ok",NA,NA,NA
+"0.6-19","hs_mg","model_info","ok",304,NA,NA
+"0.6-19","hs_mg","parameter_estimates(std.all)","ok",1093.0958,NA,NA
+"0.6-19","hs_mg","factor_scores(se=TRUE)","ok",58388.831,NA,NA
+"0.6-19","hs_mg","factor_scores(method=EBM)","ok",57858.645,NA,NA
+"0.6-19","hs_mg","lavPredict_parallel(seq)","ok",58001.758,NA,"lavPredict_parallel() is deprecated; use factor_scores() instead. See help(""lavPredict_parallel"") for the differences in the output."
+"0.6-19","hs_mg","plausible_values","ok",116744.86,NA,NA
+"0.6-19","hs_mg","augment","ok",94355.077,NA,NA
+"0.6-19","hs_mg","prepare(plan=none)","ok",206013.74,NA,NA
+"0.6-19","hs_mg","item_data(seq)","ok",360979.19,NA,NA
+"0.6-19","hs_mg","item_plot","ok",137421.77,NA,NA
+"0.6-19","hs_mg","resid_cor","ok",113.92515,NA,NA
+"0.6-19","hs_mg","resid_corrplot","ok",NA,NA,NA
+"0.6-19","hs_mg","resid_qq","ok",206.9254,NA,NA
+"0.6-19","hs_mg","resid_qq(robust)","ERROR",NA,"No reference band is available for the Q-Q plot of this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lavInspect.lavaan(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-19","hs_mg","resid_qq(normal)","ERROR",NA,"No reference band is available for the Q-Q plot of this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lavInspect.lavaan(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-19","hs_mg","hopper_plot","ok",119.44199,NA,NA
+"0.6-19","hs_mg","hopper_plot(robust)","ERROR",NA,"No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lavInspect.lavaan(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-19","hs_mg","hopper_plot(normal)","ERROR",NA,"No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lavInspect.lavaan(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-19","hs_mg","resid_reference(robust)","ERROR",NA,"No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lavInspect.lavaan(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-19","hs_mg","resid_reference(normal)","ERROR",NA,"No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lavInspect.lavaan(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-19","hs_mg","resid_reference(robust, qq)","ERROR",NA,"No reference band is available for the Q-Q plot of this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lavInspect.lavaan(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-19","hs_mg","plot_cfa","ok",0,NA,NA
+"0.6-19","hs_fiml","<fit>","ok",NA,NA,NA
+"0.6-19","hs_fiml","model_info","ok",304,NA,NA
+"0.6-19","hs_fiml","parameter_estimates(std.all)","ok",634.51439,NA,NA
+"0.6-19","hs_fiml","factor_scores(se=TRUE)","ok",57554.152,NA,NA
+"0.6-19","hs_fiml","factor_scores(method=EBM)","ok",56949.842,NA,NA
+"0.6-19","hs_fiml","lavPredict_parallel(seq)","ok",57120.019,NA,"lavPredict_parallel() is deprecated; use factor_scores() instead. See help(""lavPredict_parallel"") for the differences in the output."
+"0.6-19","hs_fiml","plausible_values","ok",114940.83,NA,NA
+"0.6-19","hs_fiml","augment","ok",93311.032,NA,NA
+"0.6-19","hs_fiml","prepare(plan=none)","ok",57990.488,NA,NA
+"0.6-19","hs_fiml","resid_cor","ok",61.944088,NA,NA
+"0.6-19","hs_fiml","resid_corrplot","ok",NA,NA,NA
+"0.6-19","hs_fiml","resid_qq","ok",108.44421,NA,NA
+"0.6-19","hs_fiml","resid_qq(robust)","ERROR",NA,"No reference band is available for the Q-Q plot of this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lavInspect.lavaan(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-19","hs_fiml","resid_qq(normal)","ERROR",NA,"No reference band is available for the Q-Q plot of this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lavInspect.lavaan(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-19","hs_fiml","hopper_plot","ok",41.453574,NA,NA
+"0.6-19","hs_fiml","hopper_plot(robust)","ERROR",NA,"No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lavInspect.lavaan(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-19","hs_fiml","hopper_plot(normal)","ERROR",NA,"No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lavInspect.lavaan(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-19","hs_fiml","resid_reference(robust)","ERROR",NA,"No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lavInspect.lavaan(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-19","hs_fiml","resid_reference(normal)","ERROR",NA,"No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lavInspect.lavaan(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-19","hs_fiml","resid_reference(robust, qq)","ERROR",NA,"No reference band is available for the Q-Q plot of this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lavInspect.lavaan(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-19","hs_fiml","plot_cfa","ok",0,NA,NA
+"0.6-19","ord","<fit>","ok",NA,NA,NA
+"0.6-19","ord","model_info","ok",303,NA,NA
+"0.6-19","ord","parameter_estimates(std.all)","ok",71.908715,NA,NA
+"0.6-19","ord","factor_scores(se=TRUE)","ok",46890.51,NA,"lavaan->lav_predict_internal(): standard errors not available (yet) for non-normal data || The rule ""se"" for extreme factor scores needs standard errors of the ML scores, which lavaan did not return; the rule ""mad"" is used instead."
+"0.6-19","ord","factor_scores(method=EBM)","ok",46855.721,NA,NA
+"0.6-19","ord","lavPredict_parallel(seq)","ok",46890.51,NA,"lavPredict_parallel() is deprecated; use factor_scores() instead. See help(""lavPredict_parallel"") for the differences in the output. || lavaan->lav_predict_internal(): standard errors not available (yet) for non-normal data || The rule ""se"" for extreme factor scores needs standard errors of the ML scores, which lavaan did not return; the rule ""mad"" is used instead."
+"0.6-19","ord","plausible_values","ok",94660.649,NA,NA
+"0.6-19","ord","augment","ok",52659.779,NA,"lavaan->lav_predict_internal(): standard errors not available (yet) for non-normal data || The rule ""se"" for extreme factor scores needs standard errors of the ML scores, which lavaan did not return; the rule ""mad"" is used instead."
+"0.6-19","ord","prepare(plan=none)","ok",6525.1151,NA,"lavaan->lav_predict_internal(): standard errors not available (yet) for non-normal data || The rule ""se"" for extreme factor scores needs standard errors of the ML scores, which lavaan did not return; the rule ""mad"" is used instead."
+"0.6-19","ord","resid_cor","ok",5.2072631e-08,NA,NA
+"0.6-19","ord","resid_corrplot","ok",NA,NA,NA
+"0.6-19","ord","resid_qq","ok",3.2388476,NA,NA
+"0.6-19","ord","resid_qq(robust)","ERROR",NA,"No reference band is available for the Q-Q plot of this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lavInspect.lavaan(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-19","ord","resid_qq(normal)","ERROR",NA,"No reference band is available for the Q-Q plot of this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lavInspect.lavaan(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-19","ord","hopper_plot","ok",5.2072631e-08,NA,NA
+"0.6-19","ord","hopper_plot(robust)","ERROR",NA,"No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lavInspect.lavaan(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-19","ord","hopper_plot(normal)","ERROR",NA,"No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lavInspect.lavaan(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-19","ord","resid_reference(robust)","ERROR",NA,"No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lavInspect.lavaan(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-19","ord","resid_reference(normal)","ERROR",NA,"No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lavInspect.lavaan(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-19","ord","resid_reference(robust, qq)","ERROR",NA,"No reference band is available for the Q-Q plot of this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lavInspect.lavaan(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-19","ord","plot_cfa","ok",0,NA,NA
+"0.6-19","mixed","<fit>","ok",NA,NA,NA
+"0.6-19","mixed","model_info","ok",1003,NA,NA
+"0.6-19","mixed","parameter_estimates(std.all)","ok",205.40411,NA,NA
+"0.6-19","mixed","factor_scores(se=TRUE)","ok",509263.83,NA,"lavaan->lav_predict_internal(): standard errors not available (yet) for non-normal data || The rule ""se"" for extreme factor scores needs standard errors of the ML scores, which lavaan did not return; the rule ""mad"" is used instead."
+"0.6-19","mixed","factor_scores(method=EBM)","ok",508821.78,NA,NA
+"0.6-19","mixed","lavPredict_parallel(seq)","ok",509263.83,NA,"lavPredict_parallel() is deprecated; use factor_scores() instead. See help(""lavPredict_parallel"") for the differences in the output. || lavaan->lav_predict_internal(): standard errors not available (yet) for non-normal data || The rule ""se"" for extreme factor scores needs standard errors of the ML scores, which lavaan did not return; the rule ""mad"" is used instead."
+"0.6-19","mixed","plausible_values","ok",1021253.9,NA,NA
+"0.6-19","mixed","augment","ok",533946.69,NA,"lavaan->lav_predict_internal(): standard errors not available (yet) for non-normal data || The rule ""se"" for extreme factor scores needs standard errors of the ML scores, which lavaan did not return; the rule ""mad"" is used instead."
+"0.6-19","mixed","prepare(plan=none)","ok",22687.821,NA,"lavaan->lav_predict_internal(): standard errors not available (yet) for non-normal data || The rule ""se"" for extreme factor scores needs standard errors of the ML scores, which lavaan did not return; the rule ""mad"" is used instead."
+"0.6-19","mixed","item_data(seq)","ok",578592.92,NA,"lavaan->lav_predict_internal(): standard errors not available (yet) for non-normal data || The rule ""se"" for extreme factor scores needs standard errors of the ML scores, which lavaan did not return; the rule ""mad"" is used instead. || item_data(): 343 of 1000 cases (34%) had extreme or non-finite ML factor scores (no finite ML estimate, typically all indicators of a factor in the lowest or highest category) and were re-scored with EBM. Their scores do not follow the model's relation between latent variable and responses, so the empirical curves and the agreement metrics can show misfit that is not in the data, mostly at the ends of the latent range. scores = ""pv"" (plausible values) avoids this. || Iteration limit reached without full convergence - check carefully || item_data(): the factor scores (almost) determine the responses to: o3 (89% of cases); o2 (55% of cases); o1 (100% of cases). The GAM of these items gives the observed category a fitted probability of 1 (within 1e-08) for more than half of the cases (share in parentheses): the empirical curve is close to a step function. With complete separation the GAM has no finite estimate, and the curve between the steps and its CI are arbitrary. This happens for an item that dominates its factor and for factors with few categorical items; the factor scores then mostly reflect the item itself, so the agreement of the empirical and the model-based curve says little about model fit."
+"0.6-19","mixed","item_plot","ok",18330.636,NA,NA
+"0.6-19","mixed","resid_cor","ok",0.52618488,NA,NA
+"0.6-19","mixed","resid_corrplot","ok",NA,NA,NA
+"0.6-19","mixed","resid_qq","ERROR",NA,"`resid_qq()` needs residual z-statistics or SE to compute them, but neither `z` nor `se` are available from `resid_cor()`.",NA
+"0.6-19","mixed","resid_qq(robust)","ERROR",NA,"No reference band is available for the Q-Q plot of this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lavInspect.lavaan(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-19","mixed","resid_qq(normal)","ERROR",NA,"No reference band is available for the Q-Q plot of this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lavInspect.lavaan(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-19","mixed","hopper_plot","ok",0.52618488,NA,NA
+"0.6-19","mixed","hopper_plot(robust)","ERROR",NA,"No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lavInspect.lavaan(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-19","mixed","hopper_plot(normal)","ERROR",NA,"No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lavInspect.lavaan(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-19","mixed","resid_reference(robust)","ERROR",NA,"No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lavInspect.lavaan(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-19","mixed","resid_reference(normal)","ERROR",NA,"No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lavInspect.lavaan(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-19","mixed","resid_reference(robust, qq)","ERROR",NA,"No reference band is available for the Q-Q plot of this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lavInspect.lavaan(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-19","mixed","plot_cfa","ok",0,NA,NA
+"0.6-19","mixed_th","<fit>","ok",NA,NA,NA
+"0.6-19","mixed_th","model_info","ok",1003,NA,NA
+"0.6-19","mixed_th","parameter_estimates(std.all)","ok",205.4041,NA,NA
+"0.6-19","mixed_th","factor_scores(se=TRUE)","ok",509333.64,NA,"lavaan->lav_predict_internal(): standard errors not available (yet) for non-normal data || The rule ""se"" for extreme factor scores needs standard errors of the ML scores, which lavaan did not return; the rule ""mad"" is used instead."
+"0.6-19","mixed_th","factor_scores(method=EBM)","ok",508859.15,NA,NA
+"0.6-19","mixed_th","lavPredict_parallel(seq)","ok",509333.64,NA,"lavPredict_parallel() is deprecated; use factor_scores() instead. See help(""lavPredict_parallel"") for the differences in the output. || lavaan->lav_predict_internal(): standard errors not available (yet) for non-normal data || The rule ""se"" for extreme factor scores needs standard errors of the ML scores, which lavaan did not return; the rule ""mad"" is used instead."
+"0.6-19","mixed_th","plausible_values","ok",1021380.9,NA,NA
+"0.6-19","mixed_th","augment","ok",534176.78,NA,"lavaan->lav_predict_internal(): standard errors not available (yet) for non-normal data || The rule ""se"" for extreme factor scores needs standard errors of the ML scores, which lavaan did not return; the rule ""mad"" is used instead."
+"0.6-19","mixed_th","prepare(plan=none)","ok",22693.966,NA,"lavaan->lav_predict_internal(): standard errors not available (yet) for non-normal data || The rule ""se"" for extreme factor scores needs standard errors of the ML scores, which lavaan did not return; the rule ""mad"" is used instead."
+"0.6-19","mixed_th","resid_cor","ok",0.52618439,NA,NA
+"0.6-19","mixed_th","resid_corrplot","ok",NA,NA,NA
+"0.6-19","mixed_th","resid_qq","ERROR",NA,"`resid_qq()` needs residual z-statistics or SE to compute them, but neither `z` nor `se` are available from `resid_cor()`.",NA
+"0.6-19","mixed_th","resid_qq(robust)","ERROR",NA,"No reference band is available for the Q-Q plot of this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lavInspect.lavaan(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-19","mixed_th","resid_qq(normal)","ERROR",NA,"No reference band is available for the Q-Q plot of this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lavInspect.lavaan(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-19","mixed_th","hopper_plot","ok",0.52618439,NA,NA
+"0.6-19","mixed_th","hopper_plot(robust)","ERROR",NA,"No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lavInspect.lavaan(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-19","mixed_th","hopper_plot(normal)","ERROR",NA,"No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lavInspect.lavaan(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-19","mixed_th","resid_reference(robust)","ERROR",NA,"No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lavInspect.lavaan(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-19","mixed_th","resid_reference(normal)","ERROR",NA,"No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lavInspect.lavaan(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-19","mixed_th","resid_reference(robust, qq)","ERROR",NA,"No reference band is available for the Q-Q plot of this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lavInspect.lavaan(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-19","mixed_th","plot_cfa","ok",0,NA,NA
+"0.6-19","mixed_mg","<fit>","ok",NA,NA,NA
+"0.6-19","mixed_mg","model_info","ok",2003,NA,NA
+"0.6-19","mixed_mg","parameter_estimates(std.all)","ok",447.98205,NA,NA
+"0.6-19","mixed_mg","factor_scores(se=TRUE)","ok",2019546.1,NA,"lavaan->lav_predict_internal(): standard errors not available (yet) for non-normal data || The rule ""se"" for extreme factor scores needs standard errors of the ML scores, which lavaan did not return; the rule ""mad"" is used instead."
+"0.6-19","mixed_mg","factor_scores(method=EBM)","ok",2018782.1,NA,NA
+"0.6-19","mixed_mg","lavPredict_parallel(seq)","ok",2019546.1,NA,"lavPredict_parallel() is deprecated; use factor_scores() instead. See help(""lavPredict_parallel"") for the differences in the output. || lavaan->lav_predict_internal(): standard errors not available (yet) for non-normal data || The rule ""se"" for extreme factor scores needs standard errors of the ML scores, which lavaan did not return; the rule ""mad"" is used instead."
+"0.6-19","mixed_mg","plausible_values","ok",4044628,NA,NA
+"0.6-19","mixed_mg","augment","ok",2069098.7,NA,"lavaan->lav_predict_internal(): standard errors not available (yet) for non-normal data || The rule ""se"" for extreme factor scores needs standard errors of the ML scores, which lavaan did not return; the rule ""mad"" is used instead."
+"0.6-19","mixed_mg","prepare(plan=none)","ok",85579.063,NA,"lavaan->lav_predict_internal(): standard errors not available (yet) for non-normal data || The rule ""se"" for extreme factor scores needs standard errors of the ML scores, which lavaan did not return; the rule ""mad"" is used instead."
+"0.6-19","mixed_mg","item_data(seq)","ok",2199765,NA,"lavaan->lav_predict_internal(): standard errors not available (yet) for non-normal data || The rule ""se"" for extreme factor scores needs standard errors of the ML scores, which lavaan did not return; the rule ""mad"" is used instead. || item_data(): 641 of 2000 cases (32%) had extreme or non-finite ML factor scores (no finite ML estimate, typically all indicators of a factor in the lowest or highest category) and were re-scored with EBM. Their scores do not follow the model's relation between latent variable and responses, so the empirical curves and the agreement metrics can show misfit that is not in the data, mostly at the ends of the latent range. scores = ""pv"" (plausible values) avoids this. || Fitting terminated with step failure - check results carefully || Iteration limit reached without full convergence - check carefully || item_data(): the factor scores (almost) determine the responses to: o3, group 1 (100% of cases); o3, group 2 (56% of cases); o2, group 1 (100% of cases); o2, group 2 (51% of cases); o1, group 1 (100% of cases); o1, group 2 (100% of cases). The GAM of these items gives the observed category a fitted probability of 1 (within 1e-08) for more than half of the cases (share in parentheses): the empirical curve is close to a step function. With complete separation the GAM has no finite estimate, and the curve between the steps and its CI are arbitrary. This happens for an item that dominates its factor and for factors with few categorical items; the factor scores then mostly reflect the item itself, so the agreement of the empirical and the model-based curve says little about model fit."
+"0.6-19","mixed_mg","item_plot","ok",96808.626,NA,NA
+"0.6-19","mixed_mg","resid_cor","ok",1.2721396,NA,NA
+"0.6-19","mixed_mg","resid_corrplot","ok",NA,NA,NA
+"0.6-19","mixed_mg","resid_qq","ERROR",NA,"`resid_qq()` needs residual z-statistics or SE to compute them, but neither `z` nor `se` are available from `resid_cor()`.",NA
+"0.6-19","mixed_mg","resid_qq(robust)","ERROR",NA,"No reference band is available for the Q-Q plot of this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lavInspect.lavaan(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-19","mixed_mg","resid_qq(normal)","ERROR",NA,"No reference band is available for the Q-Q plot of this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lavInspect.lavaan(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-19","mixed_mg","hopper_plot","ok",46.27214,NA,NA
+"0.6-19","mixed_mg","hopper_plot(robust)","ERROR",NA,"No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lavInspect.lavaan(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-19","mixed_mg","hopper_plot(normal)","ERROR",NA,"No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lavInspect.lavaan(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-19","mixed_mg","resid_reference(robust)","ERROR",NA,"No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lavInspect.lavaan(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-19","mixed_mg","resid_reference(normal)","ERROR",NA,"No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lavInspect.lavaan(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-19","mixed_mg","resid_reference(robust, qq)","ERROR",NA,"No reference band is available for the Q-Q plot of this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lavInspect.lavaan(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-19","mixed_mg","plot_cfa","ok",0,NA,NA
+"0.6-20","hs_ml","<fit>","ok",NA,NA,NA
+"0.6-20","hs_ml","model_info","ok",304,NA,NA
+"0.6-20","hs_ml","parameter_estimates(std.all)","ok",348.36776,NA,NA
+"0.6-20","hs_ml","factor_scores(se=TRUE)","ok",58271.288,NA,NA
+"0.6-20","hs_ml","factor_scores(method=EBM)","ok",57703.696,NA,NA
+"0.6-20","hs_ml","lavPredict_parallel(seq)","ok",57860.436,NA,"lavPredict_parallel() is deprecated; use factor_scores() instead. See help(""lavPredict_parallel"") for the differences in the output."
+"0.6-20","hs_ml","plausible_values","ok",116452.98,NA,NA
+"0.6-20","hs_ml","augment","ERROR",NA,"Model was not fitted with meanstructure = TRUE, but it is required.",NA
+"0.6-20","hs_ml","prepare(plan=none)","ok",49876.874,NA,NA
+"0.6-20","hs_ml","item_data(seq)","ERROR",NA,"Model was not fitted with meanstructure = TRUE, but it is required.",NA
+"0.6-20","hs_ml","resid_cor","ok",72.157139,NA,NA
+"0.6-20","hs_ml","resid_corrplot","ok",NA,NA,NA
+"0.6-20","hs_ml","resid_qq","ok",118.65726,NA,NA
+"0.6-20","hs_ml","resid_qq(robust)","ERROR",NA,"No reference band is available for the Q-Q plot of this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lavInspect.lavaan(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-20","hs_ml","resid_qq(normal)","ERROR",NA,"No reference band is available for the Q-Q plot of this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lavInspect.lavaan(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-20","hs_ml","hopper_plot","ok",45.565145,NA,NA
+"0.6-20","hs_ml","hopper_plot(robust)","ERROR",NA,"No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lavInspect.lavaan(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-20","hs_ml","hopper_plot(normal)","ERROR",NA,"No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lavInspect.lavaan(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-20","hs_ml","resid_reference(robust)","ERROR",NA,"No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lavInspect.lavaan(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-20","hs_ml","resid_reference(normal)","ERROR",NA,"No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lavInspect.lavaan(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-20","hs_ml","resid_reference(robust, qq)","ERROR",NA,"No reference band is available for the Q-Q plot of this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lavInspect.lavaan(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-20","hs_ml","plot_cfa","ok",0,NA,"Model was not fitted with meanstructure = TRUE; intercepts will not be shown. Refit the model with meanstructure = TRUE if you need intercepts."
+"0.6-20","hs_mlr","<fit>","ok",NA,NA,NA
+"0.6-20","hs_mlr","model_info","ok",304,NA,NA
+"0.6-20","hs_mlr","parameter_estimates(std.all)","ok",310.77426,NA,NA
+"0.6-20","hs_mlr","factor_scores(se=TRUE)","ok",58271.288,NA,NA
+"0.6-20","hs_mlr","factor_scores(method=EBM)","ok",57703.696,NA,NA
+"0.6-20","hs_mlr","lavPredict_parallel(seq)","ok",57860.436,NA,"lavPredict_parallel() is deprecated; use factor_scores() instead. See help(""lavPredict_parallel"") for the differences in the output."
+"0.6-20","hs_mlr","plausible_values","ok",116452.98,NA,NA
+"0.6-20","hs_mlr","augment","ERROR",NA,"Model was not fitted with meanstructure = TRUE, but it is required.",NA
+"0.6-20","hs_mlr","prepare(plan=none)","ok",49876.874,NA,NA
+"0.6-20","hs_mlr","resid_cor","ok",61.165679,NA,NA
+"0.6-20","hs_mlr","resid_corrplot","ok",NA,NA,NA
+"0.6-20","hs_mlr","resid_qq","ok",107.6658,NA,NA
+"0.6-20","hs_mlr","resid_qq(robust)","ERROR",NA,"No reference band is available for the Q-Q plot of this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lavInspect.lavaan(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-20","hs_mlr","resid_qq(normal)","ERROR",NA,"No reference band is available for the Q-Q plot of this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lavInspect.lavaan(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-20","hs_mlr","hopper_plot","ok",41.994317,NA,NA
+"0.6-20","hs_mlr","hopper_plot(robust)","ERROR",NA,"No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lavInspect.lavaan(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-20","hs_mlr","hopper_plot(normal)","ERROR",NA,"No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lavInspect.lavaan(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-20","hs_mlr","resid_reference(robust)","ERROR",NA,"No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lavInspect.lavaan(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-20","hs_mlr","resid_reference(normal)","ERROR",NA,"No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lavInspect.lavaan(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-20","hs_mlr","resid_reference(robust, qq)","ERROR",NA,"No reference band is available for the Q-Q plot of this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lavInspect.lavaan(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-20","hs_mlr","plot_cfa","ok",0,NA,"Model was not fitted with meanstructure = TRUE; intercepts will not be shown. Refit the model with meanstructure = TRUE if you need intercepts."
+"0.6-20","hs_mg","<fit>","ok",NA,NA,NA
+"0.6-20","hs_mg","model_info","ok",304,NA,NA
+"0.6-20","hs_mg","parameter_estimates(std.all)","ok",1093.0958,NA,NA
+"0.6-20","hs_mg","factor_scores(se=TRUE)","ok",58388.831,NA,NA
+"0.6-20","hs_mg","factor_scores(method=EBM)","ok",57858.645,NA,NA
+"0.6-20","hs_mg","lavPredict_parallel(seq)","ok",58001.758,NA,"lavPredict_parallel() is deprecated; use factor_scores() instead. See help(""lavPredict_parallel"") for the differences in the output."
+"0.6-20","hs_mg","plausible_values","ok",116744.86,NA,NA
+"0.6-20","hs_mg","augment","ok",94355.077,NA,NA
+"0.6-20","hs_mg","prepare(plan=none)","ok",206013.74,NA,NA
+"0.6-20","hs_mg","item_data(seq)","ok",360979.19,NA,NA
+"0.6-20","hs_mg","item_plot","ok",137421.77,NA,NA
+"0.6-20","hs_mg","resid_cor","ok",113.92515,NA,NA
+"0.6-20","hs_mg","resid_corrplot","ok",NA,NA,NA
+"0.6-20","hs_mg","resid_qq","ok",206.9254,NA,NA
+"0.6-20","hs_mg","resid_qq(robust)","ERROR",NA,"No reference band is available for the Q-Q plot of this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lavInspect.lavaan(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-20","hs_mg","resid_qq(normal)","ERROR",NA,"No reference band is available for the Q-Q plot of this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lavInspect.lavaan(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-20","hs_mg","hopper_plot","ok",119.44199,NA,NA
+"0.6-20","hs_mg","hopper_plot(robust)","ERROR",NA,"No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lavInspect.lavaan(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-20","hs_mg","hopper_plot(normal)","ERROR",NA,"No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lavInspect.lavaan(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-20","hs_mg","resid_reference(robust)","ERROR",NA,"No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lavInspect.lavaan(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-20","hs_mg","resid_reference(normal)","ERROR",NA,"No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lavInspect.lavaan(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-20","hs_mg","resid_reference(robust, qq)","ERROR",NA,"No reference band is available for the Q-Q plot of this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lavInspect.lavaan(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-20","hs_mg","plot_cfa","ok",0,NA,NA
+"0.6-20","hs_fiml","<fit>","ok",NA,NA,NA
+"0.6-20","hs_fiml","model_info","ok",304,NA,NA
+"0.6-20","hs_fiml","parameter_estimates(std.all)","ok",634.51439,NA,NA
+"0.6-20","hs_fiml","factor_scores(se=TRUE)","ok",57554.152,NA,NA
+"0.6-20","hs_fiml","factor_scores(method=EBM)","ok",56949.842,NA,NA
+"0.6-20","hs_fiml","lavPredict_parallel(seq)","ok",57120.019,NA,"lavPredict_parallel() is deprecated; use factor_scores() instead. See help(""lavPredict_parallel"") for the differences in the output."
+"0.6-20","hs_fiml","plausible_values","ok",114940.83,NA,NA
+"0.6-20","hs_fiml","augment","ok",93311.032,NA,NA
+"0.6-20","hs_fiml","prepare(plan=none)","ok",57990.488,NA,NA
+"0.6-20","hs_fiml","resid_cor","ok",61.944088,NA,NA
+"0.6-20","hs_fiml","resid_corrplot","ok",NA,NA,NA
+"0.6-20","hs_fiml","resid_qq","ok",108.44421,NA,NA
+"0.6-20","hs_fiml","resid_qq(robust)","ERROR",NA,"No reference band is available for the Q-Q plot of this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lavInspect.lavaan(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-20","hs_fiml","resid_qq(normal)","ERROR",NA,"No reference band is available for the Q-Q plot of this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lavInspect.lavaan(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-20","hs_fiml","hopper_plot","ok",41.453574,NA,NA
+"0.6-20","hs_fiml","hopper_plot(robust)","ERROR",NA,"No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lavInspect.lavaan(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-20","hs_fiml","hopper_plot(normal)","ERROR",NA,"No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lavInspect.lavaan(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-20","hs_fiml","resid_reference(robust)","ERROR",NA,"No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lavInspect.lavaan(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-20","hs_fiml","resid_reference(normal)","ERROR",NA,"No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lavInspect.lavaan(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-20","hs_fiml","resid_reference(robust, qq)","ERROR",NA,"No reference band is available for the Q-Q plot of this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lavInspect.lavaan(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-20","hs_fiml","plot_cfa","ok",0,NA,NA
+"0.6-20","ord","<fit>","ok",NA,NA,NA
+"0.6-20","ord","model_info","ok",303,NA,NA
+"0.6-20","ord","parameter_estimates(std.all)","ok",71.908715,NA,NA
+"0.6-20","ord","factor_scores(se=TRUE)","ok",46890.51,NA,"lavaan->lav_predict_internal(): standard errors not available (yet) for non-normal data || The rule ""se"" for extreme factor scores needs standard errors of the ML scores, which lavaan did not return; the rule ""mad"" is used instead."
+"0.6-20","ord","factor_scores(method=EBM)","ok",46855.721,NA,NA
+"0.6-20","ord","lavPredict_parallel(seq)","ok",46890.51,NA,"lavPredict_parallel() is deprecated; use factor_scores() instead. See help(""lavPredict_parallel"") for the differences in the output. || lavaan->lav_predict_internal(): standard errors not available (yet) for non-normal data || The rule ""se"" for extreme factor scores needs standard errors of the ML scores, which lavaan did not return; the rule ""mad"" is used instead."
+"0.6-20","ord","plausible_values","ok",94660.649,NA,NA
+"0.6-20","ord","augment","ok",52659.779,NA,"lavaan->lav_predict_internal(): standard errors not available (yet) for non-normal data || The rule ""se"" for extreme factor scores needs standard errors of the ML scores, which lavaan did not return; the rule ""mad"" is used instead."
+"0.6-20","ord","prepare(plan=none)","ok",6525.1151,NA,"lavaan->lav_predict_internal(): standard errors not available (yet) for non-normal data || The rule ""se"" for extreme factor scores needs standard errors of the ML scores, which lavaan did not return; the rule ""mad"" is used instead."
+"0.6-20","ord","resid_cor","ok",5.2072631e-08,NA,NA
+"0.6-20","ord","resid_corrplot","ok",NA,NA,NA
+"0.6-20","ord","resid_qq","ok",3.2388476,NA,NA
+"0.6-20","ord","resid_qq(robust)","ERROR",NA,"No reference band is available for the Q-Q plot of this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lavInspect.lavaan(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-20","ord","resid_qq(normal)","ERROR",NA,"No reference band is available for the Q-Q plot of this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lavInspect.lavaan(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-20","ord","hopper_plot","ok",5.2072631e-08,NA,NA
+"0.6-20","ord","hopper_plot(robust)","ERROR",NA,"No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lavInspect.lavaan(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-20","ord","hopper_plot(normal)","ERROR",NA,"No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lavInspect.lavaan(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-20","ord","resid_reference(robust)","ERROR",NA,"No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lavInspect.lavaan(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-20","ord","resid_reference(normal)","ERROR",NA,"No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lavInspect.lavaan(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-20","ord","resid_reference(robust, qq)","ERROR",NA,"No reference band is available for the Q-Q plot of this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lavInspect.lavaan(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-20","ord","plot_cfa","ok",0,NA,NA
+"0.6-20","mixed","<fit>","ok",NA,NA,NA
+"0.6-20","mixed","model_info","ok",1003,NA,NA
+"0.6-20","mixed","parameter_estimates(std.all)","ok",205.40411,NA,NA
+"0.6-20","mixed","factor_scores(se=TRUE)","ok",509263.83,NA,"lavaan->lav_predict_internal(): standard errors not available (yet) for non-normal data || The rule ""se"" for extreme factor scores needs standard errors of the ML scores, which lavaan did not return; the rule ""mad"" is used instead."
+"0.6-20","mixed","factor_scores(method=EBM)","ok",508821.78,NA,NA
+"0.6-20","mixed","lavPredict_parallel(seq)","ok",509263.83,NA,"lavPredict_parallel() is deprecated; use factor_scores() instead. See help(""lavPredict_parallel"") for the differences in the output. || lavaan->lav_predict_internal(): standard errors not available (yet) for non-normal data || The rule ""se"" for extreme factor scores needs standard errors of the ML scores, which lavaan did not return; the rule ""mad"" is used instead."
+"0.6-20","mixed","plausible_values","ok",1021253.9,NA,NA
+"0.6-20","mixed","augment","ok",533946.69,NA,"lavaan->lav_predict_internal(): standard errors not available (yet) for non-normal data || The rule ""se"" for extreme factor scores needs standard errors of the ML scores, which lavaan did not return; the rule ""mad"" is used instead."
+"0.6-20","mixed","prepare(plan=none)","ok",22687.821,NA,"lavaan->lav_predict_internal(): standard errors not available (yet) for non-normal data || The rule ""se"" for extreme factor scores needs standard errors of the ML scores, which lavaan did not return; the rule ""mad"" is used instead."
+"0.6-20","mixed","item_data(seq)","ok",578592.92,NA,"lavaan->lav_predict_internal(): standard errors not available (yet) for non-normal data || The rule ""se"" for extreme factor scores needs standard errors of the ML scores, which lavaan did not return; the rule ""mad"" is used instead. || item_data(): 343 of 1000 cases (34%) had extreme or non-finite ML factor scores (no finite ML estimate, typically all indicators of a factor in the lowest or highest category) and were re-scored with EBM. Their scores do not follow the model's relation between latent variable and responses, so the empirical curves and the agreement metrics can show misfit that is not in the data, mostly at the ends of the latent range. scores = ""pv"" (plausible values) avoids this. || Iteration limit reached without full convergence - check carefully || item_data(): the factor scores (almost) determine the responses to: o3 (89% of cases); o2 (55% of cases); o1 (100% of cases). The GAM of these items gives the observed category a fitted probability of 1 (within 1e-08) for more than half of the cases (share in parentheses): the empirical curve is close to a step function. With complete separation the GAM has no finite estimate, and the curve between the steps and its CI are arbitrary. This happens for an item that dominates its factor and for factors with few categorical items; the factor scores then mostly reflect the item itself, so the agreement of the empirical and the model-based curve says little about model fit."
+"0.6-20","mixed","item_plot","ok",18330.636,NA,NA
+"0.6-20","mixed","resid_cor","ok",0.52618488,NA,NA
+"0.6-20","mixed","resid_corrplot","ok",NA,NA,NA
+"0.6-20","mixed","resid_qq","ERROR",NA,"`resid_qq()` needs residual z-statistics or SE to compute them, but neither `z` nor `se` are available from `resid_cor()`.",NA
+"0.6-20","mixed","resid_qq(robust)","ERROR",NA,"No reference band is available for the Q-Q plot of this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lavInspect.lavaan(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-20","mixed","resid_qq(normal)","ERROR",NA,"No reference band is available for the Q-Q plot of this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lavInspect.lavaan(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-20","mixed","hopper_plot","ok",0.52618488,NA,NA
+"0.6-20","mixed","hopper_plot(robust)","ERROR",NA,"No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lavInspect.lavaan(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-20","mixed","hopper_plot(normal)","ERROR",NA,"No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lavInspect.lavaan(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-20","mixed","resid_reference(robust)","ERROR",NA,"No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lavInspect.lavaan(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-20","mixed","resid_reference(normal)","ERROR",NA,"No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lavInspect.lavaan(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-20","mixed","resid_reference(robust, qq)","ERROR",NA,"No reference band is available for the Q-Q plot of this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lavInspect.lavaan(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-20","mixed","plot_cfa","ok",0,NA,NA
+"0.6-20","mixed_th","<fit>","ok",NA,NA,NA
+"0.6-20","mixed_th","model_info","ok",1003,NA,NA
+"0.6-20","mixed_th","parameter_estimates(std.all)","ok",205.4041,NA,NA
+"0.6-20","mixed_th","factor_scores(se=TRUE)","ok",509333.64,NA,"lavaan->lav_predict_internal(): standard errors not available (yet) for non-normal data || The rule ""se"" for extreme factor scores needs standard errors of the ML scores, which lavaan did not return; the rule ""mad"" is used instead."
+"0.6-20","mixed_th","factor_scores(method=EBM)","ok",508859.15,NA,NA
+"0.6-20","mixed_th","lavPredict_parallel(seq)","ok",509333.64,NA,"lavPredict_parallel() is deprecated; use factor_scores() instead. See help(""lavPredict_parallel"") for the differences in the output. || lavaan->lav_predict_internal(): standard errors not available (yet) for non-normal data || The rule ""se"" for extreme factor scores needs standard errors of the ML scores, which lavaan did not return; the rule ""mad"" is used instead."
+"0.6-20","mixed_th","plausible_values","ok",1021380.9,NA,NA
+"0.6-20","mixed_th","augment","ok",534176.78,NA,"lavaan->lav_predict_internal(): standard errors not available (yet) for non-normal data || The rule ""se"" for extreme factor scores needs standard errors of the ML scores, which lavaan did not return; the rule ""mad"" is used instead."
+"0.6-20","mixed_th","prepare(plan=none)","ok",22693.966,NA,"lavaan->lav_predict_internal(): standard errors not available (yet) for non-normal data || The rule ""se"" for extreme factor scores needs standard errors of the ML scores, which lavaan did not return; the rule ""mad"" is used instead."
+"0.6-20","mixed_th","resid_cor","ok",0.52618439,NA,NA
+"0.6-20","mixed_th","resid_corrplot","ok",NA,NA,NA
+"0.6-20","mixed_th","resid_qq","ERROR",NA,"`resid_qq()` needs residual z-statistics or SE to compute them, but neither `z` nor `se` are available from `resid_cor()`.",NA
+"0.6-20","mixed_th","resid_qq(robust)","ERROR",NA,"No reference band is available for the Q-Q plot of this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lavInspect.lavaan(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-20","mixed_th","resid_qq(normal)","ERROR",NA,"No reference band is available for the Q-Q plot of this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lavInspect.lavaan(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-20","mixed_th","hopper_plot","ok",0.52618439,NA,NA
+"0.6-20","mixed_th","hopper_plot(robust)","ERROR",NA,"No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lavInspect.lavaan(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-20","mixed_th","hopper_plot(normal)","ERROR",NA,"No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lavInspect.lavaan(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-20","mixed_th","resid_reference(robust)","ERROR",NA,"No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lavInspect.lavaan(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-20","mixed_th","resid_reference(normal)","ERROR",NA,"No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lavInspect.lavaan(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-20","mixed_th","resid_reference(robust, qq)","ERROR",NA,"No reference band is available for the Q-Q plot of this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lavInspect.lavaan(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-20","mixed_th","plot_cfa","ok",0,NA,NA
+"0.6-20","mixed_mg","<fit>","ok",NA,NA,NA
+"0.6-20","mixed_mg","model_info","ok",2003,NA,NA
+"0.6-20","mixed_mg","parameter_estimates(std.all)","ok",447.98205,NA,NA
+"0.6-20","mixed_mg","factor_scores(se=TRUE)","ok",2019546.1,NA,"lavaan->lav_predict_internal(): standard errors not available (yet) for non-normal data || The rule ""se"" for extreme factor scores needs standard errors of the ML scores, which lavaan did not return; the rule ""mad"" is used instead."
+"0.6-20","mixed_mg","factor_scores(method=EBM)","ok",2018782.1,NA,NA
+"0.6-20","mixed_mg","lavPredict_parallel(seq)","ok",2019546.1,NA,"lavPredict_parallel() is deprecated; use factor_scores() instead. See help(""lavPredict_parallel"") for the differences in the output. || lavaan->lav_predict_internal(): standard errors not available (yet) for non-normal data || The rule ""se"" for extreme factor scores needs standard errors of the ML scores, which lavaan did not return; the rule ""mad"" is used instead."
+"0.6-20","mixed_mg","plausible_values","ok",4044628,NA,NA
+"0.6-20","mixed_mg","augment","ok",2069098.7,NA,"lavaan->lav_predict_internal(): standard errors not available (yet) for non-normal data || The rule ""se"" for extreme factor scores needs standard errors of the ML scores, which lavaan did not return; the rule ""mad"" is used instead."
+"0.6-20","mixed_mg","prepare(plan=none)","ok",85579.063,NA,"lavaan->lav_predict_internal(): standard errors not available (yet) for non-normal data || The rule ""se"" for extreme factor scores needs standard errors of the ML scores, which lavaan did not return; the rule ""mad"" is used instead."
+"0.6-20","mixed_mg","item_data(seq)","ok",2199765,NA,"lavaan->lav_predict_internal(): standard errors not available (yet) for non-normal data || The rule ""se"" for extreme factor scores needs standard errors of the ML scores, which lavaan did not return; the rule ""mad"" is used instead. || item_data(): 641 of 2000 cases (32%) had extreme or non-finite ML factor scores (no finite ML estimate, typically all indicators of a factor in the lowest or highest category) and were re-scored with EBM. Their scores do not follow the model's relation between latent variable and responses, so the empirical curves and the agreement metrics can show misfit that is not in the data, mostly at the ends of the latent range. scores = ""pv"" (plausible values) avoids this. || Fitting terminated with step failure - check results carefully || Iteration limit reached without full convergence - check carefully || item_data(): the factor scores (almost) determine the responses to: o3, group 1 (100% of cases); o3, group 2 (56% of cases); o2, group 1 (100% of cases); o2, group 2 (51% of cases); o1, group 1 (100% of cases); o1, group 2 (100% of cases). The GAM of these items gives the observed category a fitted probability of 1 (within 1e-08) for more than half of the cases (share in parentheses): the empirical curve is close to a step function. With complete separation the GAM has no finite estimate, and the curve between the steps and its CI are arbitrary. This happens for an item that dominates its factor and for factors with few categorical items; the factor scores then mostly reflect the item itself, so the agreement of the empirical and the model-based curve says little about model fit."
+"0.6-20","mixed_mg","item_plot","ok",96808.626,NA,NA
+"0.6-20","mixed_mg","resid_cor","ok",1.2721396,NA,NA
+"0.6-20","mixed_mg","resid_corrplot","ok",NA,NA,NA
+"0.6-20","mixed_mg","resid_qq","ERROR",NA,"`resid_qq()` needs residual z-statistics or SE to compute them, but neither `z` nor `se` are available from `resid_cor()`.",NA
+"0.6-20","mixed_mg","resid_qq(robust)","ERROR",NA,"No reference band is available for the Q-Q plot of this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lavInspect.lavaan(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-20","mixed_mg","resid_qq(normal)","ERROR",NA,"No reference band is available for the Q-Q plot of this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lavInspect.lavaan(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-20","mixed_mg","hopper_plot","ok",46.27214,NA,NA
+"0.6-20","mixed_mg","hopper_plot(robust)","ERROR",NA,"No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lavInspect.lavaan(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-20","mixed_mg","hopper_plot(normal)","ERROR",NA,"No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lavInspect.lavaan(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-20","mixed_mg","resid_reference(robust)","ERROR",NA,"No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lavInspect.lavaan(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-20","mixed_mg","resid_reference(normal)","ERROR",NA,"No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lavInspect.lavaan(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-20","mixed_mg","resid_reference(robust, qq)","ERROR",NA,"No reference band is available for the Q-Q plot of this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lavInspect.lavaan(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-20","mixed_mg","plot_cfa","ok",0,NA,NA
+"0.6-21","hs_ml","<fit>","ok",NA,NA,NA
+"0.6-21","hs_ml","model_info","ok",304,NA,NA
+"0.6-21","hs_ml","parameter_estimates(std.all)","ok",348.36776,NA,NA
+"0.6-21","hs_ml","factor_scores(se=TRUE)","ok",58271.288,NA,NA
+"0.6-21","hs_ml","factor_scores(method=EBM)","ok",57703.696,NA,NA
+"0.6-21","hs_ml","lavPredict_parallel(seq)","ok",57860.436,NA,"lavPredict_parallel() is deprecated; use factor_scores() instead. See help(""lavPredict_parallel"") for the differences in the output."
+"0.6-21","hs_ml","plausible_values","ok",116452.98,NA,NA
+"0.6-21","hs_ml","augment","ERROR",NA,"Model was not fitted with meanstructure = TRUE, but it is required.",NA
+"0.6-21","hs_ml","prepare(plan=none)","ok",49876.874,NA,NA
+"0.6-21","hs_ml","item_data(seq)","ERROR",NA,"Model was not fitted with meanstructure = TRUE, but it is required.",NA
+"0.6-21","hs_ml","resid_cor","ok",72.157139,NA,NA
+"0.6-21","hs_ml","resid_corrplot","ok",NA,NA,NA
+"0.6-21","hs_ml","resid_qq","ok",118.65726,NA,NA
+"0.6-21","hs_ml","resid_qq(robust)","ERROR",NA,"No reference band is available for the Q-Q plot of this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-21","hs_ml","resid_qq(normal)","ERROR",NA,"No reference band is available for the Q-Q plot of this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-21","hs_ml","hopper_plot","ok",45.565145,NA,NA
+"0.6-21","hs_ml","hopper_plot(robust)","ERROR",NA,"No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-21","hs_ml","hopper_plot(normal)","ERROR",NA,"No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-21","hs_ml","resid_reference(robust)","ERROR",NA,"No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-21","hs_ml","resid_reference(normal)","ERROR",NA,"No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-21","hs_ml","resid_reference(robust, qq)","ERROR",NA,"No reference band is available for the Q-Q plot of this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-21","hs_ml","plot_cfa","ok",0,NA,"Model was not fitted with meanstructure = TRUE; intercepts will not be shown. Refit the model with meanstructure = TRUE if you need intercepts."
+"0.6-21","hs_mlr","<fit>","ok",NA,NA,NA
+"0.6-21","hs_mlr","model_info","ok",304,NA,NA
+"0.6-21","hs_mlr","parameter_estimates(std.all)","ok",310.77426,NA,NA
+"0.6-21","hs_mlr","factor_scores(se=TRUE)","ok",58271.288,NA,NA
+"0.6-21","hs_mlr","factor_scores(method=EBM)","ok",57703.696,NA,NA
+"0.6-21","hs_mlr","lavPredict_parallel(seq)","ok",57860.436,NA,"lavPredict_parallel() is deprecated; use factor_scores() instead. See help(""lavPredict_parallel"") for the differences in the output."
+"0.6-21","hs_mlr","plausible_values","ok",116452.98,NA,NA
+"0.6-21","hs_mlr","augment","ERROR",NA,"Model was not fitted with meanstructure = TRUE, but it is required.",NA
+"0.6-21","hs_mlr","prepare(plan=none)","ok",49876.874,NA,NA
+"0.6-21","hs_mlr","resid_cor","ok",61.165679,NA,NA
+"0.6-21","hs_mlr","resid_corrplot","ok",NA,NA,NA
+"0.6-21","hs_mlr","resid_qq","ok",107.6658,NA,NA
+"0.6-21","hs_mlr","resid_qq(robust)","ERROR",NA,"No reference band is available for the Q-Q plot of this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-21","hs_mlr","resid_qq(normal)","ERROR",NA,"No reference band is available for the Q-Q plot of this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-21","hs_mlr","hopper_plot","ok",41.994317,NA,NA
+"0.6-21","hs_mlr","hopper_plot(robust)","ERROR",NA,"No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-21","hs_mlr","hopper_plot(normal)","ERROR",NA,"No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-21","hs_mlr","resid_reference(robust)","ERROR",NA,"No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-21","hs_mlr","resid_reference(normal)","ERROR",NA,"No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-21","hs_mlr","resid_reference(robust, qq)","ERROR",NA,"No reference band is available for the Q-Q plot of this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-21","hs_mlr","plot_cfa","ok",0,NA,"Model was not fitted with meanstructure = TRUE; intercepts will not be shown. Refit the model with meanstructure = TRUE if you need intercepts."
+"0.6-21","hs_mg","<fit>","ok",NA,NA,NA
+"0.6-21","hs_mg","model_info","ok",304,NA,NA
+"0.6-21","hs_mg","parameter_estimates(std.all)","ok",1093.0958,NA,NA
+"0.6-21","hs_mg","factor_scores(se=TRUE)","ok",58388.831,NA,NA
+"0.6-21","hs_mg","factor_scores(method=EBM)","ok",57858.645,NA,NA
+"0.6-21","hs_mg","lavPredict_parallel(seq)","ok",58001.758,NA,"lavPredict_parallel() is deprecated; use factor_scores() instead. See help(""lavPredict_parallel"") for the differences in the output."
+"0.6-21","hs_mg","plausible_values","ok",116744.86,NA,NA
+"0.6-21","hs_mg","augment","ok",94355.077,NA,NA
+"0.6-21","hs_mg","prepare(plan=none)","ok",206013.74,NA,NA
+"0.6-21","hs_mg","item_data(seq)","ok",360979.19,NA,NA
+"0.6-21","hs_mg","item_plot","ok",137421.77,NA,NA
+"0.6-21","hs_mg","resid_cor","ok",113.92515,NA,NA
+"0.6-21","hs_mg","resid_corrplot","ok",NA,NA,NA
+"0.6-21","hs_mg","resid_qq","ok",206.9254,NA,NA
+"0.6-21","hs_mg","resid_qq(robust)","ERROR",NA,"No reference band is available for the Q-Q plot of this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-21","hs_mg","resid_qq(normal)","ERROR",NA,"No reference band is available for the Q-Q plot of this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-21","hs_mg","hopper_plot","ok",119.44199,NA,NA
+"0.6-21","hs_mg","hopper_plot(robust)","ERROR",NA,"No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-21","hs_mg","hopper_plot(normal)","ERROR",NA,"No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-21","hs_mg","resid_reference(robust)","ERROR",NA,"No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-21","hs_mg","resid_reference(normal)","ERROR",NA,"No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-21","hs_mg","resid_reference(robust, qq)","ERROR",NA,"No reference band is available for the Q-Q plot of this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-21","hs_mg","plot_cfa","ok",0,NA,NA
+"0.6-21","hs_fiml","<fit>","ok",NA,NA,NA
+"0.6-21","hs_fiml","model_info","ok",304,NA,NA
+"0.6-21","hs_fiml","parameter_estimates(std.all)","ok",634.51439,NA,NA
+"0.6-21","hs_fiml","factor_scores(se=TRUE)","ok",57554.152,NA,NA
+"0.6-21","hs_fiml","factor_scores(method=EBM)","ok",56949.842,NA,NA
+"0.6-21","hs_fiml","lavPredict_parallel(seq)","ok",57120.019,NA,"lavPredict_parallel() is deprecated; use factor_scores() instead. See help(""lavPredict_parallel"") for the differences in the output."
+"0.6-21","hs_fiml","plausible_values","ok",114940.83,NA,NA
+"0.6-21","hs_fiml","augment","ok",93311.032,NA,NA
+"0.6-21","hs_fiml","prepare(plan=none)","ok",57990.488,NA,NA
+"0.6-21","hs_fiml","resid_cor","ok",61.944088,NA,NA
+"0.6-21","hs_fiml","resid_corrplot","ok",NA,NA,NA
+"0.6-21","hs_fiml","resid_qq","ok",108.44421,NA,NA
+"0.6-21","hs_fiml","resid_qq(robust)","ERROR",NA,"No reference band is available for the Q-Q plot of this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-21","hs_fiml","resid_qq(normal)","ERROR",NA,"No reference band is available for the Q-Q plot of this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-21","hs_fiml","hopper_plot","ok",41.453574,NA,NA
+"0.6-21","hs_fiml","hopper_plot(robust)","ERROR",NA,"No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-21","hs_fiml","hopper_plot(normal)","ERROR",NA,"No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-21","hs_fiml","resid_reference(robust)","ERROR",NA,"No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-21","hs_fiml","resid_reference(normal)","ERROR",NA,"No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-21","hs_fiml","resid_reference(robust, qq)","ERROR",NA,"No reference band is available for the Q-Q plot of this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-21","hs_fiml","plot_cfa","ok",0,NA,NA
+"0.6-21","ord","<fit>","ok",NA,NA,NA
+"0.6-21","ord","model_info","ok",303,NA,NA
+"0.6-21","ord","parameter_estimates(std.all)","ok",71.908715,NA,NA
+"0.6-21","ord","factor_scores(se=TRUE)","ok",46890.51,NA,"lavaan->lav_predict_internal(): standard errors not available (yet) for non-normal data || The rule ""se"" for extreme factor scores needs standard errors of the ML scores, which lavaan did not return; the rule ""mad"" is used instead."
+"0.6-21","ord","factor_scores(method=EBM)","ok",46855.721,NA,NA
+"0.6-21","ord","lavPredict_parallel(seq)","ok",46890.51,NA,"lavPredict_parallel() is deprecated; use factor_scores() instead. See help(""lavPredict_parallel"") for the differences in the output. || lavaan->lav_predict_internal(): standard errors not available (yet) for non-normal data || The rule ""se"" for extreme factor scores needs standard errors of the ML scores, which lavaan did not return; the rule ""mad"" is used instead."
+"0.6-21","ord","plausible_values","ok",94660.649,NA,NA
+"0.6-21","ord","augment","ok",52659.779,NA,"lavaan->lav_predict_internal(): standard errors not available (yet) for non-normal data || The rule ""se"" for extreme factor scores needs standard errors of the ML scores, which lavaan did not return; the rule ""mad"" is used instead."
+"0.6-21","ord","prepare(plan=none)","ok",6525.1151,NA,"lavaan->lav_predict_internal(): standard errors not available (yet) for non-normal data || The rule ""se"" for extreme factor scores needs standard errors of the ML scores, which lavaan did not return; the rule ""mad"" is used instead."
+"0.6-21","ord","resid_cor","ok",5.2072631e-08,NA,NA
+"0.6-21","ord","resid_corrplot","ok",NA,NA,NA
+"0.6-21","ord","resid_qq","ok",3.2388476,NA,NA
+"0.6-21","ord","resid_qq(robust)","ERROR",NA,"No reference band is available for the Q-Q plot of this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-21","ord","resid_qq(normal)","ERROR",NA,"No reference band is available for the Q-Q plot of this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-21","ord","hopper_plot","ok",5.2072631e-08,NA,NA
+"0.6-21","ord","hopper_plot(robust)","ERROR",NA,"No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-21","ord","hopper_plot(normal)","ERROR",NA,"No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-21","ord","resid_reference(robust)","ERROR",NA,"No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-21","ord","resid_reference(normal)","ERROR",NA,"No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-21","ord","resid_reference(robust, qq)","ERROR",NA,"No reference band is available for the Q-Q plot of this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-21","ord","plot_cfa","ok",0,NA,NA
+"0.6-21","mixed","<fit>","ok",NA,NA,NA
+"0.6-21","mixed","model_info","ok",1003,NA,NA
+"0.6-21","mixed","parameter_estimates(std.all)","ok",205.40411,NA,NA
+"0.6-21","mixed","factor_scores(se=TRUE)","ok",509263.83,NA,"lavaan->lav_predict_internal(): standard errors not available (yet) for non-normal data || The rule ""se"" for extreme factor scores needs standard errors of the ML scores, which lavaan did not return; the rule ""mad"" is used instead."
+"0.6-21","mixed","factor_scores(method=EBM)","ok",508821.78,NA,NA
+"0.6-21","mixed","lavPredict_parallel(seq)","ok",509263.83,NA,"lavPredict_parallel() is deprecated; use factor_scores() instead. See help(""lavPredict_parallel"") for the differences in the output. || lavaan->lav_predict_internal(): standard errors not available (yet) for non-normal data || The rule ""se"" for extreme factor scores needs standard errors of the ML scores, which lavaan did not return; the rule ""mad"" is used instead."
+"0.6-21","mixed","plausible_values","ok",1021253.9,NA,NA
+"0.6-21","mixed","augment","ok",533946.69,NA,"lavaan->lav_predict_internal(): standard errors not available (yet) for non-normal data || The rule ""se"" for extreme factor scores needs standard errors of the ML scores, which lavaan did not return; the rule ""mad"" is used instead."
+"0.6-21","mixed","prepare(plan=none)","ok",22687.821,NA,"lavaan->lav_predict_internal(): standard errors not available (yet) for non-normal data || The rule ""se"" for extreme factor scores needs standard errors of the ML scores, which lavaan did not return; the rule ""mad"" is used instead."
+"0.6-21","mixed","item_data(seq)","ok",578592.92,NA,"lavaan->lav_predict_internal(): standard errors not available (yet) for non-normal data || The rule ""se"" for extreme factor scores needs standard errors of the ML scores, which lavaan did not return; the rule ""mad"" is used instead. || item_data(): 343 of 1000 cases (34%) had extreme or non-finite ML factor scores (no finite ML estimate, typically all indicators of a factor in the lowest or highest category) and were re-scored with EBM. Their scores do not follow the model's relation between latent variable and responses, so the empirical curves and the agreement metrics can show misfit that is not in the data, mostly at the ends of the latent range. scores = ""pv"" (plausible values) avoids this. || Iteration limit reached without full convergence - check carefully || item_data(): the factor scores (almost) determine the responses to: o3 (89% of cases); o2 (55% of cases); o1 (100% of cases). The GAM of these items gives the observed category a fitted probability of 1 (within 1e-08) for more than half of the cases (share in parentheses): the empirical curve is close to a step function. With complete separation the GAM has no finite estimate, and the curve between the steps and its CI are arbitrary. This happens for an item that dominates its factor and for factors with few categorical items; the factor scores then mostly reflect the item itself, so the agreement of the empirical and the model-based curve says little about model fit."
+"0.6-21","mixed","item_plot","ok",18330.636,NA,NA
+"0.6-21","mixed","resid_cor","ok",0.52618488,NA,NA
+"0.6-21","mixed","resid_corrplot","ok",NA,NA,NA
+"0.6-21","mixed","resid_qq","ERROR",NA,"`resid_qq()` needs residual z-statistics or SE to compute them, but neither `z` nor `se` are available from `resid_cor()`.",NA
+"0.6-21","mixed","resid_qq(robust)","ERROR",NA,"No reference band is available for the Q-Q plot of this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-21","mixed","resid_qq(normal)","ERROR",NA,"No reference band is available for the Q-Q plot of this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-21","mixed","hopper_plot","ok",0.52618488,NA,NA
+"0.6-21","mixed","hopper_plot(robust)","ERROR",NA,"No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-21","mixed","hopper_plot(normal)","ERROR",NA,"No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-21","mixed","resid_reference(robust)","ERROR",NA,"No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-21","mixed","resid_reference(normal)","ERROR",NA,"No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-21","mixed","resid_reference(robust, qq)","ERROR",NA,"No reference band is available for the Q-Q plot of this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-21","mixed","plot_cfa","ok",0,NA,NA
+"0.6-21","mixed_th","<fit>","ok",NA,NA,NA
+"0.6-21","mixed_th","model_info","ok",1003,NA,NA
+"0.6-21","mixed_th","parameter_estimates(std.all)","ok",205.4041,NA,NA
+"0.6-21","mixed_th","factor_scores(se=TRUE)","ok",509333.64,NA,"lavaan->lav_predict_internal(): standard errors not available (yet) for non-normal data || The rule ""se"" for extreme factor scores needs standard errors of the ML scores, which lavaan did not return; the rule ""mad"" is used instead."
+"0.6-21","mixed_th","factor_scores(method=EBM)","ok",508859.15,NA,NA
+"0.6-21","mixed_th","lavPredict_parallel(seq)","ok",509333.64,NA,"lavPredict_parallel() is deprecated; use factor_scores() instead. See help(""lavPredict_parallel"") for the differences in the output. || lavaan->lav_predict_internal(): standard errors not available (yet) for non-normal data || The rule ""se"" for extreme factor scores needs standard errors of the ML scores, which lavaan did not return; the rule ""mad"" is used instead."
+"0.6-21","mixed_th","plausible_values","ok",1021380.9,NA,NA
+"0.6-21","mixed_th","augment","ok",534176.78,NA,"lavaan->lav_predict_internal(): standard errors not available (yet) for non-normal data || The rule ""se"" for extreme factor scores needs standard errors of the ML scores, which lavaan did not return; the rule ""mad"" is used instead."
+"0.6-21","mixed_th","prepare(plan=none)","ok",22693.966,NA,"lavaan->lav_predict_internal(): standard errors not available (yet) for non-normal data || The rule ""se"" for extreme factor scores needs standard errors of the ML scores, which lavaan did not return; the rule ""mad"" is used instead."
+"0.6-21","mixed_th","resid_cor","ok",0.52618439,NA,NA
+"0.6-21","mixed_th","resid_corrplot","ok",NA,NA,NA
+"0.6-21","mixed_th","resid_qq","ERROR",NA,"`resid_qq()` needs residual z-statistics or SE to compute them, but neither `z` nor `se` are available from `resid_cor()`.",NA
+"0.6-21","mixed_th","resid_qq(robust)","ERROR",NA,"No reference band is available for the Q-Q plot of this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-21","mixed_th","resid_qq(normal)","ERROR",NA,"No reference band is available for the Q-Q plot of this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-21","mixed_th","hopper_plot","ok",0.52618439,NA,NA
+"0.6-21","mixed_th","hopper_plot(robust)","ERROR",NA,"No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-21","mixed_th","hopper_plot(normal)","ERROR",NA,"No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-21","mixed_th","resid_reference(robust)","ERROR",NA,"No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-21","mixed_th","resid_reference(normal)","ERROR",NA,"No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-21","mixed_th","resid_reference(robust, qq)","ERROR",NA,"No reference band is available for the Q-Q plot of this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-21","mixed_th","plot_cfa","ok",0,NA,NA
+"0.6-21","mixed_mg","<fit>","ok",NA,NA,NA
+"0.6-21","mixed_mg","model_info","ok",2003,NA,NA
+"0.6-21","mixed_mg","parameter_estimates(std.all)","ok",447.98205,NA,NA
+"0.6-21","mixed_mg","factor_scores(se=TRUE)","ok",2019546.1,NA,"lavaan->lav_predict_internal(): standard errors not available (yet) for non-normal data || The rule ""se"" for extreme factor scores needs standard errors of the ML scores, which lavaan did not return; the rule ""mad"" is used instead."
+"0.6-21","mixed_mg","factor_scores(method=EBM)","ok",2018782.1,NA,NA
+"0.6-21","mixed_mg","lavPredict_parallel(seq)","ok",2019546.1,NA,"lavPredict_parallel() is deprecated; use factor_scores() instead. See help(""lavPredict_parallel"") for the differences in the output. || lavaan->lav_predict_internal(): standard errors not available (yet) for non-normal data || The rule ""se"" for extreme factor scores needs standard errors of the ML scores, which lavaan did not return; the rule ""mad"" is used instead."
+"0.6-21","mixed_mg","plausible_values","ok",4044628,NA,NA
+"0.6-21","mixed_mg","augment","ok",2069098.7,NA,"lavaan->lav_predict_internal(): standard errors not available (yet) for non-normal data || The rule ""se"" for extreme factor scores needs standard errors of the ML scores, which lavaan did not return; the rule ""mad"" is used instead."
+"0.6-21","mixed_mg","prepare(plan=none)","ok",85579.063,NA,"lavaan->lav_predict_internal(): standard errors not available (yet) for non-normal data || The rule ""se"" for extreme factor scores needs standard errors of the ML scores, which lavaan did not return; the rule ""mad"" is used instead."
+"0.6-21","mixed_mg","item_data(seq)","ok",2199765,NA,"lavaan->lav_predict_internal(): standard errors not available (yet) for non-normal data || The rule ""se"" for extreme factor scores needs standard errors of the ML scores, which lavaan did not return; the rule ""mad"" is used instead. || item_data(): 641 of 2000 cases (32%) had extreme or non-finite ML factor scores (no finite ML estimate, typically all indicators of a factor in the lowest or highest category) and were re-scored with EBM. Their scores do not follow the model's relation between latent variable and responses, so the empirical curves and the agreement metrics can show misfit that is not in the data, mostly at the ends of the latent range. scores = ""pv"" (plausible values) avoids this. || Fitting terminated with step failure - check results carefully || Iteration limit reached without full convergence - check carefully || item_data(): the factor scores (almost) determine the responses to: o3, group 1 (100% of cases); o3, group 2 (56% of cases); o2, group 1 (100% of cases); o2, group 2 (51% of cases); o1, group 1 (100% of cases); o1, group 2 (100% of cases). The GAM of these items gives the observed category a fitted probability of 1 (within 1e-08) for more than half of the cases (share in parentheses): the empirical curve is close to a step function. With complete separation the GAM has no finite estimate, and the curve between the steps and its CI are arbitrary. This happens for an item that dominates its factor and for factors with few categorical items; the factor scores then mostly reflect the item itself, so the agreement of the empirical and the model-based curve says little about model fit."
+"0.6-21","mixed_mg","item_plot","ok",96808.626,NA,NA
+"0.6-21","mixed_mg","resid_cor","ok",1.2721396,NA,NA
+"0.6-21","mixed_mg","resid_corrplot","ok",NA,NA,NA
+"0.6-21","mixed_mg","resid_qq","ERROR",NA,"`resid_qq()` needs residual z-statistics or SE to compute them, but neither `z` nor `se` are available from `resid_cor()`.",NA
+"0.6-21","mixed_mg","resid_qq(robust)","ERROR",NA,"No reference band is available for the Q-Q plot of this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-21","mixed_mg","resid_qq(normal)","ERROR",NA,"No reference band is available for the Q-Q plot of this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-21","mixed_mg","hopper_plot","ok",46.27214,NA,NA
+"0.6-21","mixed_mg","hopper_plot(robust)","ERROR",NA,"No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-21","mixed_mg","hopper_plot(normal)","ERROR",NA,"No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-21","mixed_mg","resid_reference(robust)","ERROR",NA,"No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-21","mixed_mg","resid_reference(normal)","ERROR",NA,"No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-21","mixed_mg","resid_reference(robust, qq)","ERROR",NA,"No reference band is available for the Q-Q plot of this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect(): what argument unknown: ""constraints.nullspace"".",NA
+"0.6-21","mixed_mg","plot_cfa","ok",0,NA,NA
+"0.7-2","hs_ml","<fit>","ok",NA,NA,NA
+"0.7-2","hs_ml","model_info","ok",304,NA,NA
+"0.7-2","hs_ml","parameter_estimates(std.all)","ok",348.36776,NA,NA
+"0.7-2","hs_ml","factor_scores(se=TRUE)","ok",58271.288,NA,NA
+"0.7-2","hs_ml","factor_scores(method=EBM)","ok",57703.696,NA,NA
+"0.7-2","hs_ml","lavPredict_parallel(seq)","ok",57860.436,NA,"lavPredict_parallel() is deprecated; use factor_scores() instead. See help(""lavPredict_parallel"") for the differences in the output."
+"0.7-2","hs_ml","plausible_values","ok",116452.98,NA,NA
+"0.7-2","hs_ml","augment","ERROR",NA,"Model was not fitted with meanstructure = TRUE, but it is required.",NA
+"0.7-2","hs_ml","prepare(plan=none)","ok",49876.874,NA,NA
+"0.7-2","hs_ml","item_data(seq)","ERROR",NA,"Model was not fitted with meanstructure = TRUE, but it is required.",NA
+"0.7-2","hs_ml","resid_cor","ok",72.157139,NA,NA
+"0.7-2","hs_ml","resid_corrplot","ok",NA,NA,NA
+"0.7-2","hs_ml","resid_qq","ok",118.65726,NA,NA
+"0.7-2","hs_ml","resid_qq(robust)","ERROR",NA,"No reference band is available for the Q-Q plot of this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect(): what argument unknown: ""constraints.nullspace"".",NA
+"0.7-2","hs_ml","resid_qq(normal)","ERROR",NA,"No reference band is available for the Q-Q plot of this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect(): what argument unknown: ""constraints.nullspace"".",NA
+"0.7-2","hs_ml","hopper_plot","ok",45.565145,NA,NA
+"0.7-2","hs_ml","hopper_plot(robust)","ERROR",NA,"No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect(): what argument unknown: ""constraints.nullspace"".",NA
+"0.7-2","hs_ml","hopper_plot(normal)","ERROR",NA,"No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect(): what argument unknown: ""constraints.nullspace"".",NA
+"0.7-2","hs_ml","resid_reference(robust)","ERROR",NA,"No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect(): what argument unknown: ""constraints.nullspace"".",NA
+"0.7-2","hs_ml","resid_reference(normal)","ERROR",NA,"No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect(): what argument unknown: ""constraints.nullspace"".",NA
+"0.7-2","hs_ml","resid_reference(robust, qq)","ERROR",NA,"No reference band is available for the Q-Q plot of this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect(): what argument unknown: ""constraints.nullspace"".",NA
+"0.7-2","hs_ml","plot_cfa","ok",0,NA,"Model was not fitted with meanstructure = TRUE; intercepts will not be shown. Refit the model with meanstructure = TRUE if you need intercepts."
+"0.7-2","hs_mlr","<fit>","ok",NA,NA,NA
+"0.7-2","hs_mlr","model_info","ok",304,NA,NA
+"0.7-2","hs_mlr","parameter_estimates(std.all)","ok",310.77426,NA,NA
+"0.7-2","hs_mlr","factor_scores(se=TRUE)","ok",58271.288,NA,NA
+"0.7-2","hs_mlr","factor_scores(method=EBM)","ok",57703.696,NA,NA
+"0.7-2","hs_mlr","lavPredict_parallel(seq)","ok",57860.436,NA,"lavPredict_parallel() is deprecated; use factor_scores() instead. See help(""lavPredict_parallel"") for the differences in the output."
+"0.7-2","hs_mlr","plausible_values","ok",116452.98,NA,NA
+"0.7-2","hs_mlr","augment","ERROR",NA,"Model was not fitted with meanstructure = TRUE, but it is required.",NA
+"0.7-2","hs_mlr","prepare(plan=none)","ok",49876.874,NA,NA
+"0.7-2","hs_mlr","resid_cor","ok",61.165679,NA,NA
+"0.7-2","hs_mlr","resid_corrplot","ok",NA,NA,NA
+"0.7-2","hs_mlr","resid_qq","ok",107.6658,NA,NA
+"0.7-2","hs_mlr","resid_qq(robust)","ERROR",NA,"No reference band is available for the Q-Q plot of this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect(): what argument unknown: ""constraints.nullspace"".",NA
+"0.7-2","hs_mlr","resid_qq(normal)","ERROR",NA,"No reference band is available for the Q-Q plot of this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect(): what argument unknown: ""constraints.nullspace"".",NA
+"0.7-2","hs_mlr","hopper_plot","ok",41.994317,NA,NA
+"0.7-2","hs_mlr","hopper_plot(robust)","ERROR",NA,"No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect(): what argument unknown: ""constraints.nullspace"".",NA
+"0.7-2","hs_mlr","hopper_plot(normal)","ERROR",NA,"No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect(): what argument unknown: ""constraints.nullspace"".",NA
+"0.7-2","hs_mlr","resid_reference(robust)","ERROR",NA,"No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect(): what argument unknown: ""constraints.nullspace"".",NA
+"0.7-2","hs_mlr","resid_reference(normal)","ERROR",NA,"No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect(): what argument unknown: ""constraints.nullspace"".",NA
+"0.7-2","hs_mlr","resid_reference(robust, qq)","ERROR",NA,"No reference band is available for the Q-Q plot of this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect(): what argument unknown: ""constraints.nullspace"".",NA
+"0.7-2","hs_mlr","plot_cfa","ok",0,NA,"Model was not fitted with meanstructure = TRUE; intercepts will not be shown. Refit the model with meanstructure = TRUE if you need intercepts."
+"0.7-2","hs_mg","<fit>","ok",NA,NA,NA
+"0.7-2","hs_mg","model_info","ok",304,NA,NA
+"0.7-2","hs_mg","parameter_estimates(std.all)","ok",1093.0958,NA,NA
+"0.7-2","hs_mg","factor_scores(se=TRUE)","ok",58388.831,NA,NA
+"0.7-2","hs_mg","factor_scores(method=EBM)","ok",57858.645,NA,NA
+"0.7-2","hs_mg","lavPredict_parallel(seq)","ok",58001.758,NA,"lavPredict_parallel() is deprecated; use factor_scores() instead. See help(""lavPredict_parallel"") for the differences in the output."
+"0.7-2","hs_mg","plausible_values","ok",116744.86,NA,NA
+"0.7-2","hs_mg","augment","ok",94355.077,NA,NA
+"0.7-2","hs_mg","prepare(plan=none)","ok",206013.74,NA,NA
+"0.7-2","hs_mg","item_data(seq)","ok",360979.19,NA,NA
+"0.7-2","hs_mg","item_plot","ok",137421.77,NA,NA
+"0.7-2","hs_mg","resid_cor","ok",113.92515,NA,NA
+"0.7-2","hs_mg","resid_corrplot","ok",NA,NA,NA
+"0.7-2","hs_mg","resid_qq","ok",206.9254,NA,NA
+"0.7-2","hs_mg","resid_qq(robust)","ERROR",NA,"No reference band is available for the Q-Q plot of this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect(): what argument unknown: ""constraints.nullspace"".",NA
+"0.7-2","hs_mg","resid_qq(normal)","ERROR",NA,"No reference band is available for the Q-Q plot of this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect(): what argument unknown: ""constraints.nullspace"".",NA
+"0.7-2","hs_mg","hopper_plot","ok",119.44199,NA,NA
+"0.7-2","hs_mg","hopper_plot(robust)","ERROR",NA,"No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect(): what argument unknown: ""constraints.nullspace"".",NA
+"0.7-2","hs_mg","hopper_plot(normal)","ERROR",NA,"No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect(): what argument unknown: ""constraints.nullspace"".",NA
+"0.7-2","hs_mg","resid_reference(robust)","ERROR",NA,"No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect(): what argument unknown: ""constraints.nullspace"".",NA
+"0.7-2","hs_mg","resid_reference(normal)","ERROR",NA,"No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect(): what argument unknown: ""constraints.nullspace"".",NA
+"0.7-2","hs_mg","resid_reference(robust, qq)","ERROR",NA,"No reference band is available for the Q-Q plot of this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect(): what argument unknown: ""constraints.nullspace"".",NA
+"0.7-2","hs_mg","plot_cfa","ok",0,NA,NA
+"0.7-2","hs_fiml","<fit>","ok",NA,NA,NA
+"0.7-2","hs_fiml","model_info","ok",304,NA,NA
+"0.7-2","hs_fiml","parameter_estimates(std.all)","ok",634.51446,NA,NA
+"0.7-2","hs_fiml","factor_scores(se=TRUE)","ok",57554.152,NA,NA
+"0.7-2","hs_fiml","factor_scores(method=EBM)","ok",56949.842,NA,NA
+"0.7-2","hs_fiml","lavPredict_parallel(seq)","ok",57120.019,NA,"lavPredict_parallel() is deprecated; use factor_scores() instead. See help(""lavPredict_parallel"") for the differences in the output."
+"0.7-2","hs_fiml","plausible_values","ok",114940.83,NA,NA
+"0.7-2","hs_fiml","augment","ok",93311.033,NA,NA
+"0.7-2","hs_fiml","prepare(plan=none)","ok",57990.488,NA,NA
+"0.7-2","hs_fiml","resid_cor","ok",61.944296,NA,NA
+"0.7-2","hs_fiml","resid_corrplot","ok",NA,NA,NA
+"0.7-2","hs_fiml","resid_qq","ok",108.44442,NA,NA
+"0.7-2","hs_fiml","resid_qq(robust)","ERROR",NA,"No reference band is available for the Q-Q plot of this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect(): what argument unknown: ""constraints.nullspace"".",NA
+"0.7-2","hs_fiml","resid_qq(normal)","ERROR",NA,"No reference band is available for the Q-Q plot of this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect(): what argument unknown: ""constraints.nullspace"".",NA
+"0.7-2","hs_fiml","hopper_plot","ok",41.45359,NA,NA
+"0.7-2","hs_fiml","hopper_plot(robust)","ERROR",NA,"No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect(): what argument unknown: ""constraints.nullspace"".",NA
+"0.7-2","hs_fiml","hopper_plot(normal)","ERROR",NA,"No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect(): what argument unknown: ""constraints.nullspace"".",NA
+"0.7-2","hs_fiml","resid_reference(robust)","ERROR",NA,"No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect(): what argument unknown: ""constraints.nullspace"".",NA
+"0.7-2","hs_fiml","resid_reference(normal)","ERROR",NA,"No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect(): what argument unknown: ""constraints.nullspace"".",NA
+"0.7-2","hs_fiml","resid_reference(robust, qq)","ERROR",NA,"No reference band is available for the Q-Q plot of this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect(): what argument unknown: ""constraints.nullspace"".",NA
+"0.7-2","hs_fiml","plot_cfa","ok",0,NA,NA
+"0.7-2","ord","<fit>","ok",NA,NA,NA
+"0.7-2","ord","model_info","ok",303,NA,NA
+"0.7-2","ord","parameter_estimates(std.all)","ok",71.908715,NA,NA
+"0.7-2","ord","factor_scores(se=TRUE)","ok",46999.265,NA,NA
+"0.7-2","ord","factor_scores(method=EBM)","ok",46855.721,NA,NA
+"0.7-2","ord","lavPredict_parallel(seq)","ok",46890.51,NA,"lavPredict_parallel() is deprecated; use factor_scores() instead. See help(""lavPredict_parallel"") for the differences in the output."
+"0.7-2","ord","plausible_values","ok",94660.649,NA,NA
+"0.7-2","ord","augment","ok",52659.779,NA,NA
+"0.7-2","ord","prepare(plan=none)","ok",6525.1151,NA,NA
+"0.7-2","ord","resid_cor","ok",5.2072631e-08,NA,NA
+"0.7-2","ord","resid_corrplot","ok",NA,NA,NA
+"0.7-2","ord","resid_qq","ok",3.2388476,NA,NA
+"0.7-2","ord","resid_qq(robust)","ERROR",NA,"No reference band is available for the Q-Q plot of this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect(): what argument unknown: ""constraints.nullspace"".",NA
+"0.7-2","ord","resid_qq(normal)","ERROR",NA,"No reference band is available for the Q-Q plot of this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect(): what argument unknown: ""constraints.nullspace"".",NA
+"0.7-2","ord","hopper_plot","ok",5.2072631e-08,NA,NA
+"0.7-2","ord","hopper_plot(robust)","ERROR",NA,"No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect(): what argument unknown: ""constraints.nullspace"".",NA
+"0.7-2","ord","hopper_plot(normal)","ERROR",NA,"No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect(): what argument unknown: ""constraints.nullspace"".",NA
+"0.7-2","ord","resid_reference(robust)","ERROR",NA,"No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect(): what argument unknown: ""constraints.nullspace"".",NA
+"0.7-2","ord","resid_reference(normal)","ERROR",NA,"No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect(): what argument unknown: ""constraints.nullspace"".",NA
+"0.7-2","ord","resid_reference(robust, qq)","ERROR",NA,"No reference band is available for the Q-Q plot of this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect(): what argument unknown: ""constraints.nullspace"".",NA
+"0.7-2","ord","plot_cfa","ok",0,NA,NA
+"0.7-2","mixed","<fit>","ok",NA,NA,NA
+"0.7-2","mixed","model_info","ok",1003,NA,NA
+"0.7-2","mixed","parameter_estimates(std.all)","ok",205.40411,NA,NA
+"0.7-2","mixed","factor_scores(se=TRUE)","ok",510402.72,NA,NA
+"0.7-2","mixed","factor_scores(method=EBM)","ok",508821.78,NA,NA
+"0.7-2","mixed","lavPredict_parallel(seq)","ok",509263.83,NA,"lavPredict_parallel() is deprecated; use factor_scores() instead. See help(""lavPredict_parallel"") for the differences in the output."
+"0.7-2","mixed","plausible_values","ok",1021253.9,NA,NA
+"0.7-2","mixed","augment","ok",533946.69,NA,NA
+"0.7-2","mixed","prepare(plan=none)","ok",22687.821,NA,NA
+"0.7-2","mixed","item_data(seq)","ok",578592.92,NA,"item_data(): 343 of 1000 cases (34%) had extreme or non-finite ML factor scores (no finite ML estimate, typically all indicators of a factor in the lowest or highest category) and were re-scored with EBM. Their scores do not follow the model's relation between latent variable and responses, so the empirical curves and the agreement metrics can show misfit that is not in the data, mostly at the ends of the latent range. scores = ""pv"" (plausible values) avoids this. || Iteration limit reached without full convergence - check carefully || item_data(): the factor scores (almost) determine the responses to: o3 (89% of cases); o2 (55% of cases); o1 (100% of cases). The GAM of these items gives the observed category a fitted probability of 1 (within 1e-08) for more than half of the cases (share in parentheses): the empirical curve is close to a step function. With complete separation the GAM has no finite estimate, and the curve between the steps and its CI are arbitrary. This happens for an item that dominates its factor and for factors with few categorical items; the factor scores then mostly reflect the item itself, so the agreement of the empirical and the model-based curve says little about model fit."
+"0.7-2","mixed","item_plot","ok",18330.636,NA,NA
+"0.7-2","mixed","resid_cor","ok",10.525321,NA,NA
+"0.7-2","mixed","resid_corrplot","ok",NA,NA,NA
+"0.7-2","mixed","resid_qq","ok",29.712902,NA,NA
+"0.7-2","mixed","resid_qq(robust)","ERROR",NA,"No reference band is available for the Q-Q plot of this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect(): what argument unknown: ""constraints.nullspace"".",NA
+"0.7-2","mixed","resid_qq(normal)","ERROR",NA,"No reference band is available for the Q-Q plot of this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect(): what argument unknown: ""constraints.nullspace"".",NA
+"0.7-2","mixed","hopper_plot","ok",10.525321,NA,NA
+"0.7-2","mixed","hopper_plot(robust)","ERROR",NA,"No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect(): what argument unknown: ""constraints.nullspace"".",NA
+"0.7-2","mixed","hopper_plot(normal)","ERROR",NA,"No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect(): what argument unknown: ""constraints.nullspace"".",NA
+"0.7-2","mixed","resid_reference(robust)","ERROR",NA,"No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect(): what argument unknown: ""constraints.nullspace"".",NA
+"0.7-2","mixed","resid_reference(normal)","ERROR",NA,"No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect(): what argument unknown: ""constraints.nullspace"".",NA
+"0.7-2","mixed","resid_reference(robust, qq)","ERROR",NA,"No reference band is available for the Q-Q plot of this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect(): what argument unknown: ""constraints.nullspace"".",NA
+"0.7-2","mixed","plot_cfa","ok",0,NA,NA
+"0.7-2","mixed_th","<fit>","ok",NA,NA,NA
+"0.7-2","mixed_th","model_info","ok",1003,NA,NA
+"0.7-2","mixed_th","parameter_estimates(std.all)","ok",205.4041,NA,NA
+"0.7-2","mixed_th","factor_scores(se=TRUE)","ok",510575.67,NA,NA
+"0.7-2","mixed_th","factor_scores(method=EBM)","ok",508859.15,NA,NA
+"0.7-2","mixed_th","lavPredict_parallel(seq)","ok",509333.64,NA,"lavPredict_parallel() is deprecated; use factor_scores() instead. See help(""lavPredict_parallel"") for the differences in the output."
+"0.7-2","mixed_th","plausible_values","ok",1021380.9,NA,NA
+"0.7-2","mixed_th","augment","ok",534176.78,NA,NA
+"0.7-2","mixed_th","prepare(plan=none)","ok",22693.966,NA,NA
+"0.7-2","mixed_th","resid_cor","ok",10.525296,NA,NA
+"0.7-2","mixed_th","resid_corrplot","ok",NA,NA,NA
+"0.7-2","mixed_th","resid_qq","ok",29.712877,NA,NA
+"0.7-2","mixed_th","resid_qq(robust)","ERROR",NA,"No reference band is available for the Q-Q plot of this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect(): what argument unknown: ""constraints.nullspace"".",NA
+"0.7-2","mixed_th","resid_qq(normal)","ERROR",NA,"No reference band is available for the Q-Q plot of this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect(): what argument unknown: ""constraints.nullspace"".",NA
+"0.7-2","mixed_th","hopper_plot","ok",10.525296,NA,NA
+"0.7-2","mixed_th","hopper_plot(robust)","ERROR",NA,"No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect(): what argument unknown: ""constraints.nullspace"".",NA
+"0.7-2","mixed_th","hopper_plot(normal)","ERROR",NA,"No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect(): what argument unknown: ""constraints.nullspace"".",NA
+"0.7-2","mixed_th","resid_reference(robust)","ERROR",NA,"No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect(): what argument unknown: ""constraints.nullspace"".",NA
+"0.7-2","mixed_th","resid_reference(normal)","ERROR",NA,"No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect(): what argument unknown: ""constraints.nullspace"".",NA
+"0.7-2","mixed_th","resid_reference(robust, qq)","ERROR",NA,"No reference band is available for the Q-Q plot of this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect(): what argument unknown: ""constraints.nullspace"".",NA
+"0.7-2","mixed_th","plot_cfa","ok",0,NA,NA
+"0.7-2","mixed_mg","<fit>","ok",NA,NA,NA
+"0.7-2","mixed_mg","model_info","ok",2003,NA,NA
+"0.7-2","mixed_mg","parameter_estimates(std.all)","ok",447.98205,NA,NA
+"0.7-2","mixed_mg","factor_scores(se=TRUE)","ok",2021891.9,NA,NA
+"0.7-2","mixed_mg","factor_scores(method=EBM)","ok",2018755.4,NA,NA
+"0.7-2","mixed_mg","lavPredict_parallel(seq)","ok",2019691.2,NA,"lavPredict_parallel() is deprecated; use factor_scores() instead. See help(""lavPredict_parallel"") for the differences in the output."
+"0.7-2","mixed_mg","plausible_values","ok",4044628,NA,NA
+"0.7-2","mixed_mg","augment","ok",2069565.5,NA,NA
+"0.7-2","mixed_mg","prepare(plan=none)","ok",85596.293,NA,NA
+"0.7-2","mixed_mg","item_data(seq)","ok",2199402,NA,"item_data(): 641 of 2000 cases (32%) had extreme or non-finite ML factor scores (no finite ML estimate, typically all indicators of a factor in the lowest or highest category) and were re-scored with EBM. Their scores do not follow the model's relation between latent variable and responses, so the empirical curves and the agreement metrics can show misfit that is not in the data, mostly at the ends of the latent range. scores = ""pv"" (plausible values) avoids this. || Fitting terminated with step failure - check results carefully || Iteration limit reached without full convergence - check carefully || item_data(): the factor scores (almost) determine the responses to: o3, group 1 (100% of cases); o3, group 2 (87% of cases); o2, group 1 (100% of cases); o2, group 2 (100% of cases); o1, group 1 (100% of cases); o1, group 2 (64% of cases). The GAM of these items gives the observed category a fitted probability of 1 (within 1e-08) for more than half of the cases (share in parentheses): the empirical curve is close to a step function. With complete separation the GAM has no finite estimate, and the curve between the steps and its CI are arbitrary. This happens for an item that dominates its factor and for factors with few categorical items; the factor scores then mostly reflect the item itself, so the agreement of the empirical and the model-based curve says little about model fit."
+"0.7-2","mixed_mg","item_plot","ok",96754.458,NA,NA
+"0.7-2","mixed_mg","resid_cor","ok",25.852795,NA,NA
+"0.7-2","mixed_mg","resid_corrplot","ok",NA,NA,NA
+"0.7-2","mixed_mg","resid_qq","ok",64.227957,NA,NA
+"0.7-2","mixed_mg","resid_qq(robust)","ERROR",NA,"No reference band is available for the Q-Q plot of this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect(): what argument unknown: ""constraints.nullspace"".",NA
+"0.7-2","mixed_mg","resid_qq(normal)","ERROR",NA,"No reference band is available for the Q-Q plot of this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect(): what argument unknown: ""constraints.nullspace"".",NA
+"0.7-2","mixed_mg","hopper_plot","ok",70.852795,NA,NA
+"0.7-2","mixed_mg","hopper_plot(robust)","ERROR",NA,"No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect(): what argument unknown: ""constraints.nullspace"".",NA
+"0.7-2","mixed_mg","hopper_plot(normal)","ERROR",NA,"No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect(): what argument unknown: ""constraints.nullspace"".",NA
+"0.7-2","mixed_mg","resid_reference(robust)","ERROR",NA,"No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect(): what argument unknown: ""constraints.nullspace"".",NA
+"0.7-2","mixed_mg","resid_reference(normal)","ERROR",NA,"No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect(): what argument unknown: ""constraints.nullspace"".",NA
+"0.7-2","mixed_mg","resid_reference(robust, qq)","ERROR",NA,"No reference band is available for the Q-Q plot of this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect(): what argument unknown: ""constraints.nullspace"".",NA
+"0.7-2","mixed_mg","plot_cfa","ok",0,NA,NA
+"0.7-3","hs_ml","<fit>","ok",NA,NA,NA
+"0.7-3","hs_ml","model_info","ok",304,NA,NA
+"0.7-3","hs_ml","parameter_estimates(std.all)","ok",348.36776,NA,NA
+"0.7-3","hs_ml","factor_scores(se=TRUE)","ok",58271.288,NA,NA
+"0.7-3","hs_ml","factor_scores(method=EBM)","ok",57703.696,NA,NA
+"0.7-3","hs_ml","lavPredict_parallel(seq)","ok",57860.436,NA,"lavPredict_parallel() is deprecated; use factor_scores() instead. See help(""lavPredict_parallel"") for the differences in the output."
+"0.7-3","hs_ml","plausible_values","ok",116452.98,NA,NA
+"0.7-3","hs_ml","augment","ERROR",NA,"Model was not fitted with meanstructure = TRUE, but it is required.",NA
+"0.7-3","hs_ml","prepare(plan=none)","ok",49876.874,NA,NA
+"0.7-3","hs_ml","item_data(seq)","ERROR",NA,"Model was not fitted with meanstructure = TRUE, but it is required.",NA
+"0.7-3","hs_ml","resid_cor","ok",72.157139,NA,NA
+"0.7-3","hs_ml","resid_corrplot","ok",NA,NA,NA
+"0.7-3","hs_ml","resid_qq","ok",118.65726,NA,NA
+"0.7-3","hs_ml","resid_qq(robust)","ok",156.27013,NA,NA
+"0.7-3","hs_ml","resid_qq(normal)","ok",154.07176,NA,NA
+"0.7-3","hs_ml","hopper_plot","ok",45.565145,NA,NA
+"0.7-3","hs_ml","hopper_plot(robust)","ok",127.12462,NA,NA
+"0.7-3","hs_ml","hopper_plot(normal)","ok",126.9641,NA,NA
+"0.7-3","hs_ml","resid_reference(robust)","ok",124.45105,NA,NA
+"0.7-3","hs_ml","resid_reference(normal)","ok",124.34366,NA,NA
+"0.7-3","hs_ml","resid_reference(robust, qq)","ok",156.27013,NA,NA
+"0.7-3","hs_ml","plot_cfa","ok",0,NA,"Model was not fitted with meanstructure = TRUE; intercepts will not be shown. Refit the model with meanstructure = TRUE if you need intercepts."
+"0.7-3","hs_mlr","<fit>","ok",NA,NA,NA
+"0.7-3","hs_mlr","model_info","ok",304,NA,NA
+"0.7-3","hs_mlr","parameter_estimates(std.all)","ok",310.77426,NA,NA
+"0.7-3","hs_mlr","factor_scores(se=TRUE)","ok",58271.288,NA,NA
+"0.7-3","hs_mlr","factor_scores(method=EBM)","ok",57703.696,NA,NA
+"0.7-3","hs_mlr","lavPredict_parallel(seq)","ok",57860.436,NA,"lavPredict_parallel() is deprecated; use factor_scores() instead. See help(""lavPredict_parallel"") for the differences in the output."
+"0.7-3","hs_mlr","plausible_values","ok",116452.98,NA,NA
+"0.7-3","hs_mlr","augment","ERROR",NA,"Model was not fitted with meanstructure = TRUE, but it is required.",NA
+"0.7-3","hs_mlr","prepare(plan=none)","ok",49876.874,NA,NA
+"0.7-3","hs_mlr","resid_cor","ok",61.165679,NA,NA
+"0.7-3","hs_mlr","resid_corrplot","ok",NA,NA,NA
+"0.7-3","hs_mlr","resid_qq","ok",107.6658,NA,NA
+"0.7-3","hs_mlr","resid_qq(robust)","ok",137.00568,NA,NA
+"0.7-3","hs_mlr","resid_qq(normal)","ERROR",NA,"`reference = ""normal""` is not available for the Q-Q plot of a model with robust standard errors (se = ""robust.huber.white""): its z-statistics do not assume normal data, but this reference does. Use `resid_qq(fit, reference = ""robust"", information = ""expected"")`.",NA
+"0.7-3","hs_mlr","hopper_plot","ok",41.994317,NA,NA
+"0.7-3","hs_mlr","hopper_plot(robust)","ok",127.12462,NA,NA
+"0.7-3","hs_mlr","hopper_plot(normal)","ok",126.9641,NA,NA
+"0.7-3","hs_mlr","resid_reference(robust)","ok",124.45105,NA,NA
+"0.7-3","hs_mlr","resid_reference(normal)","ok",124.34366,NA,NA
+"0.7-3","hs_mlr","resid_reference(robust, qq)","ok",137.00568,NA,NA
+"0.7-3","hs_mlr","plot_cfa","ok",0,NA,"Model was not fitted with meanstructure = TRUE; intercepts will not be shown. Refit the model with meanstructure = TRUE if you need intercepts."
+"0.7-3","hs_mg","<fit>","ok",NA,NA,NA
+"0.7-3","hs_mg","model_info","ok",304,NA,NA
+"0.7-3","hs_mg","parameter_estimates(std.all)","ok",1093.0958,NA,NA
+"0.7-3","hs_mg","factor_scores(se=TRUE)","ok",58388.831,NA,NA
+"0.7-3","hs_mg","factor_scores(method=EBM)","ok",57858.645,NA,NA
+"0.7-3","hs_mg","lavPredict_parallel(seq)","ok",58001.758,NA,"lavPredict_parallel() is deprecated; use factor_scores() instead. See help(""lavPredict_parallel"") for the differences in the output."
+"0.7-3","hs_mg","plausible_values","ok",116744.86,NA,NA
+"0.7-3","hs_mg","augment","ok",94355.077,NA,NA
+"0.7-3","hs_mg","prepare(plan=none)","ok",206013.74,NA,NA
+"0.7-3","hs_mg","item_data(seq)","ok",360979.19,NA,NA
+"0.7-3","hs_mg","item_plot","ok",137421.77,NA,NA
+"0.7-3","hs_mg","resid_cor","ok",113.92515,NA,NA
+"0.7-3","hs_mg","resid_corrplot","ok",NA,NA,NA
+"0.7-3","hs_mg","resid_qq","ok",206.9254,NA,NA
+"0.7-3","hs_mg","resid_qq(robust)","ok",277.47925,NA,NA
+"0.7-3","hs_mg","resid_qq(normal)","ok",276.74723,NA,NA
+"0.7-3","hs_mg","hopper_plot","ok",119.44199,NA,NA
+"0.7-3","hs_mg","hopper_plot(robust)","ok",258.251,NA,NA
+"0.7-3","hs_mg","hopper_plot(normal)","ok",258.01748,NA,NA
+"0.7-3","hs_mg","resid_reference(robust)","ok",251.52539,NA,NA
+"0.7-3","hs_mg","resid_reference(normal)","ok",251.36868,NA,NA
+"0.7-3","hs_mg","resid_reference(robust, qq)","ok",277.47925,NA,NA
+"0.7-3","hs_mg","plot_cfa","ok",0,NA,NA
+"0.7-3","hs_fiml","<fit>","ok",NA,NA,NA
+"0.7-3","hs_fiml","model_info","ok",304,NA,NA
+"0.7-3","hs_fiml","parameter_estimates(std.all)","ok",634.51446,NA,NA
+"0.7-3","hs_fiml","factor_scores(se=TRUE)","ok",57554.152,NA,NA
+"0.7-3","hs_fiml","factor_scores(method=EBM)","ok",56949.842,NA,NA
+"0.7-3","hs_fiml","lavPredict_parallel(seq)","ok",57120.019,NA,"lavPredict_parallel() is deprecated; use factor_scores() instead. See help(""lavPredict_parallel"") for the differences in the output."
+"0.7-3","hs_fiml","plausible_values","ok",114940.83,NA,NA
+"0.7-3","hs_fiml","augment","ok",93311.033,NA,NA
+"0.7-3","hs_fiml","prepare(plan=none)","ok",57990.488,NA,NA
+"0.7-3","hs_fiml","resid_cor","ok",61.944296,NA,NA
+"0.7-3","hs_fiml","resid_corrplot","ok",NA,NA,NA
+"0.7-3","hs_fiml","resid_qq","ok",108.44442,NA,NA
+"0.7-3","hs_fiml","resid_qq(robust)","ok",139.03201,NA,"The reference uses the expected information matrix. With missing data, this assumes values missing completely at random (MCAR; Savalei & Rosseel, 2022). If that does not hold, a correct model can exceed the reference more often than the nominal level. Compare the result with `information = ""observed""`."
+"0.7-3","hs_fiml","resid_qq(normal)","ERROR",NA,"`reference = ""normal""` is not available for the Q-Q plot of a model fitted to data with missing values (missing = ""ml""): the standard errors of its z-statistics use the observed information matrix, but this reference uses the expected one. Use `resid_qq(fit, reference = ""robust"", information = ""expected"")`.",NA
+"0.7-3","hs_fiml","hopper_plot","ok",41.45359,NA,NA
+"0.7-3","hs_fiml","hopper_plot(robust)","ok",127.66278,NA,"The reference uses the expected information matrix. With missing data, this assumes values missing completely at random (MCAR; Savalei & Rosseel, 2022). If that does not hold, a correct model can exceed the reference more often than the nominal level. Compare the result with `information = ""observed""`."
+"0.7-3","hs_fiml","hopper_plot(normal)","ok",127.49737,NA,"The reference uses the expected information matrix. With missing data, this assumes values missing completely at random (MCAR; Savalei & Rosseel, 2022). If that does not hold, a correct model can exceed the reference more often than the nominal level. Compare the result with `reference = ""robust"", information = ""observed""`."
+"0.7-3","hs_fiml","resid_reference(robust)","ok",124.7913,NA,"The reference uses the expected information matrix. With missing data, this assumes values missing completely at random (MCAR; Savalei & Rosseel, 2022). If that does not hold, a correct model can exceed the reference more often than the nominal level. Compare the result with `information = ""observed""`."
+"0.7-3","hs_fiml","resid_reference(normal)","ok",124.67687,NA,"The reference uses the expected information matrix. With missing data, this assumes values missing completely at random (MCAR; Savalei & Rosseel, 2022). If that does not hold, a correct model can exceed the reference more often than the nominal level. Compare the result with `reference = ""robust"", information = ""observed""`."
+"0.7-3","hs_fiml","resid_reference(robust, qq)","ok",139.03201,NA,"The reference uses the expected information matrix. With missing data, this assumes values missing completely at random (MCAR; Savalei & Rosseel, 2022). If that does not hold, a correct model can exceed the reference more often than the nominal level. Compare the result with `information = ""observed""`."
+"0.7-3","hs_fiml","plot_cfa","ok",0,NA,NA
+"0.7-3","ord","<fit>","ok",NA,NA,NA
+"0.7-3","ord","model_info","ok",303,NA,NA
+"0.7-3","ord","parameter_estimates(std.all)","ok",71.839348,NA,NA
+"0.7-3","ord","factor_scores(se=TRUE)","ok",46999.265,NA,NA
+"0.7-3","ord","factor_scores(method=EBM)","ok",46855.721,NA,NA
+"0.7-3","ord","lavPredict_parallel(seq)","ok",46890.51,NA,"lavPredict_parallel() is deprecated; use factor_scores() instead. See help(""lavPredict_parallel"") for the differences in the output."
+"0.7-3","ord","plausible_values","ok",94660.649,NA,NA
+"0.7-3","ord","augment","ok",52660.133,NA,NA
+"0.7-3","ord","prepare(plan=none)","ok",6525.1151,NA,NA
+"0.7-3","ord","resid_cor","ok",5.2072631e-08,NA,NA
+"0.7-3","ord","resid_corrplot","ok",NA,NA,NA
+"0.7-3","ord","resid_qq","ok",3.2388476,NA,NA
+"0.7-3","ord","resid_qq(robust)","ERROR",NA,"No reference for the residual correlations is available for models with zero degrees of freedom: they reproduce the sample correlations exactly.",NA
+"0.7-3","ord","resid_qq(normal)","ERROR",NA,"No reference for the residual correlations is available for models with zero degrees of freedom: they reproduce the sample correlations exactly.",NA
+"0.7-3","ord","hopper_plot","ok",5.2072631e-08,NA,NA
+"0.7-3","ord","hopper_plot(robust)","ERROR",NA,"No reference for the residual correlations is available for models with zero degrees of freedom: they reproduce the sample correlations exactly.",NA
+"0.7-3","ord","hopper_plot(normal)","ERROR",NA,"No reference for the residual correlations is available for models with zero degrees of freedom: they reproduce the sample correlations exactly.",NA
+"0.7-3","ord","resid_reference(robust)","ERROR",NA,"No reference for the residual correlations is available for models with zero degrees of freedom: they reproduce the sample correlations exactly.",NA
+"0.7-3","ord","resid_reference(normal)","ERROR",NA,"No reference for the residual correlations is available for models with zero degrees of freedom: they reproduce the sample correlations exactly.",NA
+"0.7-3","ord","resid_reference(robust, qq)","ERROR",NA,"No reference for the residual correlations is available for models with zero degrees of freedom: they reproduce the sample correlations exactly.",NA
+"0.7-3","ord","plot_cfa","ok",0,NA,NA
+"0.7-3","mixed","<fit>","ok",NA,NA,NA
+"0.7-3","mixed","model_info","ok",1003,NA,NA
+"0.7-3","mixed","parameter_estimates(std.all)","ok",204.96968,NA,NA
+"0.7-3","mixed","factor_scores(se=TRUE)","ok",510405.97,NA,NA
+"0.7-3","mixed","factor_scores(method=EBM)","ok",508822.73,NA,NA
+"0.7-3","mixed","lavPredict_parallel(seq)","ok",509265.36,NA,"lavPredict_parallel() is deprecated; use factor_scores() instead. See help(""lavPredict_parallel"") for the differences in the output."
+"0.7-3","mixed","plausible_values","ok",1021256.8,NA,NA
+"0.7-3","mixed","augment","ok",533957.67,NA,NA
+"0.7-3","mixed","prepare(plan=none)","ok",22688.813,NA,NA
+"0.7-3","mixed","item_data(seq)","ok",578610.7,NA,"item_data(): 343 of 1000 cases (34%) had extreme or non-finite ML factor scores (no finite ML estimate, typically all indicators of a factor in the lowest or highest category) and were re-scored with EBM. Their scores do not follow the model's relation between latent variable and responses, so the empirical curves and the agreement metrics can show misfit that is not in the data, mostly at the ends of the latent range. scores = ""pv"" (plausible values) avoids this. || Iteration limit reached without full convergence - check carefully || item_data(): the factor scores (almost) determine the responses to: o3 (89% of cases); o2 (55% of cases); o1 (100% of cases). The GAM of these items gives the observed category a fitted probability of 1 (within 1e-08) for more than half of the cases (share in parentheses): the empirical curve is close to a step function. With complete separation the GAM has no finite estimate, and the curve between the steps and its CI are arbitrary. This happens for an item that dominates its factor and for factors with few categorical items; the factor scores then mostly reflect the item itself, so the agreement of the empirical and the model-based curve says little about model fit."
+"0.7-3","mixed","item_plot","ok",18333.809,NA,NA
+"0.7-3","mixed","resid_cor","ok",10.488505,NA,NA
+"0.7-3","mixed","resid_corrplot","ok",NA,NA,NA
+"0.7-3","mixed","resid_qq","ok",29.676086,NA,NA
+"0.7-3","mixed","resid_qq(robust)","ok",53.694682,NA,NA
+"0.7-3","mixed","resid_qq(normal)","ERROR",NA,"No reference for the residual correlations is available under normal theory (reference = ""normal"") for models with categorical indicators. Use `resid_qq(fit, reference = ""robust"", information = ""expected"")`.",NA
+"0.7-3","mixed","hopper_plot","ok",10.488505,NA,NA
+"0.7-3","mixed","hopper_plot(robust)","ok",134.2798,NA,NA
+"0.7-3","mixed","hopper_plot(normal)","ERROR",NA,"No reference for the residual correlations is available under normal theory (reference = ""normal"") for models with categorical indicators. Use `hopper_plot(fit, reference = ""robust"", information = ""expected"")`.",NA
+"0.7-3","mixed","resid_reference(robust)","ok",133.38632,NA,NA
+"0.7-3","mixed","resid_reference(normal)","ERROR",NA,"No reference for the residual correlations is available under normal theory (reference = ""normal"") for models with categorical indicators. Use `resid_reference(fit, reference = ""robust"", information = ""expected"")`.",NA
+"0.7-3","mixed","resid_reference(robust, qq)","ok",53.694682,NA,NA
+"0.7-3","mixed","plot_cfa","ok",0,NA,NA
+"0.7-3","mixed_th","<fit>","ok",NA,NA,NA
+"0.7-3","mixed_th","model_info","ok",1003,NA,NA
+"0.7-3","mixed_th","parameter_estimates(std.all)","ok",204.96995,NA,NA
+"0.7-3","mixed_th","factor_scores(se=TRUE)","ok",510579.41,NA,NA
+"0.7-3","mixed_th","factor_scores(method=EBM)","ok",508860.21,NA,NA
+"0.7-3","mixed_th","lavPredict_parallel(seq)","ok",509335.37,NA,"lavPredict_parallel() is deprecated; use factor_scores() instead. See help(""lavPredict_parallel"") for the differences in the output."
+"0.7-3","mixed_th","plausible_values","ok",1021384.2,NA,NA
+"0.7-3","mixed_th","augment","ok",534188.15,NA,NA
+"0.7-3","mixed_th","prepare(plan=none)","ok",22694.961,NA,NA
+"0.7-3","mixed_th","resid_cor","ok",10.488468,NA,NA
+"0.7-3","mixed_th","resid_corrplot","ok",NA,NA,NA
+"0.7-3","mixed_th","resid_qq","ok",29.676049,NA,NA
+"0.7-3","mixed_th","resid_qq(robust)","ok",53.694649,NA,NA
+"0.7-3","mixed_th","resid_qq(normal)","ERROR",NA,"No reference for the residual correlations is available under normal theory (reference = ""normal"") for models with categorical indicators. Use `resid_qq(fit, reference = ""robust"", information = ""expected"")`.",NA
+"0.7-3","mixed_th","hopper_plot","ok",10.488468,NA,NA
+"0.7-3","mixed_th","hopper_plot(robust)","ok",134.2798,NA,NA
+"0.7-3","mixed_th","hopper_plot(normal)","ERROR",NA,"No reference for the residual correlations is available under normal theory (reference = ""normal"") for models with categorical indicators. Use `hopper_plot(fit, reference = ""robust"", information = ""expected"")`.",NA
+"0.7-3","mixed_th","resid_reference(robust)","ok",133.38632,NA,NA
+"0.7-3","mixed_th","resid_reference(normal)","ERROR",NA,"No reference for the residual correlations is available under normal theory (reference = ""normal"") for models with categorical indicators. Use `resid_reference(fit, reference = ""robust"", information = ""expected"")`.",NA
+"0.7-3","mixed_th","resid_reference(robust, qq)","ok",53.694649,NA,NA
+"0.7-3","mixed_th","plot_cfa","ok",0,NA,NA
+"0.7-3","mixed_mg","<fit>","ok",NA,NA,NA
+"0.7-3","mixed_mg","model_info","ok",2003,NA,NA
+"0.7-3","mixed_mg","parameter_estimates(std.all)","ok",435.8901,NA,NA
+"0.7-3","mixed_mg","factor_scores(se=TRUE)","ok",2021893.8,NA,NA
+"0.7-3","mixed_mg","factor_scores(method=EBM)","ok",2018756.8,NA,NA
+"0.7-3","mixed_mg","lavPredict_parallel(seq)","ok",2019692.4,NA,"lavPredict_parallel() is deprecated; use factor_scores() instead. See help(""lavPredict_parallel"") for the differences in the output."
+"0.7-3","mixed_mg","plausible_values","ok",4044631.4,NA,NA
+"0.7-3","mixed_mg","augment","ok",2069598.4,NA,NA
+"0.7-3","mixed_mg","prepare(plan=none)","ok",85595.885,NA,NA
+"0.7-3","mixed_mg","item_data(seq)","ok",2199438,NA,"item_data(): 641 of 2000 cases (32%) had extreme or non-finite ML factor scores (no finite ML estimate, typically all indicators of a factor in the lowest or highest category) and were re-scored with EBM. Their scores do not follow the model's relation between latent variable and responses, so the empirical curves and the agreement metrics can show misfit that is not in the data, mostly at the ends of the latent range. scores = ""pv"" (plausible values) avoids this. || Fitting terminated with step failure - check results carefully || Iteration limit reached without full convergence - check carefully || item_data(): the factor scores (almost) determine the responses to: o3, group 1 (100% of cases); o3, group 2 (89% of cases); o2, group 1 (100% of cases); o2, group 2 (100% of cases); o1, group 1 (100% of cases); o1, group 2 (75% of cases). The GAM of these items gives the observed category a fitted probability of 1 (within 1e-08) for more than half of the cases (share in parentheses): the empirical curve is close to a step function. With complete separation the GAM has no finite estimate, and the curve between the steps and its CI are arbitrary. This happens for an item that dominates its factor and for factors with few categorical items; the factor scores then mostly reflect the item itself, so the agreement of the empirical and the model-based curve says little about model fit."
+"0.7-3","mixed_mg","item_plot","ok",96764.207,NA,NA
+"0.7-3","mixed_mg","resid_cor","ok",25.799305,NA,NA
+"0.7-3","mixed_mg","resid_corrplot","ok",NA,NA,NA
+"0.7-3","mixed_mg","resid_qq","ok",64.174466,NA,NA
+"0.7-3","mixed_mg","resid_qq(robust)","ok",119.64333,NA,NA
+"0.7-3","mixed_mg","resid_qq(normal)","ERROR",NA,"No reference for the residual correlations is available under normal theory (reference = ""normal"") for models with categorical indicators. Use `resid_qq(fit, reference = ""robust"", information = ""expected"")`.",NA
+"0.7-3","mixed_mg","hopper_plot","ok",70.799305,NA,NA
+"0.7-3","mixed_mg","hopper_plot(robust)","ok",267.39444,NA,NA
+"0.7-3","mixed_mg","hopper_plot(normal)","ERROR",NA,"No reference for the residual correlations is available under normal theory (reference = ""normal"") for models with categorical indicators. Use `hopper_plot(fit, reference = ""robust"", information = ""expected"")`.",NA
+"0.7-3","mixed_mg","resid_reference(robust)","ok",265.44167,NA,NA
+"0.7-3","mixed_mg","resid_reference(normal)","ERROR",NA,"No reference for the residual correlations is available under normal theory (reference = ""normal"") for models with categorical indicators. Use `resid_reference(fit, reference = ""robust"", information = ""expected"")`.",NA
+"0.7-3","mixed_mg","resid_reference(robust, qq)","ok",119.64333,NA,NA
+"0.7-3","mixed_mg","plot_cfa","ok",0,NA,NA
+"0.7-4","hs_ml","<fit>","ok",NA,NA,NA
+"0.7-4","hs_ml","model_info","ok",304,NA,NA
+"0.7-4","hs_ml","parameter_estimates(std.all)","ok",348.36776,NA,NA
+"0.7-4","hs_ml","factor_scores(se=TRUE)","ok",58271.288,NA,NA
+"0.7-4","hs_ml","factor_scores(method=EBM)","ok",57703.696,NA,NA
+"0.7-4","hs_ml","lavPredict_parallel(seq)","ok",57860.436,NA,"lavPredict_parallel() is deprecated; use factor_scores() instead. See help(""lavPredict_parallel"") for the differences in the output."
+"0.7-4","hs_ml","plausible_values","ok",116452.98,NA,NA
+"0.7-4","hs_ml","augment","ERROR",NA,"Model was not fitted with meanstructure = TRUE, but it is required.",NA
+"0.7-4","hs_ml","prepare(plan=none)","ok",49876.874,NA,NA
+"0.7-4","hs_ml","item_data(seq)","ERROR",NA,"Model was not fitted with meanstructure = TRUE, but it is required.",NA
+"0.7-4","hs_ml","resid_cor","ok",72.157139,NA,NA
+"0.7-4","hs_ml","resid_corrplot","ok",NA,NA,NA
+"0.7-4","hs_ml","resid_qq","ok",118.65726,NA,NA
+"0.7-4","hs_ml","resid_qq(robust)","ok",156.27013,NA,NA
+"0.7-4","hs_ml","resid_qq(normal)","ok",154.07176,NA,NA
+"0.7-4","hs_ml","hopper_plot","ok",45.565145,NA,NA
+"0.7-4","hs_ml","hopper_plot(robust)","ok",127.12462,NA,NA
+"0.7-4","hs_ml","hopper_plot(normal)","ok",126.9641,NA,NA
+"0.7-4","hs_ml","resid_reference(robust)","ok",124.45105,NA,NA
+"0.7-4","hs_ml","resid_reference(normal)","ok",124.34366,NA,NA
+"0.7-4","hs_ml","resid_reference(robust, qq)","ok",156.27013,NA,NA
+"0.7-4","hs_ml","plot_cfa","ok",0,NA,"Model was not fitted with meanstructure = TRUE; intercepts will not be shown. Refit the model with meanstructure = TRUE if you need intercepts."
+"0.7-4","hs_mlr","<fit>","ok",NA,NA,NA
+"0.7-4","hs_mlr","model_info","ok",304,NA,NA
+"0.7-4","hs_mlr","parameter_estimates(std.all)","ok",310.77426,NA,NA
+"0.7-4","hs_mlr","factor_scores(se=TRUE)","ok",58271.288,NA,NA
+"0.7-4","hs_mlr","factor_scores(method=EBM)","ok",57703.696,NA,NA
+"0.7-4","hs_mlr","lavPredict_parallel(seq)","ok",57860.436,NA,"lavPredict_parallel() is deprecated; use factor_scores() instead. See help(""lavPredict_parallel"") for the differences in the output."
+"0.7-4","hs_mlr","plausible_values","ok",116452.98,NA,NA
+"0.7-4","hs_mlr","augment","ERROR",NA,"Model was not fitted with meanstructure = TRUE, but it is required.",NA
+"0.7-4","hs_mlr","prepare(plan=none)","ok",49876.874,NA,NA
+"0.7-4","hs_mlr","resid_cor","ok",61.165679,NA,NA
+"0.7-4","hs_mlr","resid_corrplot","ok",NA,NA,NA
+"0.7-4","hs_mlr","resid_qq","ok",107.6658,NA,NA
+"0.7-4","hs_mlr","resid_qq(robust)","ok",137.00568,NA,NA
+"0.7-4","hs_mlr","resid_qq(normal)","ERROR",NA,"`reference = ""normal""` is not available for the Q-Q plot of a model with robust standard errors (se = ""robust.huber.white""): its z-statistics do not assume normal data, but this reference does. Use `resid_qq(fit, reference = ""robust"", information = ""expected"")`.",NA
+"0.7-4","hs_mlr","hopper_plot","ok",41.994317,NA,NA
+"0.7-4","hs_mlr","hopper_plot(robust)","ok",127.12462,NA,NA
+"0.7-4","hs_mlr","hopper_plot(normal)","ok",126.9641,NA,NA
+"0.7-4","hs_mlr","resid_reference(robust)","ok",124.45105,NA,NA
+"0.7-4","hs_mlr","resid_reference(normal)","ok",124.34366,NA,NA
+"0.7-4","hs_mlr","resid_reference(robust, qq)","ok",137.00568,NA,NA
+"0.7-4","hs_mlr","plot_cfa","ok",0,NA,"Model was not fitted with meanstructure = TRUE; intercepts will not be shown. Refit the model with meanstructure = TRUE if you need intercepts."
+"0.7-4","hs_mg","<fit>","ok",NA,NA,NA
+"0.7-4","hs_mg","model_info","ok",304,NA,NA
+"0.7-4","hs_mg","parameter_estimates(std.all)","ok",1093.0958,NA,NA
+"0.7-4","hs_mg","factor_scores(se=TRUE)","ok",58388.831,NA,NA
+"0.7-4","hs_mg","factor_scores(method=EBM)","ok",57858.645,NA,NA
+"0.7-4","hs_mg","lavPredict_parallel(seq)","ok",58001.758,NA,"lavPredict_parallel() is deprecated; use factor_scores() instead. See help(""lavPredict_parallel"") for the differences in the output."
+"0.7-4","hs_mg","plausible_values","ok",116744.86,NA,NA
+"0.7-4","hs_mg","augment","ok",94355.077,NA,NA
+"0.7-4","hs_mg","prepare(plan=none)","ok",206013.74,NA,NA
+"0.7-4","hs_mg","item_data(seq)","ok",360979.19,NA,NA
+"0.7-4","hs_mg","item_plot","ok",137421.77,NA,NA
+"0.7-4","hs_mg","resid_cor","ok",113.92515,NA,NA
+"0.7-4","hs_mg","resid_corrplot","ok",NA,NA,NA
+"0.7-4","hs_mg","resid_qq","ok",206.9254,NA,NA
+"0.7-4","hs_mg","resid_qq(robust)","ok",277.47925,NA,NA
+"0.7-4","hs_mg","resid_qq(normal)","ok",276.74723,NA,NA
+"0.7-4","hs_mg","hopper_plot","ok",119.44199,NA,NA
+"0.7-4","hs_mg","hopper_plot(robust)","ok",258.251,NA,NA
+"0.7-4","hs_mg","hopper_plot(normal)","ok",258.01748,NA,NA
+"0.7-4","hs_mg","resid_reference(robust)","ok",251.52539,NA,NA
+"0.7-4","hs_mg","resid_reference(normal)","ok",251.36868,NA,NA
+"0.7-4","hs_mg","resid_reference(robust, qq)","ok",277.47925,NA,NA
+"0.7-4","hs_mg","plot_cfa","ok",0,NA,NA
+"0.7-4","hs_fiml","<fit>","ok",NA,NA,NA
+"0.7-4","hs_fiml","model_info","ok",304,NA,NA
+"0.7-4","hs_fiml","parameter_estimates(std.all)","ok",634.51446,NA,NA
+"0.7-4","hs_fiml","factor_scores(se=TRUE)","ok",57554.152,NA,NA
+"0.7-4","hs_fiml","factor_scores(method=EBM)","ok",56949.842,NA,NA
+"0.7-4","hs_fiml","lavPredict_parallel(seq)","ok",57120.019,NA,"lavPredict_parallel() is deprecated; use factor_scores() instead. See help(""lavPredict_parallel"") for the differences in the output."
+"0.7-4","hs_fiml","plausible_values","ok",114940.83,NA,NA
+"0.7-4","hs_fiml","augment","ok",93311.033,NA,NA
+"0.7-4","hs_fiml","prepare(plan=none)","ok",57990.488,NA,NA
+"0.7-4","hs_fiml","resid_cor","ok",61.944296,NA,NA
+"0.7-4","hs_fiml","resid_corrplot","ok",NA,NA,NA
+"0.7-4","hs_fiml","resid_qq","ok",108.44442,NA,NA
+"0.7-4","hs_fiml","resid_qq(robust)","ok",139.03201,NA,"The reference uses the expected information matrix. With missing data, this assumes values missing completely at random (MCAR; Savalei & Rosseel, 2022). If that does not hold, a correct model can exceed the reference more often than the nominal level. Compare the result with `information = ""observed""`."
+"0.7-4","hs_fiml","resid_qq(normal)","ERROR",NA,"`reference = ""normal""` is not available for the Q-Q plot of a model fitted to data with missing values (missing = ""ml""): the standard errors of its z-statistics use the observed information matrix, but this reference uses the expected one. Use `resid_qq(fit, reference = ""robust"", information = ""expected"")`.",NA
+"0.7-4","hs_fiml","hopper_plot","ok",41.45359,NA,NA
+"0.7-4","hs_fiml","hopper_plot(robust)","ok",127.66278,NA,"The reference uses the expected information matrix. With missing data, this assumes values missing completely at random (MCAR; Savalei & Rosseel, 2022). If that does not hold, a correct model can exceed the reference more often than the nominal level. Compare the result with `information = ""observed""`."
+"0.7-4","hs_fiml","hopper_plot(normal)","ok",127.49737,NA,"The reference uses the expected information matrix. With missing data, this assumes values missing completely at random (MCAR; Savalei & Rosseel, 2022). If that does not hold, a correct model can exceed the reference more often than the nominal level. Compare the result with `reference = ""robust"", information = ""observed""`."
+"0.7-4","hs_fiml","resid_reference(robust)","ok",124.7913,NA,"The reference uses the expected information matrix. With missing data, this assumes values missing completely at random (MCAR; Savalei & Rosseel, 2022). If that does not hold, a correct model can exceed the reference more often than the nominal level. Compare the result with `information = ""observed""`."
+"0.7-4","hs_fiml","resid_reference(normal)","ok",124.67687,NA,"The reference uses the expected information matrix. With missing data, this assumes values missing completely at random (MCAR; Savalei & Rosseel, 2022). If that does not hold, a correct model can exceed the reference more often than the nominal level. Compare the result with `reference = ""robust"", information = ""observed""`."
+"0.7-4","hs_fiml","resid_reference(robust, qq)","ok",139.03201,NA,"The reference uses the expected information matrix. With missing data, this assumes values missing completely at random (MCAR; Savalei & Rosseel, 2022). If that does not hold, a correct model can exceed the reference more often than the nominal level. Compare the result with `information = ""observed""`."
+"0.7-4","hs_fiml","plot_cfa","ok",0,NA,NA
+"0.7-4","ord","<fit>","ok",NA,NA,NA
+"0.7-4","ord","model_info","ok",303,NA,NA
+"0.7-4","ord","parameter_estimates(std.all)","ok",71.839348,NA,NA
+"0.7-4","ord","factor_scores(se=TRUE)","ok",46999.265,NA,NA
+"0.7-4","ord","factor_scores(method=EBM)","ok",46855.721,NA,NA
+"0.7-4","ord","lavPredict_parallel(seq)","ok",46890.51,NA,"lavPredict_parallel() is deprecated; use factor_scores() instead. See help(""lavPredict_parallel"") for the differences in the output."
+"0.7-4","ord","plausible_values","ok",94660.649,NA,NA
+"0.7-4","ord","augment","ok",52660.133,NA,NA
+"0.7-4","ord","prepare(plan=none)","ok",6525.1151,NA,NA
+"0.7-4","ord","resid_cor","ok",5.2072631e-08,NA,NA
+"0.7-4","ord","resid_corrplot","ok",NA,NA,NA
+"0.7-4","ord","resid_qq","ok",3.2388476,NA,NA
+"0.7-4","ord","resid_qq(robust)","ERROR",NA,"No reference for the residual correlations is available for models with zero degrees of freedom: they reproduce the sample correlations exactly.",NA
+"0.7-4","ord","resid_qq(normal)","ERROR",NA,"No reference for the residual correlations is available for models with zero degrees of freedom: they reproduce the sample correlations exactly.",NA
+"0.7-4","ord","hopper_plot","ok",5.2072631e-08,NA,NA
+"0.7-4","ord","hopper_plot(robust)","ERROR",NA,"No reference for the residual correlations is available for models with zero degrees of freedom: they reproduce the sample correlations exactly.",NA
+"0.7-4","ord","hopper_plot(normal)","ERROR",NA,"No reference for the residual correlations is available for models with zero degrees of freedom: they reproduce the sample correlations exactly.",NA
+"0.7-4","ord","resid_reference(robust)","ERROR",NA,"No reference for the residual correlations is available for models with zero degrees of freedom: they reproduce the sample correlations exactly.",NA
+"0.7-4","ord","resid_reference(normal)","ERROR",NA,"No reference for the residual correlations is available for models with zero degrees of freedom: they reproduce the sample correlations exactly.",NA
+"0.7-4","ord","resid_reference(robust, qq)","ERROR",NA,"No reference for the residual correlations is available for models with zero degrees of freedom: they reproduce the sample correlations exactly.",NA
+"0.7-4","ord","plot_cfa","ok",0,NA,NA
+"0.7-4","mixed","<fit>","ok",NA,NA,NA
+"0.7-4","mixed","model_info","ok",1003,NA,NA
+"0.7-4","mixed","parameter_estimates(std.all)","ok",204.96968,NA,NA
+"0.7-4","mixed","factor_scores(se=TRUE)","ok",510405.97,NA,NA
+"0.7-4","mixed","factor_scores(method=EBM)","ok",508822.73,NA,NA
+"0.7-4","mixed","lavPredict_parallel(seq)","ok",509265.36,NA,"lavPredict_parallel() is deprecated; use factor_scores() instead. See help(""lavPredict_parallel"") for the differences in the output."
+"0.7-4","mixed","plausible_values","ok",1021256.8,NA,NA
+"0.7-4","mixed","augment","ok",533957.67,NA,NA
+"0.7-4","mixed","prepare(plan=none)","ok",22688.813,NA,NA
+"0.7-4","mixed","item_data(seq)","ok",578610.7,NA,"item_data(): 343 of 1000 cases (34%) had extreme or non-finite ML factor scores (no finite ML estimate, typically all indicators of a factor in the lowest or highest category) and were re-scored with EBM. Their scores do not follow the model's relation between latent variable and responses, so the empirical curves and the agreement metrics can show misfit that is not in the data, mostly at the ends of the latent range. scores = ""pv"" (plausible values) avoids this. || Iteration limit reached without full convergence - check carefully || item_data(): the factor scores (almost) determine the responses to: o3 (89% of cases); o2 (55% of cases); o1 (100% of cases). The GAM of these items gives the observed category a fitted probability of 1 (within 1e-08) for more than half of the cases (share in parentheses): the empirical curve is close to a step function. With complete separation the GAM has no finite estimate, and the curve between the steps and its CI are arbitrary. This happens for an item that dominates its factor and for factors with few categorical items; the factor scores then mostly reflect the item itself, so the agreement of the empirical and the model-based curve says little about model fit."
+"0.7-4","mixed","item_plot","ok",18333.809,NA,NA
+"0.7-4","mixed","resid_cor","ok",10.488505,NA,NA
+"0.7-4","mixed","resid_corrplot","ok",NA,NA,NA
+"0.7-4","mixed","resid_qq","ok",29.676086,NA,NA
+"0.7-4","mixed","resid_qq(robust)","ok",53.694682,NA,NA
+"0.7-4","mixed","resid_qq(normal)","ERROR",NA,"No reference for the residual correlations is available under normal theory (reference = ""normal"") for models with categorical indicators. Use `resid_qq(fit, reference = ""robust"", information = ""expected"")`.",NA
+"0.7-4","mixed","hopper_plot","ok",10.488505,NA,NA
+"0.7-4","mixed","hopper_plot(robust)","ok",134.2798,NA,NA
+"0.7-4","mixed","hopper_plot(normal)","ERROR",NA,"No reference for the residual correlations is available under normal theory (reference = ""normal"") for models with categorical indicators. Use `hopper_plot(fit, reference = ""robust"", information = ""expected"")`.",NA
+"0.7-4","mixed","resid_reference(robust)","ok",133.38632,NA,NA
+"0.7-4","mixed","resid_reference(normal)","ERROR",NA,"No reference for the residual correlations is available under normal theory (reference = ""normal"") for models with categorical indicators. Use `resid_reference(fit, reference = ""robust"", information = ""expected"")`.",NA
+"0.7-4","mixed","resid_reference(robust, qq)","ok",53.694682,NA,NA
+"0.7-4","mixed","plot_cfa","ok",0,NA,NA
+"0.7-4","mixed_th","<fit>","ok",NA,NA,NA
+"0.7-4","mixed_th","model_info","ok",1003,NA,NA
+"0.7-4","mixed_th","parameter_estimates(std.all)","ok",204.96995,NA,NA
+"0.7-4","mixed_th","factor_scores(se=TRUE)","ok",510579.41,NA,NA
+"0.7-4","mixed_th","factor_scores(method=EBM)","ok",508860.21,NA,NA
+"0.7-4","mixed_th","lavPredict_parallel(seq)","ok",509335.37,NA,"lavPredict_parallel() is deprecated; use factor_scores() instead. See help(""lavPredict_parallel"") for the differences in the output."
+"0.7-4","mixed_th","plausible_values","ok",1021384.2,NA,NA
+"0.7-4","mixed_th","augment","ok",534188.15,NA,NA
+"0.7-4","mixed_th","prepare(plan=none)","ok",22694.961,NA,NA
+"0.7-4","mixed_th","resid_cor","ok",10.488468,NA,NA
+"0.7-4","mixed_th","resid_corrplot","ok",NA,NA,NA
+"0.7-4","mixed_th","resid_qq","ok",29.676049,NA,NA
+"0.7-4","mixed_th","resid_qq(robust)","ok",53.694649,NA,NA
+"0.7-4","mixed_th","resid_qq(normal)","ERROR",NA,"No reference for the residual correlations is available under normal theory (reference = ""normal"") for models with categorical indicators. Use `resid_qq(fit, reference = ""robust"", information = ""expected"")`.",NA
+"0.7-4","mixed_th","hopper_plot","ok",10.488468,NA,NA
+"0.7-4","mixed_th","hopper_plot(robust)","ok",134.2798,NA,NA
+"0.7-4","mixed_th","hopper_plot(normal)","ERROR",NA,"No reference for the residual correlations is available under normal theory (reference = ""normal"") for models with categorical indicators. Use `hopper_plot(fit, reference = ""robust"", information = ""expected"")`.",NA
+"0.7-4","mixed_th","resid_reference(robust)","ok",133.38632,NA,NA
+"0.7-4","mixed_th","resid_reference(normal)","ERROR",NA,"No reference for the residual correlations is available under normal theory (reference = ""normal"") for models with categorical indicators. Use `resid_reference(fit, reference = ""robust"", information = ""expected"")`.",NA
+"0.7-4","mixed_th","resid_reference(robust, qq)","ok",53.694649,NA,NA
+"0.7-4","mixed_th","plot_cfa","ok",0,NA,NA
+"0.7-4","mixed_mg","<fit>","ok",NA,NA,NA
+"0.7-4","mixed_mg","model_info","ok",2003,NA,NA
+"0.7-4","mixed_mg","parameter_estimates(std.all)","ok",435.8901,NA,NA
+"0.7-4","mixed_mg","factor_scores(se=TRUE)","ok",2021893.8,NA,NA
+"0.7-4","mixed_mg","factor_scores(method=EBM)","ok",2018756.8,NA,NA
+"0.7-4","mixed_mg","lavPredict_parallel(seq)","ok",2019692.4,NA,"lavPredict_parallel() is deprecated; use factor_scores() instead. See help(""lavPredict_parallel"") for the differences in the output."
+"0.7-4","mixed_mg","plausible_values","ok",4044631.4,NA,NA
+"0.7-4","mixed_mg","augment","ok",2069598.4,NA,NA
+"0.7-4","mixed_mg","prepare(plan=none)","ok",85595.885,NA,NA
+"0.7-4","mixed_mg","item_data(seq)","ok",2199438,NA,"item_data(): 641 of 2000 cases (32%) had extreme or non-finite ML factor scores (no finite ML estimate, typically all indicators of a factor in the lowest or highest category) and were re-scored with EBM. Their scores do not follow the model's relation between latent variable and responses, so the empirical curves and the agreement metrics can show misfit that is not in the data, mostly at the ends of the latent range. scores = ""pv"" (plausible values) avoids this. || Fitting terminated with step failure - check results carefully || Iteration limit reached without full convergence - check carefully || item_data(): the factor scores (almost) determine the responses to: o3, group 1 (100% of cases); o3, group 2 (89% of cases); o2, group 1 (100% of cases); o2, group 2 (100% of cases); o1, group 1 (100% of cases); o1, group 2 (75% of cases). The GAM of these items gives the observed category a fitted probability of 1 (within 1e-08) for more than half of the cases (share in parentheses): the empirical curve is close to a step function. With complete separation the GAM has no finite estimate, and the curve between the steps and its CI are arbitrary. This happens for an item that dominates its factor and for factors with few categorical items; the factor scores then mostly reflect the item itself, so the agreement of the empirical and the model-based curve says little about model fit."
+"0.7-4","mixed_mg","item_plot","ok",96764.207,NA,NA
+"0.7-4","mixed_mg","resid_cor","ok",25.799305,NA,NA
+"0.7-4","mixed_mg","resid_corrplot","ok",NA,NA,NA
+"0.7-4","mixed_mg","resid_qq","ok",64.174466,NA,NA
+"0.7-4","mixed_mg","resid_qq(robust)","ok",119.64333,NA,NA
+"0.7-4","mixed_mg","resid_qq(normal)","ERROR",NA,"No reference for the residual correlations is available under normal theory (reference = ""normal"") for models with categorical indicators. Use `resid_qq(fit, reference = ""robust"", information = ""expected"")`.",NA
+"0.7-4","mixed_mg","hopper_plot","ok",70.799305,NA,NA
+"0.7-4","mixed_mg","hopper_plot(robust)","ok",267.39444,NA,NA
+"0.7-4","mixed_mg","hopper_plot(normal)","ERROR",NA,"No reference for the residual correlations is available under normal theory (reference = ""normal"") for models with categorical indicators. Use `hopper_plot(fit, reference = ""robust"", information = ""expected"")`.",NA
+"0.7-4","mixed_mg","resid_reference(robust)","ok",265.44167,NA,NA
+"0.7-4","mixed_mg","resid_reference(normal)","ERROR",NA,"No reference for the residual correlations is available under normal theory (reference = ""normal"") for models with categorical indicators. Use `resid_reference(fit, reference = ""robust"", information = ""expected"")`.",NA
+"0.7-4","mixed_mg","resid_reference(robust, qq)","ok",119.64333,NA,NA
+"0.7-4","mixed_mg","plot_cfa","ok",0,NA,NA

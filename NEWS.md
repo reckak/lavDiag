@@ -172,6 +172,24 @@
   range of the latent grid of some latent variables in some groups. Without
   it the grids span the range of the factor scores, as before.
 
+### Minimum version of lavaan
+
+* lavDiag now requires lavaan 0.7-4 or later; it named no minimum version before. With
+  older versions of lavaan, parts of the package did not work:
+  * With lavaan before 0.7-3, the references of `hopper_plot()`, `resid_qq()` and
+    `resid_reference()` stopped with an error for every model. They read an item of
+    `lavaan::lavTech()` that these versions do not have.
+  * lavaan 0.6 has no standard errors for the ML factor scores of ordinal indicators.
+    `factor_scores()` returned `NA` for them and, with a warning, replaced its default rule
+    for extreme scores by `"mad"`, which re-scores other cases.
+  * lavaan 0.6 has no standard errors for the residuals of models with ordinal and
+    continuous indicators together, so that `resid_qq()` stopped for these models.
+
+  The tests of lavDiag pass completely with lavaan 0.7-4 only. Nothing changes for users of
+  lavaan 0.7-4.
+* `factor_scores()` no longer checks whether lavaan can score in parallel, and no longer
+  warns that it cannot: every version of lavaan that lavDiag now accepts can.
+
 ### Bug fixes
 
 * `item_data()`: the empirical curves on the latent grids (`new_data`, drawn

@@ -62,16 +62,10 @@ pv_lav_ref <- function(fit, method, lv) {
   list(mean = pv_stack(pred)[, lv, drop = FALSE], sd = pv_lav_se(pred)[, lv, drop = FALSE])
 }
 
-# lavaan's EAP scores: posterior means and SDs by numerical integration.
-# Skipped where the installed lavaan has no method "EAP".
-pv_lav_eap <- function(fit, lv) {
-  tryCatch(pv_lav_ref(fit, "EAP", lv), error = function(e) {
-    if (grepl("method", conditionMessage(e), ignore.case = TRUE)) {
-      skip(paste("lavaan::lavPredict() has no method \"EAP\":", conditionMessage(e)))
-    }
-    stop(e)
-  })
-}
+# lavaan's EAP scores: posterior means and SDs by numerical integration. lavaan has
+# the method from 0.7-4, the version that DESCRIPTION requires; without it the tests
+# that compare with these scores fail, they are not skipped.
+pv_lav_eap <- function(fit, lv) pv_lav_ref(fit, "EAP", lv)
 
 # Per-case mean and SD of the draws of each latent variable (cases in the
 # order of draw 1)

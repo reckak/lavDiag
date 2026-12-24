@@ -1,0 +1,51 @@
+lavaan 0.7.4 
+hs_ml     resid_reference(robust)        ok    124.4510475
+hs_ml     resid_reference(normal)        ok    124.3436633
+hs_ml     resid_reference(robust, obs)   ok    124.6618062
+hs_ml     resid_reference(robust, qq)    ok    156.2701326
+hs_ml     resid_reference(normal, qq)    ok    154.0717622
+hs_mlr    resid_reference(robust)        ok    124.4510475
+hs_mlr    resid_reference(normal)        ok    124.3436633
+hs_mlr    resid_reference(robust, obs)   ok    124.6618062
+hs_mlr    resid_reference(robust, qq)    ok    137.0056786
+hs_mlr    resid_reference(normal, qq)    ERROR `reference = "normal"` is not available for the Q-Q plot of a model with robust standard errors (se = "robust.huber.white"): its z-statistics do not assume normal data, but this reference does. Use `resid_reference(fit, reference 
+hs_mg     resid_reference(robust)        ok    251.5253878
+hs_mg     resid_reference(normal)        ok    251.368677
+hs_mg     resid_reference(robust, obs)   ok    252.608128
+hs_mg     resid_reference(robust, qq)    ok    277.4792504
+hs_mg     resid_reference(normal, qq)    ok    276.7472302
+hs_mg_eq  resid_reference(robust)        ok    252.4834344
+hs_mg_eq  resid_reference(normal)        ok    252.1811334
+hs_mg_eq  resid_reference(robust, obs)   ok    255.1240106
+hs_mg_eq  resid_reference(robust, qq)    ok    267.4767038
+hs_mg_eq  resid_reference(normal, qq)    ok    264.9974204
+hs_eq     resid_reference(robust)        ok    124.5438599
+hs_eq     resid_reference(normal)        ok    124.5268282
+hs_eq     resid_reference(robust, obs)   ok    124.7487566
+hs_eq     resid_reference(robust, qq)    ok    156.6634765
+hs_eq     resid_reference(normal, qq)    ok    155.4941088
+hs_fiml   resid_reference(robust)        ok    124.7912957
+hs_fiml   resid_reference(normal)        ok    124.676872
+hs_fiml   resid_reference(robust, obs)   ok    125.0071876
+hs_fiml   resid_reference(robust, qq)    ok    139.0320052
+hs_fiml   resid_reference(normal, qq)    ERROR `reference = "normal"` is not available for the Q-Q plot of a model fitted to data with missing values (missing = "ml"): the standard errors of its z-statistics use the observed information matrix, but this reference uses the expe
+hs_ord    resid_reference(robust)        ok    125.2551604
+hs_ord    resid_reference(normal)        ERROR No reference for the residual correlations is available under normal theory (reference = "normal") for models with categorical indicators. Use `resid_reference(fit, reference = "robust", information = "expected")`.
+hs_ord    resid_reference(robust, obs)   ok    125.2551604
+hs_ord    resid_reference(robust, qq)    ok    135.5422708
+hs_ord    resid_reference(normal, qq)    ERROR No reference for the residual correlations is available under normal theory (reference = "normal") for models with categorical indicators. Use `resid_reference(fit, reference = "robust", information = "expected", plot = "qq")`.
+mixed     resid_reference(robust)        ok    133.3863209
+mixed     resid_reference(normal)        ERROR No reference for the residual correlations is available under normal theory (reference = "normal") for models with categorical indicators. Use `resid_reference(fit, reference = "robust", information = "expected")`.
+mixed     resid_reference(robust, obs)   ok    133.3863209
+mixed     resid_reference(robust, qq)    ok    53.69468158
+mixed     resid_reference(normal, qq)    ERROR No reference for the residual correlations is available under normal theory (reference = "normal") for models with categorical indicators. Use `resid_reference(fit, reference = "robust", information = "expected", plot = "qq")`.
+mixed_th  resid_reference(robust)        ok    133.3863199
+mixed_th  resid_reference(normal)        ERROR No reference for the residual correlations is available under normal theory (reference = "normal") for models with categorical indicators. Use `resid_reference(fit, reference = "robust", information = "expected")`.
+mixed_th  resid_reference(robust, obs)   ok    133.3863199
+mixed_th  resid_reference(robust, qq)    ok    53.69464946
+mixed_th  resid_reference(normal, qq)    ERROR No reference for the residual correlations is available under normal theory (reference = "normal") for models with categorical indicators. Use `resid_reference(fit, reference = "robust", information = "expected", plot = "qq")`.
+mixed_mg  resid_reference(robust)        ok    265.4416683
+mixed_mg  resid_reference(normal)        ERROR No reference for the residual correlations is available under normal theory (reference = "normal") for models with categorical indicators. Use `resid_reference(fit, reference = "robust", information = "expected")`.
+mixed_mg  resid_reference(robust, obs)   ok    265.4416683
+mixed_mg  resid_reference(robust, qq)    ok    119.6433254
+mixed_mg  resid_reference(normal, qq)    ERROR No reference for the residual correlations is available under normal theory (reference = "normal") for models with categorical indicators. Use `resid_reference(fit, reference = "robust", information = "expected", plot = "qq")`.

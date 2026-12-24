@@ -46,16 +46,6 @@
 # the same threshold.
 .fs_min_patterns <- 1000L
 
-#' Does the installed lavaan compute factor scores in parallel?
-#'
-#' `lavaan::lavPredict()` has the arguments `parallel`, `ncpus` and `cl` since
-#' the 0.7 series.
-#' @noRd
-#' @keywords internal
-.fs_lavaan_parallel <- function() {
-  all(c("parallel", "ncpus", "cl") %in% names(formals(lavaan::lavPredict)))
-}
-
 #' Workers for factor scoring inside functions that take `plan`
 #'
 #' `prepare()` and `item_data()` compute the factor scores without futures.
@@ -88,17 +78,6 @@
   n <- min(.n_local_workers(workers), max(1L, as.integer(n_patterns)))
   if (n <= 1L) return(no)
 
-  if (!.fs_lavaan_parallel()) {
-    if (explicit) {
-      rlang::warn(paste0(
-        "lavaan ", as.character(utils::packageVersion("lavaan")),
-        " cannot compute factor scores in parallel (lavaan::lavPredict() has no ",
-        "argument `parallel`); `workers` is ignored and the scores are computed ",
-        "sequentially."
-      ))
-    }
-    return(no)
-  }
   list(mode = if (parallelly::supportsMulticore()) "multicore" else "snow", n = n)
 }
 
@@ -163,7 +142,7 @@
     args$parallel <- "snow"
     args$ncpus    <- par$n
     args$cl       <- cl
-  } else if (.fs_lavaan_parallel()) {
+  } else {
     # Otherwise lavaan's default "auto" forks on Unix for 1000+ patterns
     args$parallel <- "no"
   }

@@ -638,6 +638,26 @@ therefore tells users to compare items rather than read absolute sizes. With
 linear items of this kind, about 11% of the cases were re-scored in a
 separate check).
 
+## Version of lavaan
+
+`DESCRIPTION` requires lavaan 0.7-4 or later (`dev/decisions.md`, entry 36). The study in
+`dev/simulations/lavaan-versions/` ran the package with lavaan 0.6-19 to 0.7-4. What the
+package reads from lavaan that older versions do not have:
+
+- `lavaan::lavTech(fit, "constraints.nullspace")`, which `.resid_ref_parts()` reads for
+  every reference: from lavaan 0.7-3.
+- The argument `h1_acov` of `lavaan::lavResiduals()` (`.resid_acov_check_se()`): lavaan 0.6
+  calls it `h1.acov`.
+- Standard errors of the ML factor scores of ordinal indicators, and the arguments
+  `parallel`, `ncpus` and `cl` of `lavaan::lavPredict()`: from the 0.7 series.
+- `lavaan::lavPredict(method = "EAP")`, which only the tests of `plausible_values()` use:
+  lavaan 0.7-4.
+
+The package has no code for older versions of lavaan (`dev/decisions.md`, entry 37): it
+passes `parallel` to `lavPredict()` without asking whether lavaan has the argument, and the
+tests that compare with lavaan's EAP scores fail without them instead of being skipped.
+`tests/testthat/test-lavaan_version.R` fails if the requirement is removed or lowered.
+
 ## Calls of `lavaan::lavResiduals()`
 
 By default `lavResiduals()` adds z-statistics and a summary (such as the SRMR with its
@@ -894,11 +914,9 @@ simulated.
 `factor_scores()` does not use `future`. `.fs_parallel(workers, has_ord,
 n_patterns)` returns the mode and the number of workers:
 
-- no workers for continuous-only models, for `workers = 1`, with a lavaan
-  that has no `parallel` argument in `lavPredict()` (`.fs_lavaan_parallel()`;
-  a warning if `workers` was given), and, when `workers` is `NULL`, for fewer
-  than `.fs_min_patterns` (1000) distinct response patterns, the threshold of
-  lavaan's `parallel = "auto"`;
+- no workers for continuous-only models, for `workers = 1`, and, when `workers`
+  is `NULL`, for fewer than `.fs_min_patterns` (1000) distinct response
+  patterns, the threshold of lavaan's `parallel = "auto"`;
 - otherwise `.n_local_workers(workers)` workers, at most one per pattern:
   `"multicore"` where `parallelly::supportsMulticore()`, else `"snow"` with a
   cluster from `parallel::makePSOCKcluster()` (`.fs_start_cluster()`), which

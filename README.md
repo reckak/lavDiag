@@ -122,7 +122,7 @@ pass an existing cluster object to `cluster` and manage its size and lifetime yo
 
 Core dependencies include:
 
-* `lavaan`, `dplyr`, `tidyr`, `purrr`, `tibble`
+* `lavaan` (0.7-4 or later), `dplyr`, `tidyr`, `purrr`, `tibble`
 * `future`, `furrr`, `mgcv`, `corrplot`, `ggplot2`, `visNetwork`
 
 All functions use consistent tidy-style output and `rlang`-safe programming.

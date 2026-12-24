@@ -1034,6 +1034,83 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
   - The test that lavaan rejects the three values is not run on CRAN. If a later lavaan
     accepts one of them, it fails in development and this entry has to be read again.
 
+## Dependencies
+
+### 36. lavaan 0.7-4 or later is required
+
+- **Date:** 2026-12-24.
+- **Decision:** `DESCRIPTION` requires `lavaan (>= 0.7-4)`. Before, it named no minimum
+  version, and R installed and loaded lavDiag with any lavaan. Nothing is added to support
+  older versions; entry 37 removes the little code that did.
+- **Why:** lavaan 0.7-4 is the oldest version with which the whole test suite passes, and
+  the version the package was developed with. With older versions, parts of the package
+  stop or return other numbers, and nothing told the user. CRAN checks with the current
+  lavaan only, so its checks do not show this either.
+- **Effect:** R refuses to load lavDiag with an older lavaan. `install.packages()` installs
+  a newer lavaan together with lavDiag if the installed one is too old: it treats a package
+  below a `>=` requirement as missing (`utils:::.clean_up_dependencies2()`, read in the
+  source of R 4.6.2; not tried). Who cannot update lavaan cannot use this version of
+  lavDiag. Nothing changes for users of lavaan 0.7-4.
+- **Alternatives:**
+  - `lavaan (>= 0.7-3)`. No function of the package fails with lavaan 0.7-3, and all 154
+    compared calls give the results of 0.7-4. One test ends in an error, because its own fit
+    converges with lavaan 0.7-4 only, and four tests that compare `plausible_values()` with
+    lavaan's EAP scores are skipped, because only lavaan 0.7-4 has them. This would need a
+    changed test, for a version that was the current one on CRAN for two months.
+  - Supporting lavaan 0.7-2 or 0.6 by code. The references need
+    `lavaan::lavTech(fit, "constraints.nullspace")`, which exists from lavaan 0.7-3; the
+    replacement is an internal slot of the fit. `lavResiduals()` would get the argument
+    `h1.acov` under its old name. With both changes tried in memory, the references of
+    lavaan 0.7-2 agree with those of 0.7-4 except for one model with equality constraints
+    (fifth digit, not explained). With lavaan 0.6-21 a two-group model with equal loadings
+    fails the comparison with lavaan, the reference of a FIML fit has other values, and
+    models with ordinal and continuous indicators have no reference. lavaan 0.6 also has no
+    standard errors for the ML factor scores of ordinal indicators, which lavDiag cannot
+    replace. The 127 tests that fail with lavaan 0.6-21 would need expectations by version,
+    and CI a check with an old lavaan, without which the support would not last.
+  - No minimum version, the state before.
+- **Evidence:** `dev/simulations/lavaan-versions/`; the README names the file of every
+  number.
+  - Tests with a failure or an error, of 270 (`results/tests.csv`):
+
+    | lavaan | 0.6-19 | 0.6-20 | 0.6-21 | 0.7-2 | 0.7-3 | 0.7-4 |
+    |---|---|---|---|---|---|---|
+    | Tests | 128 | 127 | 127 | 110 | 1 | 0 |
+
+  - Of the 154 calls of exported functions that work with lavaan 0.7-4, 41 stop with each of
+    the three 0.6 versions, 38 with 0.7-2 and none with 0.7-3
+    (`results/smoke_compare.txt`).
+  - `constraints.nullspace` is unknown to `lavTech()` of lavaan 0.6-19 to 0.7-2, and
+    `h1_acov` is an unused argument of `lavResiduals()` in lavaan 0.6-19 to 0.6-21
+    (`results/probes_<version>.log`, parts 2 and 1).
+  - The references with the two changes in memory: `results/probe_patched_<version>.log`.
+  - `tests/testthat/test-lavaan_version.R` fails if the requirement is removed or lowered.
+- **Decided by:** the maintainer, between `(>= 0.7-4)` and `(>= 0.7-3)`, after the study; the
+  agent that ran it recommended 0.7-4 and against the support by code.
+
+### 37. No code for versions of lavaan that `DESCRIPTION` does not allow
+
+- **Date:** 2026-12-24.
+- **Decision:** the code that only served a lavaan older than the required one is removed,
+  in the pull request of entry 36:
+  - `.fs_lavaan_parallel()`, which asked whether `lavaan::lavPredict()` has the argument
+    `parallel`, with the warning of `.fs_parallel()` that lavaan cannot score in parallel,
+    and the test of this case ("an older lavaan without parallel scoring is used
+    sequentially"). `.fs_lavaan_scores()` now always passes `parallel`.
+  - The skip of the four tests of `plausible_values()` that compare its draws with
+    `lavaan::lavPredict(method = "EAP")`. Without the method they now fail.
+- **Why:** with lavaan 0.7-4 or later this code cannot run, and its test ran only with a
+  mocked answer. A skip that can no longer be justified by an old lavaan would hide it if a
+  later lavaan lost the method: the comparison would be dropped without notice.
+- **Effect:** no value that a function returns changes. If the requirement of entry 36 is
+  ever lowered, this code has to come back first.
+- **Alternatives:** keeping the code in case the requirement is lowered again.
+- **Evidence:** `dev/simulations/lavaan-versions/results/probes_<version>.log`, part 3: the
+  arguments `parallel`, `ncpus` and `cl` exist in lavaan 0.7-2, 0.7-3 and 0.7-4, and the
+  method `"EAP"` in 0.7-4. `devtools::test()` passes without the removed code (the pull
+  request names the numbers).
+- **Decided by:** the maintainer, asked after entry 36.
+
 ## Development material
 
 ### 24. What a simulation study leaves in the repository

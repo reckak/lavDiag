@@ -208,7 +208,7 @@ data, so \code{\link[=item_data]{item_data()}} warns above the same share; plaus
 Only models with ordinal indicators are scored case by case; lavaan computes
 the scores of continuous-only models in closed form. For the former,
 \code{factor_scores()} uses lavaan's own parallel scoring
-(\code{lavaan::lavPredict(parallel = , ncpus = , cl = )}, lavaan >= 0.7), which
+(\code{lavaan::lavPredict(parallel = , ncpus = , cl = )}), which
 also scores each distinct response pattern only once:
 \itemize{
 \item \code{workers = NULL} (default): \code{parallelly::availableCores(omit = 1)}
@@ -225,9 +225,7 @@ larger value is reduced to it with a warning).
 forking is supported (\code{\link[parallelly:supportsMulticore]{parallelly::supportsMulticore()}}: Linux and macOS
 outside RStudio), the workers are forked processes; elsewhere
 \code{factor_scores()} starts a local cluster for the duration of the call and
-stops it afterwards. A plan set with \code{future::plan()} is not used. With an
-older lavaan that cannot score in parallel, the scores are computed
-sequentially.
+stops it afterwards. A plan set with \code{future::plan()} is not used.
 }
 
 \examples{
