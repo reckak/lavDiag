@@ -118,6 +118,10 @@
   affected.
 * Any other value of `type` stops with an error that names the argument and the values
   that work.
+* The help page of `resid_cor()` now describes the order of the rows as it is: by
+  decreasing absolute residual, in multi-group models within each group, with the groups
+  in the alphabetical order of their labels. It said that the rows were sorted by pair.
+  The order itself did not change.
 
 ### Plausible values: `plausible_values()`
 

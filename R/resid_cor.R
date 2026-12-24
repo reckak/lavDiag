@@ -46,7 +46,7 @@
 #' versions of lavDiag listed, are not types of lavaan and never worked. They
 #' are now an error of lavDiag; use \code{"raw"} for residual covariances.
 #'
-#' \strong{Duplicate removal & stable ordering}
+#' \strong{Duplicate removal & ordering}
 #' \itemize{
 #'   \item Residual correlations are first obtained as (group-wise) symmetric matrices.
 #'   \item Only the \emph{upper triangle without the diagonal} is kept, using a logic
@@ -54,8 +54,11 @@
 #'   \item Variable pairs are created via \code{v1 <- pmin(i, j)}, \code{v2 <- pmax(i, j)}
 #'         so that each pair appears once regardless of original order.
 #'   \item A human-readable \code{pair} label is created as \code{paste0(v1, "-", v2)}.
-#'   \item The result is sorted stably by \code{group} (if present) and \code{pair} for
-#'         reproducible outputs across sessions.
+#'   \item The rows are sorted by decreasing \code{abs_cor}, so the largest
+#'         residuals come first. In multi-group models they are sorted by
+#'         \code{group} first (the labels in alphabetical order, which need not be
+#'         the order of the groups in the model) and by decreasing \code{abs_cor}
+#'         within each group.
 #' }
 #'
 #' @return
