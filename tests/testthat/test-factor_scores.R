@@ -493,7 +493,6 @@ test_that("factor_scores() checks its arguments", {
 
 test_that("the number of workers respects the available cores (issue #16)", {
   local_cran_cores()   # 32 cores in the machine, 2 available to the R process
-  local_mocked_bindings(.fs_lavaan_parallel = function() TRUE)
   # default: availableCores(omit = 1) = 1 worker, so no parallel scoring
   expect_identical(.fs_parallel(NULL, has_ord = TRUE, n_patterns = 5000L)$mode, "no")
   # explicit: capped at the available cores, with a warning
@@ -537,7 +536,6 @@ test_that("lavaan gets the parallel arguments factor_scores() decided on", {
       do.call(real, c(list(object), args))
     }
   )
-  local_mocked_bindings(.fs_lavaan_parallel = function() TRUE)
 
   # sequential: "no", so that lavaan's default "auto" cannot fork
   factor_scores(fit, workers = 1, correct_extremes = FALSE)
@@ -549,25 +547,6 @@ test_that("lavaan gets the parallel arguments factor_scores() decided on", {
   out <- factor_scores(fit, workers = 2, correct_extremes = FALSE)
   expect_identical(seen[[1L]], list(parallel = "multicore", ncpus = 2L))
   expect_equal(out$visual, as.numeric(real(fit, method = "ml")), tolerance = 1e-10)
-})
-
-test_that("an older lavaan without parallel scoring is used sequentially", {
-  local_cran_cores()
-  local_mocked_bindings(.fs_lavaan_parallel = function() FALSE)
-  expect_warning(par <- .fs_parallel(2, has_ord = TRUE, n_patterns = 5000L),
-                 "cannot compute factor scores in parallel")
-  expect_identical(par$mode, "no")
-  # no `parallel` argument is passed to such a lavaan
-  seen <- list()
-  real <- lavaan::lavPredict
-  local_mocked_bindings(
-    .fs_predict = function(object, ...) {
-      seen[[length(seen) + 1L]] <<- names(list(...))
-      real(object, ...)
-    }
-  )
-  factor_scores(.fit_hs_ord("visual =~ x1 + x2 + x3"), correct_extremes = FALSE)
-  expect_false(any(c("parallel", "ncpus", "cl") %in% seen[[1L]]))
 })
 
 test_that("parallel scoring equals sequential scoring and lavaan", {

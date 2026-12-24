@@ -653,10 +653,10 @@ package reads from lavaan that older versions do not have:
 - `lavaan::lavPredict(method = "EAP")`, which only the tests of `plausible_values()` use:
   lavaan 0.7-4.
 
-`.fs_lavaan_parallel()` and the warning of `.fs_parallel()` handle a lavaan without parallel
-scoring. With the required version this code does not run; whether it stays is an open
-question in `dev/decisions.md`. `tests/testthat/test-lavaan_version.R` fails if the
-requirement is removed or lowered.
+The package has no code for older versions of lavaan (`dev/decisions.md`, entry 37): it
+passes `parallel` to `lavPredict()` without asking whether lavaan has the argument, and the
+tests that compare with lavaan's EAP scores fail without them instead of being skipped.
+`tests/testthat/test-lavaan_version.R` fails if the requirement is removed or lowered.
 
 ## Calls of `lavaan::lavResiduals()`
 
@@ -914,11 +914,9 @@ simulated.
 `factor_scores()` does not use `future`. `.fs_parallel(workers, has_ord,
 n_patterns)` returns the mode and the number of workers:
 
-- no workers for continuous-only models, for `workers = 1`, with a lavaan
-  that has no `parallel` argument in `lavPredict()` (`.fs_lavaan_parallel()`;
-  a warning if `workers` was given), and, when `workers` is `NULL`, for fewer
-  than `.fs_min_patterns` (1000) distinct response patterns, the threshold of
-  lavaan's `parallel = "auto"`;
+- no workers for continuous-only models, for `workers = 1`, and, when `workers`
+  is `NULL`, for fewer than `.fs_min_patterns` (1000) distinct response
+  patterns, the threshold of lavaan's `parallel = "auto"`;
 - otherwise `.n_local_workers(workers)` workers, at most one per pattern:
   `"multicore"` where `parallelly::supportsMulticore()`, else `"snow"` with a
   cluster from `parallel::makePSOCKcluster()` (`.fs_start_cluster()`), which

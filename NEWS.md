@@ -187,6 +187,8 @@
 
   The tests of lavDiag pass completely with lavaan 0.7-4 only. Nothing changes for users of
   lavaan 0.7-4.
+* `factor_scores()` no longer checks whether lavaan can score in parallel, and no longer
+  warns that it cannot: every version of lavaan that lavDiag now accepts can.
 
 ### Bug fixes
 

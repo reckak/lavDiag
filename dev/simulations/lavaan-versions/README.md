@@ -90,8 +90,8 @@ work with lavaan 0.7-4:
    further calls that stop with lavaan 0.6. `resid_corrplot()` stops for a fit with
    bootstrap standard errors (`failures_0.6-21.txt`, `test-resid_corrplot.R`).
 5. **Parallel scoring.** `lavaan::lavPredict()` has the arguments `parallel`, `ncpus` and
-   `cl` from the 0.7 series only (`probes_<version>.log`, part 3). `factor_scores()` handles
-   this with a warning and scores sequentially.
+   `cl` from the 0.7 series only (`probes_<version>.log`, part 3). At the tested commit,
+   `factor_scores()` handled this with a warning and scored sequentially.
 6. **Estimates of lavaan itself.** For `.fit_mixed()`, the estimates of lavaan 0.7-2 and
    older differ from those of 0.7-3 and 0.7-4: the third loading is 1.124331 against
    1.118941, its standard error 0.355362 against 0.368230. Those of 0.7-3 and 0.7-4 are
@@ -105,7 +105,8 @@ work with lavaan 0.7-4:
    package fails with lavaan 0.7-3.
 8. **Skipped tests.** Four tests of `plausible_values()` compare its draws with
    `lavaan::lavPredict(method = "EAP")`, which only lavaan 0.7-4 has
-   (`probes_<version>.log`, part 3). The tests skip themselves where it is missing.
+   (`probes_<version>.log`, part 3). At the tested commit the tests skipped themselves
+   where it was missing.
    `plausible_values()` does not use this method.
 
 ### Supporting older versions by code
@@ -204,7 +205,12 @@ The references draw with fixed seeds.
 - Windows 11, AMD Ryzen 5 5600 (6 physical and 12 logical cores), R 4.6.2. 2026-12-24.
 - Tested source: commit `5ceb991` of `main`, before the requirement was added. The pull
   request that adds this study starts from `a96fb68`, which differs from it in comments and
-  documentation only.
+  documentation only. Later changes, after which the study was not repeated:
+  - `main` changed the values of `type` in `resid_cor()` and `resid_corrplot()` (pull
+    request 56, merged into the pull request of this study).
+  - The pull request of this study removed the code for a lavaan without parallel
+    scoring and the skips for a lavaan without EAP scores, which causes 5 and 8
+    describe (`dev/decisions.md`, entry 37).
 - The six test runs ran at the same time, with the smoke runs beside them (18 to 22 minutes
   per test run).
 - The tarballs were downloaded with `curl` and installed with the call that is now in

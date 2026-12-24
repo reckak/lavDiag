@@ -1040,8 +1040,8 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
 
 - **Date:** 2026-12-24.
 - **Decision:** `DESCRIPTION` requires `lavaan (>= 0.7-4)`. Before, it named no minimum
-  version, and R installed and loaded lavDiag with any lavaan. No code changes with this
-  entry: nothing is added to support older versions.
+  version, and R installed and loaded lavDiag with any lavaan. Nothing is added to support
+  older versions; entry 37 removes the little code that did.
 - **Why:** lavaan 0.7-4 is the oldest version with which the whole test suite passes, and
   the version the package was developed with. With older versions, parts of the package
   stop or return other numbers, and nothing told the user. CRAN checks with the current
@@ -1088,6 +1088,29 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
 - **Decided by:** the maintainer, between `(>= 0.7-4)` and `(>= 0.7-3)`, after the study; the
   agent that ran it recommended 0.7-4 and against the support by code.
 
+### 37. No code for versions of lavaan that `DESCRIPTION` does not allow
+
+- **Date:** 2026-12-24.
+- **Decision:** the code that only served a lavaan older than the required one is removed,
+  in the pull request of entry 36:
+  - `.fs_lavaan_parallel()`, which asked whether `lavaan::lavPredict()` has the argument
+    `parallel`, with the warning of `.fs_parallel()` that lavaan cannot score in parallel,
+    and the test of this case ("an older lavaan without parallel scoring is used
+    sequentially"). `.fs_lavaan_scores()` now always passes `parallel`.
+  - The skip of the four tests of `plausible_values()` that compare its draws with
+    `lavaan::lavPredict(method = "EAP")`. Without the method they now fail.
+- **Why:** with lavaan 0.7-4 or later this code cannot run, and its test ran only with a
+  mocked answer. A skip that can no longer be justified by an old lavaan would hide it if a
+  later lavaan lost the method: the comparison would be dropped without notice.
+- **Effect:** no value that a function returns changes. If the requirement of entry 36 is
+  ever lowered, this code has to come back first.
+- **Alternatives:** keeping the code in case the requirement is lowered again.
+- **Evidence:** `dev/simulations/lavaan-versions/results/probes_<version>.log`, part 3: the
+  arguments `parallel`, `ncpus` and `cl` exist in lavaan 0.7-2, 0.7-3 and 0.7-4, and the
+  method `"EAP"` in 0.7-4. `devtools::test()` passes without the removed code (the pull
+  request names the numbers).
+- **Decided by:** the maintainer, asked after entry 36.
+
 ## Development material
 
 ### 24. What a simulation study leaves in the repository
@@ -1120,9 +1143,4 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
 Nothing here is decided; the pull request that settles a question adds its entry
 above, with the evidence.
 
-- **Code for versions of lavaan that `DESCRIPTION` no longer allows.** Since entry 35, some
-  code can no longer run: `.fs_lavaan_parallel()` with its warning that lavaan cannot score
-  in parallel (and its test in `test-factor_scores.R`), and the skips of the tests in
-  `test-plausible_values.R` for a lavaan without `lavPredict(method = "EAP")`. Remove it, or
-  keep it in case the requirement is lowered again? Removing the test needs the maintainer's
-  word (`AGENTS.md`, "Ask the maintainer first").
+There are no open questions at present.

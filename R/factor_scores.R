@@ -68,7 +68,7 @@
 #' Only models with ordinal indicators are scored case by case; lavaan computes
 #' the scores of continuous-only models in closed form. For the former,
 #' `factor_scores()` uses lavaan's own parallel scoring
-#' (`lavaan::lavPredict(parallel = , ncpus = , cl = )`, lavaan >= 0.7), which
+#' (`lavaan::lavPredict(parallel = , ncpus = , cl = )`), which
 #' also scores each distinct response pattern only once:
 #'
 #' * `workers = NULL` (default): `parallelly::availableCores(omit = 1)`
@@ -84,9 +84,7 @@
 #' forking is supported ([parallelly::supportsMulticore()]: Linux and macOS
 #' outside RStudio), the workers are forked processes; elsewhere
 #' `factor_scores()` starts a local cluster for the duration of the call and
-#' stops it afterwards. A plan set with `future::plan()` is not used. With an
-#' older lavaan that cannot score in parallel, the scores are computed
-#' sequentially.
+#' stops it afterwards. A plan set with `future::plan()` is not used.
 #'
 #' @param fit A fitted `lavaan` model object with at least one latent variable.
 #'   Multilevel models are not supported.
