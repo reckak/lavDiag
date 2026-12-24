@@ -222,6 +222,24 @@ that a check passed if you did not run it.
 - One task, one branch: `claude/<short-topic>` created from an up-to-date
   `origin/main`. Never commit to `main` or push to it; the maintainer merges
   pull requests on GitHub. Never force-push or rewrite pushed history.
+- Set the branch before the first edit of every task, not at commit time. The
+  branch that happens to be checked out is often left over from earlier work,
+  so run `git fetch origin` and `git status -sb`, then compare the branch with
+  the task:
+  - The task continues the work of the current branch and its pull request is
+    not merged or closed: stay on it.
+  - Anything else (a new feature, an unrelated fix, a branch that is already
+    merged, `main`): start a new branch with
+    `git switch --no-track -c claude/<short-topic> origin/main`.
+  - The working tree has uncommitted changes to tracked files that do not
+    belong to the task: leave them where they are. Do not stash, commit or
+    discard them; work in a separate worktree instead:
+    `git worktree add --no-track -b claude/<short-topic> .claude/worktrees/<short-topic> origin/main`.
+  - The task needs changes that are not merged yet: ask the maintainer whether
+    to branch from that branch or to wait for the merge.
+
+  Apply the same check when the topic changes in the middle of a session. If
+  you cannot tell whether the task belongs to the current branch, ask.
 - Write descriptive commit messages (imperative subject line, body explaining
   why). Reference issues (`Fixes #16`).
 - Commit only files that belong to the task. Never commit `.Rhistory`,
