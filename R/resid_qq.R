@@ -59,7 +59,9 @@
 #' random numbers. Set `seed` for a reproducible result, and increase `n_draws` for a more
 #' precise one.
 #'
-#' Remove the caption with `+ ggplot2::labs(caption = NULL)`.
+#' Remove the caption with `+ ggplot2::labs(caption = NULL)`. The numbers behind the band,
+#' with the p-value, are available as a table from [resid_reference()] with
+#' `plot = "qq"`, for the same arguments and the same `seed`.
 #'
 #' @section How to read the band:
 #' The band is a test of the shape of the distribution of the z-statistics in its tails:
@@ -158,8 +160,8 @@
 #'   correct models were rejected with `information = "observed"` and 24.7% with
 #'   `missing = "ml"`; with 9 indicators it was 5.8 and 5.4%.
 #'
-#' [hopper_plot()] and [resid_reference()] do not use z-statistics and accept `"normal"` for
-#' all of these fits.
+#' [hopper_plot()] and [resid_reference()] with `plot = "hopper"` (its default) do not use
+#' z-statistics and accept `"normal"` for all of these fits.
 #'
 #' @section Information matrix and missing values:
 #' `information` selects the information matrix that `reference = "robust"` uses for ML
@@ -256,8 +258,9 @@
 #' *Structural Equation Modeling, 29*(2), 163-181.
 #' \doi{10.1080/10705511.2021.1877548}
 #'
-#' @seealso [hopper_plot()] and [resid_reference()] for the largest residual
-#'   correlations, [resid_cor()], [resid_corrplot()]
+#' @seealso [resid_reference()] with `plot = "qq"` for the numbers of the band as a
+#'   table, [hopper_plot()] for the largest residual correlations, [resid_cor()],
+#'   [resid_corrplot()]
 #'
 #' @examples
 #' # Single-group example

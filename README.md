@@ -47,7 +47,8 @@ models, returning tidy `tibble` outputs ready for plotting or downstream analysi
     tails under a correct model
   * `hopper_plot()` — largest absolute residual correlations, optionally with a reference band
     that shows how large they would be under a correct model
-  * `resid_reference()` — the same reference as a table, with a joint test of the largest residuals
+  * `resid_reference()` — the numbers behind the band of either plot as a table, with the p-value of
+    a joint test
 
 * 🔹 **Model summaries and estimates**
   `model_info()` and `parameter_estimates()` — consistent schema for metadata and estimates.

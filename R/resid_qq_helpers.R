@@ -24,7 +24,8 @@
 #           +-- .resid_qq_tails()       the points that are compared
 #           +-- .global_envelope()      two-sided limits and p-value
 #
-# .resid_qq_plot_band() and .resid_qq_caption() draw and describe the result.
+# .resid_qq_plot_band() and .resid_qq_caption() draw and describe the result;
+# resid_reference(plot = "qq") returns it as a table.
 
 # Constants --------------------------------------------------------------------
 
@@ -438,6 +439,8 @@
 #' @param information `"expected"` or `"observed"`; the information matrix in the
 #'   covariance matrix of the residuals (`.resid_cor_acov()`). It does not change the
 #'   displayed z-statistics. `"observed"` is an error with `reference = "normal"`.
+#' @param fun Name of the exported function that the user called, for the call that an
+#'   error recommends.
 #' @return Tibble with one row per displayed point, groups in the order of the fit
 #'   and z increasing within a group. All values are on the scale of the plotted
 #'   z-statistics. Columns: `group` (`"1"` for a single group), `pair`, `z`, `expected`
@@ -452,7 +455,8 @@
                                 level       = 0.95,
                                 n_draws     = 10000,
                                 seed        = NULL,
-                                information = c("expected", "observed")) {
+                                information = c("expected", "observed"),
+                                fun         = "resid_qq") {
   reference   <- match.arg(reference)
   information <- match.arg(information)
   .resid_ref_check_args(level, n_draws, seed)
@@ -469,7 +473,7 @@
   prep <- tryCatch(
     prepare(reference, information),
     error = function(cnd) {
-      .resid_ref_unavailable(cnd, fit, "resid_qq", reference, information, works)
+      .resid_ref_unavailable(cnd, fit, fun, reference, information, works, plot = "qq")
     }
   )
   .resid_qq_envelope(prep, level, n_draws, seed)

@@ -72,8 +72,14 @@
   the observed information matrix (`information = "observed"`, and `missing = "ml"`
   even if no value is missing), because the z-statistics of these fits do not match
   this reference: in simulations with 30 normal indicators it rejected up to 49% of
-  the correct models. `hopper_plot()` and `resid_reference()` still accept it. As in these
-  functions, the error names a call that works for the model, if there is one.
+  the correct models. `hopper_plot()` and `resid_reference()` (with its default
+  `plot = "hopper"`) still accept it. As in these functions, the error names a call that
+  works for the model, if there is one.
+* New last argument `plot = c("hopper", "qq")` of `resid_reference()`. With
+  `plot = "qq"` it returns the numbers that `resid_qq()` draws for the same arguments
+  and the same `seed`: one row per point of the Q-Q plot with its coordinates, the
+  median, the limits of the points in the two tails, and the p-value of the test. The
+  default `"hopper"` returns the table of the largest residual correlations, as before.
 
 ### Plausible values: `plausible_values()`
 

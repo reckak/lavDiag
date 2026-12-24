@@ -1,12 +1,22 @@
-#' Reference values for the largest residual correlations
+#' Reference values for residual correlations under a correct model
 #'
-#' Compares the largest absolute residual correlations of a fitted model
-#' (Bentler type, see [resid_cor()]) with the values that a correct model
-#' produces by sampling error alone. For each rank (largest, second largest,
-#' ...) the table gives the observed value, the median and a pointwise and a
-#' simultaneous upper limit under a correct model, and the p-value of a joint
-#' test of all ranks shown. [hopper_plot()] draws the same numbers as a
-#' reference band.
+#' Compares the residual correlations of a fitted model (Bentler type, see
+#' [resid_cor()]) with those that a correct model produces by sampling error
+#' alone. The result is a table with the numbers that [hopper_plot()] or
+#' [resid_qq()] draws as a reference band, and the p-value of a joint test.
+#'
+#' The argument `plot` selects one of two tables:
+#'
+#' * `plot = "hopper"` (the default) is about the largest absolute residual
+#'   correlations, as in [hopper_plot()]. For each rank (largest, second largest,
+#'   ...) the table gives the observed value, the median and a pointwise and a
+#'   simultaneous upper limit under a correct model, and the p-value of a joint
+#'   test of all ranks shown.
+#' * `plot = "qq"` is about the ordered z-statistics of all residual
+#'   correlations, as in [resid_qq()]. For each point of the Q-Q plot the table
+#'   gives its coordinates and the median under a correct model, for the lowest and
+#'   the highest 10% of the points also the limits, and the p-value of a joint test
+#'   of these points.
 #'
 #' @section What the reference is:
 #' Even a correct model leaves residuals, and the largest of many is large by
@@ -16,9 +26,10 @@
 #' from the model, the estimator and the covariance matrix of the sample moments
 #' (Maydeu-Olivares & Shi, 2017, Eq. 6 and 8, p. 25, who call residuals of the
 #' Bentler type standardized residual covariances). The function draws `n_draws`
-#' vectors of residual correlations from that distribution and orders the
-#' absolute values of each vector within each group like the observed ones. The
-#' model is not refitted.
+#' vectors of residual correlations from that distribution. For
+#' `plot = "hopper"` it orders the absolute values of each vector within each
+#' group like the observed ones; for `plot = "qq"` see *Reference for the Q-Q
+#' plot*. The model is not refitted.
 #'
 #' The two references differ in the covariance matrix of the sample moments:
 #'
@@ -33,6 +44,20 @@
 #' How the estimates follow the sample moments also enters the covariance matrix of
 #' the residuals. For ML this part contains an information matrix, which
 #' `information` selects; see *Information matrix*.
+#'
+#' @section Reference for the Q-Q plot:
+#' With `plot = "qq"`, each simulated vector of residual correlations is divided by
+#' standard errors, as the z-statistics in [resid_qq()] are, and ordered within
+#' each group. The mean of the group is subtracted from the observed and from each
+#' simulated vector, and the lowest 10% and the highest 10% of the points are
+#' compared with two-sided simultaneous limits. The table holds the numbers that
+#' `resid_qq()` draws for the same arguments and the same `seed`. Its help page
+#' describes the test (*Reference band*), its interpretation (*How to read the
+#' band*) and its error rates and power (*Evidence and limits*).
+#'
+#' On this page, the sections *Limits and p-value*, *How to read the reference* and
+#' *Evidence and limits* are about `plot = "hopper"` only. The other sections hold
+#' for both tables, unless they say otherwise.
 #'
 #' @section Limits and p-value:
 #' Only large absolute residuals speak against the model, so both limits are
@@ -138,6 +163,9 @@
 #' least-squares estimators (WLSMV and others) it has no effect, because the weight
 #' matrix of the fit function takes the place of the information matrix.
 #'
+#' The rejection rates in this section are for `plot = "hopper"`; those for the Q-Q
+#' plot are in *Information matrix and missing values* of [resid_qq()].
+#'
 #' **Why the expected information is the default.** In simulations the limits with the
 #' observed information were higher, so that the test rejected fewer correct models and
 #' had less power. The study (`dev/simulations/resid-qq-envelope` of the source
@@ -183,6 +211,11 @@
 #' (a covariance matrix), because the robust reference needs the raw data. In that
 #' case normality cannot be checked either, so interpret the result with caution.
 #'
+#' With `plot = "qq"`, `"normal"` is available for fewer fits: it is an error with
+#' missing values, robust standard errors or the observed information matrix, because it
+#' does not match the z-statistics of these fits (*Normal-theory reference* in
+#' [resid_qq()]). The rejection rates in this section are for `plot = "hopper"`.
+#'
 #' This is classical normal theory: the covariance matrix of the sample moments is
 #' the inverse of the expected information matrix of the saturated model,
 #' evaluated at the fitted model; `information = "observed"` is an error. It does not
@@ -215,7 +248,8 @@
 #'   indicators;
 #' * sampling weights and clustered data, with `reference = "robust"` only.
 #'
-#' `reference = "normal"` is available for continuous indicators and ML only.
+#' `reference = "normal"` is available for continuous indicators and ML only, and with
+#' `plot = "qq"` not for all of these fits (see *Normal-theory reference*).
 #' Everything else is an error, not a silent approximation; among others models
 #' with zero degrees of freedom, other estimators, multilevel models,
 #' exploratory factor models, composites (`<~`), inequality constraints or bounds
@@ -228,34 +262,38 @@
 #' `information` the check covers all parts of the computation except this matrix.
 #'
 #' @section Practical notes:
-#' * `p_value` is about the `n_max` largest residuals of each group and changes
-#'   with `n_max`. With `n_max = 1` in a single-group model it is the test of the
-#'   largest residual alone. Choose `n_max` before you look at the results.
+#' * With `plot = "hopper"`, `p_value` is about the `n_max` largest residuals of each
+#'   group and changes with `n_max`. With `n_max = 1` in a single-group model it is the
+#'   test of the largest residual alone. Choose `n_max` before you look at the results.
+#'   With `plot = "qq"`, `n_max` is not used.
 #' * The limits carry Monte Carlo error. Set `seed` for a reproducible result; for
-#'   more precise limits increase `n_draws`. For the single-group model of the
-#'   example, the standard deviation of the simultaneous limits over 200 runs was on
-#'   average 1.8% of their size with 2000 draws, 1.1% with 5000, 0.8% with 10000 (the
-#'   default) and 0.5% with 20000. On the computer of this measurement, a call took 0.16,
-#'   0.17, 0.20 and 0.29 seconds; for a model with 30 indicators it took 1.7, 2.1, 2.5 and
-#'   3.4 seconds.
-#' * Residual correlations without sampling variance are shown as zero with limits
-#'   of zero. The model reproduces these sample correlations by construction, for
-#'   example those of a pair with a free residual covariance under DWLS (WLSMV),
-#'   or of two fixed exogenous covariates.
+#'   more precise limits increase `n_draws`. For the single-group model of the example
+#'   and `plot = "hopper"`, the standard deviation of the simultaneous limits over 200
+#'   runs was on average 1.8% of their size with 2000 draws, 1.1% with 5000, 0.8% with
+#'   10000 (the default) and 0.5% with 20000. On the computer of this measurement, a call
+#'   took 0.16, 0.17, 0.20 and 0.29 seconds; for a model with 30 indicators it took 1.7,
+#'   2.1, 2.5 and 3.4 seconds. For `plot = "qq"` see *Reference band* in [resid_qq()].
+#' * Residual correlations without sampling variance are shown as zero, for
+#'   `plot = "hopper"` also with limits of zero. The model reproduces these sample
+#'   correlations by construction, for example those of a pair with a free residual
+#'   covariance under DWLS (WLSMV), or of two fixed exogenous covariates.
 #' * For large models, most of the computing time is spent in
 #'   [lavaan::lavResiduals()]; `n_draws` matters less.
 #'
 #' @param fit A fitted `lavaan` object. See *Supported models*.
 #' @param n_max Single whole number, at least 1 (default 15); the number of
 #'   residual correlations, counted from the largest, that are compared in each
-#'   group. If a group has fewer pairs of variables, all are used.
+#'   group. If a group has fewer pairs of variables, all are used. Not used with
+#'   `plot = "qq"`.
 #' @param reference `"robust"` (default) or `"normal"`; how the distribution of
 #'   the residual correlations under a correct model is obtained. `"normal"` is
 #'   valid for normal continuous data only and, with missing values, only if they
-#'   are missing completely at random. See *What the reference is* and *Normal-theory
-#'   reference*.
+#'   are missing completely at random. With `plot = "qq"` it is an error for fits with
+#'   missing values, robust standard errors or the observed information matrix. See
+#'   *What the reference is* and *Normal-theory reference*.
 #' @param level Single number between 0 and 1 (default 0.95); the coverage of the
-#'   one-sided limits. The simultaneous limit corresponds to a test at the level
+#'   limits, which are one-sided with `plot = "hopper"` and two-sided with
+#'   `plot = "qq"`. The simultaneous limits correspond to a test at the level
 #'   `1 - level`.
 #' @param n_draws Single whole number (default 10000); the number of simulated
 #'   vectors of residual correlations. At least `1 / (1 - level) - 1`, i.e. 19 for
@@ -270,14 +308,19 @@
 #'   are missing completely at random, and the function warns. No effect for the
 #'   least-squares estimators (e.g. WLSMV); `"observed"` is an error with
 #'   `reference = "normal"`. See *Information matrix*.
+#' @param plot The plot whose reference is returned: `"hopper"` (default) for the
+#'   largest absolute residual correlations, as in [hopper_plot()], or `"qq"` for the
+#'   ordered z-statistics, as in [resid_qq()]. The two tables have different columns;
+#'   see *Value*.
 #'
 #' @return
-#' A tibble with one row per rank, for multi-group models one row per group and
-#' rank, sorted by group (in the order of the fit) and rank. The columns, in this
+#' A tibble. For multi-group models its first column is `group` (character), the
+#' group label as in [resid_cor()], and the rows are sorted by group in the order
+#' of the fit. The other columns depend on `plot`.
+#'
+#' **`plot = "hopper"`:** one row per rank (and group), with the columns, in this
 #' order:
 #'
-#' * `group` (character; multi-group models only): group label, as in
-#'   [resid_cor()];
 #' * `rank` (integer): 1 for the largest absolute residual correlation of the
 #'   group, 2 for the second largest, and so on;
 #' * `pair` (character): the pair of variables with the observed value at this
@@ -292,6 +335,25 @@
 #' The limits belong to the rank, not to the pair in the same row: they say how
 #' large, for example, the third largest of all residuals would be, whichever
 #' pair it comes from.
+#'
+#' **`plot = "qq"`:** one row per point of the Q-Q plot, from the lowest to the
+#' highest z-statistic (of each group), with the columns, in this order:
+#'
+#' * `pair` (character): the pair of variables, labeled as in [resid_cor()];
+#' * `z`: the observed z-statistic, the vertical coordinate of the point;
+#' * `expected`: the quantile of the standard normal distribution for this
+#'   position, the horizontal coordinate of the point;
+#' * `median`: the median of the simulated values at this position, for all points;
+#' * `tail` (character): `"lower"` or `"upper"` for the points that the test compares,
+#'   `NA` for all others;
+#' * `lower`, `upper`: the simultaneous limits; `NA` where `tail` is `NA`, because
+#'   these points are not tested;
+#' * `p_value`: the p-value of the joint test of all compared points of all groups;
+#'   the same value in every row.
+#'
+#' Median and limits are shifted to the mean of the observed z-statistics of the
+#' group, as in the plot, so that they can be compared with `z`. They belong to the
+#' position, not to the pair in the same row.
 #'
 #' @references
 #' Kline, R. B. (2023). *Principles and practice of structural equation modeling*
@@ -319,8 +381,8 @@
 #' *Structural Equation Modeling, 29*(2), 163-181.
 #' \doi{10.1080/10705511.2021.1877548}
 #'
-#' @seealso [hopper_plot()] for the plot, [resid_cor()] for all residual
-#'   correlations with their standard errors.
+#' @seealso [hopper_plot()] and [resid_qq()] for the plots, [resid_cor()] for all
+#'   residual correlations with their standard errors.
 #'
 #' @examples
 #' HS.model <- '
@@ -342,6 +404,12 @@
 #'                       group = "school")
 #' resid_reference(fit_mg, n_max = 5, n_draws = 2000, seed = 1)
 #'
+#' # The numbers that resid_qq(fit, reference = "robust", n_draws = 2000, seed = 1)
+#' # draws; the limits are for the lowest and the highest 10% of the points
+#' ref_qq <- resid_reference(fit, n_draws = 2000, seed = 1, plot = "qq")
+#' ref_qq
+#' ref_qq[!is.na(ref_qq$tail), c("pair", "z", "tail", "lower", "upper")]
+#'
 #' @export
 resid_reference <- function(fit,
                             n_max       = 15,
@@ -349,21 +417,36 @@ resid_reference <- function(fit,
                             level       = 0.95,
                             n_draws     = 10000,
                             seed        = NULL,
-                            information = c("expected", "observed")) {
+                            information = c("expected", "observed"),
+                            plot        = c("hopper", "qq")) {
   .assert_lavaan_fit(fit)
   reference   <- match.arg(reference)
   information <- match.arg(information)
+  plot        <- match.arg(plot)
 
-  ref <- .hopper_reference(
-    fit,
-    n_max       = n_max,
-    reference   = reference,
-    level       = level,
-    n_draws     = n_draws,
-    seed        = seed,
-    information = information,
-    fun         = "resid_reference"
-  )
-  cols <- c("rank", "pair", "abs_cor", "median", "pointwise", "simultaneous", "p_value")
+  if (plot == "qq") {
+    ref <- .resid_qq_reference(
+      fit,
+      reference   = reference,
+      level       = level,
+      n_draws     = n_draws,
+      seed        = seed,
+      information = information,
+      fun         = "resid_reference"
+    )
+    cols <- c("pair", "z", "expected", "median", "tail", "lower", "upper", "p_value")
+  } else {
+    ref <- .hopper_reference(
+      fit,
+      n_max       = n_max,
+      reference   = reference,
+      level       = level,
+      n_draws     = n_draws,
+      seed        = seed,
+      information = information,
+      fun         = "resid_reference"
+    )
+    cols <- c("rank", "pair", "abs_cor", "median", "pointwise", "simultaneous", "p_value")
+  }
   ref[c(if (!.is_single_group(fit)) "group", cols)]
 }

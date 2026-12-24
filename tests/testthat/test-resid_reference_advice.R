@@ -4,7 +4,10 @@
 # The checks themselves are tested in test-resid_reference_helpers.R and
 # test-resid_qq_helpers.R.
 
-adv_functions <- c("resid_qq", "hopper_plot", "resid_reference")
+# The calls that are tested: a function with its defaults, and resid_reference(plot = "qq"),
+# whose recommended calls must keep this argument
+adv_qq_table  <- "resid_reference_qq"
+adv_functions <- c("resid_qq", "hopper_plot", "resid_reference", adv_qq_table)
 adv_sat  <- "f =~ x1 + x2 + x3"
 adv_pair <- "f =~ 1*x1 + 1*x2\n x1 ~~ v*x1\n x2 ~~ v*x2"
 
@@ -15,7 +18,9 @@ adv_cov <- function(model = .model_hs_ord, ...) {
 }
 
 adv_text <- function(fun, reference, information) {
-  paste0(fun, "(fit, reference = \"", reference, "\", information = \"", information, "\")")
+  qq <- fun == adv_qq_table
+  paste0(if (qq) "resid_reference" else fun, "(fit, reference = \"", reference,
+         "\", information = \"", information, "\"", if (qq) ", plot = \"qq\"", ")")
 }
 
 # Error message ("" if there is none) and number of warnings of a call given as text
@@ -42,13 +47,14 @@ adv_error <- function(fit, fun, reference, information = "expected") {
 }
 
 # What the messages of all calls for one fit do wrong; character() if nothing. `functions`:
-# the exported functions to call.
+# elements of `adv_functions`.
 adv_violations <- function(fit, functions = adv_functions) {
   combos <- expand.grid(reference = c("robust", "normal"), information = c("expected", "observed"),
                         stringsAsFactors = FALSE)
-  a_call <- paste0("(", paste(adv_functions, collapse = "|"), ")\\([^`]*\\)")
-  form   <- paste0(" Use `(", paste(adv_functions, collapse = "|"), ")\\(fit, reference = ",
-                   "\"(robust|normal)\", information = \"(expected|observed)\"\\)`\\.$")
+  a_call <- "(resid_qq|hopper_plot|resid_reference)\\([^`]*\\)"
+  form   <- paste0(" Use `(resid_qq|hopper_plot|resid_reference)\\(fit, reference = ",
+                   "\"(robust|normal)\", information = \"(expected|observed)\"",
+                   "(, plot = \"qq\")?\\)`\\.$")
   # the fixed advice of earlier versions
   old    <- "use reference|Use `reference|Only reference|use `information|leave `information`"
   bad    <- character()
@@ -69,8 +75,8 @@ adv_violations <- function(fit, functions = adv_functions) {
       } else {
         if (length(calls) > 1L || !grepl(form, msg)) note("not exactly one call in the agreed form")
         if (calls[1] == text) note("recommends the same call")
-        if (!startsWith(calls[1], fun)) note("recommends another function")
-        # usually one of the calls above, letter for letter
+        # one of the calls above, letter for letter
+        if (!calls[1] %in% texts) note("recommends another function, table or call")
         again <- if (calls[1] %in% texts) runs[[calls[1]]] else adv_run(calls[1], fit)
         if (nzchar(again$msg)) note("the recommended call fails")
       }
@@ -86,6 +92,7 @@ test_that("an error about the reference recommends a call that works, or none ex
   expect_identical(adv_violations(.fit_hs_cont(estimator = "MLR"), "resid_qq"), character())
   expect_identical(adv_violations(adv_cov(), "hopper_plot"), character())
   expect_identical(adv_violations(.fit_cont(), "resid_reference"), character())
+  expect_identical(adv_violations(adv_cov(), adv_qq_table), character())
 
   skip_on_cran()
   q <- function(expr) suppressMessages(suppressWarnings(expr))
@@ -150,8 +157,8 @@ test_that("the message gives the reason and the call that works", {
     expect_identical(
       adv_error(.fit_hs_cont(), fun, "normal", "observed"),
       paste0("`information = \"observed\"` is not available with `reference = \"normal\"`, which ",
-             "always uses the expected information matrix. Use `", fun,
-             "(fit, reference = \"normal\", information = \"expected\")`.")
+             "always uses the expected information matrix. Use `",
+             adv_text(fun, "normal", "expected"), "`.")
     )
   }
   # raw data needed. Before: "Only reference = "normal" is available."
@@ -160,6 +167,14 @@ test_that("the message gives the reason and the call that works", {
     paste0("No reference for the residual correlations is available for reference = \"robust\": ",
            "it needs the raw data, and the model was fitted to summary statistics. Use ",
            "`resid_reference(fit, reference = \"normal\", information = \"expected\")`.")
+  )
+  # the rule of the Q-Q plot for "normal"; the call returns the same table
+  expect_identical(
+    adv_error(.fit_hs_cont(estimator = "MLR"), adv_qq_table, "normal"),
+    paste0("`reference = \"normal\"` is not available for the Q-Q plot of a model with robust ",
+           "standard errors (se = \"robust.huber.white\"): its z-statistics do not assume normal ",
+           "data, but this reference does. Use `resid_reference(fit, reference = \"robust\", ",
+           "information = \"expected\", plot = \"qq\")`.")
   )
 
   skip_on_cran()
@@ -187,14 +202,14 @@ test_that("the message gives the reason and the call that works", {
     msg <- adv_error(fit, fun, "robust")
     expect_match(msg, paste0("^The reference for the residual correlations failed an internal ",
                              "check: the residual correlation of x1-x2 is "))
-    expect_match(msg, paste0("approximation does not hold for this model. Use `", fun,
-                             "(fit, reference = \"robust\", information = \"observed\")`."),
-                 fixed = TRUE)
+    expect_match(msg, paste0("approximation does not hold for this model. Use `",
+                             adv_text(fun, "robust", "observed"), "`."), fixed = TRUE)
   }
-  msg <- adv_error(fit, "resid_qq", "normal")
-  expect_match(msg, "is not available for the Q-Q plot of a model fitted to data with missing")
-  expect_match(msg, "Use `resid_qq(fit, reference = \"robust\", information = \"observed\")`.",
-               fixed = TRUE)
+  for (fun in c("resid_qq", adv_qq_table)) {
+    msg <- adv_error(fit, fun, "normal")
+    expect_match(msg, "is not available for the Q-Q plot of a model fitted to data with missing")
+    expect_match(msg, paste0("Use `", adv_text(fun, "robust", "observed"), "`."), fixed = TRUE)
+  }
 })
 
 test_that("without any reference, the message gives the reason once or per reference", {
@@ -222,15 +237,18 @@ test_that("without any reference, the message gives the reason once or per refer
       adv_error(fit, "resid_reference", ref),
       paste0("No reference for the residual correlations is available for this model: ", why)
     )
-    expect_identical(
-      adv_error(fit, "resid_qq", ref),
-      paste0("No reference band is available for the Q-Q plot of this model: ", why)
-    )
+    for (fun in c("resid_qq", adv_qq_table)) {
+      expect_identical(
+        adv_error(fit, fun, ref),
+        paste0("No reference band is available for the Q-Q plot of this model: ", why)
+      )
+    }
   }
   # The Q-Q plot of one point: the other type of information passes the checks of the
   # reference, but the envelope has nothing to compare
   fit <- lavaan::cfa(adv_pair, .hs_cont())
   msg <- adv_error(fit, "resid_qq", "robust")
+  expect_identical(adv_error(fit, adv_qq_table, "robust"), msg)
   expect_match(msg, paste0("^No reference band is available for the Q-Q plot of this model: with ",
                            "`reference = \"robust\", information = \"expected\"` and with ",
                            "`reference = \"normal\"`: No reference .* is zero\\. With ",

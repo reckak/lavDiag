@@ -2,7 +2,7 @@
 % Please edit documentation in R/resid_reference.R
 \name{resid_reference}
 \alias{resid_reference}
-\title{Reference values for the largest residual correlations}
+\title{Reference values for residual correlations under a correct model}
 \usage{
 resid_reference(
   fit,
@@ -11,7 +11,8 @@ resid_reference(
   level = 0.95,
   n_draws = 10000,
   seed = NULL,
-  information = c("expected", "observed")
+  information = c("expected", "observed"),
+  plot = c("hopper", "qq")
 )
 }
 \arguments{
@@ -19,16 +20,19 @@ resid_reference(
 
 \item{n_max}{Single whole number, at least 1 (default 15); the number of
 residual correlations, counted from the largest, that are compared in each
-group. If a group has fewer pairs of variables, all are used.}
+group. If a group has fewer pairs of variables, all are used. Not used with
+\code{plot = "qq"}.}
 
 \item{reference}{\code{"robust"} (default) or \code{"normal"}; how the distribution of
 the residual correlations under a correct model is obtained. \code{"normal"} is
 valid for normal continuous data only and, with missing values, only if they
-are missing completely at random. See \emph{What the reference is} and \emph{Normal-theory
-reference}.}
+are missing completely at random. With \code{plot = "qq"} it is an error for fits with
+missing values, robust standard errors or the observed information matrix. See
+\emph{What the reference is} and \emph{Normal-theory reference}.}
 
 \item{level}{Single number between 0 and 1 (default 0.95); the coverage of the
-one-sided limits. The simultaneous limit corresponds to a test at the level
+limits, which are one-sided with \code{plot = "hopper"} and two-sided with
+\code{plot = "qq"}. The simultaneous limits correspond to a test at the level
 \code{1 - level}.}
 
 \item{n_draws}{Single whole number (default 10000); the number of simulated
@@ -46,14 +50,20 @@ samples and many indicators. With missing values, \code{"expected"} assumes that
 are missing completely at random, and the function warns. No effect for the
 least-squares estimators (e.g. WLSMV); \code{"observed"} is an error with
 \code{reference = "normal"}. See \emph{Information matrix}.}
+
+\item{plot}{The plot whose reference is returned: \code{"hopper"} (default) for the
+largest absolute residual correlations, as in \code{\link[=hopper_plot]{hopper_plot()}}, or \code{"qq"} for the
+ordered z-statistics, as in \code{\link[=resid_qq]{resid_qq()}}. The two tables have different columns;
+see \emph{Value}.}
 }
 \value{
-A tibble with one row per rank, for multi-group models one row per group and
-rank, sorted by group (in the order of the fit) and rank. The columns, in this
+A tibble. For multi-group models its first column is \code{group} (character), the
+group label as in \code{\link[=resid_cor]{resid_cor()}}, and the rows are sorted by group in the order
+of the fit. The other columns depend on \code{plot}.
+
+\strong{\code{plot = "hopper"}:} one row per rank (and group), with the columns, in this
 order:
 \itemize{
-\item \code{group} (character; multi-group models only): group label, as in
-\code{\link[=resid_cor]{resid_cor()}};
 \item \code{rank} (integer): 1 for the largest absolute residual correlation of the
 group, 2 for the second largest, and so on;
 \item \code{pair} (character): the pair of variables with the observed value at this
@@ -69,15 +79,47 @@ the same value in every row.
 The limits belong to the rank, not to the pair in the same row: they say how
 large, for example, the third largest of all residuals would be, whichever
 pair it comes from.
+
+\strong{\code{plot = "qq"}:} one row per point of the Q-Q plot, from the lowest to the
+highest z-statistic (of each group), with the columns, in this order:
+\itemize{
+\item \code{pair} (character): the pair of variables, labeled as in \code{\link[=resid_cor]{resid_cor()}};
+\item \code{z}: the observed z-statistic, the vertical coordinate of the point;
+\item \code{expected}: the quantile of the standard normal distribution for this
+position, the horizontal coordinate of the point;
+\item \code{median}: the median of the simulated values at this position, for all points;
+\item \code{tail} (character): \code{"lower"} or \code{"upper"} for the points that the test compares,
+\code{NA} for all others;
+\item \code{lower}, \code{upper}: the simultaneous limits; \code{NA} where \code{tail} is \code{NA}, because
+these points are not tested;
+\item \code{p_value}: the p-value of the joint test of all compared points of all groups;
+the same value in every row.
+}
+
+Median and limits are shifted to the mean of the observed z-statistics of the
+group, as in the plot, so that they can be compared with \code{z}. They belong to the
+position, not to the pair in the same row.
 }
 \description{
-Compares the largest absolute residual correlations of a fitted model
-(Bentler type, see \code{\link[=resid_cor]{resid_cor()}}) with the values that a correct model
-produces by sampling error alone. For each rank (largest, second largest,
+Compares the residual correlations of a fitted model (Bentler type, see
+\code{\link[=resid_cor]{resid_cor()}}) with those that a correct model produces by sampling error
+alone. The result is a table with the numbers that \code{\link[=hopper_plot]{hopper_plot()}} or
+\code{\link[=resid_qq]{resid_qq()}} draws as a reference band, and the p-value of a joint test.
+}
+\details{
+The argument \code{plot} selects one of two tables:
+\itemize{
+\item \code{plot = "hopper"} (the default) is about the largest absolute residual
+correlations, as in \code{\link[=hopper_plot]{hopper_plot()}}. For each rank (largest, second largest,
 ...) the table gives the observed value, the median and a pointwise and a
 simultaneous upper limit under a correct model, and the p-value of a joint
-test of all ranks shown. \code{\link[=hopper_plot]{hopper_plot()}} draws the same numbers as a
-reference band.
+test of all ranks shown.
+\item \code{plot = "qq"} is about the ordered z-statistics of all residual
+correlations, as in \code{\link[=resid_qq]{resid_qq()}}. For each point of the Q-Q plot the table
+gives its coordinates and the median under a correct model, for the lowest and
+the highest 10\% of the points also the limits, and the p-value of a joint test
+of these points.
+}
 }
 \section{What the reference is}{
 
@@ -88,9 +130,10 @@ asymptotically normal with mean zero and a covariance matrix that follows
 from the model, the estimator and the covariance matrix of the sample moments
 (Maydeu-Olivares & Shi, 2017, Eq. 6 and 8, p. 25, who call residuals of the
 Bentler type standardized residual covariances). The function draws \code{n_draws}
-vectors of residual correlations from that distribution and orders the
-absolute values of each vector within each group like the observed ones. The
-model is not refitted.
+vectors of residual correlations from that distribution. For
+\code{plot = "hopper"} it orders the absolute values of each vector within each
+group like the observed ones; for \code{plot = "qq"} see \emph{Reference for the Q-Q
+plot}. The model is not refitted.
 
 The two references differ in the covariance matrix of the sample moments:
 \itemize{
@@ -106,6 +149,22 @@ it.
 How the estimates follow the sample moments also enters the covariance matrix of
 the residuals. For ML this part contains an information matrix, which
 \code{information} selects; see \emph{Information matrix}.
+}
+
+\section{Reference for the Q-Q plot}{
+
+With \code{plot = "qq"}, each simulated vector of residual correlations is divided by
+standard errors, as the z-statistics in \code{\link[=resid_qq]{resid_qq()}} are, and ordered within
+each group. The mean of the group is subtracted from the observed and from each
+simulated vector, and the lowest 10\% and the highest 10\% of the points are
+compared with two-sided simultaneous limits. The table holds the numbers that
+\code{resid_qq()} draws for the same arguments and the same \code{seed}. Its help page
+describes the test (\emph{Reference band}), its interpretation (\emph{How to read the
+band}) and its error rates and power (\emph{Evidence and limits}).
+
+On this page, the sections \emph{Limits and p-value}, \emph{How to read the reference} and
+\emph{Evidence and limits} are about \code{plot = "hopper"} only. The other sections hold
+for both tables, unless they say otherwise.
 }
 
 \section{Limits and p-value}{
@@ -223,6 +282,9 @@ z-statistics that lavaan, \code{\link[=resid_cor]{resid_cor()}} and \code{\link[
 least-squares estimators (WLSMV and others) it has no effect, because the weight
 matrix of the fit function takes the place of the information matrix.
 
+The rejection rates in this section are for \code{plot = "hopper"}; those for the Q-Q
+plot are in \emph{Information matrix and missing values} of \code{\link[=resid_qq]{resid_qq()}}.
+
 \strong{Why the expected information is the default.} In simulations the limits with the
 observed information were higher, so that the test rejected fewer correct models and
 had less power. The study (\code{dev/simulations/resid-qq-envelope} of the source
@@ -270,6 +332,11 @@ nominal level 5\%). It is the only choice for a model fitted to summary statisti
 (a covariance matrix), because the robust reference needs the raw data. In that
 case normality cannot be checked either, so interpret the result with caution.
 
+With \code{plot = "qq"}, \code{"normal"} is available for fewer fits: it is an error with
+missing values, robust standard errors or the observed information matrix, because it
+does not match the z-statistics of these fits (\emph{Normal-theory reference} in
+\code{\link[=resid_qq]{resid_qq()}}). The rejection rates in this section are for \code{plot = "hopper"}.
+
 This is classical normal theory: the covariance matrix of the sample moments is
 the inverse of the expected information matrix of the saturated model,
 evaluated at the fitted model; \code{information = "observed"} is an error. It does not
@@ -306,7 +373,8 @@ indicators;
 \item sampling weights and clustered data, with \code{reference = "robust"} only.
 }
 
-\code{reference = "normal"} is available for continuous indicators and ML only.
+\code{reference = "normal"} is available for continuous indicators and ML only, and with
+\code{plot = "qq"} not for all of these fits (see \emph{Normal-theory reference}).
 Everything else is an error, not a silent approximation; among others models
 with zero degrees of freedom, other estimators, multilevel models,
 exploratory factor models, composites (\verb{<~}), inequality constraints or bounds
@@ -322,20 +390,21 @@ them only for the type of information that the fit uses, so for another
 \section{Practical notes}{
 
 \itemize{
-\item \code{p_value} is about the \code{n_max} largest residuals of each group and changes
-with \code{n_max}. With \code{n_max = 1} in a single-group model it is the test of the
-largest residual alone. Choose \code{n_max} before you look at the results.
+\item With \code{plot = "hopper"}, \code{p_value} is about the \code{n_max} largest residuals of each
+group and changes with \code{n_max}. With \code{n_max = 1} in a single-group model it is the
+test of the largest residual alone. Choose \code{n_max} before you look at the results.
+With \code{plot = "qq"}, \code{n_max} is not used.
 \item The limits carry Monte Carlo error. Set \code{seed} for a reproducible result; for
-more precise limits increase \code{n_draws}. For the single-group model of the
-example, the standard deviation of the simultaneous limits over 200 runs was on
-average 1.8\% of their size with 2000 draws, 1.1\% with 5000, 0.8\% with 10000 (the
-default) and 0.5\% with 20000. On the computer of this measurement, a call took 0.16,
-0.17, 0.20 and 0.29 seconds; for a model with 30 indicators it took 1.7, 2.1, 2.5 and
-3.4 seconds.
-\item Residual correlations without sampling variance are shown as zero with limits
-of zero. The model reproduces these sample correlations by construction, for
-example those of a pair with a free residual covariance under DWLS (WLSMV),
-or of two fixed exogenous covariates.
+more precise limits increase \code{n_draws}. For the single-group model of the example
+and \code{plot = "hopper"}, the standard deviation of the simultaneous limits over 200
+runs was on average 1.8\% of their size with 2000 draws, 1.1\% with 5000, 0.8\% with
+10000 (the default) and 0.5\% with 20000. On the computer of this measurement, a call
+took 0.16, 0.17, 0.20 and 0.29 seconds; for a model with 30 indicators it took 1.7,
+2.1, 2.5 and 3.4 seconds. For \code{plot = "qq"} see \emph{Reference band} in \code{\link[=resid_qq]{resid_qq()}}.
+\item Residual correlations without sampling variance are shown as zero, for
+\code{plot = "hopper"} also with limits of zero. The model reproduces these sample
+correlations by construction, for example those of a pair with a free residual
+covariance under DWLS (WLSMV), or of two fixed exogenous covariates.
 \item For large models, most of the computing time is spent in
 \code{\link[lavaan:lavResiduals]{lavaan::lavResiduals()}}; \code{n_draws} matters less.
 }
@@ -360,6 +429,12 @@ ref[ref$abs_cor > ref$simultaneous, c("rank", "pair", "abs_cor", "simultaneous")
 fit_mg <- lavaan::cfa(HS.model, data = lavaan::HolzingerSwineford1939,
                       group = "school")
 resid_reference(fit_mg, n_max = 5, n_draws = 2000, seed = 1)
+
+# The numbers that resid_qq(fit, reference = "robust", n_draws = 2000, seed = 1)
+# draws; the limits are for the lowest and the highest 10\% of the points
+ref_qq <- resid_reference(fit, n_draws = 2000, seed = 1, plot = "qq")
+ref_qq
+ref_qq[!is.na(ref_qq$tail), c("pair", "z", "tail", "lower", "upper")]
 
 }
 \references{
@@ -389,6 +464,6 @@ and test statistics with incomplete normal and nonnormal data in SEM.
 \doi{10.1080/10705511.2021.1877548}
 }
 \seealso{
-\code{\link[=hopper_plot]{hopper_plot()}} for the plot, \code{\link[=resid_cor]{resid_cor()}} for all residual
-correlations with their standard errors.
+\code{\link[=hopper_plot]{hopper_plot()}} and \code{\link[=resid_qq]{resid_qq()}} for the plots, \code{\link[=resid_cor]{resid_cor()}} for all
+residual correlations with their standard errors.
 }
