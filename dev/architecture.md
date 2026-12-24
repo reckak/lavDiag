@@ -60,6 +60,11 @@ fitted lavaan model (fit)
 |
 +-- resid_cor(fit) ............................. lavaan::lavResiduals() as a tidy table
 |     +-- resid_qq(fit) ....................... Q-Q plot of residual z-statistics
+|     |     +-- .resid_qq_reference()   reference = "robust" or "normal" (resid_qq_helpers.R)
+|     |     |   +-- .resid_qq_prepare()     points, factor B, divisors; .resid_ref_observed(),
+|     |     |   |                           the first half of .hopper_reference() below
+|     |     |   +-- .resid_qq_envelope()    draws, centring, tails, two-sided .global_envelope()
+|     |     +-- .resid_qq_plot_band(), .resid_qq_caption()
 |     +-- hopper_plot(fit) .................... largest absolute residual correlations
 |     |     +-- .hopper_plot_band()   reference = "robust" or "normal": the data of
 |     |         .hopper_reference() with band, median and caption
@@ -68,6 +73,7 @@ fitted lavaan model (fit)
 |               +-- .resid_reference_supported()  list of supported models, error otherwise
 |               +-- .resid_cor_acov()             covariance matrix V = B B' of the residuals
 |               +-- .resid_acov_check()           standard errors against lavResiduals()
+|               +-- .resid_ref_warn_mcar()        warning: expected information, missing values
 |               +-- .resid_reference_curves()     ordered |B z|, z standard normal
 |               +-- .global_envelope()            simultaneous limit and p-value
 +-- resid_corrplot(fit) ........................ corrplot of residual matrices (base graphics)
@@ -111,7 +117,7 @@ Two patterns recur everywhere:
 | `item_plot()` | `item_plot.R` | | ggplot | `test-item_plot.R` |
 | `resid_cor()` | `resid_cor.R` | | tibble | `test-resid_cor.R` |
 | `resid_corrplot()` | `resid_corrplot.R` | | invisible `NULL`, or `recordedplot`(s) with `record = TRUE` | `test-resid_corrplot.R` |
-| `resid_qq()` | `resid_qq.R` | `resid_cor()`, `.is_single_group()` | ggplot | `test-resid_qq.R` |
+| `resid_qq()` | `resid_qq.R` | `resid_cor()`, `.is_single_group()`; with a reference `resid_qq_helpers.R` and the parts of `resid_reference_helpers.R` | ggplot | `test-resid_qq.R`, `test-resid_qq_helpers.R` |
 | `hopper_plot()` | `hopper_plot.R` | `resid_cor()`, `.is_single_group()`, `.reorder_within()`; with a reference `hopper_plot_band.R`, `.hopper_reference()` | ggplot | `test-hopper_plot.R` |
 | `resid_reference()` | `resid_reference.R` | `resid_reference_helpers.R` (`.hopper_reference()`), `.is_single_group()` | tibble | `test-resid_reference.R`, `test-resid_reference_helpers.R` |
 | `parameter_estimates()` | `parameter_estimates.R` | | data frame in the style of `lavaan::parameterEstimates()` | `test-parameter_estimates.R` |
@@ -634,25 +640,45 @@ model. Both call `.hopper_reference()`, so they agree exactly for the same
    N(0, V) with V = D Q Γ Q' D / n, Q = I - Δ(Δ'WΔ)⁻¹Δ'W and D the scaling of
    the Bentler type (Maydeu-Olivares & Shi, 2017, Eq. 6 and 8, p. 25).
    `.resid_cor_acov()` builds a factor B with V = B B' from `lavaan::lavTech()`.
-   - `"robust"` (variant `"data"`): Γ estimated from the data, W as lavaan uses
-     it for the fit (for ML the information of the saturated model of the type
-     of the fit).
-   - `"normal"` (variant `"model"`): W is the expected information of the
-     saturated model at the fitted model and Γ = W⁻¹, whatever type of
-     information the fit uses. With missing values this assumes that they are
-     missing completely at random (Savalei & Rosseel, 2022, Eq. 8-11, p. 166,
-     and p. 168). The observed information of MLR and FIML fits is not used: its
-     inverse is indefinite for some poorly fitting models, and it made the
-     reference too wide in `information_study.R`. `"normal"` therefore differs
-     from `lavResiduals(h1_acov = "structured")` for these fits.
+   - `"robust"` (`gamma = "data"`): Γ estimated from the data. For ML, W is the
+     information matrix of the saturated model at the fitted model, of the type
+     chosen by `information`: `"expected"` (the default for every fit) or
+     `"observed"`, whatever type the fit uses (lavaan: observed for MLR and
+     `missing = "ml"`, otherwise expected). For the least-squares estimators W is
+     the weight matrix of the fit function and `information` has no effect. Γ does
+     not depend on `information`: for FIML it is always the sandwich estimator with
+     the observed information, `lavTech(fit, "gamma")`.
+   - `"normal"` (`gamma = "model"`): W is the expected information and Γ = W⁻¹;
+     `information = "observed"` is an error. The inverse of the observed
+     information is indefinite for some poorly fitting models, and it made the
+     reference too wide in `information_study.R`. `"normal"` therefore differs from
+     `lavResiduals(h1_acov = "structured")` for MLR and FIML fits.
+
+   The observed information also depends on the sample moments, which made the
+   variances too large in simulations (`dev/decisions.md`, entry 26). With missing
+   values the expected information assumes that they are missing completely at
+   random (Savalei & Rosseel, 2022, Eq. 8-11, p. 166, and p. 168).
+   `.resid_ref_observed()`, which all engines use, then gives one warning per call
+   with the class `lavdiag_mcar_warning`, for both references. "Missing values"
+   means `missing = "ml"` or `"ml.x"` and a coverage below 1
+   (`.resid_ref_incomplete()`).
+
+   `information` changes neither the residuals nor the standard errors and
+   z-statistics of `resid_cor()`, which are lavaan's.
 
    `.resid_acov_check()` compares standard errors with those of
-   `lavaan::lavResiduals()` at run time. For ML fits with the observed
-   information and standard errors that are not robust it computes a third
-   variant, `"structured"` (normal theory with the information of the fit), only
-   for this comparison. It verifies everything the variants share, but the
-   expected information itself is checked against lavaan only in the tests.
-2. **Curves.** `.resid_reference_curves()` draws B z, takes absolute values and
+   `lavaan::lavResiduals()` at run time. lavaan reports them only for the type of
+   information that the fit uses. If the reference uses the other type, the guard
+   computes the comparable matrix as well, only for this comparison (for ML with
+   standard errors that are not robust: `gamma = "model"` with the information of
+   the fit). That verifies everything the combinations share. The matrix W itself is
+   then compared with lavaan only in the tests. For FIML fits with robust standard
+   errors and `information = "expected"`, lavaan also takes the expected information in
+   Γ, so that its standard errors differ from ours; the tests verify Q with lavaan's Γ
+   in place of ours, and such fits are rejected. The documentation of the guard lists
+   all combinations.
+2. **Curves.** `.resid_reference_curves()` draws B z `n_draws` times (default 10000 in all
+   functions with a reference, `dev/decisions.md`, entry 31), takes absolute values and
    orders them within each group. The model is not refitted. Draws of several
    groups are joint, because equality constraints make their residuals
    dependent.
@@ -671,10 +697,78 @@ Limitations: the band is conservative for non-normal continuous data,
 increasingly so in larger models; power against a single local misfit is low in
 large models; `"normal"` rejects most correct models when the data have heavy
 tails; N below 200, `n_max` other than 15 and multi-group models were not
-simulated. `"normal"` stops for FIML fits with uncorrelated factors of three
-indicators: the residuals within a factor have no asymptotic variance under
-the expected information, but unlike with complete data they are not zero.
+simulated. With the expected information, i.e. by default and for `"normal"`, the
+function stops for FIML fits with uncorrelated factors of three indicators: the
+residuals within a factor then have no asymptotic variance, but unlike with
+complete data they are not zero. The error names `information = "observed"`.
 Unsupported models are errors (`.resid_reference_supported()`).
+
+## Reference for the residual Q-Q plot
+
+`resid_qq(reference = )` compares the ordered z-statistics of all Bentler residual
+correlations with their distribution under a correct model. The covariance matrix V,
+the supported models, the run-time check and the MCAR warning are those of the previous
+section (`.resid_ref_observed()`). The simulations behind the design are in
+`dev/simulations/resid-qq-envelope/`, the decisions in `dev/decisions.md`, entries 27-31.
+
+1. **Displayed statistic** (`.resid_qq_prepare()`). The points are the z-statistics of
+   `resid_cor()`, or `cor / se` without them. Pairs without sampling variance are shown
+   at exactly zero, pairs without a finite z are left out.
+2. **Simulated statistic** (`.resid_qq_curves()`). Draws from N(0, V) are divided by the
+   standard errors that lavaan displays (`"robust"`) or by those of the reference
+   (`"normal"`), except where the absolute residual correlation is below 1e-04, which
+   lavaan does not divide either. They are ordered within each group. For ML with
+   standard errors that are not robust and heavy-tailed data, the simulated values have
+   a variance above 1, like the displayed ones, and the band is steeper than the
+   diagonal.
+3. **`"normal"` is an error** for ML fits whose z-statistics do not match it. It remains for
+   plain ML fits of complete data or of a covariance matrix with standard errors from the
+   expected information. `.resid_qq_no_normal()` returns the reason for the error, or
+   `NULL`:
+   - standard errors from the data (`.resid_ref_data_default()`: MLR, MLM, MLMV, robust
+     `se`);
+   - missing values and full-information ML (`.resid_ref_incomplete()`), whatever
+     information the fit uses. The MCAR warning therefore comes from `"robust"` only;
+   - standard errors from the observed information: `information = "observed"`, or
+     `missing = "ml"` or `"ml.x"` without a missing value. The first element of the option
+     `information` decides; `observed.information` has no effect on the standard errors of
+     the residuals.
+
+   `.resid_qq_prepare()` turns the reason into the error, which recommends `"robust"`. If
+   `.resid_reference_supported()` rejects the fit for `"robust"` too (e.g. bootstrap
+   standard errors, zero degrees of freedom), the user gets that error instead. The rule is
+   not in the shared helpers, because `hopper_plot()` and `resid_reference()` accept these
+   fits. A model fitted to a covariance matrix with `information = "observed"` has no
+   reference at all: `"robust"` needs the raw data, and both errors say so.
+4. **Test** (`.resid_qq_envelope()`). Every curve, observed or simulated, has its mean over
+   all points of the group subtracted. The lowest and the highest k = ceiling(0.10 m) of
+   the m points of each group (`.resid_qq_tail_share`) are then compared for all groups
+   together with a two-sided global envelope test. This is the statistic `ctail10` of
+   the study. Positions whose centred simulated values do not vary (root mean square
+   below `.resid_qq_no_variation`) are left out; if none is left, the function stops.
+5. **Display.** The limits and the median of the centred curves are shifted by the
+   observed mean of the group. A point lies outside the limits if and only if the test
+   rejects.
+
+`.resid_qq_reference()` returns a tibble with one row per displayed point, groups in the
+order of the fit and `z` increasing within a group:
+
+| Column | Contents |
+|---|---|
+| `group`, `pair` | as in `resid_cor()`; `group` is `"1"` for a single group |
+| `z`, `expected` | coordinates of the point |
+| `median` | median of the simulated values, for all points |
+| `tail` | `"lower"`, `"upper"`, or `NA` for points that are not compared |
+| `lower`, `upper` | limits; `NA` where `tail` is |
+| `p_value` | of the joint test, the same in all rows |
+
+The plot draws one ribbon per value of `tail` in each panel, so that nothing connects the
+two tails. A tail with a single point (up to ten points in the group) gets a bar.
+
+Limitations: conservative for heavy-tailed continuous data, most of all with 30
+indicators; low power against a single local misfit, lower than that of the
+`hopper_plot()` test in most settings; multi-group models and N below 200 were not
+simulated.
 
 ## Parallelism
 

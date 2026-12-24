@@ -12,9 +12,10 @@ hopper_plot(
   reference = c("none", "robust", "normal"),
   band = c("simultaneous", "pointwise"),
   level = 0.95,
-  n_draws = 5000,
+  n_draws = 10000,
   cutoff = NULL,
-  seed = NULL
+  seed = NULL,
+  information = c("expected", "observed")
 )
 }
 \arguments{
@@ -32,7 +33,7 @@ usually don't need to change this.}
 \item{reference}{Reference band: \code{"none"} (default) for the residuals only,
 \code{"robust"} for a band that does not assume normal data, or \code{"normal"} for a
 band that is valid for normal continuous data only and, with missing values,
-only if they are missing completely at random (prefer \code{"robust"} then).}
+only if they are missing completely at random.}
 
 \item{band}{\code{"simultaneous"} (default) or \code{"pointwise"}; the limit shown as the
 band. Not used with \code{reference = "none"}.}
@@ -40,7 +41,7 @@ band. Not used with \code{reference = "none"}.}
 \item{level}{Single number between 0 and 1 (default 0.95); the coverage of the
 band. Not used with \code{reference = "none"}.}
 
-\item{n_draws}{Single whole number (default 5000); the number of simulated
+\item{n_draws}{Single whole number (default 10000); the number of simulated
 vectors of residual correlations. Not used with \code{reference = "none"}.}
 
 \item{cutoff}{\code{NULL} (default) or a single number of at least 0; draws a dotted
@@ -51,6 +52,13 @@ every panel. Works with and without a reference band.}
 state of R's random number generator; with a number, the band is reproducible
 and the random number generator of the session is left as it was. Not used
 with \code{reference = "none"}.}
+
+\item{information}{\code{"expected"} (default) or \code{"observed"}; the type of information
+matrix that \code{reference = "robust"} uses for ML fits. With missing values,
+\code{"expected"} assumes that they are missing completely at random, and the function
+warns. No effect for the least-squares estimators (e.g. WLSMV); \code{"observed"} is an
+error with \code{reference = "normal"}. Not used with \code{reference = "none"}. See
+\emph{Information matrix} in \code{\link[=resid_reference]{resid_reference()}}.}
 }
 \value{
 A \code{ggplot2} object.
@@ -82,9 +90,15 @@ correct model has at least one above it with a probability of more than
 
 Use \code{reference = "normal"} only for normal continuous data, or for a model
 fitted to summary statistics, for which no other reference is available. With
-heavy-tailed data its band is far too low and rejects most correct models. With
-missing values, it is valid only if they are missing completely at random;
-prefer \code{"robust"} (see \emph{Normal-theory reference} in \code{\link[=resid_reference]{resid_reference()}}).
+heavy-tailed data its band is far too low and rejects most correct models (see
+\emph{Normal-theory reference} in \code{\link[=resid_reference]{resid_reference()}}).
+
+\strong{Missing values:} for a model fitted with \code{missing = "ml"} to data with missing
+values, both references by default assume that the values are missing completely at
+random, and the function warns. If that does not hold, a correct model can exceed the
+band more often than the nominal level. Compare the plot with
+\verb{reference = "robust", information = "observed"} (see \emph{Information matrix} in
+\code{\link[=resid_reference]{resid_reference()}}).
 
 A caption describes the band; remove it with
 \code{+ ggplot2::labs(caption = NULL)}. In a panel with a single residual, the band
@@ -131,7 +145,7 @@ fit <- lavaan::cfa(HS.model,
 hopper_plot(fit, n_max = 10)
 
 # What a correct model would produce: simultaneous 95\% band and median, with a
-# guide line at 0.10. n_draws = 2000 keeps the example fast; the default is 5000
+# guide line at 0.10. n_draws = 2000 keeps the example fast; the default is 10000
 hopper_plot(fit, reference = "robust", cutoff = 0.10, n_draws = 2000, seed = 1)
 
 }

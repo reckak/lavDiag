@@ -7,12 +7,18 @@
 # observed ordered curve with the simulated ones:
 #
 #   .hopper_reference()
-#     +-- .resid_reference_supported()  whitelist of models; error otherwise
-#     +-- resid_cor()                   observed residual correlations
-#     +-- .resid_cor_acov()             their covariance matrix V = B B'
-#     +-- .resid_acov_check()           standard errors against lavaan
+#     +-- .resid_ref_check_args()       level, n_draws and seed
+#     +-- .resid_ref_observed()         the part that depends only on the fit:
+#     |     +-- .resid_reference_supported()  whitelist of models; error otherwise
+#     |     +-- resid_cor()                   observed residual correlations
+#     |     +-- .resid_cor_acov()             their covariance matrix V = B B'
+#     |     +-- .resid_acov_check()           standard errors against lavaan
+#     |     +-- .resid_ref_warn_mcar()        expected information, missing values
 #     +-- .resid_reference_curves()     ordered |B z|, z standard normal
 #     +-- .global_envelope()            simultaneous limit and p-value
+#
+# .resid_qq_reference() (resid_qq_helpers.R) uses the same parts, except the
+# curves, for the ordered z-statistics of resid_qq().
 #
 # Everything about the fit is read with exported lavaan functions.
 
@@ -43,6 +49,43 @@
 # digits of double precision, so 1e-10 still leaves the 6 digits that
 # .resid_ref_se_tol asks for.
 .resid_ref_min_rcond <- 1e-10
+
+# Arguments --------------------------------------------------------------------
+
+#' Is `x` a single whole number of at least `min`?
+#' @param x Any object.
+#' @param min Smallest accepted value.
+#' @return `TRUE` or `FALSE`.
+#' @keywords internal
+#' @noRd
+.resid_ref_is_whole <- function(x, min) {
+  is.numeric(x) && length(x) == 1L && is.finite(x) && x == round(x) &&
+    x >= min && x <= .Machine$integer.max
+}
+
+#' Check the arguments that the references share
+#'
+#' Includes the check that `n_draws` curves are enough for an envelope with the
+#' coverage `level`, so that this error comes before the slow computations.
+#' @param level,n_draws,seed See `.hopper_reference()`.
+#' @param call Environment of the function to name in the error messages.
+#' @return Invisibly `TRUE`; an error for invalid arguments.
+#' @keywords internal
+#' @noRd
+.resid_ref_check_args <- function(level, n_draws, seed, call = rlang::caller_env()) {
+  if (!is.numeric(level) || length(level) != 1L || !is.finite(level) ||
+      level <= 0 || level >= 1) {
+    rlang::abort("`level` must be a single number between 0 and 1.", call = call)
+  }
+  if (!.resid_ref_is_whole(n_draws, 1)) {
+    rlang::abort("`n_draws` must be a single whole number of at least 1.", call = call)
+  }
+  if (!is.null(seed) && !(is.numeric(seed) && .resid_ref_is_whole(abs(seed), 0))) {
+    rlang::abort("`seed` must be NULL or a single whole number.", call = call)
+  }
+  .envelope_n_out(level, n_draws + 1)
+  invisible(TRUE)
+}
 
 # Access to lavaan -------------------------------------------------------------
 
@@ -108,10 +151,10 @@
 #' Does lavaan base its default standard errors of the residuals on the data?
 #'
 #' `lavaan::lavResiduals(se = TRUE)` uses the asymptotic covariance matrix of the
-#' sample moments that was estimated from the data (the `"data"` variant of
+#' sample moments that was estimated from the data (`gamma = "data"` in
 #' `.resid_cor_acov()`) for the least-squares estimators and for ML with robust
 #' standard errors. For ML with `se = "standard"` or `"none"` it uses normal
-#' theory at the sample moments, which no variant reproduces.
+#' theory at the sample moments, which `.resid_cor_acov()` does not reproduce.
 #' @param opt `lavaan::lavInspect(fit, "options")`.
 #' @return `TRUE` or `FALSE`.
 #' @keywords internal
@@ -129,26 +172,26 @@
 #' (Delta' W Delta)^{-1} by K (K' Delta' W Delta K)^{-1} K'.
 #'
 #' W_g is the weight matrix of the fit function for the least-squares estimators
-#' (only its diagonal for DWLS and ULS). For ML it is the information matrix of
-#' the saturated model, evaluated at the fitted model. `information = "fit"` takes
-#' the type used by the fit, `"observed"` for MLR and for `missing = "ml"`,
-#' otherwise `"expected"`; these are the choices of `lavaan::lavResiduals()`.
+#' (only its diagonal for DWLS and ULS). For ML it is the information matrix of the
+#' saturated model, of the type given by `information`, whatever type the fit itself
+#' uses. It is evaluated at the fitted model, or at the sample moments if the fit
+#' asks for that with `h1.information = "unstructured"`. (With complete data the
+#' two types are equal at the sample moments.)
 #'
 #' The function fails when K' Delta' W Delta K, scaled to a unit diagonal, is
 #' singular or nearly so (`.resid_ref_min_rcond`).
 #' @param fit A fitted `lavaan` object.
-#' @param information `"fit"` or `"expected"`; no effect for the least-squares
-#'   estimators.
+#' @param information `"expected"` or `"observed"`; no effect for the
+#'   least-squares estimators.
 #' @return List with `n_g` (cases per group), `W` (list of W_g), `DK` (list of
 #'   Delta_g K), `WDK` (list of n_g / N * W_g Delta_g K), `inv` (inverse of
 #'   K' Delta' W Delta K) and `df` (degrees of freedom of the model).
 #' @keywords internal
 #' @noRd
-.resid_ref_parts <- function(fit, information = c("fit", "expected")) {
+.resid_ref_parts <- function(fit, information = c("expected", "observed")) {
   information <- match.arg(information)
   opt <- lavaan::lavInspect(fit, "options")
   ls  <- opt$estimator %in% c("DWLS", "ULS", "WLS")
-  if (information == "fit") information <- opt$information[1]
   W   <- .resid_ref_tech(fit, if (ls) "wls.v" else paste0("h1.information.", information))
   W <- lapply(unname(W), .resid_ref_square)
   if (opt$estimator %in% c("DWLS", "ULS")) {
@@ -208,6 +251,30 @@
   )
 }
 
+#' Was the model fitted with full-information ML to data with missing values?
+#'
+#' Cases without any observed value do not count: lavaan leaves them out, and they
+#' do not change the information matrices.
+#' @param fit A fitted `lavaan` object.
+#' @return `TRUE` or `FALSE`.
+#' @keywords internal
+#' @noRd
+.resid_ref_incomplete <- function(fit) {
+  if (!(lavaan::lavInspect(fit, "options")$missing %in% c("ml", "ml.x"))) return(FALSE)
+  # share of the cases with both variables of a pair observed, per group
+  any(unlist(.resid_ref_tech(fit, "coverage")) < 1)
+}
+
+#' Does the fit contain the raw data?
+#' @param fit A fitted `lavaan` object.
+#' @return `TRUE` or `FALSE`; `FALSE` for a model fitted to summary statistics.
+#' @keywords internal
+#' @noRd
+.resid_ref_has_data <- function(fit) {
+  y <- tryCatch(lavaan::lavTech(fit, "data"), error = function(e) NULL)
+  length(y) > 0L && all(vapply(y, is.matrix, NA))
+}
+
 #' Group labels of the residual correlations
 #'
 #' The labels of [resid_cor()] for multiple groups, in the order of the fit;
@@ -260,15 +327,18 @@
 #' the theta parameterization, linear and nonlinear equality constraints,
 #' `likelihood = "normal"` and `"wishart"`, fixed exogenous covariates
 #' (`fixed.x = TRUE`) in models without categorical indicators, and, for
-#' `gamma = "data"` only, sampling weights and clustered data.
+#' `gamma = "data"` only, sampling weights and clustered data. The rules are the
+#' same for both types of information.
 #'
 #' @param fit A fitted `lavaan` object.
-#' @param gamma `"data"` or `"model"`, see `.resid_cor_acov()`.
+#' @param gamma,information See `.resid_cor_acov()`.
 #' @return Invisibly `TRUE`; an error for models that are not supported.
 #' @keywords internal
 #' @noRd
-.resid_reference_supported <- function(fit, gamma = c("data", "model")) {
-  gamma <- match.arg(gamma)
+.resid_reference_supported <- function(fit, gamma = c("data", "model"),
+                                       information = c("expected", "observed")) {
+  gamma       <- match.arg(gamma)
+  information <- match.arg(information)
   .assert_lavaan_fit(fit)
   reject <- function(...) {
     rlang::abort(paste0("No reference for the residual correlations is available ", ...))
@@ -306,8 +376,8 @@
     reject("for se = \"", opt$se[1], "\"; refit the model with another `se` ",
            "(or `missing`) option.")
   }
-  # The model variant is defined at the fitted model, and lavaan reports standard
-  # errors to compare with only for the default, "structured"
+  # Normal theory is defined at the fitted model, and lavaan reports standard errors
+  # to compare with only for the default, "structured"
   if (est == "ML" && !identical(opt$h1.information[1], "structured") &&
       (gamma == "model" || !.resid_ref_data_default(opt))) {
     reject("for h1.information = \"", opt$h1.information[1], "\".")
@@ -349,6 +419,12 @@
   if (clustered && (weighted || est == "ML" && missing != "listwise")) {
     reject("for clustered data with ", if (weighted) "sampling weights." else "missing values.")
   }
+  # lavaan's standard errors use another Gamma here, see .resid_acov_check()
+  if (est == "ML" && opt$information[1] == "expected" && .resid_ref_data_default(opt) &&
+      .resid_ref_incomplete(fit)) {
+    reject("for models fitted with information = \"expected\" and robust standard errors to ",
+           "data with missing values; refit the model without the option `information`.")
+  }
 
   # -- Gamma -------------------------------------------------------------------
   if (gamma == "model") {
@@ -366,8 +442,7 @@
              "; use reference = \"robust\".")
     }
   } else {
-    y <- tryCatch(lavaan::lavTech(fit, "data"), error = function(e) NULL)
-    if (!length(y) || !all(vapply(y, is.matrix, NA))) {
+    if (!.resid_ref_has_data(fit)) {
       reject("for reference = \"robust\": it needs the raw data, and the model ",
              "was fitted to summary statistics",
              if (est == "ML" && !categorical) {
@@ -379,7 +454,7 @@
   }
 
   # -- Degrees of freedom and identification -----------------------------------
-  if (.resid_ref_parts(fit, if (gamma == "model") "expected" else "fit")$df <= 0L) {
+  if (.resid_ref_parts(fit, information)$df <= 0L) {
     reject("for models with zero degrees of freedom: they reproduce the sample ",
            "correlations exactly.")
   }
@@ -407,31 +482,46 @@
 #' constraints make the residuals of different groups dependent, so there is one
 #' joint matrix V for the pairs of all groups.
 #'
-#' Variants, all from `lavaan::lavTech()`:
-#' * `"data"`: Gamma is `"gamma"`, estimated from the data (fourth-order moments
-#'   for complete continuous data, the covariance matrix of thresholds and
-#'   polychoric correlations for categorical data, a sandwich estimator for FIML);
-#'   W is that of the fit.
-#' * `"model"`: normal theory at the fitted model (ML only). W is the expected
-#'   information matrix of the saturated model and Gamma its inverse, whatever
-#'   type of information, standard errors or robust ML estimator the fit uses. V
-#'   reduces to (W^{-1} - Delta (Delta' W Delta)^{-1} Delta') / n and is positive
-#'   semidefinite.
-#' * `"structured"`: the same with the information matrix used by the fit, which
-#'   is what `lavaan::lavResiduals(h1_acov = "structured")` computes. It serves
-#'   only as a comparison in `.resid_acov_check()`. It equals `"model"` for fits
-#'   with the expected information. With the observed information, V can have
-#'   negative eigenvalues, which `B` drops, and negative variances, for which `se`
-#'   is zero.
+#' Two choices, with all matrices from `lavaan::lavTech()`:
+#' * `gamma = "data"`: Gamma is `"gamma"`, estimated from the data (fourth-order
+#'   moments for complete continuous data, the covariance matrix of thresholds and
+#'   polychoric correlations for categorical data, a sandwich estimator with the
+#'   observed information at the estimates of the saturated model for FIML). It does
+#'   not depend on `information`.
+#'   `gamma = "model"`: normal theory (ML only), Gamma is the inverse of W. V then
+#'   reduces to (W^{-1} - Delta (Delta' W Delta)^{-1} Delta') / n.
+#' * `information`: for ML, W is the `"expected"` or the `"observed"` information
+#'   matrix of the saturated model at the fitted model, whatever type of
+#'   information, standard errors or robust ML estimator the fit uses. For the
+#'   least-squares estimators W is the weight matrix of the fit function and
+#'   `information` has no effect.
 #'
-#' Why `"model"` does not use the observed information: its inverse is not
-#' positive definite for some models that fit poorly, and in simulations with
-#' correct models the reference became too wide
-#' (`dev/simulations/hopper-reference/information_study.R`). The expected
-#' information needs one more assumption if values are missing. It is the average
-#' over the patterns of missing values of the information of the observed
+#' The references use three of the four combinations: `"data"` with either type of
+#' information (`reference = "robust"`) and `"model"` with the expected information
+#' (`reference = "normal"`). `"model"` with the observed information is what
+#' `lavaan::lavResiduals(h1_acov = "structured")` computes for fits that use this
+#' information. It serves only as a comparison in `.resid_acov_check()`: its V can
+#' have negative eigenvalues, which `B` drops, and negative variances, for which `se`
+#' is zero.
+#'
+#' Why the expected information is the default: the observed information also depends
+#' on the sample moments, the expected information only on the fitted model. For
+#' complete data, the ML estimates satisfy Delta' W (s - sigma(theta_hat)) = 0 with
+#' the expected information, but not with the observed one (checked numerically in
+#' `test-resid_reference_helpers.R`). With the observed information the variances
+#' came out too large in simulations with correct models, most of all with many
+#' variables and small samples; see `dev/simulations/resid-qq-envelope/README.md`,
+#' and `dev/simulations/hopper-reference/information_study.R` for normal theory, where
+#' the inverse of the observed information is in addition not positive definite for
+#' some models that fit poorly. lavaan uses the observed information for MLR and for
+#' `missing = "ml"`; the standard errors that it reports for these fits are those of
+#' `information = "observed"`.
+#'
+#' The expected information needs one more assumption if values are missing. It is the
+#' average over the patterns of missing values of the information of the observed
 #' variables, and it is consistent only if the values are missing completely at
-#' random (Savalei & Rosseel, 2022, Eq. 8-11, p. 166, and Table 3, p. 168).
+#' random (Savalei & Rosseel, 2022, Eq. 8-11, p. 166, and Table 3, p. 168). See
+#' `.resid_ref_warn_mcar()`.
 #'
 #' Only the rows of Q that belong to pairs are formed, and Gamma is used one
 #' group at a time.
@@ -455,7 +545,8 @@
 #' \doi{10.1080/10705511.2021.1877548}
 #'
 #' @param fit A fitted `lavaan` object.
-#' @param gamma `"data"`, `"model"` or `"structured"`.
+#' @param gamma `"data"` or `"model"`.
+#' @param information `"expected"` or `"observed"`.
 #' @return List with
 #'   * `pairs`: tibble with one row per pair of variables and group, groups in
 #'     the order of the fit; columns `group`, `v1`, `v2` and `pair` as in
@@ -468,12 +559,15 @@
 #'     correlation has sampling variance);
 #'   * `n`: total sample size;
 #'   * `n_moments`: number of moments (rows of Delta) over all groups;
-#'   * `gamma`: the variant.
+#'   * `gamma`, `information`: the arguments.
 #' @keywords internal
 #' @noRd
-.resid_cor_acov <- function(fit, gamma = c("data", "model", "structured")) {
-  gamma  <- match.arg(gamma)
-  parts  <- .resid_ref_parts(fit, if (gamma == "model") "expected" else "fit")
+.resid_cor_acov <- function(fit, gamma = c("data", "model"),
+                            information = c("expected", "observed")) {
+  gamma       <- match.arg(gamma)
+  information <- match.arg(information)
+
+  parts  <- .resid_ref_parts(fit, information)
   n_g    <- parts$n_g
   ng     <- length(n_g)
   n      <- sum(n_g)
@@ -554,13 +648,14 @@
   }
 
   list(
-    pairs     = pairs[c("group", "v1", "v2", "pair", "scale")],
-    B         = B,
-    se        = se,
-    rank      = ncol(B),
-    n         = n,
-    n_moments = sum(lengths(rn)),
-    gamma     = gamma
+    pairs       = pairs[c("group", "v1", "v2", "pair", "scale")],
+    B           = B,
+    se          = se,
+    rank        = ncol(B),
+    n           = n,
+    n_moments   = sum(lengths(rn)),
+    gamma       = gamma,
+    information = information
   )
 }
 
@@ -592,32 +687,50 @@
 #'    the standard error is zero, and a positive semidefinite V: a negative
 #'    eigenvalue dropped from `B` shows up as a difference between B B' and the
 #'    squared standard errors.
-#' 2. Standard errors. The variants of `.resid_cor_acov()` differ only in Gamma
-#'    and in the type of information in W, so the agreement of one of them with
-#'    lavaan verifies Delta, the constraints, the group weights, the inverse, the
-#'    scaling and the pairing for all. One of these must hold:
-#'    a. the `"data"` variant agrees with `resid$se`, the default of
-#'       `lavaan::lavResiduals()`;
-#'    b. the `"structured"` variant agrees with
-#'       `lavaan::lavResiduals(h1_acov = "structured")`. It is the `"model"`
-#'       variant for fits with the expected information. For the others it is
-#'       computed only for this comparison. Where it gives a negative variance,
-#'       lavaan reports `NA`, which counts as agreement (`.resid_ref_compare()`).
+#' 2. Standard errors, computed with the type of information that the fit uses,
+#'    because lavaan reports no others:
+#'    a. for the fits of `.resid_ref_data_default()`, `gamma = "data"` against
+#'       `resid$se`, the default of `lavaan::lavResiduals()`;
+#'    b. for the others, i.e. ML with standard errors that are not robust,
+#'       `gamma = "model"` against `lavaan::lavResiduals(h1_acov = "structured")`.
+#'       Where the observed information gives a negative variance, lavaan reports
+#'       `NA`, which counts as agreement (`.resid_ref_compare()`). This needs one more
+#'       call of `lavResiduals()`. It is made only for models with at most
+#'       `.resid_ref_max_moments` moments; for larger ones, step 1 is the whole check.
 #'
-#'    For the fits of `.resid_ref_data_default()`, lavaan has no normal-theory
-#'    standard errors and only (a) can hold. For the others, i.e. ML with standard
-#'    errors that are not robust, (b) needs one more call of `lavResiduals()`. It
-#'    is made only for models with at most `.resid_ref_max_moments` moments; for
-#'    larger ones, step 1 is the whole check.
+#' If the reference uses another combination of `gamma` and `information`, step 2
+#' computes the one that can be compared, only for this purpose. The combinations
+#' differ only in Gamma and in the type of information in W, so the comparison
+#' verifies Delta, the constraints, the group weights, the inverse, the scaling and
+#' the pairing for all of them. What is compared with lavaan as a whole:
+#'
+#' * at run time: `"data"` for the least-squares estimators, and `"data"` with the
+#'   information of the fit for ML with robust standard errors (observed: MLR, also
+#'   with `missing = "ml"`; expected: MLM, MLMV); `"model"` with the expected
+#'   information for ML fits with standard errors that are not robust and the expected
+#'   information (the default for complete data), up to the size given above;
+#' * only in the tests, against another fit of the same model: with the expected
+#'   information for fits that use the observed one, `"model"` (refitted with
+#'   `information = "expected"`) and, for complete data, `"data"` (likewise); `"data"`
+#'   with the observed information for ML fits that use the expected one or have
+#'   standard errors that are not robust (refitted with MLR);
+#' * not as a whole: `"data"` with the expected information for fits with missing
+#'   values. For a FIML fit with `information = "expected"` and robust standard errors,
+#'   lavaan takes the expected information not only in Q, but also in the sandwich
+#'   estimator of Gamma, while `lavaan::lavTech(fit, "gamma")` always has the observed
+#'   one. The two sets of standard errors differ (by up to 17 percent in the example of
+#'   the tests). The tests verify Q by putting the Gamma of lavaan's version in place
+#'   of ours, which reproduces its standard errors. Such fits themselves have no
+#'   standard errors to compare with and are rejected by `.resid_reference_supported()`.
 #'
 #' @param acov Result of `.resid_cor_acov()`.
 #' @param fit A fitted `lavaan` object.
 #' @param resid Tibble from `resid_cor(fit, type = "cor.bentler")`.
-#' @param gamma The variant requested, `"data"` or `"model"`.
+#' @param gamma,information The combination requested, see `.resid_cor_acov()`.
 #' @return Invisibly `TRUE`; an error if the check fails.
 #' @keywords internal
 #' @noRd
-.resid_acov_check <- function(acov, fit, resid, gamma) {
+.resid_acov_check <- function(acov, fit, resid, gamma, information) {
   fail <- function(...) {
     rlang::abort(paste0(
       "The reference for the residual correlations failed an internal check: ", ...
@@ -626,7 +739,9 @@
 
   # -- 1. Structure --------------------------------------------------------------
   pairs <- acov$pairs
-  if (!identical(acov$gamma, gamma)) fail("it was computed for another variant.")
+  if (!identical(acov$gamma, gamma) || !identical(acov$information, information)) {
+    fail("it was computed for another kind of reference.")
+  }
   if (!is.matrix(acov$B) || nrow(acov$B) != nrow(pairs) || ncol(acov$B) != acov$rank ||
       length(acov$se) != nrow(pairs)) {
     fail("the dimensions do not match.")
@@ -641,7 +756,6 @@
   if (max(abs(rowSums(acov$B^2) - acov$se^2)) > .resid_ref_se_tol * max(acov$se^2)) {
     fail("the covariance matrix is not positive semidefinite.")
   }
-  opt <- lavaan::lavInspect(fit, "options")
   bad <- which(acov$se == 0 & abs(resid$cor[i]) > .resid_ref_zero_cor)
   if (length(bad)) {
     # Example: full-information ML and uncorrelated factors with three indicators.
@@ -654,30 +768,27 @@
                "approximation does not hold for this model."),
         pairs$pair[bad[1]], resid$cor[i[bad[1]]]
       ),
-      if (gamma == "model" && opt$missing %in% c("ml", "ml.x")) {
-        " With missing values, use reference = \"robust\"."
+      if (information == "expected" && .resid_ref_incomplete(fit)) {
+        paste0(" With missing values, use ", .resid_ref_mcar_free(gamma), ".")
       }
     )
   }
 
   # -- 2. Standard errors --------------------------------------------------------
-  se_of <- function(variant) {
-    # the same matrix for fits with the expected information
-    if (variant == "structured" && opt$information[1] == "expected") variant <- "model"
-    if (gamma == variant) return(acov$se)
-    other <- .resid_cor_acov(fit, variant)
-    if (!identical(other$pairs, pairs)) fail("the pairs of the variants differ.")
+  opt <- lavaan::lavInspect(fit, "options")
+  # Standard errors with the information of the fit
+  se_of <- function(g) {
+    same_w <- opt$estimator != "ML" || information == opt$information[1]
+    if (gamma == g && same_w) return(acov$se)
+    other <- .resid_cor_acov(fit, g, if (same_w) information else opt$information[1])
+    if (!identical(other$pairs, pairs)) fail("the pairs of the two computations differ.")
     other$se
   }
-  data_default <- .resid_ref_data_default(opt)
-  ours <- lav <- cmp <- NULL
-  if ("se" %in% names(resid) && (gamma == "data" || data_default)) {
+  if (.resid_ref_data_default(opt)) {
+    if (!("se" %in% names(resid))) fail("lavaan reports no standard errors for this model.")
     ours <- se_of("data")
     lav  <- resid$se[i]
-    cmp  <- .resid_ref_compare(ours, lav, acov$n)
-    if (cmp$ok) return(invisible(TRUE))
-  }
-  if (!data_default) {
+  } else {
     if (acov$n_moments > .resid_ref_max_moments) return(invisible(TRUE))
     x <- tryCatch(
       lavaan::lavResiduals(fit, type = "cor.bentler", se = TRUE, zstat = FALSE,
@@ -694,11 +805,10 @@
       k <- pairs$group == groups[g]
       lav[k] <- unclass(x[[g]]$cov.se)[cbind(pairs$v1[k], pairs$v2[k])]
     }
-    ours <- se_of("structured")
-    cmp  <- .resid_ref_compare(ours, lav, acov$n)
-    if (cmp$ok) return(invisible(TRUE))
+    ours <- se_of("model")
   }
-  if (is.null(cmp)) fail("lavaan reports no standard errors for this model.")
+  cmp <- .resid_ref_compare(ours, lav, acov$n)
+  if (cmp$ok) return(invisible(TRUE))
 
   fail(sprintf(
     paste0(
@@ -711,6 +821,85 @@
     if (length(unique(pairs$group)) > 1L) paste0(" in group ", pairs$group[cmp$i]) else "",
     ours[cmp$i], lav[cmp$i], as.character(utils::packageVersion("lavaan"))
   ))
+}
+
+#' Reference that does not need values missing completely at random
+#' @param gamma `"data"` or `"model"`, what the present reference uses.
+#' @return Single string with the arguments to recommend.
+#' @keywords internal
+#' @noRd
+.resid_ref_mcar_free <- function(gamma) {
+  paste0("`", if (gamma == "model") "reference = \"robust\", ", "information = \"observed\"`")
+}
+
+#' Warn that the expected information assumes values missing completely at random
+#'
+#' The warning has the class `lavdiag_mcar_warning`. The assumption is that of
+#' Savalei and Rosseel (2022), see `.resid_cor_acov()`.
+#' @param fit A fitted `lavaan` object.
+#' @param gamma,information See `.resid_cor_acov()`.
+#' @return Invisibly `TRUE` if the warning was given, otherwise `FALSE`: with the
+#'   observed information, for the least-squares estimators and for data without
+#'   missing values.
+#' @keywords internal
+#' @noRd
+.resid_ref_warn_mcar <- function(fit, gamma, information) {
+  if (information != "expected" || !.resid_ref_incomplete(fit)) return(invisible(FALSE))
+  rlang::warn(
+    paste0(
+      "The reference uses the expected information matrix. With missing data, this ",
+      "assumes values missing completely at random (MCAR; Savalei & Rosseel, 2022). ",
+      "If that does not hold, a correct model can exceed the reference more often than ",
+      "the nominal level. Compare the result with ", .resid_ref_mcar_free(gamma), "."
+    ),
+    class = "lavdiag_mcar_warning"
+  )
+  invisible(TRUE)
+}
+
+#' Observed residual correlations and their checked covariance matrix
+#'
+#' The part that the references share and that depends only on the fit. It fails
+#' for `reference = "normal"` with the observed information, for models that are not
+#' supported, if no residual correlation has sampling variance, and if the standard
+#' errors do not agree with lavaan. It warns if the reference assumes values missing
+#' completely at random (`.resid_ref_warn_mcar()`).
+#' @param fit A fitted `lavaan` object.
+#' @param reference `"robust"` or `"normal"`, i.e. `gamma = "data"` or `"model"` in
+#'   `.resid_cor_acov()`.
+#' @param information `"expected"` or `"observed"`, see `.resid_cor_acov()`;
+#'   `"observed"` only with `reference = "robust"`.
+#' @param call Environment of the function to name in the error messages.
+#' @return List with `resid`, the tibble of `resid_cor(fit, type = "cor.bentler")`
+#'   with a column `group` also for a single group (`"1"`), and `acov`, the result
+#'   of `.resid_cor_acov()`. The rows of the two are in different orders; match
+#'   them with `.resid_ref_match()`.
+#' @keywords internal
+#' @noRd
+.resid_ref_observed <- function(fit, reference, information = c("expected", "observed"),
+                                call = rlang::caller_env()) {
+  information <- match.arg(information)
+  if (reference == "normal" && information == "observed") {
+    rlang::abort(paste0(
+      "`information = \"observed\"` is not available with `reference = \"normal\"`, which ",
+      "always uses the expected information matrix. Use `reference = \"robust\", ",
+      "information = \"observed\"`, or leave `information` at its default."
+    ), call = call)
+  }
+  gamma <- switch(reference, robust = "data", normal = "model")
+  .resid_reference_supported(fit, gamma, information)
+  resid <- resid_cor(fit, type = "cor.bentler")
+  acov  <- .resid_cor_acov(fit, gamma, information)
+  if (acov$rank == 0L) {
+    rlang::abort(paste0(
+      "No reference for the residual correlations is available: under this model ",
+      "the asymptotic variance of every residual correlation is zero."
+    ), call = call)
+  }
+  .resid_acov_check(acov, fit, resid, gamma, information)
+  .resid_ref_warn_mcar(fit, gamma, information)
+  resid$group <- .resid_ref_row_groups(resid)
+  list(resid = resid, acov = acov)
 }
 
 # Simulated curves and envelope --------------------------------------------------
@@ -882,18 +1071,21 @@
 #' curves have only one dimension (`n_max = 1` in a single group, or a model with
 #' one degree of freedom), both are order statistics of the same simulated values,
 #' but the envelope also counts the observed curve. When alpha * (`n_draws` + 1)
-#' is a whole number, e.g. for 999 but not for 5000 draws, `simultaneous` can then
+#' is a whole number, e.g. for 999 but not for 10000 draws, `simultaneous` can then
 #' be the next smaller simulated value.
 #'
 #' @param fit A fitted `lavaan` object.
 #' @param n_max Number of residual correlations per group.
 #' @param reference `"robust"`: covariance matrix of the sample moments estimated
-#'   from the data; `"normal"`: normal theory at the fitted model (variants
-#'   `"data"` and `"model"` of `.resid_cor_acov()`).
+#'   from the data; `"normal"`: normal theory at the fitted model (`gamma = "data"`
+#'   and `"model"` in `.resid_cor_acov()`).
 #' @param level Coverage of the pointwise and simultaneous limits.
 #' @param n_draws Number of draws.
 #' @param seed `NULL` to use the current state of the random number generator, or
 #'   a single whole number for `withr::with_seed()`.
+#' @param information `"expected"` or `"observed"`; the information matrix in the
+#'   covariance matrix of the residuals (`.resid_cor_acov()`). `"observed"` is an
+#'   error with `reference = "normal"`.
 #' @return Tibble with one row per group and rank: `group` (`"1"` for a single
 #'   group), `rank` (1 = largest), `pair`, `cor`, `abs_cor`, `median` (of the
 #'   simulated values at this rank), `pointwise` (their `level` quantile, type 1),
@@ -903,45 +1095,26 @@
 #' @keywords internal
 #' @noRd
 .hopper_reference <- function(fit,
-                              n_max     = 15,
-                              reference = c("robust", "normal"),
-                              level     = 0.95,
-                              n_draws   = 5000,
-                              seed      = NULL) {
+                              n_max       = 15,
+                              reference   = c("robust", "normal"),
+                              level       = 0.95,
+                              n_draws     = 10000,
+                              seed        = NULL,
+                              information = c("expected", "observed")) {
   # -- Arguments ---------------------------------------------------------------
-  reference <- match.arg(reference)
-  is_whole <- function(x, min) {
-    is.numeric(x) && length(x) == 1L && is.finite(x) && x == round(x) &&
-      x >= min && x <= .Machine$integer.max
+  reference   <- match.arg(reference)
+  information <- match.arg(information)
+  if (!.resid_ref_is_whole(n_max, 1)) {
+    rlang::abort("`n_max` must be a single whole number of at least 1.")
   }
-  if (!is_whole(n_max, 1)) rlang::abort("`n_max` must be a single whole number of at least 1.")
-  if (!is.numeric(level) || length(level) != 1L || !is.finite(level) ||
-      level <= 0 || level >= 1) {
-    rlang::abort("`level` must be a single number between 0 and 1.")
-  }
-  if (!is_whole(n_draws, 1)) {
-    rlang::abort("`n_draws` must be a single whole number of at least 1.")
-  }
-  if (!is.null(seed) && !(is.numeric(seed) && is_whole(abs(seed), 0))) {
-    rlang::abort("`seed` must be NULL or a single whole number.")
-  }
-  .envelope_n_out(level, n_draws + 1)   # fail before the slow part
-  gamma <- switch(reference, robust = "data", normal = "model")
+  .resid_ref_check_args(level, n_draws, seed)
 
   # -- Observed residuals and their covariance matrix ----------------------------
-  .resid_reference_supported(fit, gamma)
-  resid <- resid_cor(fit, type = "cor.bentler")
-  acov  <- .resid_cor_acov(fit, gamma)
-  if (acov$rank == 0L) {
-    rlang::abort(paste0(
-      "No reference for the residual correlations is available: under this model ",
-      "the asymptotic variance of every residual correlation is zero."
-    ))
-  }
-  .resid_acov_check(acov, fit, resid, gamma)
+  x     <- .resid_ref_observed(fit, reference, information)
+  resid <- x$resid
+  acov  <- x$acov
 
   # -- Observed curve ------------------------------------------------------------
-  resid$group <- .resid_ref_row_groups(resid)
   j    <- .resid_ref_match(resid$group, resid$pair, acov$pairs$group, acov$pairs$pair)
   zero <- acov$se[j] == 0
   resid$cor[zero]     <- 0

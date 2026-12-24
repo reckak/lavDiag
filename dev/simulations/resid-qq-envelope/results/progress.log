@@ -1,0 +1,29 @@
+2026-12-23 00:44:43  START: 24 cells, 10 workers, 5000 draws
+2026-12-23 00:51:18  p09_normal_null_N200: R = 1000; 5000 of 5000 envelopes (without: 0 not converged, 0 fit errors, 0 engine errors); 1 replicates with a negative variance; 3.91 s per replicate, 6.5 min
+2026-12-23 14:18:45  START: 24 cells, 10 workers, 5000 draws
+2026-12-23 14:18:47  p09_normal_null_N200: already done, skipped
+2026-12-23 14:25:03  p09_normal_null_N500: R = 1000; 5000 of 5000 envelopes (without: 0 not converged, 0 fit errors, 0 engine errors); 0 replicates with a negative variance; 3.73 s per replicate, 6.3 min
+2026-12-23 14:31:27  p09_normal_null_N1000: R = 1000; 5000 of 5000 envelopes (without: 0 not converged, 0 fit errors, 0 engine errors); 0 replicates with a negative variance; 3.83 s per replicate, 6.4 min
+2026-12-23 14:37:30  p09_nonnormal_null_N200: R = 1000; 5000 of 5000 envelopes (without: 0 not converged, 0 fit errors, 0 engine errors); 37 replicates with a negative variance; 3.61 s per replicate, 6.0 min
+2026-12-23 14:43:12  p09_nonnormal_null_N500: R = 1000; 5000 of 5000 envelopes (without: 0 not converged, 0 fit errors, 0 engine errors); 1 replicates with a negative variance; 3.40 s per replicate, 5.7 min
+2026-12-23 14:49:21  p09_nonnormal_null_N1000: R = 1000; 5000 of 5000 envelopes (without: 0 not converged, 0 fit errors, 0 engine errors); 0 replicates with a negative variance; 3.67 s per replicate, 6.1 min
+2026-12-23 14:50:13  p09_ordinal_null_N200: R = 500; 500 of 500 envelopes (without: 0 not converged, 0 fit errors, 0 engine errors); 2 replicates with a negative variance; 1.04 s per replicate, 0.9 min
+2026-12-23 14:51:08  p09_ordinal_null_N500: R = 500; 500 of 500 envelopes (without: 0 not converged, 0 fit errors, 0 engine errors); 0 replicates with a negative variance; 1.08 s per replicate, 0.9 min
+2026-12-23 14:52:05  p09_ordinal_null_N1000: R = 500; 500 of 500 envelopes (without: 0 not converged, 0 fit errors, 0 engine errors); 0 replicates with a negative variance; 1.13 s per replicate, 0.9 min
+2026-12-23 14:58:26  p09_normal_misspec_N500: R = 1000; 5000 of 5000 envelopes (without: 0 not converged, 0 fit errors, 0 engine errors); 0 replicates with a negative variance; 3.79 s per replicate, 6.3 min
+2026-12-23 15:04:49  p09_nonnormal_misspec_N500: R = 1000; 5000 of 5000 envelopes (without: 0 not converged, 0 fit errors, 0 engine errors); 0 replicates with a negative variance; 3.80 s per replicate, 6.4 min
+2026-12-23 15:05:43  p09_ordinal_misspec_N500: R = 500; 500 of 500 envelopes (without: 0 not converged, 0 fit errors, 0 engine errors); 0 replicates with a negative variance; 1.07 s per replicate, 0.9 min
+2026-12-23 15:23:59  p30_normal_null_N200: R = 300; 1500 of 1500 envelopes (without: 0 not converged, 0 fit errors, 0 engine errors); 0 replicates with a negative variance; 36.36 s per replicate, 18.3 min
+2026-12-23 15:43:40  p30_normal_null_N500: R = 300; 1500 of 1500 envelopes (without: 0 not converged, 0 fit errors, 0 engine errors); 0 replicates with a negative variance; 39.24 s per replicate, 19.7 min
+2026-12-23 16:03:46  p30_normal_null_N1000: R = 300; 1500 of 1500 envelopes (without: 0 not converged, 0 fit errors, 0 engine errors); 0 replicates with a negative variance; 40.02 s per replicate, 20.1 min
+2026-12-23 16:21:28  p30_nonnormal_null_N200: R = 300; 1500 of 1500 envelopes (without: 0 not converged, 0 fit errors, 0 engine errors); 0 replicates with a negative variance; 35.30 s per replicate, 17.7 min
+2026-12-23 16:42:19  p30_nonnormal_null_N500: R = 300; 1500 of 1500 envelopes (without: 0 not converged, 0 fit errors, 0 engine errors); 0 replicates with a negative variance; 41.53 s per replicate, 20.9 min
+2026-12-23 17:02:35  p30_nonnormal_null_N1000: R = 300; 1500 of 1500 envelopes (without: 0 not converged, 0 fit errors, 0 engine errors); 0 replicates with a negative variance; 40.42 s per replicate, 20.3 min
+2026-12-23 17:08:27  p30_ordinal_null_N200: R = 400; 400 of 400 envelopes (without: 0 not converged, 0 fit errors, 0 engine errors); 0 replicates with a negative variance; 8.73 s per replicate, 5.9 min
+2026-12-23 17:14:50  p30_ordinal_null_N500: R = 400; 400 of 400 envelopes (without: 0 not converged, 0 fit errors, 0 engine errors); 0 replicates with a negative variance; 9.51 s per replicate, 6.4 min
+2026-12-23 17:21:30  p30_ordinal_null_N1000: R = 400; 400 of 400 envelopes (without: 0 not converged, 0 fit errors, 0 engine errors); 0 replicates with a negative variance; 9.93 s per replicate, 6.7 min
+2026-12-23 17:40:31  p30_normal_misspec_N500: R = 300; 1500 of 1500 envelopes (without: 0 not converged, 0 fit errors, 0 engine errors); 0 replicates with a negative variance; 37.90 s per replicate, 19.0 min
+2026-12-23 17:59:39  p30_nonnormal_misspec_N500: R = 300; 1500 of 1500 envelopes (without: 0 not converged, 0 fit errors, 0 engine errors); 0 replicates with a negative variance; 38.10 s per replicate, 19.1 min
+2026-12-23 18:05:48  p30_ordinal_misspec_N500: R = 400; 400 of 400 envelopes (without: 0 not converged, 0 fit errors, 0 engine errors); 0 replicates with a negative variance; 9.14 s per replicate, 6.1 min
+2026-12-23 18:07:00  CHECK: replicate 1 of 24 cells is identical to the engines of the package (`full`: 88 envelopes, `hopper15`: 72)
+2026-12-23 18:07:00  ALL DONE

@@ -336,6 +336,7 @@ misspecification; missing data with 9 indicators only.
 
 ### 17. `n_draws = 5000`
 
+- **Superseded by 31** (10000 in all functions with a reference).
 - **Date:** 2026-12-22.
 - **Decision:** the default number of simulated residual vectors in
   `hopper_plot()` and `resid_reference()` is 5000.
@@ -400,6 +401,8 @@ misspecification; missing data with 9 indicators only.
   could be based on.
 - **Decided by:** proposed by the implementer, approved by the maintainer
   (PR #48, "Decisions taken with the maintainer").
+- **Exception:** entry 26 adds a warning for fits with missing values. It is
+  about an assumption on the data, not about conservativeness or a low rank.
 
 ### 20. `resid_reference()` is exported
 
@@ -415,6 +418,7 @@ misspecification; missing data with 9 indicators only.
 - **Evidence:** none needed (interface). `test-hopper_plot.R` compares every
   panel of a plot with the table.
 - **Decided by:** the maintainer (export, name and columns).
+- **Later change:** the default of `n_draws` is 10000 (entry 31).
 
 ### 21. Arguments of the band in `hopper_plot()`
 
@@ -433,6 +437,7 @@ misspecification; missing data with 9 indicators only.
   The plot with `reference = "none"` was tested against the previous code
   (PR #48, "Effect on existing results").
 - **Decided by:** the maintainer.
+- **Later change:** the default of `n_draws` is 10000 (entry 31).
 
 ### 22. Unverified models are errors, and the result is checked against lavaan at run time
 
@@ -498,6 +503,340 @@ misspecification; missing data with 9 indicators only.
   first.
 - **Decided by:** the maintainer.
 
+### 26. `information = c("expected", "observed")`, expected for every fit, with a warning for missing data
+
+- **Date:** 2026-12-23.
+- **Decision:** `hopper_plot()` and `resid_reference()` get
+  `information = c("expected", "observed")` as their last argument. It selects the
+  information matrix of the saturated model in Q for `reference = "robust"` and ML.
+  - The default is the expected information for every fit, whatever the fit itself
+    uses. There is no value `"default"`. Before (entry 13), Q was built with the
+    information of the fit, i.e. the observed one for `estimator = "MLR"` and
+    `missing = "ml"`.
+  - `reference = "normal"` keeps the expected information (entry 18);
+    `information = "observed"` with it is an error. For the least-squares estimators
+    the argument has no effect.
+  - If the expected information is used for a fit with `missing = "ml"` and at least
+    one value is missing, the functions warn that this assumes values missing
+    completely at random (MCAR). The warning has the class `lavdiag_mcar_warning`
+    and is given for `"robust"` and for `"normal"`, which makes the same assumption.
+    This is an exception to entry 19.
+- **Alternatives:**
+  - the expected information for complete data and the observed one for FIML fits,
+    without a warning (recommended by the orchestrating agent);
+  - keeping the information of the fit, as `lavaan::lavResiduals()` does;
+  - an argument with an explicit value `"default"`.
+- **Evidence:** rejection of a correct model by the test of `hopper_plot()` with 15
+  residuals (statistic `hopper15`, column `rej`, nominal .05). Study
+  `dev/simulations/resid-qq-envelope/`, all fits with MLR.
+  - Complete data, N = 200 / 500 / 1000 (`results/summary.csv`, variants `B_hybrid` =
+    expected, `B_robust` = observed; 1000 replicates with 9 indicators, 300 with 30):
+
+    | Indicators | Data | expected | observed |
+    |---|---|---|---|
+    | 9 | normal | .041 / .051 / .052 | .027 / .043 / .048 |
+    | 9 | heavy tails | .022 / .020 / .033 | .003 / .014 / .024 |
+    | 30 | normal | .020 / .070 / .023 | .000 / .033 / .017 |
+    | 30 | heavy tails | .000 / .003 / .010 | .000 / .000 / .007 |
+
+    The Monte Carlo standard error of a rate of .05 is .007 with 1000 and .013 with
+    300 replicates. The expected information also has more power against an omitted
+    residual covariance of 0.10 at N = 500: .335 against .323 (9 normal indicators),
+    .075 against .041 (9, heavy tails), .140 against .123 (30 normal).
+  - Missing data, normal, N = 300 (`results_missing/summary.csv`, variants `hybrid` =
+    expected, `robust` = observed, `normal`; 2000 replicates with 9 indicators, 400
+    with 30, for the misspecified model 200):
+
+    | Model | Data | Indicators | expected | observed | `"normal"` |
+    |---|---|---|---|---|---|
+    | correct | MCAR | 9 | .0580 | .0465 | .0640 |
+    | correct | MCAR | 30 | .0400 | .0250 | .0675 |
+    | correct | MAR | 9 | .0590 | .0365 | .0975 |
+    | correct | MAR | 30 | .0650 | .0200 | .1575 |
+    | misspecified | MCAR | 9 | .7910 | .7500 | .8135 |
+    | misspecified | MCAR | 30 | .8500 | .7900 | .8850 |
+    | misspecified | MAR | 9 | .7465 | .6755 | .8145 |
+    | misspecified | MAR | 30 | .7700 | .6500 | .8900 |
+
+  - The reason for the warning is the theory, not a measured effect for `"robust"`:
+    the expected information is consistent with missing values only under MCAR
+    (Savalei & Rosseel, 2022, p. 168), but in this study `"robust"` with the expected
+    information rejected no more correct models under MAR than its Monte Carlo error
+    allows. The study has one MAR mechanism, 13-18% missing values and normal data
+    only. For `"normal"` the effect was measured, here and in entry 18.
+- **Decided by:** the maintainer: the argument, its values, the default and the
+  warning. The orchestrating agent extended the warning to `"normal"`, with the
+  maintainer informed.
+- **Consequences:**
+  - The limits of `hopper_plot()` and `resid_reference()` from PR #48 become lower
+    for MLR and FIML fits. `information = "observed"` gives the previous ones.
+  - The rates in entry 13 for the first and the extended study were obtained with the
+    expected information (`method_asymptotic.R`: MLM; `extended_common.R`: ML), so
+    they describe the default. Those for missing data (`missing_study.R`) and the
+    column `robust` in entry 18 were obtained with the observed one.
+  - `information = "observed"` is also available for ML fits that use the expected
+    information. ML and MLR have the same estimates, so the result is that of the MLR
+    fit, which the tests compare with lavaan.
+  - The argument changes Q only. For FIML, Gamma stays the sandwich estimator with the
+    observed information that `lavTech(fit, "gamma")` returns, while lavaan takes the
+    expected information in both for a fit with `information = "expected"`. The standard
+    errors of the reference therefore differ from those of lavaan for such a refit;
+    with lavaan's Gamma in place of ours they agree
+    (`test-resid_reference_helpers.R`, "expected information with missing values").
+  - The run-time check (entry 22) compares the matrix W itself with lavaan only if the
+    reference uses the information of the fit. The documentation of
+    `.resid_acov_check()` lists what is verified where.
+  - FIML fits with robust standard errors and `information = "expected"` as an option of
+    the fit failed the run-time check before and are now rejected with a message that
+    names the reason.
+  - FIML fits with uncorrelated factors of three indicators each now stop by default,
+    as they did for `"normal"` (entry 18). The error names `information = "observed"`.
+
+## Reference for the residual Q-Q plot
+
+`resid_qq(reference = )`. The evidence is in `dev/simulations/resid-qq-envelope/`:
+`README.md` (design), `results/summary.csv` (complete data),
+`results_missing/summary.csv` (missing data, MLR) and `results_missing_ml/summary.csv`
+(plain ML with missing data or the observed information). Column `rej`: share of rejected models at a
+nominal level of .05. In the first table, the default fits are the variants `B_hybrid`
+(MLR with the expected information, entry 26) and `robust` (ordinal indicators, WLSMV); in
+the others, `hybrid` is the expected and `robust` the observed information.
+
+Limits of this evidence: three-factor single-group models with 9 and 30 indicators.
+
+- Complete data: N = 200, 500 and 1000, one omitted residual covariance of 0.10 as the
+  misspecification. Replicates per cell: 1000 (9 continuous indicators), 500 (9 ordinal),
+  400 (30 ordinal), 300 (30 continuous); the Monte Carlo standard error of a rate of .05
+  is .007, .010, .011 and .013.
+- Missing data: normal data, MLR, N = 300, MCAR and one MAR mechanism, 13-18% missing
+  values; an omitted residual covariance of 0.20 and an omitted cross-loading of 0.30.
+  Replicates: 2000 (9 indicators), 400 (30, correct model), 200 (30, misspecified); the
+  standard error of a rate of .05 is .005 and .011.
+- Plain ML: the same datasets, correct model only. Replicates: 1000 (9 indicators) and 300
+  (30); the standard error of a rate of .05 is .007 and .013.
+
+### 27. The envelope compares the outer 10% of the points after removing the mean
+
+- **Date:** 2026-12-23.
+- **Decision:** the mean over all m points of its group is subtracted from every curve of
+  ordered z-statistics, observed or simulated. The lowest and the highest
+  ceiling(0.10 m) points of each group are then compared, for all groups together, with
+  a two-sided global envelope test (extreme rank length). In the study this is the
+  statistic `ctail10`. The share is an internal constant, not an argument.
+- **Alternatives:** the other rows of `QQ_STATISTICS` in `envelope_common.R`: all points
+  (`full`) or all points after removing the mean (`centred`); the outer 5 or 10% or the
+  outer 10 or 20 points without removing the mean (`tail05`, `tail10`, `k10`, `k20`),
+  also one-sided, away from zero (`out10`, `outk10`); the outer 5 or 25%, the outer 10
+  points, or the one-sided outer 10% after removing the mean (`ctail05`, `ctail25`,
+  `ck10`, `cout10`). Or no envelope.
+- **Evidence:** `results/summary.csv`.
+  - Rejection of a correct model by `ctail10`, N = 200 / 500 / 1000:
+
+    | Indicators | Data | MLR, expected | MLR, observed | ML | WLSMV |
+    |---|---|---|---|---|---|
+    | 9 | normal | .038 / .055 / .047 | .042 / .047 / .044 | .038 / .050 / .048 | |
+    | 9 | heavy tails | .015 / .017 / .043 | .021 / .018 / .041 | .010 / .013 / .039 | |
+    | 9 | ordinal | | | | .060 / .034 / .058 |
+    | 30 | normal | .030 / .050 / .027 | .047 / .067 / .037 | .010 / .033 / .027 | |
+    | 30 | heavy tails | .010 / .013 / .020 | .010 / .017 / .023 | .000 / .000 / .003 | |
+    | 30 | ordinal | | | | .048 / .030 / .022 |
+
+  - Default fits, all candidates. "Correct": highest rejection rate over the cells with a
+    correct model, for MLR and for WLSMV. "Power": omitted residual covariance, N = 500:
+
+    | Statistic | Correct, MLR | Correct, WLSMV | Power, 9 normal | Power, 9 ordinal | Power, 30 normal | Power, 30 ordinal |
+    |---|---|---|---|---|---|---|
+    | `full` | .063 | .325 | .169 | .138 | .097 | .172 |
+    | `centred` | .073 | .060 | .158 | .120 | .073 | .045 |
+    | `tail05` | .057 | .082 | .258 | .184 | .110 | .085 |
+    | `tail10` | .060 | .075 | .237 | .160 | .110 | .070 |
+    | `k10` | .054 | .077 | .195 | .144 | .133 | .100 |
+    | `k20` | .050 | .082 | .169 | .138 | .110 | .085 |
+    | `out10` | .070 | .102 | .302 | .214 | .140 | .115 |
+    | `outk10` | .073 | .095 | .269 | .190 | .163 | .128 |
+    | `ctail05` | .047 | .062 | .238 | .188 | .103 | .087 |
+    | `ctail10` | .055 | .060 | .219 | .160 | .107 | .072 |
+    | `ctail25` | .048 | .060 | .196 | .148 | .097 | .045 |
+    | `ck10` | .048 | .062 | .193 | .146 | .123 | .098 |
+    | `cout10` | .070 | .082 | .283 | .226 | .130 | .110 |
+    | `hopper15` | .070 | .060 | .335 | .224 | .140 | .102 |
+
+  - Why the mean is removed: `full` rejected .325 / .170 / .085 of the correct models with
+    30 ordinal indicators. The mean of their z-statistics was -.062 / -.040 / -.028 on
+    average; under the reference it is zero with a standard deviation of .008 / .005 /
+    .005 (columns `mean_z`, `sd_mean_sim`).
+  - Why only the tails: `centred` rejected .190 (heavy tails) and .087 (normal data) of the
+    correct models with 30 indicators at N = 200 when the reference used
+    `information = "observed"`, and had the lowest power of all candidates in the four
+    power columns of the table.
+  - No candidate detected the misfit with heavy-tailed data in more than .068 of the
+    replicates (MLR, expected).
+  - Missing data (`results_missing/summary.csv`), `ctail10`, complete / MCAR / MAR:
+
+    | Model | Indicators | expected | observed |
+    |---|---|---|---|
+    | correct | 9 | .0465 / .0510 / .0435 | .0480 / .0400 / .0395 |
+    | correct | 30 | .0350 / .0275 / .0375 | .0350 / .0175 / .0175 |
+    | misspecified | 9 | .9605 / .8445 / .6670 | .9230 / .7665 / .5595 |
+    | misspecified | 30 | .9850 / .9200 / .8700 | .9550 / .8600 / .6850 |
+
+    With missing values, `full` with the expected information rejected .1375 (MCAR) and
+    .2375 (MAR) of the correct models with 30 indicators.
+- **Decided by:** the maintainer, on the recommendation of the orchestrating agent.
+- **Consequences:** a shift of all z-statistics of a group is not tested, and the middle of
+  the plot has no band. The test of `hopper_plot()` (`hopper15`) has more power against one
+  local misfit in all four power columns; the documentation says so.
+
+### 28. `reference = "normal"` is an error in `resid_qq()` for fits with robust standard errors
+
+- **Date:** 2026-12-23.
+- **Decision:** `resid_qq(reference = "normal")` stops if the displayed z-statistics use
+  standard errors estimated from the data (MLR, MLM, MLMV, robust `se`) and points to
+  `reference = "robust"`. It stays available for ML fits with other standard errors. The
+  rule holds for the Q-Q plot only: `hopper_plot()` and `resid_reference()` do not use
+  z-statistics and keep `"normal"` for these fits (entry 18).
+- **Alternatives:** allowing the combination, with the standard errors of the reference or
+  with those of lavaan as divisors.
+- **Evidence:** `results/summary.csv`, statistic `ctail10`, correct model, N = 200 / 500 /
+  1000, divisors of the reference:
+
+  | Indicators | Data | MLR (`B_normal`, now an error) | ML (`A_normal`) |
+  |---|---|---|---|
+  | 9 | normal | .042 / .046 / .046 | .043 / .053 / .045 |
+  | 9 | heavy tails | .042 / .022 / .048 | .685 / .740 / .735 |
+  | 30 | normal | .490 / .137 / .067 | .047 / .087 / .043 |
+  | 30 | heavy tails | 1.000 / .690 / .197 | 1.000 / 1.000 / 1.000 |
+
+  The missing-data study (`results_missing/summary.csv`, variant `normal`: MLR, normal
+  data, N = 300; complete / MCAR / MAR) gave .0450 / .0365 / .0390 with 9 indicators and
+  .2225 / .1200 / .1700 with 30.
+
+  With lavaan's divisors, a check with 9 heavy-tailed indicators and N = 500 rejected 72%
+  of the correct models (`README.md` of the study, 150 replicates).
+- **Decided by:** the maintainer, on the recommendation of the orchestrating agent.
+- **Consequences:** for ML fits `"normal"` still rejects most correct models with
+  heavy-tailed data, as in the other two functions, and .087 of the correct models with 30
+  normal indicators at N = 500, which is 2.9 Monte Carlo standard errors above .05. The
+  help page gives these numbers.
+- **Narrowed by 30:** `"normal"` is now also an error for fits with missing values and for
+  fits with standard errors from the observed information.
+
+### 29. Scaling, display and arguments of the reference in `resid_qq()`
+
+- **Date:** 2026-12-23.
+- **Decision:**
+  - The simulated residuals are scaled like the displayed z-statistics: with
+    `"robust"` they are divided by the standard errors that lavaan displays, with
+    `"normal"` by those of the reference. Residual correlations below 1e-04 in absolute
+    value are not divided, as in lavaan.
+  - The limits and the median are drawn at the observed mean of the group: the median as
+    a dashed line over the whole plot, the limits as one ribbon per tail.
+  - The arguments are those of `hopper_plot()` without `band` and `cutoff`: `reference`
+    (default `"none"`), `level`, `n_draws`, `seed` and, last, `information` with the
+    default `"expected"` and the MCAR warning of entry 26.
+  - Pairs without sampling variance are shown at zero. Positions at which the centred
+    simulated values do not vary are left out of the test, and the function stops if none
+    is left.
+- **Alternatives:** dividing by the standard errors of the reference for `"robust"` too,
+  so that the band follows the diagonal; a median for the tails only; for positions
+  without variation, testing them as well, which counts the optimizer's rounding error as
+  an extreme value.
+- **Evidence:** for ML fits with heavy-tailed data the z-statistics of correct models have a
+  standard deviation of 1.59 to 1.66 instead of 1, and the scaled draws reproduce it (1.54 to
+  1.64; `results/summary.csv`, variant `A_robust`, columns `sd_z`, `mean_sd_sim`).
+  Positions without variation: `test-resid_qq_helpers.R`, "positions without anything to
+  compare are left out or are an error".
+- **Decided by:** the orchestrating agent, with the maintainer informed; the rule for
+  positions without variation by the implementer.
+
+### 30. `reference = "normal"` in `resid_qq()` only for complete data and the expected information
+
+- **Date:** 2026-12-23.
+- **Decision:** `resid_qq(reference = "normal")` also stops, and points to
+  `reference = "robust"`, if
+  1. the model was fitted with full-information ML to data with missing values;
+  2. lavaan computes the standard errors of the fit from the observed information, i.e.
+     with `information = "observed"`, or with `missing = "ml"` although no value is
+     missing.
+
+  Together with entry 28, `"normal"` stays for ML fits of complete data, or of a covariance
+  matrix, whose standard errors are not robust and use the expected information.
+  `hopper_plot()` and `resid_reference()` do not change: they accept `"normal"` for all of
+  these fits, with the MCAR warning of entry 26 if values are missing.
+- **Alternatives:** allowing the combinations with a warning and the rejection rates in the
+  help page; allowing them silently. For complete data also: an error for missing values
+  only.
+- **Evidence:** `results_missing_ml/summary.csv`, plain ML, normal data, N = 300, correct
+  model. `ctail10` (the test of `resid_qq()`), and the mean standard deviation of the
+  displayed z-statistics within a dataset (`sd_z`; under this reference .997 to 1.000,
+  `mean_sd_sim`):
+
+  | Data | Standard errors | `"normal"`, 9 indicators | `"normal"`, 30 indicators | SD of z, 9 / 30 | `"robust"`, expected, 9 / 30 | `"robust"`, observed, 9 / 30 |
+  |---|---|---|---|---|---|---|
+  | complete | expected | .0550 | .0533 | .994 / 1.001 | .0450 / .0167 | .0510 / .0633 |
+  | complete, `information = "observed"` | observed | .0580 | .2733 | .922 / .920 | .0520 / .0233 | .0470 / .0467 |
+  | complete, `missing = "ml"` | observed | .0540 | .2467 | .922 / .920 | .0470 / .0233 | .0560 / .0567 |
+  | MCAR, `missing = "ml"` | observed | .0410 | .1900 | .943 / .935 | .0480 / .0100 | .0420 / .0133 |
+  | MAR, `missing = "ml"` | observed | .0320 | .1800 | .934 / .932 | .0340 / .0200 | .0390 / .0233 |
+
+  With standard errors from the observed information, the z-statistics vary less in finite
+  samples than this reference assumes, whether or not values are missing. The main study
+  covers the remaining case, normal complete data and the expected information, with three
+  sample sizes (`A_normal`, entry 28): .043 to .053 with 9 indicators, and .047, .087 and
+  .043 with 30.
+- **Decided by:** the maintainer, on the recommendation of the orchestrating agent: first
+  the rule for missing values, then its extension to the observed information.
+- **Consequences:**
+  - With 9 indicators `"normal"` held its level in all of these cells. The rule covers them
+    too, because it depends on the kind of fit and not on the size of the model.
+  - Fits with missing values and `information = "expected"` as an option of the fit were
+    not simulated; they are errors as well, and the message says so.
+  - A model fitted to a covariance matrix with `information = "observed"` has no reference
+    in the Q-Q plot, because `"robust"` needs the raw data.
+
+### 31. `n_draws = 10000` in `resid_qq()`, `hopper_plot()` and `resid_reference()`
+
+- **Date:** 2026-12-23.
+- **Decision:** the default number of simulated residual vectors is 10000 in all three
+  functions. It replaces the 5000 of entry 17, which had been taken over for `resid_qq()`
+  provisionally.
+- **Alternatives:** 5000 in all three; 5000 in `hopper_plot()` and `resid_reference()` and
+  10000 in `resid_qq()`, whose statistic varies more.
+- **Evidence:** variation over 200 seeds.
+  - `resid_qq()`: `dev/simulations/resid-qq-envelope/`, `results/stability_limits.csv` and
+    `results/stability_tests.csv` (README, "Number of draws"). Ranges over datasets and
+    variants; seconds for the engine without the plot:
+
+    | Indicators | Draws | Outer limits, SD in % of their size | SD of a p-value near .05 | Seconds |
+    |---|---|---|---|---|
+    | 9 | 5000 | 1.2-1.7 | .008-.009 | 0.12-0.17 |
+    | 9 | 10000 | 0.9-1.3 | .005-.007 | 0.16-0.23 |
+    | 30 | 5000 | 1.1-1.9 | .009-.016 | 1.34-2.19 |
+    | 30 | 10000 | 0.9-1.4 | .006-.011 | 1.98-2.92 |
+
+    With 5000 draws the band is precise enough for reading the plot, but the p-value of a
+    borderline dataset can change by several hundredths between seeds.
+  - `resid_reference()` and `hopper_plot()`: `dev/simulations/hopper-reference/`,
+    `results_draws/summary.csv` (README, "How many draws?"). Simultaneous limits, mean over
+    the 15 ranks; seconds for a call of `resid_reference()`:
+
+    | Indicators | Draws | Limits, SD in % of their size | Seconds |
+    |---|---|---|---|
+    | 9 | 5000 | 1.1 | 0.17 |
+    | 9 | 10000 | 0.8 | 0.20 |
+    | 30 | 5000 | 0.5 | 2.06 |
+    | 30 | 10000 | 0.4 | 2.51 |
+
+    These confirm the figures of entry 17 for 9 indicators, for which no script had been kept.
+  - Memory was not measured. The matrix of the simulated curves of the Q-Q plot holds
+    `n_draws` x points numbers of 8 bytes: 35 instead of 17 MB for the 435 points of 30
+    indicators.
+- **Decided by:** the maintainer.
+- **Consequences:** the simulation studies keep their own numbers of draws (5000, or 2000
+  with missing data), and the rejection rates in the help pages describe these. Results
+  for a given `seed` differ from those of earlier development versions; no release had
+  the reference.
+
 ## Development material
 
 ### 24. What a simulation study leaves in the repository
@@ -527,27 +866,7 @@ misspecification; missing data with 9 indicators only.
 
 ## Open questions
 
-Raised by the work on a simultaneous envelope for `resid_qq()` (branch
-`claude/resid-qq-envelope`, not merged when this was written). Nothing here is
-decided; the pull request that settles a question adds its entry above, with
-the evidence.
+Nothing here is decided; the pull request that settles a question adds its entry
+above, with the evidence.
 
-1. **Which statistic the envelope of `resid_qq()` uses.** Candidates: all
-   points of the Q-Q plot (two-sided); the curve centred at its own mean; the
-   tails only, taken as a share or as a fixed number of the lowest and highest
-   points; a one-sided test of the tails away from zero; or no envelope. Part
-   of the same question: what `reference = "normal"` means in `resid_qq()` for
-   fits whose displayed z-statistics use data-based standard errors, such as
-   MLR.
-2. **Which information matrix `reference = "robust"` uses.** Q is now built
-   with the information matrix of the fit, which is the observed one for
-   `estimator = "MLR"` and `missing = "ml"` (`dev/architecture.md`, "Reference
-   for the largest residual correlations"). The question is whether complete
-   data should get the expected information instead, which would change the
-   results of `hopper_plot()` and `resid_reference()` for such fits. With
-   missing values the expected information is consistent under MCAR only
-   (entry 18). The maintainer proposed an argument such as
-   `information = c("default", "expected", "observed")` for `hopper_plot()`,
-   `resid_reference()` and `resid_qq()`. Its default for FIML fits, and
-   whether choosing the expected information for such a fit warns, are open
-   too; a run-time warning would be an exception to entry 19.
+There are no open questions at present.

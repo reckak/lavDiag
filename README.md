@@ -43,7 +43,8 @@ models, returning tidy `tibble` outputs ready for plotting or downstream analysi
 
   * `resid_cor()` — extract residual correlations
   * `resid_corrplot()` — visualize residual correlation matrices
-  * `resid_qq()` — Q–Q plots of residual z-statistics
+  * `resid_qq()` — Q–Q plots of residual z-statistics, optionally with a reference band for the
+    tails under a correct model
   * `hopper_plot()` — largest absolute residual correlations, optionally with a reference band
     that shows how large they would be under a correct model
   * `resid_reference()` — the same reference as a table, with a joint test of the largest residuals

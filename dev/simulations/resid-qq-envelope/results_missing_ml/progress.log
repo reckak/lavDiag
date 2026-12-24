@@ -1,0 +1,22 @@
+2026-12-23 21:28:09  START: 6 cells, 10 workers, 2000 draws
+2026-12-23 21:29:46  p09_complete_null: R = 1000; 3000 of 3000 envelopes (without: 0 not converged, 0 fit errors, 0 engine errors); 0 replicates with a negative variance; 0 MCAR warnings; 0.0 % missing; 0.96 s per replicate, 1.6 min
+2026-12-23 21:33:12  p09_MCAR_null: R = 1000; 3000 of 3000 envelopes (without: 0 not converged, 0 fit errors, 0 engine errors); 0 replicates with a negative variance; 2000 MCAR warnings; 13.3 % missing; 2.05 s per replicate, 3.4 min
+2026-12-23 21:37:18  p09_MAR_null: R = 1000; 3000 of 3000 envelopes (without: 0 not converged, 0 fit errors, 0 engine errors); 0 replicates with a negative variance; 2000 MCAR warnings; 17.9 % missing; 2.45 s per replicate, 4.1 min
+2026-12-23 21:42:44  p30_complete_null: R = 300; 900 of 900 envelopes (without: 0 not converged, 0 fit errors, 0 engine errors); 0 replicates with a negative variance; 0 MCAR warnings; 0.0 % missing; 10.79 s per replicate, 5.4 min
+2026-12-23 21:57:15  p30_MCAR_null: R = 300; 900 of 900 envelopes (without: 0 not converged, 0 fit errors, 0 engine errors); 0 replicates with a negative variance; 600 MCAR warnings; 13.3 % missing; 28.60 s per replicate, 14.5 min
+2026-12-23 22:12:40  p30_MAR_null: R = 300; 900 of 900 envelopes (without: 0 not converged, 0 fit errors, 0 engine errors); 0 replicates with a negative variance; 600 MCAR warnings; 18.0 % missing; 30.22 s per replicate, 15.4 min
+2026-12-23 22:13:05  CHECK: replicate 1 of 6 cells is identical to the engines of the package (`ctail10` and `hopper15`: 18 envelopes each)
+2026-12-23 22:13:05  ALL DONE
+2026-12-23 23:15:24  START: 10 cells, 10 workers, 2000 draws
+2026-12-23 23:15:25  p09_complete_null: already done, skipped
+2026-12-23 23:15:25  p09_MCAR_null: already done, skipped
+2026-12-23 23:15:25  p09_MAR_null: already done, skipped
+2026-12-23 23:15:25  p30_complete_null: already done, skipped
+2026-12-23 23:15:25  p30_MCAR_null: already done, skipped
+2026-12-23 23:15:25  p30_MAR_null: already done, skipped
+2026-12-23 23:18:01  p09_complete_ml_null: R = 1000; 3000 of 3000 envelopes (without: 0 not converged, 0 fit errors, 0 engine errors); 0 replicates with a negative variance; 0 MCAR warnings; 0.0 % missing; 1.55 s per replicate, 2.6 min
+2026-12-23 23:27:31  p30_complete_ml_null: R = 300; 900 of 900 envelopes (without: 0 not converged, 0 fit errors, 0 engine errors); 0 replicates with a negative variance; 0 MCAR warnings; 0.0 % missing; 18.92 s per replicate, 9.5 min
+2026-12-23 23:29:41  p09_complete_observed_null: R = 1000; 3000 of 3000 envelopes (without: 0 not converged, 0 fit errors, 0 engine errors); 0 replicates with a negative variance; 0 MCAR warnings; 0.0 % missing; 1.29 s per replicate, 2.2 min
+2026-12-23 23:36:56  p30_complete_observed_null: R = 300; 900 of 900 envelopes (without: 0 not converged, 0 fit errors, 0 engine errors); 0 replicates with a negative variance; 0 MCAR warnings; 0.0 % missing; 14.41 s per replicate, 7.2 min
+2026-12-23 23:37:30  CHECK: replicate 1 of 10 cells is identical to the engines of the package (`ctail10` and `hopper15`: 30 envelopes each)
+2026-12-23 23:37:30  ALL DONE

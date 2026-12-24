@@ -112,7 +112,11 @@ saturated model at the fitted model:
 | observed | observed | inverse of observed | no |
 | hybrid | observed | inverse of expected | no |
 | expected | expected | inverse of expected | `reference = "normal"` |
-| robust | observed | from the data | `reference = "robust"` |
+| robust | observed | from the data | `reference = "robust", information = "observed"` |
+
+When this study was made, the last definition was the only robust reference for these
+fits. The default of the package is now `information = "expected"`; it was compared with the
+observed information in `../resid-qq-envelope/` (`dev/decisions.md`, entry 26).
 
 Design: three factors with nine indicators (df = 24), normal data, N = 300, 2000
 replicates per cell, one-sided envelope test of the 15 largest residuals with the
@@ -144,6 +148,33 @@ FIML cells with the misspecified model.
 
 Limits: one model, one sample size, normal data only, one MAR mechanism. Full
 table: `results_information/summary.csv` (columns explained at `info_summary()`).
+
+## How many draws?
+
+`draws_study.R` measures the Monte Carlo error of the limits. It calls `resid_reference()`
+with its defaults (robust reference, 15 residuals) 200 times with different seeds for each
+number of draws. Models: the example of its help page (9 indicators, N = 301) and replicate
+1 of the cell `p30_normal_null_N500` of the extended study (30 normal indicators, N = 500),
+both with `estimator = "ML"`. The table gives the standard deviation of the limits over the
+seeds in percent of their mean, averaged over the 15 ranks (for the simultaneous limits
+also the range), and the seconds of one call:
+
+| Indicators | Draws | Simultaneous limits | Pointwise limits | Seconds |
+|---|---|---|---|---|
+| 9 | 2000 | 1.8 (1.5-2.1) | 1.0 | 0.16 |
+| 9 | 5000 | 1.1 (0.9-1.3) | 0.6 | 0.17 |
+| 9 | 10000 | 0.8 (0.7-0.9) | 0.4 | 0.20 |
+| 9 | 20000 | 0.5 (0.4-0.6) | 0.3 | 0.29 |
+| 30 | 2000 | 0.8 (0.7-1.4) | 0.5 | 1.69 |
+| 30 | 5000 | 0.5 (0.5-0.8) | 0.3 | 2.06 |
+| 30 | 10000 | 0.4 (0.3-0.6) | 0.2 | 2.51 |
+| 30 | 20000 | 0.3 (0.2-0.4) | 0.2 | 3.41 |
+
+`resid_cor()` alone, which computes the residuals and lavaan's standard errors, takes 0.05
+and 0.66 seconds. The default of the package is 10000 draws, also for `resid_qq()`, whose
+limits and p-values vary more (`dev/decisions.md`, entry 31). The studies on this page used
+other numbers. Full tables: `results_draws/summary.csv` and `results_draws/limits.csv`
+(columns explained in the header of the script).
 
 ## Limitations
 
@@ -186,6 +217,9 @@ Rscript dev/simulations/hopper-reference/verify_extended.R
 Rscript dev/simulations/hopper-reference/information_study.R run <workers>
 Rscript dev/simulations/hopper-reference/information_study.R summary
 
+# Monte Carlo error and time for different numbers of draws (needs the installed lavDiag)
+Rscript dev/simulations/hopper-reference/draws_study.R <workers>
+
 # envelope code of the package against the GET package (needs GET, not a dependency)
 Rscript dev/simulations/hopper-reference/check_envelope_get.R
 ```
@@ -213,7 +247,9 @@ not on the prototype.
 
 ## Notes on the stored runs
 
-- Run on Windows 11 with R 4.6.2 and lavaan 0.7.4, on 21 and 22 December 2026.
+- Run on Windows 11 with R 4.6.2 and lavaan 0.7.4, on 21 and 22 December 2026;
+  `draws_study.R` on 23 December 2026 (23:03 to 23:11, 10 workers; only short scripts ran
+  at the same time).
 - Extended study: block A was restarted once after a fix of the task dispatch
   in `extended_run.R` (results unaffected). `results_extended/progress.log`
   therefore has two `START A` lines, and the run times of

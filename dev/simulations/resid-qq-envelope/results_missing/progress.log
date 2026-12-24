@@ -1,0 +1,15 @@
+2026-12-23 18:08:00  START: 12 cells, 10 workers, 2000 draws
+2026-12-23 18:12:21  p09_complete_null: R = 2000; 6000 of 6000 envelopes (without: 0 not converged, 0 fit errors, 0 engine errors); 0 replicates with a negative variance; 0.0 % missing; 1.29 s per replicate, 4.3 min
+2026-12-23 18:20:09  p09_MCAR_null: R = 2000; 6000 of 6000 envelopes (without: 0 not converged, 0 fit errors, 0 engine errors); 0 replicates with a negative variance; 13.3 % missing; 2.32 s per replicate, 7.8 min
+2026-12-23 18:29:23  p09_MAR_null: R = 2000; 6000 of 6000 envelopes (without: 0 not converged, 0 fit errors, 0 engine errors); 0 replicates with a negative variance; 17.9 % missing; 2.74 s per replicate, 9.2 min
+2026-12-23 18:33:53  p09_complete_misfit: R = 2000; 6000 of 6000 envelopes (without: 0 not converged, 0 fit errors, 0 engine errors); 1 replicates with a negative variance; 0.0 % missing; 1.34 s per replicate, 4.5 min
+2026-12-23 18:42:12  p09_MCAR_misfit: R = 2000; 6000 of 6000 envelopes (without: 0 not converged, 0 fit errors, 0 engine errors); 14 replicates with a negative variance; 13.3 % missing; 2.47 s per replicate, 8.3 min
+2026-12-23 18:51:57  p09_MAR_misfit: R = 2000; 6000 of 6000 envelopes (without: 0 not converged, 0 fit errors, 0 engine errors); 7 replicates with a negative variance; 17.9 % missing; 2.90 s per replicate, 9.7 min
+2026-12-23 19:00:15  p30_complete_null: R = 400; 1200 of 1200 envelopes (without: 0 not converged, 0 fit errors, 0 engine errors); 0 replicates with a negative variance; 0.0 % missing; 12.41 s per replicate, 8.3 min
+2026-12-23 19:21:31  p30_MCAR_null: R = 400; 1200 of 1200 envelopes (without: 0 not converged, 0 fit errors, 0 engine errors); 0 replicates with a negative variance; 13.3 % missing; 31.68 s per replicate, 21.3 min
+2026-12-23 19:43:58  p30_MAR_null: R = 400; 1200 of 1200 envelopes (without: 0 not converged, 0 fit errors, 0 engine errors); 0 replicates with a negative variance; 17.9 % missing; 33.55 s per replicate, 22.5 min
+2026-12-23 19:48:13  p30_complete_misfit: R = 200; 600 of 600 envelopes (without: 0 not converged, 0 fit errors, 0 engine errors); 0 replicates with a negative variance; 0.0 % missing; 12.63 s per replicate, 4.2 min
+2026-12-23 19:58:48  p30_MCAR_misfit: R = 200; 600 of 600 envelopes (without: 0 not converged, 0 fit errors, 0 engine errors); 0 replicates with a negative variance; 13.4 % missing; 31.57 s per replicate, 10.6 min
+2026-12-23 20:09:17  p30_MAR_misfit: R = 200; 600 of 600 envelopes (without: 0 not converged, 0 fit errors, 0 engine errors); 0 replicates with a negative variance; 18.1 % missing; 31.32 s per replicate, 10.5 min
+2026-12-23 20:09:48  CHECK: replicate 1 of 12 cells is identical to the engines of the package (`full` and `hopper15`: 24 envelopes each)
+2026-12-23 20:09:48  ALL DONE
