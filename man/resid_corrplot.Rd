@@ -6,7 +6,7 @@
 \usage{
 resid_corrplot(
   fit,
-  type = c("cor.bentler", "cor", "cor.sample", "cov", "cov.sample"),
+  type = c("cor.bentler", "cor.bollen", "cor", "raw"),
   order = c("original", "AOE", "FPC", "hclust", "alphabet"),
   hclust.method = c("complete", "ward", "ward.D", "ward.D2", "single", "average",
     "mcquitty", "median", "centroid"),
@@ -18,9 +18,10 @@ resid_corrplot(
 \arguments{
 \item{fit}{A fitted \code{lavaan} object.}
 
-\item{type}{Character; which type of residual correlation/covariance to plot.
-One of \code{c("cor.bentler", "cor", "cor.sample", "cov", "cov.sample")}.
-Default \code{"cor.bentler"}.}
+\item{type}{Character; the type of residual to plot, as in
+\code{\link{resid_cor}}, which describes them: \code{"cor.bentler"}
+(default), \code{"cor.bollen"}, \code{"cor"} (the short name of lavaan for
+one of the two) or \code{"raw"} (residual covariances).}
 
 \item{order}{One of \code{c("original","AOE","FPC","hclust","alphabet")} controlling
 the variable ordering in the plot.}
@@ -44,8 +45,8 @@ Default \code{FALSE}.}
 }
 \description{
 Draw corrplot(s) of residual correlations from a fitted \pkg{lavaan} model.
-The \code{type} argument allows selecting which residual correlation or covariance
-metric to visualize (e.g., Bentler, Pearson, or sample-based). For multi-group
+The \code{type} argument selects the residuals to visualize: residual correlations
+in the sense of Bentler or of Bollen, or residual covariances. For multi-group
 models you can harmonize the color scale across groups via \code{common_scale = TRUE}.
 Produces base plots.
 }
@@ -71,8 +72,11 @@ fit <- lavaan::cfa(HS.model, data = lavaan::HolzingerSwineford1939)
 # Draw Bentler-type residual correlations
 resid_corrplot(fit, type = "cor.bentler", order = "hclust")
 
-# Draw standard residual correlations
-resid_corrplot(fit, type = "cor")
+# Draw Bollen-type residual correlations
+resid_corrplot(fit, type = "cor.bollen")
+
+# Draw residual covariances
+resid_corrplot(fit, type = "raw")
 
 # Capture plot object for later replay
 rec <- resid_corrplot(fit, type = "cor.bentler", order = "hclust", record = TRUE)

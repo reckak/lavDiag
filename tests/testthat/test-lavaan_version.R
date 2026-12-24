@@ -1,4 +1,4 @@
-# The minimum version of lavaan (dev/decisions.md, entry 35). Without it, R installs and
+# The minimum version of lavaan (dev/decisions.md, entry 36). Without it, R installs and
 # loads lavDiag with any lavaan, and with lavaan before 0.7-3 every reference of
 # hopper_plot(), resid_qq() and resid_reference() stops: lavaan::lavTech() has no
 # "constraints.nullspace" there. The whole test suite passes with lavaan 0.7-4 only

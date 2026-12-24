@@ -7,7 +7,7 @@ package is in `dev/architecture.md`.
 ## Toolchain
 
 - R >= 4.1 is required by `DESCRIPTION`; develop on the current R release.
-- lavaan >= 0.7-4 is required by `DESCRIPTION` (`dev/decisions.md`, entry 35).
+- lavaan >= 0.7-4 is required by `DESCRIPTION` (`dev/decisions.md`, entry 36).
   `dev/simulations/lavaan-versions/README.md` shows how to run the tests with another
   version of lavaan in a library of its own, without changing the main library.
 - Development packages:

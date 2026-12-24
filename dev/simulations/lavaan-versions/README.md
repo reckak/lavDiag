@@ -4,7 +4,7 @@ Developer material, not part of the built package (`dev/` is in `.Rbuildignore`)
 
 lavDiag was developed and tested with lavaan 0.7-4, and `DESCRIPTION` named no minimum
 version of lavaan. This study runs the package with older versions. Its result is the
-requirement `lavaan (>= 0.7-4)` (`dev/decisions.md`, entry 35).
+requirement `lavaan (>= 0.7-4)` (`dev/decisions.md`, entry 36).
 
 ## Question
 
