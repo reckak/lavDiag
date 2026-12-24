@@ -127,7 +127,7 @@ Two patterns recur everywhere:
 | `prepare()` | `prepare.R` | `.prepare_continuous()`, `.prepare_ordinal()`, `prepare_helpers.R`, `ordinal_helpers.R`, `.set_future_plan()` | tibble | `test-prepare.R`, `test-ordinal.R`, `test-ordinal_codes.R` |
 | `item_data()` | `item_data.R` | `item_data_fit.R`, `item_data_helpers.R`, `.set_future_plan()` | list of class `lavdiag_item_data`: `original_data`, `metrics`, `new_data`; attribute `lavdiag_item_meta` | `test-item_data.R`, `test-ordinal_codes.R` |
 | `item_plot()` | `item_plot.R` | | ggplot | `test-item_plot.R` |
-| `resid_cor()` | `resid_cor.R` | `.resid_type()`, `.resid_cor_table()` | tibble | `test-resid_cor.R` |
+| `resid_cor()` | `resid_cor.R` | `.resid_type()`, `.resid_cor_table()`, `.resid_cor_p_values()` | tibble | `test-resid_cor.R` |
 | `resid_corrplot()` | `resid_corrplot.R` | `.resid_type()` | invisible `NULL`, or `recordedplot`(s) with `record = TRUE` | `test-resid_corrplot.R` |
 | `resid_qq()` | `resid_qq.R` | `resid_cor()`, `.is_single_group()`; with a reference `resid_qq_helpers.R` and the parts of `resid_reference_helpers.R` | ggplot | `test-resid_qq.R`, `test-resid_qq_helpers.R` |
 | `hopper_plot()` | `hopper_plot.R` | `resid_cor()`, `.is_single_group()`, `.reorder_within()`; with a reference `hopper_plot_band.R`, `.hopper_reference()` | ggplot | `test-hopper_plot.R` |
@@ -719,6 +719,16 @@ CRAN that has this function (0.6-3 and later; checked in the sources up to 0.7-4
   `cor` and `abs_cor`, also the residual covariances of `"raw"`. `resid_corrplot()` sets
   `is.corr = FALSE` for `"raw"`.
 - `hopper_plot()`, `resid_qq()` and the references use `"cor.bentler"` only.
+
+### `p_value` and `p_adjusted`
+
+`resid_cor()` adds both columns after `z` (`.resid_cor_p_values()` in `resid_cor.R`):
+`p_value` is `2 * pnorm(-abs(z))`, and `p_adjusted` corrects it with `stats::p.adjust()`, by
+the method `p_adjust` (default `"holm"`) and within each group. Without `z`, both columns are
+absent. `.resid_cor_table()` itself returns no p-values. `hopper_plot()`, `resid_qq()` and the
+references do not use them. Pairs whose residual is zero by construction have z-statistics of
+practically zero (lavaan divides by 1 there), so p-values of practically 1, and count in the
+correction.
 - lavaan checks `type` in `lav_residuals()` against a list that is the same in every
   version on CRAN with `lavResiduals()` (0.6-3 to 0.7-4, read in `R/lav_residuals.R` of
   each release): `"raw"`, `"cor"`, `"cor.bollen"`, `"cor.bentler"`, `"cor.eqs"`, `"rmr"`,
