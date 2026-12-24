@@ -405,8 +405,10 @@ took 0.16, 0.17, 0.20 and 0.29 seconds; for a model with 30 indicators it took 1
 \code{plot = "hopper"} also with limits of zero. The model reproduces these sample
 correlations by construction, for example those of a pair with a free residual
 covariance under DWLS (WLSMV), or of two fixed exogenous covariates.
-\item For large models, most of the computing time is spent in
-\code{\link[lavaan:lavResiduals]{lavaan::lavResiduals()}}; \code{n_draws} matters less.
+\item In timings of a model with 30 indicators, a considerable part of the computing time
+was spent in \code{\link[lavaan:lavResiduals]{lavaan::lavResiduals()}}, and a larger part with missing values
+(\code{missing = "ml"}), where a call took many times longer than with complete data.
+\code{n_draws} does not affect this part.
 }
 }
 

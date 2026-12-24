@@ -702,8 +702,9 @@
 #'       call of `lavResiduals()`. It is made only for models with at most
 #'       `.resid_ref_max_moments` moments; for larger ones, step 1 is the whole check.
 #'
-#' Step 2 (`.resid_acov_check_se()`) takes most of the time. It is left out with
-#' `compare = FALSE`, i.e. for the references that are only tried to complete an error
+#' Step 2 (`.resid_acov_check_se()`) can need the second call of `lavResiduals()` (b.) and
+#' another run of `.resid_cor_acov()` (see below); step 1 needs neither. Step 2 is left out
+#' with `compare = FALSE`, i.e. for the references that are only tried to complete an error
 #' message (`.resid_ref_unavailable()`). Its errors have the class
 #' `lavdiag_comparison_error`.
 #'
@@ -893,8 +894,9 @@
 
 #' Table of the residual correlations, computed when it is needed and only once
 #'
-#' `lavaan::lavResiduals()`, which [resid_cor()] calls, is the slowest part of a
-#' reference, and the table is the same for all references. An error is kept as well.
+#' `lavaan::lavResiduals()`, which [resid_cor()] calls, takes a considerable part of the time
+#' of a reference (`dev/simulations/reference-timing/`), and the table is the same for all
+#' references. An error is kept as well.
 #' @param fit A fitted `lavaan` object.
 #' @return Function with one argument, `se`, that returns
 #'   `resid_cor(fit, type = "cor.bentler")` or stops with its error. With `se = FALSE`, the

@@ -2,9 +2,9 @@
 
 Developer material, not part of the built package (`dev/` is in `.Rbuildignore`).
 
-For large models with missing values, the residual functions spend much of their time in
-`lavaan::lavResiduals()`. This study measures what two changes save. Neither changes a value
-that a function returns.
+For large models with missing values, the residual functions spend a considerable part of
+their time in `lavaan::lavResiduals()`. This study measures what two changes save. Neither
+changes a value that a function returns.
 
 1. `resid_cor()` calls `lavResiduals()` with `summary = FALSE`, and `resid_corrplot()`,
    which draws the residuals only, also with `se = FALSE, zstat = FALSE`. For its summary,
