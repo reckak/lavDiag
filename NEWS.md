@@ -95,6 +95,30 @@
   It now takes hardly any time for large models, and it works for models fitted with
   `se = "bootstrap"`, for which it stopped with an error of lavaan.
 
+### Types of residuals: `resid_cor()`, `resid_corrplot()`
+
+* The argument `type` of `resid_cor()` and `resid_corrplot()` now takes `"cor.bentler"`
+  (the default, as before), `"cor.bollen"`, `"cor"` and `"raw"`. Three of the five values
+  that were listed before never worked: `"cor.sample"`, `"cov"` and `"cov.sample"` are not
+  types of `lavaan::lavResiduals()` in any version of lavaan on CRAN that has this function
+  (0.6-3 to 0.7-4), so every call with them stopped with lavaan's error `unknown argument
+  for type`. They are removed. A call with one of them now stops with an error of lavDiag
+  that names the values that work; for `"cov"` it recommends `"raw"`.
+* New value `"raw"`: residual covariances, the observed minus the model-implied
+  covariances. The table of `resid_cor()` keeps its columns for every type, so these
+  residuals are in `cor` and `abs_cor` too. `resid_corrplot()` draws them on their own
+  scale, not as correlations.
+* New value `"cor.bollen"`: residual correlations for which the observed and the
+  model-implied covariance matrix are each turned into a correlation matrix of its own
+  (for `"cor.bentler"` both are divided by the observed standard deviations). `"cor"`, as
+  before, is the short name of lavaan for `"cor.bollen"`, and for `"cor.bentler"` if the
+  model was fitted with `mimic = "EQS"`.
+* The results of the calls that worked before (`"cor.bentler"` and `"cor"`) do not change.
+  `hopper_plot()`, `resid_qq()` and `resid_reference()` use the Bentler type and are not
+  affected.
+* Any other value of `type` stops with an error that names the argument and the values
+  that work.
+
 ### Plausible values: `plausible_values()`
 
 * New function `plausible_values()`. It draws plausible values: random draws

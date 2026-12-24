@@ -12,28 +12,34 @@ test_that("resid_cor returns residual correlation table with cor and z/se", {
   expect_true(any(c("z","se") %in% names(r2)))
 })
 
-test_that("the values are those of lavaan's default call, which adds a summary", {
-  same <- function(fit, type) {
-    x <- suppressWarnings(lavaan::lavResiduals(fit, type = type, se = TRUE))
-    r <- resid_cor(fit, type = type)
-    if ("group" %in% names(r)) {
-      labels <- lavaan::lavInspect(fit, "group.label")
-    } else {
-      x <- list(x)
-      r$group <- labels <- "1"
-    }
-    for (g in seq_along(labels)) {
-      expect_true("summary" %in% names(x[[g]]))
-      rg <- r[r$group == labels[g], ]
-      ij <- cbind(rg$v1, rg$v2)
-      p  <- nrow(x[[g]]$cov)
-      expect_equal(nrow(rg), p * (p - 1) / 2)
-      expect_equal(rg$cor, unclass(x[[g]]$cov)[ij], tolerance = 1e-12)
-      expect_equal(rg$se, unclass(x[[g]]$cov.se)[ij], tolerance = 1e-12)
-      expect_equal(rg$z, unclass(x[[g]]$cov.z)[ij], tolerance = 1e-12)
-      expect_false(anyNA(rg$z))
-    }
+# resid_cor(fit, type) against lavaan's default call of the same type, which adds a summary:
+# residuals, standard errors and z-statistics of every pair in every group
+same <- function(fit, type) {
+  x <- suppressWarnings(lavaan::lavResiduals(fit, type = type, se = TRUE))
+  r <- resid_cor(fit, type = type)
+  expect_named(r, c("v1", "v2", "pair", "cor", "abs_cor", "se", "z",
+                    if (lavaan::lavInspect(fit, "ngroups") > 1L) "group"))
+  expect_identical(r$abs_cor, abs(r$cor))
+  if ("group" %in% names(r)) {
+    labels <- lavaan::lavInspect(fit, "group.label")
+  } else {
+    x <- list(x)
+    r$group <- labels <- "1"
   }
+  for (g in seq_along(labels)) {
+    expect_true("summary" %in% names(x[[g]]))
+    rg <- r[r$group == labels[g], ]
+    ij <- cbind(rg$v1, rg$v2)
+    p  <- nrow(x[[g]]$cov)
+    expect_equal(nrow(rg), p * (p - 1) / 2)
+    expect_equal(rg$cor, unclass(x[[g]]$cov)[ij], tolerance = 1e-12)
+    expect_equal(rg$se, unclass(x[[g]]$cov.se)[ij], tolerance = 1e-12)
+    expect_equal(rg$z, unclass(x[[g]]$cov.z)[ij], tolerance = 1e-12)
+    expect_false(anyNA(rg$z))
+  }
+}
+
+test_that("the values are those of lavaan's default call, which adds a summary", {
   same(.fit_hs_cont(), "cor.bentler")
   same(.fit_hs_cont(group = "school"), "cor")
   skip_on_cran()
@@ -61,5 +67,127 @@ test_that(".resid_cor_table(se = FALSE) returns the same residuals without stand
     expect_identical(x, r[setdiff(names(r), c("se", "z"))])
     expect_length(calls, 1)
     for (a in c("se", "zstat", "summary")) expect_identical(calls[[1]][[a]], FALSE)
+  }
+})
+
+# Values of `type` ---------------------------------------------------------------------
+
+test_that("resid_cor() and resid_corrplot() take the documented values of `type`", {
+  expect_identical(eval(formals(resid_cor)$type), resid_types)
+  expect_identical(eval(formals(resid_corrplot)$type), resid_types)
+  # the default is the first value; every value is kept as it is
+  expect_identical(.resid_type(resid_types), "cor.bentler")
+  for (type in resid_types) expect_identical(.resid_type(type), type)
+  # the beginning of exactly one value is completed, as by match.arg()
+  expect_identical(.resid_type("r"), "raw")
+  expect_identical(.resid_type("cor.be"), "cor.bentler")
+})
+
+test_that("every value of `type` gives the residuals of lavaan of that type", {
+  for (type in resid_types) {
+    same(.fit_hs_cont(), type)
+    same(.fit_hs_cont(group = "school"), type)
+    calls <- residual_calls(resid_cor(.fit_hs_cont(), type = type))
+    expect_identical(calls[[1]]$type, type)
+  }
+  skip_on_cran()
+  for (type in resid_types) {
+    same(.fit_hs_cont(model = model_hs_equal_var), type)
+    same(.fit_hs_ord(), type)
+    same(.fit_hs_ord(parameterization = "theta"), type)
+    same(.fit_mixed(), type)
+    same(suppressWarnings(.fit_mixed_mg()), type)
+    same(.fit_hs_cont(missing = "ml", n_miss = 30), type)
+    same(.fit_hs_cont(estimator = "MLR", missing = "ml", n_miss = 30, group = "school"), type)
+  }
+})
+
+test_that("the types are the residuals that the help page describes", {
+  fit   <- .fit_hs_cont(model = model_hs_equal_var)
+  S     <- unclass(lavaan::lavInspect(fit, "sampstat")$cov)
+  Sigma <- unclass(lavaan::lavInspect(fit, "implied")$cov)
+  sd_obs <- sqrt(diag(S))
+  by_hand <- list(
+    # both matrices divided by the observed standard deviations
+    cor.bentler = (S - Sigma) / tcrossprod(sd_obs),
+    # each matrix as a correlation matrix of its own
+    cor.bollen  = stats::cov2cor(S) - stats::cov2cor(Sigma),
+    raw         = S - Sigma
+  )
+  r <- lapply(stats::setNames(nm = resid_types), function(type) {
+    x <- resid_cor(fit, type = type)
+    x[order(x$pair), ]
+  })
+  for (type in names(by_hand)) {
+    ij <- cbind(r[[type]]$v1, r[[type]]$v2)
+    expect_equal(r[[type]]$cor, by_hand[[type]][ij], tolerance = 1e-10)
+  }
+  # this model does not reproduce the observed variances, so the three types differ
+  expect_gt(max(abs(r$cor.bentler$cor - r$cor.bollen$cor)), 0.05)
+  expect_gt(max(abs(r$cor.bentler$cor - r$raw$cor)), 0.05)
+  expect_gt(max(abs(r$cor.bollen$cor - r$raw$cor)), 0.05)
+})
+
+test_that("`type = \"cor\"` is the Bollen type, and the Bentler type with mimic = \"EQS\"", {
+  fit <- .fit_hs_cont(model = model_hs_equal_var)
+  expect_identical(resid_cor(fit, type = "cor"), resid_cor(fit, type = "cor.bollen"))
+  expect_false(identical(resid_cor(fit, type = "cor"), resid_cor(fit, type = "cor.bentler")))
+
+  eqs <- .fit_hs_cont(model = model_hs_equal_var, mimic = "EQS")
+  expect_identical(resid_cor(eqs, type = "cor"), resid_cor(eqs, type = "cor.bentler"))
+  expect_false(identical(resid_cor(eqs, type = "cor"), resid_cor(eqs, type = "cor.bollen")))
+})
+
+test_that("for ordinal items the three types are the same residuals", {
+  skip_on_cran()
+  # also with free scales in the second group: lavaan's model-implied matrix of ordinal
+  # items is a correlation matrix under both parameterizations
+  invariant <- function(parameterization) {
+    suppressWarnings(.fit_hs_ord(parameterization = parameterization, group = "school",
+                                 group.equal = c("loadings", "thresholds")))
+  }
+  fits <- list(.fit_hs_ord(), .fit_hs_ord(parameterization = "theta"),
+               invariant("delta"), invariant("theta"))
+  for (fit in fits) {
+    r <- lapply(c("cor.bentler", "cor.bollen", "raw"), function(type) resid_cor(fit, type = type))
+    expect_equal(r[[2]], r[[1]], tolerance = 1e-10)
+    expect_equal(r[[3]], r[[1]], tolerance = 1e-10)
+  }
+})
+
+test_that("the values of `type` that lavaan never accepted are an error of lavDiag", {
+  fit <- .fit_hs_cont()
+  for (type in c("cor.sample", "cov", "cov.sample")) {
+    for (f in list(resid_cor, resid_corrplot)) {
+      calls <- residual_calls(msg <- tryCatch(f(fit, type = type), error = conditionMessage))
+      # lavaan is not asked, the message names the value and the values that work
+      expect_length(calls, 0)
+      expect_match(msg, paste0("`type = \"", type, "\"` is no longer a value"), fixed = TRUE)
+      expect_match(msg, "never worked", fixed = TRUE)
+      expect_match(msg, "one of \"cor.bentler\", \"cor.bollen\", \"cor\" or \"raw\"", fixed = TRUE)
+      # "raw" is recommended for "cov" only: the other two have no counterpart in lavaan
+      expect_identical(grepl("Use `type = \"raw\"`", msg, fixed = TRUE), type == "cov")
+    }
+  }
+  expect_error(resid_cor(fit, type = "cov"), class = "rlang_error")
+
+  # the reason: lavaan itself has no such types
+  skip_on_cran()
+  for (type in c("cor.sample", "cov", "cov.sample")) {
+    expect_error(lavaan::lavResiduals(fit, type = type), "unknown argument for type")
+  }
+})
+
+test_that("any other value of `type` is an error that names the argument", {
+  fit <- .fit_hs_cont()
+  for (f in list(resid_cor, resid_corrplot)) {
+    expect_error(f(fit, type = "pearson"), "`type` must be one of .*, not \"pearson\"")
+    # the beginning of two values
+    expect_error(f(fit, type = "cor."), "`type` must be one of .*, not \"cor[.]\"")
+    expect_error(f(fit, type = "COR"), "`type` must be one of")
+    expect_error(f(fit, type = c("cor", "raw")), "`type` must be one of")
+    expect_error(f(fit, type = NA_character_), "`type` must be one of")
+    expect_error(f(fit, type = 1), "`type` must be one of")
+    expect_error(f(fit, type = NULL), "`type` must be one of")
   }
 })
