@@ -496,7 +496,7 @@ test_that("each reference is rejected where it does not exist", {
   s   <- stats::cov(.hs_cont()[paste0("x", 1:9)])
   fit <- lavaan::cfa(.model_hs_ord, sample.cov = s, sample.nobs = 301)
   expect_error(.resid_reference_supported(fit, "data"),
-               "raw data.*Only reference = \"normal\" is available")
+               "raw data, and the model was fitted to summary statistics\\.$")
   expect_true(.resid_reference_supported(fit, "model"))
   expect_error(.resid_reference_supported(rr_fit("ord"), "model"), "categorical indicators")
   expect_error(.resid_reference_supported(rr_fit("mixed"), "model"), "categorical indicators")
@@ -653,12 +653,13 @@ test_that("the guard verifies the shared computation for fits with observed info
     x
   })
   for (ref in c("normal", "robust")) {
-    expect_error(.hopper_reference(fit, reference = ref, n_draws = 100), "standard errors differ")
-    expect_error(.hopper_reference(rr_fit("mlr"), reference = ref, n_draws = 100),
-                 "standard errors differ")
+    expect_error(.resid_ref_observed(fit, ref), "standard errors differ")
+    expect_error(.resid_ref_observed(rr_fit("mlr"), ref), "standard errors differ")
   }
-  expect_error(.hopper_reference(rr_fit("mlr"), n_draws = 100, information = "observed"),
-               "standard errors differ")
+  expect_error(.resid_ref_observed(rr_fit("mlr"), "robust", "observed"), "standard errors differ")
+  # the engine reports it
+  skip_on_cran()
+  expect_error(.hopper_reference(fit, n_draws = 100), "standard errors differ")
 })
 
 test_that("residuals that are not zero but have no variance are an error", {
@@ -667,10 +668,11 @@ test_that("residuals that are not zero but have no variance are an error", {
   # within a factor of three indicators have no variance, but they are zero only for
   # complete data
   fit <- .fit_hs_cont(missing = "ml", n_miss = 30, orthogonal = TRUE)
-  expect_error(.hopper_reference(fit, n_draws = 100),
-               "variance is zero.*With missing values, use `information = \"observed\"`")
-  expect_error(.hopper_reference(fit, reference = "normal", n_draws = 100),
-               "is zero.*use `reference = \"robust\", information = \"observed\"`")
+  advice <- "Use `hopper_plot\\(fit, reference = \"robust\", information = \"observed\"\\)`"
+  for (ref in c("robust", "normal")) {
+    expect_error(.hopper_reference(fit, reference = ref, n_draws = 100),
+                 paste0("variance is zero.*", advice))
+  }
   expect_s3_class(.hopper_reference(fit, n_draws = 100, seed = 1, information = "observed"),
                   "tbl_df")
   fit <- .fit_hs_cont(orthogonal = TRUE)

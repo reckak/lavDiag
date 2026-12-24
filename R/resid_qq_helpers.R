@@ -16,6 +16,8 @@
 #     |     +-- .resid_qq_no_normal()   fits without a normal-theory reference
 #     |     +-- .resid_ref_observed()   residuals and their covariance matrix B B'
 #     |     +-- .resid_qq_observed_z()  the displayed statistic
+#     +-- .resid_ref_unavailable()   only if that failed: the error, with a call that
+#     |                              works or the reasons why there is none
 #     +-- .resid_qq_envelope()       draws and envelope; does not use the fit
 #           +-- .resid_qq_curves()      ordered z-statistics of B u, u ~ N(0, I)
 #           +-- .resid_qq_centre()      curves minus their mean
@@ -163,14 +165,14 @@
 #'   instead of the fitted model; both estimate the same quantity under a correct
 #'   model.
 #'
-#' `"normal"` is an error for the ML fits of `.resid_qq_no_normal()`. It recommends
-#' `"robust"` only if `.resid_reference_supported()` accepts the fit for it; otherwise the
-#' error is the one that `"robust"` gives. If such a model was fitted to summary statistics,
-#' `"robust"` is an error as well, because it needs the raw data; both errors then say so
-#' instead of naming the other reference.
+#' `"normal"` is an error for the ML fits of `.resid_qq_no_normal()`. If a check of
+#' `.resid_reference_supported()` that concerns every reference rejects such a fit as well,
+#' the user gets that reason instead. The errors give the reason only; the engine adds what
+#' to do instead (`.resid_ref_unavailable()`).
 #'
 #' @param fit A fitted `lavaan` object.
 #' @param reference,information See `.resid_qq_reference()`.
+#' @param resid See `.resid_ref_observed()`.
 #' @return List with
 #'   * `points`: tibble with the displayed points, groups in the order of the fit
 #'     and z increasing within a group; columns `group`, `pair`, `z` and
@@ -183,30 +185,25 @@
 #'   * `rows`: list with the rows of `B` of each group, in the order of `points`.
 #' @keywords internal
 #' @noRd
-.resid_qq_prepare <- function(fit, reference, information = c("expected", "observed")) {
+.resid_qq_prepare <- function(fit, reference, information = c("expected", "observed"),
+                              resid = resid_cor(fit, type = "cor.bentler")) {
   .assert_lavaan_fit(fit)
   # for other estimators, .resid_ref_observed() says that "normal" does not exist
-  no_normal <- if (lavaan::lavInspect(fit, "options")$estimator == "ML") .resid_qq_no_normal(fit)
-  if (!is.null(no_normal)) {
-    no_normal <- paste0(
-      "`reference = \"normal\"` is not available for the Q-Q plot of a model ", no_normal
-    )
-    if (!.resid_ref_has_data(fit)) {
-      rlang::abort(paste0(
-        "No reference band is available for the Q-Q plot of this model: `reference = ",
-        "\"robust\"` needs the raw data, and the model was fitted to summary statistics. ",
-        no_normal
-      ))
-    }
-    if (reference == "normal") {
-      # An error for fits without a robust reference. Checked for the user's `information`,
-      # because the call that is recommended below differs from this one only in `reference`
-      .resid_reference_supported(fit, "data", information)
-      rlang::abort(paste0(no_normal, " Use `reference = \"robust\"`."))
+  if (reference == "normal" && lavaan::lavInspect(fit, "options")$estimator == "ML") {
+    no_normal <- .resid_qq_no_normal(fit)
+    if (!is.null(no_normal)) {
+      # First the reasons that concern every reference. With raw data these are all the
+      # checks for "data"; those for "model" include e.g. clustered data, for which the
+      # reason below says more. "normal" always uses the expected information.
+      .resid_reference_supported(fit, if (.resid_ref_has_data(fit)) "data" else "model", "expected")
+      no_normal <- paste0(
+        "`reference = \"normal\"` is not available for the Q-Q plot of a model ", no_normal
+      )
+      rlang::abort(no_normal, clause = no_normal)
     }
   }
 
-  x     <- .resid_ref_observed(fit, reference, information)
+  x     <- .resid_ref_observed(fit, reference, information, resid = resid)
   pairs <- x$acov$pairs
   i     <- .resid_ref_match(pairs$group, pairs$pair, x$resid$group, x$resid$pair)
   stat  <- .resid_qq_observed_z(x$resid)
@@ -459,7 +456,23 @@
   reference   <- match.arg(reference)
   information <- match.arg(information)
   .resid_ref_check_args(level, n_draws, seed)
-  .resid_qq_envelope(.resid_qq_prepare(fit, reference, information), level, n_draws, seed)
+
+  table   <- .resid_ref_table(fit)
+  prepare <- function(reference, information) {
+    .resid_qq_prepare(fit, reference, information, resid = table())
+  }
+  # The envelope can fail as well, if the points of a group vary together. Whether it does
+  # depends on the model and not on the draws, so that a few of them show it.
+  works <- function(reference, information) {
+    .resid_qq_envelope(prepare(reference, information), level = 0.5, n_draws = 100, seed = 1)
+  }
+  prep <- tryCatch(
+    prepare(reference, information),
+    error = function(cnd) {
+      .resid_ref_unavailable(cnd, fit, "resid_qq", reference, information, works)
+    }
+  )
+  .resid_qq_envelope(prep, level, n_draws, seed)
 }
 
 # Plot ---------------------------------------------------------------------------

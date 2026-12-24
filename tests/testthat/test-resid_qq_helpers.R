@@ -267,7 +267,8 @@ test_that("normal reference: an error for ML with standard errors from the data"
   for (nm in names(se)) {
     msg <- paste0("robust standard errors (se = \"", se[[nm]], "\")")
     expect_error(.resid_qq_reference(qq_fit(nm), "normal"), msg, fixed = TRUE)
-    expect_error(.resid_qq_prepare(qq_fit(nm), "normal"), "Use `reference = \"robust\"`",
+    expect_error(.resid_qq_reference(qq_fit(nm), "normal"),
+                 "Use `resid_qq(fit, reference = \"robust\", information = \"expected\")`.",
                  fixed = TRUE)
     # the hopper plot does not use z-statistics
     expect_no_error(.hopper_reference(qq_fit(nm), reference = "normal", n_draws = 20, seed = 1))
@@ -279,7 +280,7 @@ test_that("normal reference: an error for ML with standard errors from the data"
 
 test_that("normal reference: an error for missing values and for the observed information", {
   start <- "`reference = \"normal\"` is not available for the Q-Q plot of a model "
-  end   <- " Use `reference = \"robust\"`."
+  end   <- " Use `resid_qq(fit, reference = \"robust\", information = \"expected\")`."
   values   <- "fitted to data with missing values (missing = \"%s\"): "
   observed <- paste0("whose standard errors use the observed information matrix ",
                      "(information = \"observed\"%s): ")
@@ -299,10 +300,15 @@ test_that("normal reference: an error for missing values and for the observed in
     list(.fit_hs_cont(information = c("observed", "expected")), sprintf(observed, ""), uses)
   )
   for (case in cases) {
+    msg <- paste0(start, paste(unlist(case[-1]), collapse = ""))
+    expect_error(.resid_qq_prepare(case[[1]], "normal"), msg, fixed = TRUE)
+  }
+  skip_on_cran()
+  # the engine adds what to do instead
+  for (case in cases) {
     msg <- paste0(start, paste(unlist(case[-1]), collapse = ""), end)
     expect_error(.resid_qq_reference(case[[1]], "normal", n_draws = 20), msg, fixed = TRUE)
   }
-  skip_on_cran()
   # the robust reference and the hopper plot accept them; both warn about MCAR only where
   # values are missing
   for (case in cases[c(1, 3)]) {
@@ -348,6 +354,7 @@ test_that("normal reference: available for ML with standard errors from the expe
 })
 
 test_that("normal reference: \"robust\" is recommended only if it is available for the fit", {
+  skip_on_cran()   # a few of these cases are in test-resid_reference_advice.R
   saturated <- "f =~ x1 + x2 + x3"
   # one fit or more for each of the three reasons why "normal" is not available
   fits <- list(
@@ -368,7 +375,7 @@ test_that("normal reference: \"robust\" is recommended only if it is available f
     for (information in c("expected", "observed")) {
       normal <- msg(fits[[i]], "normal", information = information)
       expect_match(normal, names(fits)[i], fixed = TRUE)
-      expect_no_match(normal, "Use `reference = \"robust\"`", fixed = TRUE)
+      expect_no_match(normal, "Use `", fixed = TRUE)
       expect_identical(normal, msg(fits[[i]], "robust", information = information))
     }
   }
@@ -380,7 +387,9 @@ test_that("a model fitted to a covariance matrix has the normal reference or non
   x   <- .resid_qq_reference(fit, "normal", n_draws = 200, seed = 1)
   y   <- .resid_qq_reference(qq_fit("ml"), "normal", n_draws = 200, seed = 1)
   expect_equal(x$z, y$z, tolerance = 1e-3)
-  expect_error(.resid_qq_reference(fit), "Only reference = \"normal\" is available", fixed = TRUE)
+  expect_error(.resid_qq_reference(fit),
+               "Use `resid_qq(fit, reference = \"normal\", information = \"expected\")`.",
+               fixed = TRUE)
 
   # with the observed information, neither error may recommend the other reference
   fit <- lavaan::cfa(.model_hs_ord, sample.cov = s, sample.nobs = 301, information = "observed")
