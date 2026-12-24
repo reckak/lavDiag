@@ -191,3 +191,20 @@ test_that("any other value of `type` is an error that names the argument", {
     expect_error(f(fit, type = NULL), "`type` must be one of")
   }
 })
+
+test_that("the rows are in the order that the help page describes", {
+  r <- resid_cor(.fit_hs_cont())
+  expect_identical(order(-r$abs_cor), seq_len(nrow(r)))
+  expect_false(identical(order(r$pair), seq_len(nrow(r))))
+
+  # groups by label, not in the order of the model; the largest residuals first in each
+  fit <- .fit_hs_cont(group = "school")
+  labels <- lavaan::lavInspect(fit, "group.label")
+  expect_identical(labels, c("Pasteur", "Grant-White"))
+  mg <- resid_cor(fit)
+  expect_identical(unique(mg$group), c("Grant-White", "Pasteur"))
+  for (g in labels) {
+    a <- mg$abs_cor[mg$group == g]
+    expect_identical(order(-a), seq_along(a))
+  }
+})
