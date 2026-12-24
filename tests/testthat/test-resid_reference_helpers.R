@@ -549,6 +549,36 @@ test_that("lavResiduals() is not called again if its standard errors settle the 
                "h1_acov = \"structured\"\\) failed with: second call")
 })
 
+test_that("`compare = FALSE` checks the structure only and needs no standard errors", {
+  # the combination that is compared with lavaan as a whole
+  gamma       <- c(ml = "model", mlr = "data")
+  information <- c(ml = "expected", mlr = "observed")
+  for (nm in names(gamma)) {
+    fit <- rr_fit(nm)
+    a   <- .resid_cor_acov(fit, gamma[[nm]], information[[nm]])
+    r   <- resid_cor(fit)[c("pair", "cor")]
+    bad <- utils::modifyList(a, list(B = 1.01 * a$B, se = 1.01 * a$se))
+    check <- function(acov, resid, ...) {
+      rlang::catch_cnd(.resid_acov_check(acov, fit, resid, gamma[[nm]], information[[nm]], ...),
+                       "error")
+    }
+    expect_null(check(bad, r, compare = FALSE))
+    # the class tells a failed comparison from a failed check of the structure
+    expect_s3_class(check(bad, resid_cor(fit)), "lavdiag_comparison_error")
+    for (compare in c(TRUE, FALSE)) {
+      e <- check(utils::modifyList(a, list(se = 1.01 * a$se)), r, compare = compare)
+      expect_match(conditionMessage(e), "not positive semidefinite")
+      expect_false(inherits(e, "lavdiag_comparison_error"))
+    }
+  }
+  # an error in the computation of what is compared counts as a failed comparison
+  a <- .resid_cor_acov(fit, "data", "expected")
+  local_mocked_bindings(.resid_cor_acov = function(...) stop("singular"))
+  e <- rlang::catch_cnd(.resid_acov_check(a, fit, resid_cor(fit), "data", "expected"), "error")
+  expect_identical(conditionMessage(e), "singular")
+  expect_s3_class(e, "lavdiag_comparison_error")
+})
+
 test_that("the guard fails for a corrupted covariance matrix", {
   fit <- rr_fit("mlr")
   r   <- resid_cor(fit)

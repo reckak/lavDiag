@@ -47,7 +47,10 @@
   compare the result with `reference = "robust", information = "observed"`.
 * If the requested reference is not available for a model, the error of
   `resid_reference()` and `hopper_plot()` gives the reason and a call that works for this
-  model, or says that the model has no reference.
+  model, or says that the model has no reference. To save time, the search for this call
+  leaves out the last check of a reference, the comparison of its standard errors with those
+  of lavaan. In rare cases, for example with variables in very different units, the
+  recommended call can therefore still stop at this check.
 
 ### Reference band for the Q-Q plot of residual z-statistics: `resid_qq()`
 
@@ -80,6 +83,17 @@
   and the same `seed`: one row per point of the Q-Q plot with its coordinates, the
   median, the limits of the points in the two tails, and the p-value of the test. The
   default `"hopper"` returns the table of the largest residual correlations, as before.
+
+### Less computing time for residuals: `resid_cor()`, `resid_corrplot()`
+
+* `resid_cor()` no longer lets `lavaan::lavResiduals()` compute summary statistics that
+  lavDiag does not use. In our timings with 30 indicators it took about 40% less time, for
+  example 5.6 instead of 9.7 seconds with 5% missing values and `missing = "ml"`.
+  `resid_qq()`, `hopper_plot()` and `resid_reference()` use these residuals and are faster
+  as well. The results do not change.
+* `resid_corrplot()` requests only the residuals, which it draws, and no standard errors.
+  It now takes hardly any time for large models, and it works for models fitted with
+  `se = "bootstrap"`, for which it stopped with an error of lavaan.
 
 ### Plausible values: `plausible_values()`
 

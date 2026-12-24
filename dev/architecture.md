@@ -59,6 +59,7 @@ fitted lavaan model (fit)
 |     +-- item_plot(x, latent) ................ ggplot of model vs empirical curves
 |
 +-- resid_cor(fit) ............................. lavaan::lavResiduals() as a tidy table
+|     |                                          (.resid_cor_table()), without its summary
 |     +-- resid_qq(fit) ....................... Q-Q plot of residual z-statistics
 |     |     +-- .resid_qq_reference()   reference = "robust" or "normal" (resid_qq_helpers.R);
 |     |     |   |                           also resid_reference(plot = "qq")
@@ -75,13 +76,15 @@ fitted lavaan model (fit)
 |               |                     (resid_reference_helpers.R)
 |               +-- .resid_reference_supported()  list of supported models, error otherwise
 |               +-- .resid_cor_acov()             covariance matrix V = B B' of the residuals
-|               +-- .resid_acov_check()           standard errors against lavResiduals()
+|               +-- .resid_acov_check()           structure of V; .resid_acov_check_se():
+|               |                                 standard errors against lavResiduals()
 |               +-- .resid_ref_warn_mcar()        warning: expected information, missing values
 |               +-- .resid_ref_unavailable()      only after an error of the above: which other
 |               |                                 reference works? (also in .resid_qq_reference())
 |               +-- .resid_reference_curves()     ordered |B z|, z standard normal
 |               +-- .global_envelope()            simultaneous limit and p-value
-+-- resid_corrplot(fit) ........................ corrplot of residual matrices (base graphics)
++-- resid_corrplot(fit) ........................ corrplot of residual matrices (base graphics);
+|                                                lavResiduals() without standard errors
 |
 +-- parameter_estimates(fit) ................... lavaan::parameterEstimates()/standardizedSolution()
       +-- plot_cfa(fit) ....................... visNetwork path diagram per group
@@ -120,7 +123,7 @@ Two patterns recur everywhere:
 | `prepare()` | `prepare.R` | `.prepare_continuous()`, `.prepare_ordinal()`, `prepare_helpers.R`, `ordinal_helpers.R`, `.set_future_plan()` | tibble | `test-prepare.R`, `test-ordinal.R`, `test-ordinal_codes.R` |
 | `item_data()` | `item_data.R` | `item_data_fit.R`, `item_data_helpers.R`, `.set_future_plan()` | list of class `lavdiag_item_data`: `original_data`, `metrics`, `new_data`; attribute `lavdiag_item_meta` | `test-item_data.R`, `test-ordinal_codes.R` |
 | `item_plot()` | `item_plot.R` | | ggplot | `test-item_plot.R` |
-| `resid_cor()` | `resid_cor.R` | | tibble | `test-resid_cor.R` |
+| `resid_cor()` | `resid_cor.R` | `.resid_cor_table()` | tibble | `test-resid_cor.R` |
 | `resid_corrplot()` | `resid_corrplot.R` | | invisible `NULL`, or `recordedplot`(s) with `record = TRUE` | `test-resid_corrplot.R` |
 | `resid_qq()` | `resid_qq.R` | `resid_cor()`, `.is_single_group()`; with a reference `resid_qq_helpers.R` and the parts of `resid_reference_helpers.R` | ggplot | `test-resid_qq.R`, `test-resid_qq_helpers.R` |
 | `hopper_plot()` | `hopper_plot.R` | `resid_cor()`, `.is_single_group()`, `.reorder_within()`; with a reference `hopper_plot_band.R`, `.hopper_reference()` | ggplot | `test-hopper_plot.R` |
@@ -633,6 +636,26 @@ therefore tells users to compare items rather than read absolute sizes. With
 linear items of this kind, about 11% of the cases were re-scored in a
 separate check).
 
+## Calls of `lavaan::lavResiduals()`
+
+By default `lavResiduals()` adds z-statistics and a summary (such as the SRMR with its
+standard error). Both need the covariance matrix of all residuals, and the summary computes
+it once more; for large models with missing values this takes much of the time of the
+residual functions. lavDiag therefore requests only what it reads:
+
+- `resid_cor()` calls it with `se = TRUE, zstat = TRUE, summary = FALSE`
+  (`.resid_cor_table()`). `resid_qq()`, `hopper_plot()` and the references take their
+  residuals from `resid_cor()`.
+- `.resid_cor_table(se = FALSE)` returns the residuals alone. Only the search for a reference
+  that works uses it (next section, point 4).
+- `resid_corrplot()` draws the residuals alone and calls it with
+  `se = FALSE, zstat = FALSE, summary = FALSE`. This also works for fits for which lavaan
+  has no covariance matrix of the residuals, such as those with `se = "bootstrap"`.
+
+`se`, `zstat` and `summary` are arguments of `lavResiduals()` in every version of lavaan on
+CRAN that has this function (0.6-3 and later; checked in the sources up to 0.7-4).
+`dev/simulations/reference-timing/` has the times before and after.
+
 ## Reference for the largest residual correlations
 
 `resid_reference()` (with `plot = "hopper"`, its default) and
@@ -712,13 +735,27 @@ instead. The simulations behind the design are in
      for all combinations (numbers in it may differ), otherwise for each reference or
      combination (`.resid_ref_no_reference()`). Errors that concern one reference only
      carry the sentence for this list in the field `clause`.
-   - "Works" means that everything that depends on the fit runs without an error. For the
-     Q-Q plot this includes the envelope with a few draws, which fails if the points of a
-     group vary together.
-   - Nothing is tried if the requested reference works. An error can take as long as a
-     complete call, because a candidate that passes `.resid_reference_supported()` needs
-     the whole preparation; the table of `resid_cor()`, its slowest part, is computed
-     once for all of them (`.resid_ref_table()`).
+   - "Works" means that everything that depends on the fit runs without an error, except
+     that a candidate is not compared with lavaan (entry 34): `compare = FALSE` leaves out
+     step 2 of `.resid_acov_check()`, `.resid_acov_check_se()`. For the Q-Q plot, "works"
+     includes the envelope with a few draws, which fails if the points of a group vary
+     together. The requested reference always gets the complete check.
+   - Exception: if the request itself failed in this comparison (an error of the class
+     `lavdiag_comparison_error`), the candidates are compared as well. They would most
+     likely fail in the same way, e.g. for variables in very different units.
+   - What is not covered: a request that fails before the comparison can get the advice to
+     use a reference that then fails in it. Known example: `reference = "normal",
+     information = "observed"` for a model with one indicator in units 100000 times larger
+     (`test-resid_reference_advice.R`); with MLR also `reference = "normal"` in the Q-Q
+     plot. For the hopper table, the advice would also fail if lavaan had no standard errors
+     for the residuals of a fit that `.resid_reference_supported()` accepts; no such fit is
+     known.
+   - Nothing is tried if the requested reference works. Otherwise an error takes as long as
+     what is needed to know which reference works. For the hopper table this is V and the
+     residuals; without standard errors, lavaan returns the residuals almost at once. The Q-Q
+     plot also needs the standard errors of lavaan, the slowest part. The table with them is
+     computed at most once, and the search uses it if the request has already needed it
+     (`.resid_ref_table()`). Times: `dev/simulations/reference-timing/`.
 
    Reasons that concern every reference come before those that concern one:
    `.resid_reference_supported()` checks the degrees of freedom before Gamma. New checks

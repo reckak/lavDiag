@@ -173,7 +173,7 @@
 #'
 #' @param fit A fitted `lavaan` object.
 #' @param reference,information See `.resid_qq_reference()`.
-#' @param resid See `.resid_ref_observed()`.
+#' @param resid,compare See `.resid_ref_observed()`.
 #' @return List with
 #'   * `points`: tibble with the displayed points, groups in the order of the fit
 #'     and z increasing within a group; columns `group`, `pair`, `z` and
@@ -187,7 +187,7 @@
 #' @keywords internal
 #' @noRd
 .resid_qq_prepare <- function(fit, reference, information = c("expected", "observed"),
-                              resid = resid_cor(fit, type = "cor.bentler")) {
+                              resid = resid_cor(fit, type = "cor.bentler"), compare = TRUE) {
   .assert_lavaan_fit(fit)
   # for other estimators, .resid_ref_observed() says that "normal" does not exist
   if (reference == "normal" && lavaan::lavInspect(fit, "options")$estimator == "ML") {
@@ -204,7 +204,7 @@
     }
   }
 
-  x     <- .resid_ref_observed(fit, reference, information, resid = resid)
+  x     <- .resid_ref_observed(fit, reference, information, resid = resid, compare = compare)
   pairs <- x$acov$pairs
   i     <- .resid_ref_match(pairs$group, pairs$pair, x$resid$group, x$resid$pair)
   stat  <- .resid_qq_observed_z(x$resid)
@@ -462,13 +462,14 @@
   .resid_ref_check_args(level, n_draws, seed)
 
   table   <- .resid_ref_table(fit)
-  prepare <- function(reference, information) {
-    .resid_qq_prepare(fit, reference, information, resid = table())
+  prepare <- function(reference, information, compare = TRUE) {
+    .resid_qq_prepare(fit, reference, information, resid = table(), compare = compare)
   }
   # The envelope can fail as well, if the points of a group vary together. Whether it does
   # depends on the model and not on the draws, so that a few of them show it.
-  works <- function(reference, information) {
-    .resid_qq_envelope(prepare(reference, information), level = 0.5, n_draws = 100, seed = 1)
+  works <- function(reference, information, compare) {
+    prep <- prepare(reference, information, compare)
+    .resid_qq_envelope(prep, level = 0.5, n_draws = 100, seed = 1)
   }
   prep <- tryCatch(
     prepare(reference, information),

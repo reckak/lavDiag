@@ -881,6 +881,8 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
     recommended reference suits the data.
   - The MCAR warning (entry 26) is not covered: it names the arguments of the reference to
     compare with, without checking that this reference is available.
+- **Refined by 34:** the other combinations are tried without the comparison with the
+  standard errors of lavaan, so that a recommended call can still fail in this comparison.
 
 ### 33. `resid_reference(plot = "qq")` returns the reference of the Q-Q plot
 
@@ -925,6 +927,53 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
 - **Decided by:** the maintainer (the interface, the columns and the default of one table,
   the last on the recommendation of the orchestrating agent; in a pull request of its own);
   the form of the recommended call by the orchestrating agent.
+
+### 34. The search for a reference that works leaves out the comparison with lavaan
+
+- **Date:** 2026-12-24.
+- **Decision:** refines entry 32. If the requested reference is not available, the other
+  combinations of `reference` and `information` are tried without the comparison of the
+  standard errors with those of lavaan (step 2 of `.resid_acov_check()`), and for
+  `hopper_plot()` and `resid_reference(plot = "hopper")` also without lavaan's table of
+  standard errors.
+  - All other checks stay: the list of supported models, the rule of the Q-Q plot (entries
+    28 and 30), the covariance matrix of the residuals and its structure, and for the Q-Q
+    plot the envelope with a few draws.
+  - The requested reference, and with it every call that works, gets the complete check of
+    entry 22, as before. No value that a function returns changes.
+  - Exception: if the request itself failed in the comparison, the other combinations are
+    compared as well. Otherwise the error would recommend a call that most likely ends in
+    the same error.
+- **Price:** the guarantee of entry 32, that the recommended call works, no longer covers
+  1. a request that fails before the comparison, if the recommended reference then fails only
+     in the comparison. Known example: a model with one indicator in units 100000 times
+     larger, for which every reference fails there. `reference = "normal"` with
+     `information = "observed"` recommends another call for it, and so does
+     `reference = "normal"` in the Q-Q plot if the model was fitted with MLR;
+  2. for the hopper table, a fit for which `lavaan::lavResiduals(se = TRUE)` itself fails
+     although `.resid_reference_supported()` accepts it. No such fit is known.
+- **Alternatives:** the complete check for every combination, the state before: an error could
+  take longer than a call that works. No comparison after any error, without the exception.
+- **Evidence:**
+  - Time: `dev/simulations/reference-timing/`, `before.csv` and `after.csv`; seconds until the
+    error, for 30 indicators, N = 500, ML with `missing = "ml"`:
+
+    | Error of | 5% missing, before | after | 15% missing, before | after |
+    |---|---|---|---|---|
+    | `hopper_plot()` | 22.11 | 3.88 | 45.00 | 7.03 |
+    | `resid_qq()` | 26.29 | 14.45 | 53.93 | 26.13 |
+    | `resid_reference()` | 21.86 | 3.70 | 44.62 | 7.14 |
+
+    The times after also contain a second change of the same pull request, asked for by the
+    maintainer: `lavaan::lavResiduals()` is called without its summary, which lavDiag does not
+    read. That change alone reduced the time of `resid_cor()` from 9.70 to 5.62 and from
+    19.83 to 12.13 seconds.
+  - Recommendations: `test-resid_reference_advice.R` runs the recommended calls for more than
+    30 kinds of fits, with the complete check. All of them work. The example of the price
+    and the exception have a test of their own.
+- **Decided by:** the maintainer for leaving out the comparison and for the price; the second
+  part of the price was added by the orchestrating agent. The exception: the orchestrating
+  agent, reported to the maintainer the same day and with the pull request.
 
 ## Development material
 
