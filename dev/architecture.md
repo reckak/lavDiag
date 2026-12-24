@@ -640,8 +640,8 @@ separate check).
 
 By default `lavResiduals()` adds z-statistics and a summary (such as the SRMR with its
 standard error). Both need the covariance matrix of all residuals, and the summary computes
-it once more; for large models with missing values this takes much of the time of the
-residual functions. lavDiag therefore requests only what it reads:
+it once more; for large models with missing values this takes a considerable part of the
+time of the residual functions. lavDiag therefore requests only what it reads:
 
 - `resid_cor()` calls it with `se = TRUE, zstat = TRUE, summary = FALSE`
   (`.resid_cor_table()`). `resid_qq()`, `hopper_plot()` and the references take their
@@ -753,8 +753,8 @@ instead. The simulations behind the design are in
    - Nothing is tried if the requested reference works. Otherwise an error takes as long as
      what is needed to know which reference works. For the hopper table this is V and the
      residuals; without standard errors, lavaan returns the residuals almost at once. The Q-Q
-     plot also needs the standard errors of lavaan, the slowest part. The table with them is
-     computed at most once, and the search uses it if the request has already needed it
+     plot also needs the standard errors of lavaan; its errors take longer. The table with
+     them is computed at most once, and the search uses it if the request has already needed it
      (`.resid_ref_table()`). Times: `dev/simulations/reference-timing/`.
 
    Reasons that concern every reference come before those that concern one:

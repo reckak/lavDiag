@@ -277,8 +277,10 @@
 #'   `plot = "hopper"` also with limits of zero. The model reproduces these sample
 #'   correlations by construction, for example those of a pair with a free residual
 #'   covariance under DWLS (WLSMV), or of two fixed exogenous covariates.
-#' * For large models, most of the computing time is spent in
-#'   [lavaan::lavResiduals()]; `n_draws` matters less.
+#' * In timings of a model with 30 indicators, a considerable part of the computing time
+#'   was spent in [lavaan::lavResiduals()], and a larger part with missing values
+#'   (`missing = "ml"`), where a call took many times longer than with complete data.
+#'   `n_draws` does not affect this part.
 #'
 #' @param fit A fitted `lavaan` object. See *Supported models*.
 #' @param n_max Single whole number, at least 1 (default 15); the number of
