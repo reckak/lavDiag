@@ -424,8 +424,17 @@ fit <- lavaan::cfa(HS.model, data = lavaan::HolzingerSwineford1939)
 ref <- resid_reference(fit, n_draws = 2000, seed = 1)
 ref
 
-# Pairs above the simultaneous limit
-ref[ref$abs_cor > ref$simultaneous, c("rank", "pair", "abs_cor", "simultaneous")]
+# Ranks above the simultaneous limit. The limit belongs to the rank, not to the
+# pair: if many residuals are inflated, all ranks can exceed it
+ref[ref$abs_cor > ref$simultaneous, c("rank", "abs_cor", "simultaneous")]
+
+# To judge single pairs, use their z-statistics, corrected for multiple testing
+res <- resid_cor(fit)
+res$p_holm <- stats::p.adjust(2 * stats::pnorm(-abs(res$z)), method = "holm")
+head(res[order(-res$abs_cor), c("pair", "cor", "z", "p_holm")])
+
+# To judge the size of the residuals, add a guide line at 0.10 to the plot
+hopper_plot(fit, reference = "robust", cutoff = 0.10, n_draws = 2000, seed = 1)
 
 # Several groups: one joint test for the residuals of both schools
 fit_mg <- lavaan::cfa(HS.model, data = lavaan::HolzingerSwineford1939,
