@@ -1,8 +1,8 @@
 #' Corrplot of residual correlations (configurable type)
 #'
 #' Draw corrplot(s) of residual correlations from a fitted \pkg{lavaan} model.
-#' The \code{type} argument allows selecting which residual correlation or covariance
-#' metric to visualize (e.g., Bentler, Pearson, or sample-based). For multi-group
+#' The \code{type} argument selects the residuals to visualize: residual correlations
+#' in the sense of Bentler or of Bollen, or residual covariances. For multi-group
 #' models you can harmonize the color scale across groups via \code{common_scale = TRUE}.
 #' Produces base plots.
 #'
@@ -18,9 +18,10 @@
 #' You can later replay them with \code{grDevices::replayPlot()}.
 #'
 #' @param fit A fitted \code{lavaan} object.
-#' @param type Character; which type of residual correlation/covariance to plot.
-#'   One of \code{c("cor.bentler", "cor", "cor.sample", "cov", "cov.sample")}.
-#'   Default \code{"cor.bentler"}.
+#' @param type Character; the type of residual to plot, as in
+#'   \code{\link{resid_cor}}, which describes them: \code{"cor.bentler"}
+#'   (default), \code{"cor.bollen"}, \code{"cor"} (the short name of lavaan for
+#'   one of the two) or \code{"raw"} (residual covariances).
 #' @param order One of \code{c("original","AOE","FPC","hclust","alphabet")} controlling
 #'   the variable ordering in the plot.
 #' @param hclust.method One of
@@ -49,8 +50,11 @@
 #' # Draw Bentler-type residual correlations
 #' resid_corrplot(fit, type = "cor.bentler", order = "hclust")
 #'
-#' # Draw standard residual correlations
-#' resid_corrplot(fit, type = "cor")
+#' # Draw Bollen-type residual correlations
+#' resid_corrplot(fit, type = "cor.bollen")
+#'
+#' # Draw residual covariances
+#' resid_corrplot(fit, type = "raw")
 #'
 #' # Capture plot object for later replay
 #' rec <- resid_corrplot(fit, type = "cor.bentler", order = "hclust", record = TRUE)
@@ -65,7 +69,7 @@
 #'
 #' @export
 resid_corrplot <- function(fit,
-                           type = c("cor.bentler", "cor", "cor.sample", "cov", "cov.sample"),
+                           type = c("cor.bentler", "cor.bollen", "cor", "raw"),
                            order = c("original", "AOE", "FPC", "hclust", "alphabet"),
                            hclust.method = c("complete", "ward", "ward.D", "ward.D2",
                                              "single", "average", "mcquitty", "median", "centroid"),
@@ -73,7 +77,7 @@ resid_corrplot <- function(fit,
                            title_prefix = NULL,
                            record = FALSE) {
   .assert_lavaan_fit(fit)
-  type <- match.arg(type)
+  type <- .resid_type(type)
 
   if (utils::packageVersion("corrplot") < "0.90") {
     stop("`resid_corrplot()` requires corrplot >= 0.90 (supports `col.lim`). ",

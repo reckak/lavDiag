@@ -975,6 +975,65 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
   part of the price was added by the orchestrating agent. The exception: the orchestrating
   agent, reported to the maintainer the same day and with the pull request.
 
+## Residual tables and plots
+
+### 35. `type` of `resid_cor()` and `resid_corrplot()`: four types of lavaan, without the three values that never worked
+
+- **Date:** 2026-12-24.
+- **Decision:** `type = c("cor.bentler", "cor.bollen", "cor", "raw")` in both functions. The
+  default stays `"cor.bentler"`.
+  - `"cor.sample"`, `"cov"` and `"cov.sample"`, three of the five values of lavDiag up to
+    0.2.0, are removed without a deprecation period. `lavaan::lavResiduals()` has no such
+    types, so every call with them ended in lavaan's error `unknown argument for type` and
+    no working code can depend on them. They now stop with an error of lavDiag before lavaan
+    is called (`.resid_type()`); it names the values that work, and `"raw"` for `"cov"`.
+  - `"cor"` stays, because it worked and the examples used it. It is passed on to lavaan,
+    which reads it as `"cor.bollen"`, or as `"cor.bentler"` for a fit with `mimic = "EQS"`.
+    `"cor.bollen"` is new, as the name that does not depend on the fit.
+  - `"raw"` is new: residual covariances, what `"cov"` was meant to give.
+  - The table of `resid_cor()` has the same columns for every type. The residuals are in
+    `cor` and `abs_cor`, also the residual covariances of `"raw"`; the help page says so.
+- **Alternatives:**
+  - Correlations only, without `"raw"`: no column `cor` that holds covariances, but no
+    residual covariances either, which the documentation had offered.
+  - `"cov"` as a deprecated alias of `"raw"`, with a warning: that `"cov"` meant `"raw"` is
+    a reading of the intent, not something lavaan documents, and there is no working call to
+    keep alive.
+  - The plain error of `match.arg()` for the removed values (`'arg' should be one of ...`):
+    it names neither the argument nor `"raw"`.
+  - A column named after the type (`cov` for `"raw"`): the structure of the table would
+    depend on an argument.
+  - The other types of lavaan: `"cor.eqs"`, `"rmr"`, `"srmr"` and `"crmr"` are other names
+    of the same three; `"normalized"`, `"standardized"` and `"standardized.mplus"` are not on
+    the scale of a correlation or covariance.
+- **Evidence:**
+  - The pull request of this entry: the list against which lavaan checks `type`, read in
+    `R/lav_residuals.R` of every release on CRAN from 0.5-14 to 0.7-4. It is the same from
+    0.6-3, the first release with `lavResiduals()`, to 0.7-4, and none of the three values
+    is in it. Run with lavaan 0.6-19 and 0.7-4: the three values end in the error above.
+  - `test-resid_cor.R`: "every value of `type` gives the residuals of lavaan of that type"
+    (residuals, standard errors and z-statistics for continuous, ordinal, mixed, multi-group
+    and incomplete data); "the types are the residuals that the help page describes" (the
+    three formulas by hand, for a model in which they differ by more than 0.05); "`type =
+    "cor"` is the Bollen type, and the Bentler type with mimic = "EQS""; "the values of
+    `type` that lavaan never accepted are an error of lavDiag", which also checks that
+    lavaan still rejects them.
+  - `test-resid_corrplot.R`: "every value of `type` draws the residuals of lavaan of that
+    type" and "every value of `type` gives a plot".
+- **Decided by:** the maintainer, who chose this variant of the proposal: the four values,
+  `"cor"` kept, the removal without deprecation with an error of lavDiag, and the column
+  `cor` for every type. The texts of the errors, and an error of lavDiag instead of that of
+  `match.arg()` for any other invalid value: the implementer.
+- **Consequences:**
+  - No call that worked before changes its result. `hopper_plot()`, `resid_qq()` and
+    `resid_reference()` use `"cor.bentler"` only.
+  - Abbreviations are completed as before, but `"cor.b"` was the beginning of
+    `"cor.bentler"` alone and is now ambiguous, which is an error.
+  - lavaan from 0.7-3 also reads `"cor_bentler"` and `"cor_bollen"`; lavDiag takes the
+    spelling with a dot only.
+  - The test that lavaan rejects the three values is not run on CRAN. If a later lavaan
+    accepts one of them, it fails in development and this entry has to be read again.
+
 ## Development material
 
 ### 24. What a simulation study leaves in the repository

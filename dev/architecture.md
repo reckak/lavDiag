@@ -59,7 +59,9 @@ fitted lavaan model (fit)
 |     +-- item_plot(x, latent) ................ ggplot of model vs empirical curves
 |
 +-- resid_cor(fit) ............................. lavaan::lavResiduals() as a tidy table
-|     |                                          (.resid_cor_table()), without its summary
+|     |                                          (.resid_cor_table()), without its summary;
+|     |                                          `type` checked by .resid_type(), also in
+|     |                                          resid_corrplot()
 |     +-- resid_qq(fit) ....................... Q-Q plot of residual z-statistics
 |     |     +-- .resid_qq_reference()   reference = "robust" or "normal" (resid_qq_helpers.R);
 |     |     |   |                           also resid_reference(plot = "qq")
@@ -123,8 +125,8 @@ Two patterns recur everywhere:
 | `prepare()` | `prepare.R` | `.prepare_continuous()`, `.prepare_ordinal()`, `prepare_helpers.R`, `ordinal_helpers.R`, `.set_future_plan()` | tibble | `test-prepare.R`, `test-ordinal.R`, `test-ordinal_codes.R` |
 | `item_data()` | `item_data.R` | `item_data_fit.R`, `item_data_helpers.R`, `.set_future_plan()` | list of class `lavdiag_item_data`: `original_data`, `metrics`, `new_data`; attribute `lavdiag_item_meta` | `test-item_data.R`, `test-ordinal_codes.R` |
 | `item_plot()` | `item_plot.R` | | ggplot | `test-item_plot.R` |
-| `resid_cor()` | `resid_cor.R` | `.resid_cor_table()` | tibble | `test-resid_cor.R` |
-| `resid_corrplot()` | `resid_corrplot.R` | | invisible `NULL`, or `recordedplot`(s) with `record = TRUE` | `test-resid_corrplot.R` |
+| `resid_cor()` | `resid_cor.R` | `.resid_type()`, `.resid_cor_table()` | tibble | `test-resid_cor.R` |
+| `resid_corrplot()` | `resid_corrplot.R` | `.resid_type()` | invisible `NULL`, or `recordedplot`(s) with `record = TRUE` | `test-resid_corrplot.R` |
 | `resid_qq()` | `resid_qq.R` | `resid_cor()`, `.is_single_group()`; with a reference `resid_qq_helpers.R` and the parts of `resid_reference_helpers.R` | ggplot | `test-resid_qq.R`, `test-resid_qq_helpers.R` |
 | `hopper_plot()` | `hopper_plot.R` | `resid_cor()`, `.is_single_group()`, `.reorder_within()`; with a reference `hopper_plot_band.R`, `.hopper_reference()` | ggplot | `test-hopper_plot.R` |
 | `resid_reference()` | `resid_reference.R` | `resid_reference_helpers.R` (`.hopper_reference()`), `.is_single_group()` | tibble | `test-resid_reference.R`, `test-resid_reference_helpers.R` |
@@ -655,6 +657,36 @@ time of the residual functions. lavDiag therefore requests only what it reads:
 `se`, `zstat` and `summary` are arguments of `lavResiduals()` in every version of lavaan on
 CRAN that has this function (0.6-3 and later; checked in the sources up to 0.7-4).
 `dev/simulations/reference-timing/` has the times before and after.
+
+### `type`
+
+`resid_cor()` and `resid_corrplot()` take `type = c("cor.bentler", "cor.bollen", "cor",
+"raw")`. `.resid_type()` (`resid_type.R`) checks the value, with partial matching as in
+`match.arg()`, and both functions pass it to lavaan unchanged.
+
+| `type` | Residuals (help page of `lavaan::lavResiduals()`) |
+|---|---|
+| `"cor.bentler"` | observed and model-implied covariance matrix, both divided by the observed standard deviations |
+| `"cor.bollen"` | each of the two matrices turned into a correlation matrix of its own (`cov2cor()`) |
+| `"cor"` | resolved by lavaan: `"cor.bollen"`, or `"cor.bentler"` for a fit with `mimic = "EQS"` |
+| `"raw"` | observed minus model-implied covariances |
+
+- The two kinds of correlations are equal if the model reproduces the observed variances
+  and differ otherwise; for a model with ordinal variables only, all three types are the
+  same residuals. `test-resid_cor.R` has both cases and the three formulas by hand.
+- The table of `resid_cor()` has the same columns for every type: the residuals are in
+  `cor` and `abs_cor`, also the residual covariances of `"raw"`. `resid_corrplot()` sets
+  `is.corr = FALSE` for `"raw"`.
+- `hopper_plot()`, `resid_qq()` and the references use `"cor.bentler"` only.
+- lavaan checks `type` in `lav_residuals()` against a list that is the same in every
+  version on CRAN with `lavResiduals()` (0.6-3 to 0.7-4, read in `R/lav_residuals.R` of
+  each release): `"raw"`, `"cor"`, `"cor.bollen"`, `"cor.bentler"`, `"cor.eqs"`, `"rmr"`,
+  `"srmr"`, `"crmr"`, `"normalized"`, `"standardized"`, `"standardized.mplus"`. From 0.7-3
+  it also reads `"cor_bentler"` as `"cor.bentler"`; lavDiag takes the spelling with a dot
+  only, which every version accepts.
+- `"cor.sample"`, `"cov"` and `"cov.sample"`, values of `type` in lavDiag up to 0.2.0, are
+  in none of these versions. `.resid_type()` stops for them with an error of its own
+  before lavaan is called (`dev/decisions.md`, entry 35).
 
 ## Reference for the largest residual correlations
 
