@@ -12,7 +12,8 @@
 #     |     +-- .resid_reference_supported()  whitelist of models; error otherwise
 #     |     +-- resid_cor()                   observed residual correlations
 #     |     +-- .resid_cor_acov()             their covariance matrix V = B B'
-#     |     +-- .resid_acov_check()           standard errors against lavaan
+#     |     +-- .resid_acov_check()           structure of V; .resid_acov_check_se():
+#     |     |                                 standard errors against lavaan
 #     |     +-- .resid_ref_warn_mcar()        expected information, missing values
 #     +-- .resid_ref_unavailable()      only if that failed: the error, with a call that
 #     |                                 works or the reasons why there is none
@@ -701,6 +702,11 @@
 #'       call of `lavResiduals()`. It is made only for models with at most
 #'       `.resid_ref_max_moments` moments; for larger ones, step 1 is the whole check.
 #'
+#' Step 2 (`.resid_acov_check_se()`) takes most of the time. It is left out with
+#' `compare = FALSE`, i.e. for the references that are only tried to complete an error
+#' message (`.resid_ref_unavailable()`). Its errors have the class
+#' `lavdiag_comparison_error`.
+#'
 #' If the reference uses another combination of `gamma` and `information`, step 2
 #' computes the one that can be compared, only for this purpose. The combinations
 #' differ only in Gamma and in the type of information in W, so the comparison
@@ -730,10 +736,12 @@
 #' @param fit A fitted `lavaan` object.
 #' @param resid Tibble from `resid_cor(fit, type = "cor.bentler")`.
 #' @param gamma,information The combination requested, see `.resid_cor_acov()`.
+#' @param compare `FALSE` to leave out step 2. Step 1 does not need the standard errors in
+#'   `resid`.
 #' @return Invisibly `TRUE`; an error if the check fails.
 #' @keywords internal
 #' @noRd
-.resid_acov_check <- function(acov, fit, resid, gamma, information) {
+.resid_acov_check <- function(acov, fit, resid, gamma, information, compare = TRUE) {
   fail <- function(...) {
     rlang::abort(paste0(
       "The reference for the residual correlations failed an internal check: ", ...
@@ -773,7 +781,35 @@
   }
 
   # -- 2. Standard errors --------------------------------------------------------
-  opt <- lavaan::lavInspect(fit, "options")
+  if (compare) {
+    tryCatch(
+      .resid_acov_check_se(acov, fit, resid[i, ], gamma, information),
+      error = function(cnd) {
+        class(cnd) <- c("lavdiag_comparison_error", class(cnd))
+        rlang::cnd_signal(cnd)
+      }
+    )
+  }
+  invisible(TRUE)
+}
+
+#' Compare the standard errors of the residual correlations with those of lavaan
+#'
+#' Step 2 of `.resid_acov_check()`, which describes it.
+#' @param acov,fit,gamma,information See `.resid_acov_check()`.
+#' @param resid Tibble from `resid_cor(fit, type = "cor.bentler")` with the rows in the
+#'   order of `acov$pairs`.
+#' @return Invisibly `TRUE`; an error if the standard errors differ or cannot be compared.
+#' @keywords internal
+#' @noRd
+.resid_acov_check_se <- function(acov, fit, resid, gamma, information) {
+  fail <- function(...) {
+    rlang::abort(paste0(
+      "The reference for the residual correlations failed an internal check: ", ...
+    ))
+  }
+  pairs <- acov$pairs
+  opt   <- lavaan::lavInspect(fit, "options")
   # Standard errors with the information of the fit
   se_of <- function(g) {
     same_w <- opt$estimator != "ML" || information == opt$information[1]
@@ -785,7 +821,7 @@
   if (.resid_ref_data_default(opt)) {
     if (!("se" %in% names(resid))) fail("lavaan reports no standard errors for this model.")
     ours <- se_of("data")
-    lav  <- resid$se[i]
+    lav  <- resid$se
   } else {
     if (acov$n_moments > .resid_ref_max_moments) return(invisible(TRUE))
     x <- tryCatch(
@@ -860,16 +896,22 @@
 #' `lavaan::lavResiduals()`, which [resid_cor()] calls, is the slowest part of a
 #' reference, and the table is the same for all references. An error is kept as well.
 #' @param fit A fitted `lavaan` object.
-#' @return Function without arguments that returns `resid_cor(fit, type = "cor.bentler")`
-#'   or stops with its error.
+#' @return Function with one argument, `se`, that returns
+#'   `resid_cor(fit, type = "cor.bentler")` or stops with its error. With `se = FALSE`, the
+#'   standard errors and z-statistics are not needed: if this table has not been computed
+#'   yet, the result is one without them, which takes hardly any time.
 #' @keywords internal
 #' @noRd
 .resid_ref_table <- function(fit) {
-  table <- NULL
-  function() {
-    if (is.null(table)) {
-      table <<- tryCatch(resid_cor(fit, type = "cor.bentler"), error = identity)
+  full <- residuals <- NULL
+  function(se = TRUE) {
+    if (se && is.null(full)) {
+      full <<- tryCatch(resid_cor(fit, type = "cor.bentler"), error = identity)
     }
+    if (is.null(full) && is.null(residuals)) {
+      residuals <<- tryCatch(.resid_cor_table(fit, "cor.bentler", se = FALSE), error = identity)
+    }
+    table <- if (is.null(full)) residuals else full
     if (inherits(table, "error")) stop(table)
     table
   }
@@ -891,6 +933,8 @@
 #' @param call Environment of the function to name in the error messages.
 #' @param resid Tibble from `resid_cor(fit, type = "cor.bentler")`; evaluated only for
 #'   supported models.
+#' @param compare `FALSE` to leave out the comparison of the standard errors with lavaan, see
+#'   `.resid_acov_check()`. `resid` then needs no standard errors.
 #' @return List with `resid`, the tibble of `resid_cor(fit, type = "cor.bentler")`
 #'   with a column `group` also for a single group (`"1"`), and `acov`, the result
 #'   of `.resid_cor_acov()`. The rows of the two are in different orders; match
@@ -899,7 +943,8 @@
 #' @noRd
 .resid_ref_observed <- function(fit, reference, information = c("expected", "observed"),
                                 call = rlang::caller_env(),
-                                resid = resid_cor(fit, type = "cor.bentler")) {
+                                resid = resid_cor(fit, type = "cor.bentler"),
+                                compare = TRUE) {
   information <- match.arg(information)
   if (reference == "normal" && information == "observed") {
     rlang::abort(paste0(
@@ -917,7 +962,7 @@
       "the asymptotic variance of every residual correlation is zero."
     ), call = call)
   }
-  .resid_acov_check(acov, fit, resid, gamma, information)
+  .resid_acov_check(acov, fit, resid, gamma, information, compare)
   .resid_ref_warn_mcar(fit, gamma, information)
   resid$group <- .resid_ref_row_groups(resid)
   list(resid = resid, acov = acov)
@@ -945,7 +990,7 @@
 
 #' Error for a reference that is not available for the model
 #'
-#' An error never recommends a call that ends in an error itself (`dev/decisions.md`,
+#' An error should not recommend a call that ends in an error itself (`dev/decisions.md`,
 #' entry 32). The checks give only the reason why the requested reference is not
 #' available. This function, called after one of them has failed, tries the other
 #' combinations of `reference` and `information` in the order of
@@ -955,12 +1000,18 @@
 #'
 #' The errors of the combinations that are tried serve only to choose the text. Their
 #' warnings and messages are not shown: the user gets those of the recommended call.
+#'
+#' To save time, they are tried without the comparison with the standard errors of lavaan
+#' (`dev/decisions.md`, entry 34). A recommended call can therefore still fail in this
+#' comparison. The exception is a request that failed in it: the others would then most
+#' likely fail in it too, so that they get the complete check.
 #' @param cnd The error of the requested combination.
 #' @param fit A fitted `lavaan` object.
 #' @param fun Name of the exported function that the user called.
 #' @param reference,information The requested combination.
-#' @param prepare Function of `reference` and `information` that runs what `fun` does with
-#'   the fit for this combination, and fails if `fun` fails.
+#' @param prepare Function of `reference`, `information` and `compare` that runs what `fun`
+#'   does with the fit for this combination, and fails if `fun` fails; with
+#'   `compare = FALSE` without the comparison with lavaan.
 #' @param plot `"hopper"` or `"qq"`; the plot whose reference is not available.
 #'   `resid_reference()` gives both, so that its call must name the Q-Q plot.
 #' @return Nothing; always an error, reported for the same function as `cnd`.
@@ -975,6 +1026,7 @@
   }
 
   plot_arg <- if (fun == "resid_reference" && plot == "qq") ", plot = \"qq\""
+  compare  <- inherits(cnd, "lavdiag_comparison_error")
   combos   <- .resid_ref_combinations(reference, information)
   failures <- vector("list", nrow(combos))
   for (i in seq_len(nrow(combos))) {
@@ -985,7 +1037,7 @@
       next
     }
     failure <- tryCatch({
-      suppressMessages(suppressWarnings(prepare(ref, info)))
+      suppressMessages(suppressWarnings(prepare(ref, info, compare)))
       NULL
     }, error = identity)
     if (is.null(failure)) {
@@ -1266,8 +1318,10 @@
   # -- Observed residuals and their covariance matrix ----------------------------
   table   <- .resid_ref_table(fit)
   call    <- rlang::current_env()
-  prepare <- function(reference, information) {
-    .resid_ref_observed(fit, reference, information, call = call, resid = table())
+  # only the comparison with lavaan needs the standard errors in the table
+  prepare <- function(reference, information, compare = TRUE) {
+    .resid_ref_observed(fit, reference, information, call = call, resid = table(se = compare),
+                        compare = compare)
   }
   x <- tryCatch(
     prepare(reference, information),

@@ -35,7 +35,9 @@ single- and multi-group models and allows selection of the correlation type
 (e.g., Bentler, Pearson, or residual covariance-based).
 }
 \details{
-Internally uses \code{lavaan::lavResiduals(type = type, se = TRUE)}.
+Internally uses \code{lavaan::lavResiduals(type = type, se = TRUE, summary = FALSE)}.
+The summary statistics that \code{lavResiduals()} computes by default are not part of
+the result and take much time for large models.
 For multi-group models, a \code{group} column is added (using
 \code{lavaan::lavInspect(fit, "group.label")} when available).
 

@@ -83,7 +83,8 @@ resid_corrplot <- function(fit,
   order         <- match.arg(order)
   hclust.method <- match.arg(hclust.method)
 
-  rs <- lavaan::lavResiduals(fit, type = type)
+  # only the residuals; the rest takes long for large models and fails for some fits
+  rs <- lavaan::lavResiduals(fit, type = type, se = FALSE, zstat = FALSE, summary = FALSE)
   ng <- lavaan::lavInspect(fit, "ngroups")
 
   draw_one <- function(mat, ttl = NULL, lim = NULL, record = FALSE) {

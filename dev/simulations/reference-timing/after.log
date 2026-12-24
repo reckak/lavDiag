@@ -1,0 +1,58 @@
+complete     resid_cor        works     0.39 s
+complete     resid_corrplot   works     0.05 s
+complete     hopper_plot      works     2.11 s
+complete     resid_qq         works     3.09 s
+complete     resid_reference  works     2.06 s
+complete     resid_qq         error     0.71 s
+complete     hopper_plot      error     0.27 s
+complete     resid_reference  error     0.30 s
+complete     resid_cor        works     0.39 s
+complete     resid_corrplot   works     0.01 s
+complete     hopper_plot      works     2.06 s
+complete     resid_qq         works     2.60 s
+complete     resid_reference  works     2.05 s
+complete     resid_qq         error     0.72 s
+complete     hopper_plot      error     0.26 s
+complete     resid_reference  error     0.26 s
+complete     resid_cor        works     0.37 s
+complete     resid_corrplot   works     0.02 s
+complete     hopper_plot      works     2.06 s
+complete     resid_qq         works     2.59 s
+complete     resid_reference  works     2.06 s
+complete     resid_qq         error     0.70 s
+complete     hopper_plot      error     0.28 s
+complete     resid_reference  error     0.29 s
+complete     resid_cor        works     0.38 s
+complete     resid_corrplot   works     0.03 s
+complete     hopper_plot      works     2.20 s
+complete     resid_qq         works     2.62 s
+complete     resid_reference  works     2.06 s
+complete     resid_qq         error     0.71 s
+complete     hopper_plot      error     0.27 s
+complete     resid_reference  error     0.25 s
+complete     resid_cor        works     0.39 s
+complete     resid_corrplot   works     0.02 s
+complete     hopper_plot      works     2.08 s
+complete     resid_qq         works     2.59 s
+complete     resid_reference  works     2.08 s
+complete     resid_qq         error     0.72 s
+complete     hopper_plot      error     0.27 s
+complete     resid_reference  error     0.27 s
+5% missing   resid_cor        works     5.62 s
+5% missing   resid_corrplot   works     0.02 s
+5% missing   hopper_plot      works    20.42 s
+5% missing   resid_qq         works    20.91 s
+5% missing   resid_reference  works    21.64 s
+5% missing   resid_qq         error    14.45 s
+5% missing   hopper_plot      error     3.88 s
+5% missing   resid_reference  error     3.70 s
+15% missing  resid_cor        works    12.13 s
+15% missing  resid_corrplot   works     0.01 s
+15% missing  hopper_plot      works    41.14 s
+15% missing  resid_qq         works    43.75 s
+15% missing  resid_reference  works    38.81 s
+15% missing  resid_qq         error    26.13 s
+15% missing  hopper_plot      error     7.03 s
+15% missing  resid_reference  error     7.14 s
+R 4.6.2, lavaan 0.7.4
+from 2026-12-24 15:28 to 15:34

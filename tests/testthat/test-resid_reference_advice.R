@@ -1,6 +1,6 @@
 # Errors about a reference that is not available for the model, in resid_qq(),
 # hopper_plot() and resid_reference(): the message names a call that works or, if there is
-# none, says why the model has no reference (dev/decisions.md, entry 32).
+# none, says why the model has no reference (dev/decisions.md, entries 32 and 34).
 # The checks themselves are tested in test-resid_reference_helpers.R and
 # test-resid_qq_helpers.R.
 
@@ -102,7 +102,6 @@ test_that("an error about the reference recommends a call that works, or none ex
     d$cl   <- sample(rep(1:43, 7))
     boot   <- q(.fit_hs_cont(se = "bootstrap", bootstrap = 5))
   })
-  d$big <- 1e5 * d$x1
   fits <- list(
     ml              = .fit_hs_cont(),
     mlr             = .fit_hs_cont(estimator = "MLR"),
@@ -140,13 +139,47 @@ test_that("an error about the reference recommends a call that works, or none ex
     h1_unstructured = .fit_hs_cont(estimator = "MLR", h1.information = "unstructured"),
     # the information matrix is singular
     not_identified  = q(lavaan::cfa("f =~ x1 + x2", d)),
-    # the standard errors do not agree with lavaan's
-    units           = q(lavaan::cfa("f =~ big + x2 + x3 + x4", d)),
     # one residual correlation, without variance under the expected information; the Q-Q
     # plot has nothing to compare with the observed one either
     one_pair        = lavaan::cfa(adv_pair, d)
   )
   for (nm in names(fits)) expect_identical(adv_violations(fits[[nm]]), character(), info = nm)
+})
+
+test_that("advice if only the comparison with lavaan fails: none, or the documented price", {
+  skip_on_cran()
+  # The units of the variables differ so much that the standard errors do not agree with
+  # those of lavaan, for any reference
+  d     <- .hs_cont()
+  d$big <- 1e5 * d$x1
+  units <- function(...) {
+    suppressMessages(suppressWarnings(lavaan::cfa("f =~ big + x2 + x3 + x4", d, ...)))
+  }
+  fit    <- units()
+  differ <- "the standard errors differ from those of lavaan"
+  for (fun in adv_functions) {
+    # the other references are tried with the comparison as well; the reason is given once
+    for (args in list(c("robust", "expected"), c("robust", "observed"), c("normal", "expected"))) {
+      msg <- adv_error(fit, fun, args[1], args[2])
+      expect_match(msg, "^No reference .* is available for .*this model\\. The reference ")
+      expect_length(gregexpr(differ, msg)[[1]], 1)
+      expect_match(msg, differ)
+      expect_no_match(msg, "Use `")
+    }
+    # The accepted price of trying them without the comparison (dev/decisions.md, entry 34):
+    # this request fails earlier, and the recommended call then fails in the comparison
+    advised <- adv_text(fun, "normal", "expected")
+    expect_match(adv_error(fit, fun, "normal", "observed"), paste0("Use `", advised, "`."),
+                 fixed = TRUE)
+    expect_match(adv_run(advised, fit)$msg, differ)
+  }
+  # the same for a request that fails because of the rule of the Q-Q plot
+  fit <- units(estimator = "MLR")
+  for (fun in c("resid_qq", adv_qq_table)) {
+    advised <- adv_text(fun, "robust", "expected")
+    expect_match(adv_error(fit, fun, "normal"), paste0("Use `", advised, "`."), fixed = TRUE)
+    expect_match(adv_run(advised, fit)$msg, differ)
+  }
 })
 
 # ---- Texts -----------------------------------------------------------------------
@@ -314,42 +347,109 @@ test_that(".resid_ref_no_reference() combines the reasons", {
   )
 })
 
+# What the engines request from lavaan::lavResiduals(): "table" with standard errors,
+# "residuals" without them, "comparison" for the check of the standard errors
+adv_requests <- function(expr) {
+  calls <- residual_calls(try(suppressWarnings(expr), silent = TRUE))
+  vapply(calls, function(a) {
+    if (identical(a$h1_acov, "structured")) return("comparison")
+    if (isTRUE(a$se)) "table" else "residuals"
+  }, "")
+}
+
 test_that("the search costs one table of residuals at most, and nothing without an error", {
-  original <- resid_cor
-  n <- 0
-  local_mocked_bindings(resid_cor = function(...) {
-    n <<- n + 1
-    original(...)
-  })
-  count <- function(expr) {
-    n <<- 0
-    try(suppressWarnings(expr), silent = TRUE)
-    n
-  }
-  engines <- list(.resid_qq_reference, .hopper_reference)
-  for (engine in engines) {
+  # the Q-Q plot needs the standard errors of lavaan, the hopper plot does not
+  engines <- list(table = .resid_qq_reference, residuals = .hopper_reference)
+  for (needs in names(engines)) {
+    engine <- engines[[needs]]
     # no reference passes the first checks
-    expect_equal(count(engine(.fit_cont(), n_draws = 20)), 0)
+    expect_length(adv_requests(engine(.fit_cont(), n_draws = 20)), 0)
     # the first reference after the request works
-    expect_equal(count(engine(adv_cov(), n_draws = 20)), 1)
+    expect_identical(adv_requests(engine(adv_cov(), n_draws = 20)), needs)
+    expect_identical(adv_requests(engine(.fit_hs_cont(), reference = "normal", n_draws = 20,
+                                         information = "observed")), needs)
   }
-  # an error of resid_cor() is kept as well
-  table <- .resid_ref_table("no model")
-  expect_equal(count(table()), 1)
-  expect_equal(count(table()), 0)
-  expect_error(table(), "must be a fitted lavaan")
+  for (plot in c("hopper", "qq")) {
+    expect_identical(
+      adv_requests(resid_reference(.fit_hs_cont(), reference = "normal", n_draws = 20,
+                                   information = "observed", plot = plot)),
+      if (plot == "qq") "table" else "residuals"
+    )
+  }
 
   skip_on_cran()
+  # The request itself or, for "normal" in the Q-Q plot, the first alternative fails in the
+  # check of the structure, before the comparison. Its table serves for the others.
   fit <- .fit_hs_cont(missing = "ml", n_miss = 30, orthogonal = TRUE)
   for (engine in engines) {
-    expect_equal(count(engine(fit, n_draws = 20)), 1)
-    expect_equal(count(engine(fit, reference = "normal", n_draws = 20)), 1)
+    expect_identical(adv_requests(engine(fit, n_draws = 20)), "table")
+    expect_identical(adv_requests(engine(fit, reference = "normal", n_draws = 20)), "table")
   }
   # no other reference is tried if the requested one works
   local_mocked_bindings(.resid_ref_unavailable = function(...) stop("search"))
   for (engine in engines) {
     expect_s3_class(engine(.fit_hs_cont(estimator = "MLR"), n_draws = 20), "tbl_df")
     expect_error(engine(.fit_cont(), n_draws = 20), "search")
+  }
+})
+
+test_that("the table of the residuals is computed once, the standard errors if needed", {
+  fit <- .fit_hs_cont()
+  r   <- resid_cor(fit)
+  table <- .resid_ref_table(fit)
+  expect_identical(adv_requests(x <- table(se = FALSE)), "residuals")
+  expect_identical(x, r[setdiff(names(r), c("se", "z"))])
+  expect_length(adv_requests(table(se = FALSE)), 0)
+  expect_identical(adv_requests(x <- table()), "table")
+  expect_identical(x, r)
+  # a table with standard errors serves for both
+  expect_length(adv_requests(x <- table(se = FALSE)), 0)
+  expect_identical(x, r)
+
+  # an error is kept as well
+  n <- 0
+  local_mocked_bindings(resid_cor = function(...) {
+    n <<- n + 1
+    stop("no table")
+  })
+  table <- .resid_ref_table(fit)
+  for (se in c(TRUE, TRUE, FALSE)) expect_error(table(se = se), "no table")
+  expect_equal(n, 1)
+})
+
+test_that("only the requested reference is compared with lavaan", {
+  original <- .resid_acov_check_se
+  n <- 0
+  local_mocked_bindings(.resid_acov_check_se = function(...) {
+    n <<- n + 1
+    original(...)
+  })
+  compared <- function(expr) {
+    n <<- 0
+    try(suppressWarnings(expr), silent = TRUE)
+    n
+  }
+  ml  <- .fit_hs_cont()
+  mlr <- .fit_hs_cont(estimator = "MLR")
+  for (engine in list(.resid_qq_reference, .hopper_reference)) {
+    # calls that work
+    expect_equal(compared(engine(ml, n_draws = 20)), 1)
+    expect_identical(adv_requests(engine(ml, n_draws = 20)), c("table", "comparison"))
+    expect_equal(compared(engine(mlr, n_draws = 20)), 1)
+    # the alternative is found without the comparison
+    for (fit in list(ml, mlr)) {
+      expect_equal(compared(engine(fit, reference = "normal", information = "observed")), 0)
+    }
+  }
+  expect_equal(compared(.resid_qq_reference(mlr, reference = "normal")), 0)
+  # a request that fails in the comparison: the other two are compared as well
+  local_mocked_bindings(.resid_acov_check_se = function(...) {
+    n <<- n + 1
+    stop("other standard errors")
+  })
+  for (engine in list(.resid_qq_reference, .hopper_reference)) {
+    expect_equal(compared(engine(ml, n_draws = 20)), 3)
+    expect_error(engine(ml, n_draws = 20), "for .*this model\\. other standard errors\\.$")
   }
 })
 
