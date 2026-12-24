@@ -74,6 +74,8 @@ fitted lavaan model (fit)
 |               +-- .resid_cor_acov()             covariance matrix V = B B' of the residuals
 |               +-- .resid_acov_check()           standard errors against lavResiduals()
 |               +-- .resid_ref_warn_mcar()        warning: expected information, missing values
+|               +-- .resid_ref_unavailable()      only after an error of the above: which other
+|               |                                 reference works? (also in .resid_qq_reference())
 |               +-- .resid_reference_curves()     ordered |B z|, z standard normal
 |               +-- .global_envelope()            simultaneous limit and p-value
 +-- resid_corrplot(fit) ........................ corrplot of residual matrices (base graphics)
@@ -688,6 +690,32 @@ model. Both call `.hopper_reference()`, so they agree exactly for the same
    (Myllymäki & Mrkvička, 2024, Definition 2.1 and Appendix A.2).
    `check_envelope_get.R` in the simulation directory compares
    `.global_envelope()` with the GET package.
+4. **Unavailable references** (`dev/decisions.md`, entry 32; also for `resid_qq()`). The
+   checks of a reference (`.resid_ref_observed()` and, for the Q-Q plot,
+   `.resid_qq_prepare()`) give only the reason in their errors. The engines catch such an
+   error and call `.resid_ref_unavailable()`, which tries the other combinations of
+   `reference` and `information` (`.resid_ref_combinations()`: first the same reference
+   with the other information, then the other reference with the requested and with the
+   other information). `"normal"` with `"observed"` never exists.
+   - If one works, the error is the reason plus one sentence with the complete call, e.g.
+     ``Use `hopper_plot(fit, reference = "robust", information = "observed")`.`` The
+     argument `fun` of `.hopper_reference()` is the name of the exported function.
+   - If none works, the error has no advice. It gives the reason once if it is the same
+     for all combinations (numbers in it may differ), otherwise for each reference or
+     combination (`.resid_ref_no_reference()`). Errors that concern one reference only
+     carry the sentence for this list in the field `clause`.
+   - "Works" means that everything that depends on the fit runs without an error. For the
+     Q-Q plot this includes the envelope with a few draws, which fails if the points of a
+     group vary together.
+   - Nothing is tried if the requested reference works. An error can take as long as a
+     complete call, because a candidate that passes `.resid_reference_supported()` needs
+     the whole preparation; the table of `resid_cor()`, its slowest part, is computed
+     once for all of them (`.resid_ref_table()`).
+
+   Reasons that concern every reference come before those that concern one:
+   `.resid_reference_supported()` checks the degrees of freedom before Gamma. New checks
+   must give the reason only. The MCAR warning still names the arguments to compare with;
+   it does not check them.
 
 In the plot the pairs are placed by `rank` within the group, never by row order
 or by `abs_cor`, which can have ties. A ribbon needs two positions, so a panel
@@ -700,7 +728,8 @@ tails; N below 200, `n_max` other than 15 and multi-group models were not
 simulated. With the expected information, i.e. by default and for `"normal"`, the
 function stops for FIML fits with uncorrelated factors of three indicators: the
 residuals within a factor then have no asymptotic variance, but unlike with
-complete data they are not zero. The error names `information = "observed"`.
+complete data they are not zero. The error recommends the call with
+`information = "observed"`.
 Unsupported models are errors (`.resid_reference_supported()`).
 
 ## Reference for the residual Q-Q plot
@@ -709,7 +738,7 @@ Unsupported models are errors (`.resid_reference_supported()`).
 correlations with their distribution under a correct model. The covariance matrix V,
 the supported models, the run-time check and the MCAR warning are those of the previous
 section (`.resid_ref_observed()`). The simulations behind the design are in
-`dev/simulations/resid-qq-envelope/`, the decisions in `dev/decisions.md`, entries 27-31.
+`dev/simulations/resid-qq-envelope/`, the decisions in `dev/decisions.md`, entries 27-32.
 
 1. **Displayed statistic** (`.resid_qq_prepare()`). The points are the z-statistics of
    `resid_cor()`, or `cor / se` without them. Pairs without sampling variance are shown
@@ -734,12 +763,14 @@ section (`.resid_ref_observed()`). The simulations behind the design are in
      `information` decides; `observed.information` has no effect on the standard errors of
      the residuals.
 
-   `.resid_qq_prepare()` turns the reason into the error, which recommends `"robust"`. If
-   `.resid_reference_supported()` rejects the fit for `"robust"` too (e.g. bootstrap
-   standard errors, zero degrees of freedom), the user gets that error instead. The rule is
-   not in the shared helpers, because `hopper_plot()` and `resid_reference()` accept these
-   fits. A model fitted to a covariance matrix with `information = "observed"` has no
-   reference at all: `"robust"` needs the raw data, and both errors say so.
+   `.resid_qq_prepare()` turns the reason into the error. If a check of
+   `.resid_reference_supported()` that concerns every reference rejects the fit too (e.g.
+   bootstrap standard errors, zero degrees of freedom), the user gets that reason instead.
+   The rule is not in the shared helpers, because `hopper_plot()` and `resid_reference()`
+   accept these fits. What the user can do instead is added as described in point 4 of the
+   previous section: usually `"robust"`. A model fitted to a covariance matrix with
+   `information = "observed"` has no reference at all: `"robust"` needs the raw data, and
+   both errors say so.
 4. **Test** (`.resid_qq_envelope()`). Every curve, observed or simulated, has its mean over
    all points of the group subtracted. The lowest and the highest k = ceiling(0.10 m) of
    the m points of each group (`.resid_qq_tail_share`) are then compared for all groups

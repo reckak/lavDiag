@@ -720,6 +720,7 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
   help page gives these numbers.
 - **Narrowed by 30:** `"normal"` is now also an error for fits with missing values and for
   fits with standard errors from the observed information.
+- **Refined by 32:** the error names a call only if it works for the model.
 
 ### 29. Scaling, display and arguments of the reference in `resid_qq()`
 
@@ -793,6 +794,7 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
     not simulated; they are errors as well, and the message says so.
   - A model fitted to a covariance matrix with `information = "observed"` has no reference
     in the Q-Q plot, because `"robust"` needs the raw data.
+- **Refined by 32:** the error names a call only if it works for the model.
 
 ### 31. `n_draws = 10000` in `resid_qq()`, `hopper_plot()` and `resid_reference()`
 
@@ -836,6 +838,41 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
   with missing data), and the rejection rates in the help pages describe these. Results
   for a given `seed` differ from those of earlier development versions; no release had
   the reference.
+
+### 32. An error about an unavailable reference names a call that works, or none
+
+- **Date:** 2026-12-24.
+- **Decision:** an error of `resid_qq()`, `hopper_plot()` or `resid_reference()` never
+  recommends a call that ends in an error itself. If the requested reference is not
+  available, the function tries the other combinations of `reference` and `information`
+  before it reports the error.
+  - If one works, there is one error with the reason and the exact call, e.g.
+    `resid_qq(fit, reference = "robust", information = "expected")`. If several work, it
+    is the first in this order: the same `reference` with the other `information`; the
+    other `reference` with the requested `information`; the other `reference` with the
+    other `information`.
+  - If none works, the error says that the model has no reference and why, without a
+    recommendation.
+  - The function does not switch to another reference or information by itself.
+- **Alternatives:** fixed advice in every message, the state before: it could name a call
+  that fails, e.g. `reference = "robust"` for models without any reference (MLF, zero
+  degrees of freedom) or for full-information ML with uncorrelated factors of three
+  indicators, for which only `information = "observed"` works. Switching to a reference
+  that works, with a warning: the user would get a plot with another meaning than the one
+  asked for.
+- **Evidence:** `test-resid_reference_advice.R`, "an error about the reference recommends a
+  call that works, or none exists": the three functions with all four combinations of the
+  two arguments for more than 30 kinds of fits; every recommended call is run.
+- **Decided by:** the maintainer for `resid_qq()`; extended to `hopper_plot()` and
+  `resid_reference()` by the orchestrating agent, because the texts come from shared
+  helpers. The order of the combinations: the orchestrating agent.
+- **Consequences:**
+  - An error can take as long as a complete call, because the other references have to be
+    prepared to know whether they work. Calls without an error do no extra work.
+  - "Works" means "runs without an error". It is not a statement about how well the
+    recommended reference suits the data.
+  - The MCAR warning (entry 26) is not covered: it names the arguments of the reference to
+    compare with, without checking that this reference is available.
 
 ## Development material
 

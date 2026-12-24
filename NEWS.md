@@ -45,6 +45,9 @@
   `resid_reference()` and `hopper_plot()` therefore warn (class
   `lavdiag_mcar_warning`), with `reference = "robust"` as well as `"normal"`;
   compare the result with `reference = "robust", information = "observed"`.
+* If the requested reference is not available for a model, the error of
+  `resid_reference()` and `hopper_plot()` gives the reason and a call that works for this
+  model, or says that the model has no reference.
 
 ### Reference band for the Q-Q plot of residual z-statistics: `resid_qq()`
 
@@ -69,7 +72,8 @@
   the observed information matrix (`information = "observed"`, and `missing = "ml"`
   even if no value is missing), because the z-statistics of these fits do not match
   this reference: in simulations with 30 normal indicators it rejected up to 49% of
-  the correct models. `hopper_plot()` and `resid_reference()` still accept it.
+  the correct models. `hopper_plot()` and `resid_reference()` still accept it. As in these
+  functions, the error names a call that works for the model, if there is one.
 
 ### Plausible values: `plausible_values()`
 

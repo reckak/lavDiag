@@ -361,7 +361,8 @@ resid_reference <- function(fit,
     level       = level,
     n_draws     = n_draws,
     seed        = seed,
-    information = information
+    information = information,
+    fun         = "resid_reference"
   )
   cols <- c("rank", "pair", "abs_cor", "median", "pointwise", "simultaneous", "p_value")
   ref[c(if (!.is_single_group(fit)) "group", cols)]

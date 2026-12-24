@@ -172,7 +172,7 @@ test_that("`seed` makes the table reproducible and leaves the session's RNG alon
 test_that("a model fitted to a covariance matrix has the normal-theory reference only", {
   s   <- stats::cov(.hs_cont()[paste0("x", 1:9)])
   fit <- lavaan::cfa(.model_hs_ord, sample.cov = s, sample.nobs = 301)
-  expect_error(resid_reference(fit), "raw data.*Only reference = \"normal\" is available")
+  expect_error(resid_reference(fit), "raw data.*Use `resid_reference\\(fit, reference = \"normal\"")
   # and it is that of the same model fitted to the data
   x <- resid_reference(fit, reference = "normal", n_draws = 2000, seed = 1)
   y <- resid_reference(ref_fit("ml"), reference = "normal", n_draws = 2000, seed = 1)

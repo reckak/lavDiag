@@ -14,6 +14,8 @@
 #     |     +-- .resid_cor_acov()             their covariance matrix V = B B'
 #     |     +-- .resid_acov_check()           standard errors against lavaan
 #     |     +-- .resid_ref_warn_mcar()        expected information, missing values
+#     +-- .resid_ref_unavailable()      only if that failed: the error, with a call that
+#     |                                 works or the reasons why there is none
 #     +-- .resid_reference_curves()     ordered |B z|, z standard normal
 #     +-- .global_envelope()            simultaneous limit and p-value
 #
@@ -330,6 +332,12 @@
 #' `gamma = "data"` only, sampling weights and clustered data. The rules are the
 #' same for both types of information.
 #'
+#' What rejects a model for every reference is checked before what rejects it for the
+#' requested one only (the section "Gamma"), so that the user learns the reason that
+#' no other reference avoids. The errors name no other reference: whether one works is
+#' not known here, see `.resid_ref_unavailable()`. Errors that concern one reference
+#' only have the field `clause`, the sentence used in a list of reasons.
+#'
 #' @param fit A fitted `lavaan` object.
 #' @param gamma,information See `.resid_cor_acov()`.
 #' @return Invisibly `TRUE`; an error for models that are not supported.
@@ -340,8 +348,9 @@
   gamma       <- match.arg(gamma)
   information <- match.arg(information)
   .assert_lavaan_fit(fit)
-  reject <- function(...) {
-    rlang::abort(paste0("No reference for the residual correlations is available ", ...))
+  reject <- function(..., clause = NULL) {
+    rlang::abort(paste0("No reference for the residual correlations is available ", ...),
+                 clause = clause)
   }
 
   if (inherits(fit, "blavaan")) reject("for models fitted with blavaan.")
@@ -426,37 +435,31 @@
            "data with missing values; refit the model without the option `information`.")
   }
 
-  # -- Gamma -------------------------------------------------------------------
-  if (gamma == "model") {
-    if (categorical) {
-      reject("under normal theory (reference = \"normal\") for models with ",
-             "categorical indicators; use reference = \"robust\".")
-    }
-    if (est != "ML") {
-      reject("under normal theory (reference = \"normal\") for the estimator \"",
-             est, "\"; use reference = \"robust\".")
-    }
-    if (clustered || weighted) {
-      reject("under normal theory (reference = \"normal\") for ",
-             if (clustered) "clustered data" else "sampling weights",
-             "; use reference = \"robust\".")
-    }
-  } else {
-    if (!.resid_ref_has_data(fit)) {
-      reject("for reference = \"robust\": it needs the raw data, and the model ",
-             "was fitted to summary statistics",
-             if (est == "ML" && !categorical) {
-               ". Only reference = \"normal\" is available."
-             } else {
-               "."
-             })
-    }
-  }
-
   # -- Degrees of freedom and identification -----------------------------------
   if (.resid_ref_parts(fit, information)$df <= 0L) {
     reject("for models with zero degrees of freedom: they reproduce the sample ",
            "correlations exactly.")
+  }
+
+  # -- Gamma -------------------------------------------------------------------
+  if (gamma == "model") {
+    what <- if (categorical) {
+      "models with categorical indicators."
+    } else if (est != "ML") {
+      paste0("the estimator \"", est, "\".")
+    } else if (clustered) {
+      "clustered data."
+    } else if (weighted) {
+      "sampling weights."
+    }
+    if (!is.null(what)) {
+      reject("under normal theory (reference = \"normal\") for ", what,
+             clause = paste0("`reference = \"normal\"` is not available for ", what))
+    }
+  } else if (!.resid_ref_has_data(fit)) {
+    why <- "needs the raw data, and the model was fitted to summary statistics."
+    reject("for reference = \"robust\": it ", why,
+           clause = paste0("`reference = \"robust\"` ", why))
   }
   invisible(TRUE)
 }
@@ -761,17 +764,12 @@
     # Example: full-information ML and uncorrelated factors with three indicators.
     # The expected information gives the residuals within a factor no variance, but
     # unlike with complete data they are not exactly zero.
-    fail(
-      sprintf(
-        paste0("the residual correlation of %s is %.2g, but its asymptotic variance ",
-               "is zero. The estimation may not have fully converged, or the normal ",
-               "approximation does not hold for this model."),
-        pairs$pair[bad[1]], resid$cor[i[bad[1]]]
-      ),
-      if (information == "expected" && .resid_ref_incomplete(fit)) {
-        paste0(" With missing values, use ", .resid_ref_mcar_free(gamma), ".")
-      }
-    )
+    fail(sprintf(
+      paste0("the residual correlation of %s is %.2g, but its asymptotic variance ",
+             "is zero. The estimation may not have fully converged, or the normal ",
+             "approximation does not hold for this model."),
+      pairs$pair[bad[1]], resid$cor[i[bad[1]]]
+    ))
   }
 
   # -- 2. Standard errors --------------------------------------------------------
@@ -857,19 +855,42 @@
   invisible(TRUE)
 }
 
+#' Table of the residual correlations, computed when it is needed and only once
+#'
+#' `lavaan::lavResiduals()`, which [resid_cor()] calls, is the slowest part of a
+#' reference, and the table is the same for all references. An error is kept as well.
+#' @param fit A fitted `lavaan` object.
+#' @return Function without arguments that returns `resid_cor(fit, type = "cor.bentler")`
+#'   or stops with its error.
+#' @keywords internal
+#' @noRd
+.resid_ref_table <- function(fit) {
+  table <- NULL
+  function() {
+    if (is.null(table)) {
+      table <<- tryCatch(resid_cor(fit, type = "cor.bentler"), error = identity)
+    }
+    if (inherits(table, "error")) stop(table)
+    table
+  }
+}
+
 #' Observed residual correlations and their checked covariance matrix
 #'
 #' The part that the references share and that depends only on the fit. It fails
 #' for `reference = "normal"` with the observed information, for models that are not
 #' supported, if no residual correlation has sampling variance, and if the standard
-#' errors do not agree with lavaan. It warns if the reference assumes values missing
-#' completely at random (`.resid_ref_warn_mcar()`).
+#' errors do not agree with lavaan. The errors give the reason only; the engines add what
+#' to do instead (`.resid_ref_unavailable()`). It warns if the reference assumes values
+#' missing completely at random (`.resid_ref_warn_mcar()`).
 #' @param fit A fitted `lavaan` object.
 #' @param reference `"robust"` or `"normal"`, i.e. `gamma = "data"` or `"model"` in
 #'   `.resid_cor_acov()`.
 #' @param information `"expected"` or `"observed"`, see `.resid_cor_acov()`;
 #'   `"observed"` only with `reference = "robust"`.
 #' @param call Environment of the function to name in the error messages.
+#' @param resid Tibble from `resid_cor(fit, type = "cor.bentler")`; evaluated only for
+#'   supported models.
 #' @return List with `resid`, the tibble of `resid_cor(fit, type = "cor.bentler")`
 #'   with a column `group` also for a single group (`"1"`), and `acov`, the result
 #'   of `.resid_cor_acov()`. The rows of the two are in different orders; match
@@ -877,19 +898,19 @@
 #' @keywords internal
 #' @noRd
 .resid_ref_observed <- function(fit, reference, information = c("expected", "observed"),
-                                call = rlang::caller_env()) {
+                                call = rlang::caller_env(),
+                                resid = resid_cor(fit, type = "cor.bentler")) {
   information <- match.arg(information)
   if (reference == "normal" && information == "observed") {
     rlang::abort(paste0(
       "`information = \"observed\"` is not available with `reference = \"normal\"`, which ",
-      "always uses the expected information matrix. Use `reference = \"robust\", ",
-      "information = \"observed\"`, or leave `information` at its default."
+      "always uses the expected information matrix."
     ), call = call)
   }
   gamma <- switch(reference, robust = "data", normal = "model")
   .resid_reference_supported(fit, gamma, information)
-  resid <- resid_cor(fit, type = "cor.bentler")
-  acov  <- .resid_cor_acov(fit, gamma, information)
+  force(resid)
+  acov <- .resid_cor_acov(fit, gamma, information)
   if (acov$rank == 0L) {
     rlang::abort(paste0(
       "No reference for the residual correlations is available: under this model ",
@@ -900,6 +921,131 @@
   .resid_ref_warn_mcar(fit, gamma, information)
   resid$group <- .resid_ref_row_groups(resid)
   list(resid = resid, acov = acov)
+}
+
+# Unavailable references -----------------------------------------------------------
+
+#' Combinations of `reference` and `information` that exist
+#'
+#' `"normal"` always uses the expected information.
+#' @param reference,information The combination that the user asked for.
+#' @return Data frame with the columns `reference` and `information` and three rows: the
+#'   request, if it exists; the same reference with the other information; the other
+#'   reference with the requested information and with the other one.
+#' @keywords internal
+#' @noRd
+.resid_ref_combinations <- function(reference, information) {
+  x <- expand.grid(
+    information      = union(information, c("expected", "observed")),
+    reference        = union(reference, c("robust", "normal")),
+    stringsAsFactors = FALSE
+  )
+  x[!(x$reference == "normal" & x$information == "observed"), c("reference", "information")]
+}
+
+#' Error for a reference that is not available for the model
+#'
+#' An error never recommends a call that ends in an error itself (`dev/decisions.md`,
+#' entry 32). The checks give only the reason why the requested reference is not
+#' available. This function, called after one of them has failed, tries the other
+#' combinations of `reference` and `information` in the order of
+#' `.resid_ref_combinations()`. The error gives the reason and the call with the first
+#' combination that works or, if there is none, the reasons why the model has no
+#' reference (`.resid_ref_no_reference()`).
+#'
+#' The errors of the combinations that are tried serve only to choose the text. Their
+#' warnings and messages are not shown: the user gets those of the recommended call.
+#' @param cnd The error of the requested combination.
+#' @param fit A fitted `lavaan` object.
+#' @param fun Name of the exported function that the user called.
+#' @param reference,information The requested combination.
+#' @param prepare Function of `reference` and `information` that runs what `fun` does with
+#'   the fit for this combination, and fails if `fun` fails.
+#' @return Nothing; always an error, reported for the same function as `cnd`.
+#' @keywords internal
+#' @noRd
+.resid_ref_unavailable <- function(cnd, fit, fun, reference, information, prepare) {
+  # what is wrong with the object itself does not depend on the reference
+  .assert_lavaan_fit(fit)
+  stop_with <- function(...) {
+    rlang::abort(paste0(...), call = conditionCall(cnd), trace = cnd$trace)
+  }
+
+  combos   <- .resid_ref_combinations(reference, information)
+  failures <- vector("list", nrow(combos))
+  for (i in seq_len(nrow(combos))) {
+    ref  <- combos$reference[i]
+    info <- combos$information[i]
+    if (ref == reference && info == information) {
+      failures[[i]] <- cnd
+      next
+    }
+    failure <- tryCatch({
+      suppressMessages(suppressWarnings(prepare(ref, info)))
+      NULL
+    }, error = identity)
+    if (is.null(failure)) {
+      stop_with(.resid_ref_sentence(cnd), " Use `", fun, "(fit, reference = \"", ref,
+                "\", information = \"", info, "\")`.")
+    }
+    failures[[i]] <- failure
+  }
+  stop_with(.resid_ref_no_reference(failures, combos, fun))
+}
+
+#' Message of an error as a complete sentence
+#' @param cnd Condition.
+#' @return Single string that ends with a punctuation mark.
+#' @keywords internal
+#' @noRd
+.resid_ref_sentence <- function(cnd) {
+  sub("([^.!?])$", "\\1.", trimws(conditionMessage(cnd)))
+}
+
+#' Why a model has no reference at all
+#'
+#' One reason that holds for all combinations is given once. Numbers in it, such as a
+#' condition number, may differ. Different reasons are given for each reference, or for
+#' each combination if the two types of information fail for different reasons.
+#' @param failures List of errors, one per row of `combos`.
+#' @param combos Data frame from `.resid_ref_combinations()`.
+#' @param fun Name of the exported function that the user called.
+#' @return Single string.
+#' @keywords internal
+#' @noRd
+.resid_ref_no_reference <- function(failures, combos, fun) {
+  # robust/expected, robust/observed, normal
+  o        <- order(combos$reference != "robust", combos$information)
+  none     <- if (fun == "resid_qq") {
+    "No reference band is available for the Q-Q plot of this model"
+  } else {
+    "No reference for the residual correlations is available for this model"
+  }
+  messages <- vapply(failures, .resid_ref_sentence, "")
+  reasons  <- gsub("-?[0-9]+([.][0-9]+)?(e[-+]?[0-9]+)?", "#", messages)
+
+  if (length(unique(reasons)) == 1L) {
+    # the first message is that of the request, unless this combination does not exist
+    says_so <- grepl("^No (reference|envelope) ", messages[1])
+    return(paste0(if (!says_so) paste0(none, ". "), messages[1]))
+  }
+
+  items <- vapply(unique(reasons[o]), function(r) {
+    i <- o[reasons[o] == r]
+    clause <- failures[[i[1]]]$clause
+    if (!is.null(clause)) return(clause)
+    robust <- i[combos$reference[i] == "robust"]
+    which  <- c(
+      if (length(robust) == 2L) "`reference = \"robust\"`",
+      if (length(robust) == 1L) {
+        paste0("`reference = \"robust\", information = \"", combos$information[robust], "\"`")
+      },
+      if (length(robust) < length(i)) "`reference = \"normal\"`"
+    )
+    paste0("with ", paste(which, collapse = " and with "), ": ", messages[i[1]])
+  }, "", USE.NAMES = FALSE)
+  items[-1] <- sub("^with ", "With ", items[-1])
+  paste0(none, ": ", paste(items, collapse = " "))
 }
 
 # Simulated curves and envelope --------------------------------------------------
@@ -1086,6 +1232,8 @@
 #' @param information `"expected"` or `"observed"`; the information matrix in the
 #'   covariance matrix of the residuals (`.resid_cor_acov()`). `"observed"` is an
 #'   error with `reference = "normal"`.
+#' @param fun Name of the exported function that the user called, for the call that an
+#'   error recommends.
 #' @return Tibble with one row per group and rank: `group` (`"1"` for a single
 #'   group), `rank` (1 = largest), `pair`, `cor`, `abs_cor`, `median` (of the
 #'   simulated values at this rank), `pointwise` (their `level` quantile, type 1),
@@ -1100,7 +1248,8 @@
                               level       = 0.95,
                               n_draws     = 10000,
                               seed        = NULL,
-                              information = c("expected", "observed")) {
+                              information = c("expected", "observed"),
+                              fun         = "hopper_plot") {
   # -- Arguments ---------------------------------------------------------------
   reference   <- match.arg(reference)
   information <- match.arg(information)
@@ -1110,7 +1259,17 @@
   .resid_ref_check_args(level, n_draws, seed)
 
   # -- Observed residuals and their covariance matrix ----------------------------
-  x     <- .resid_ref_observed(fit, reference, information)
+  table   <- .resid_ref_table(fit)
+  call    <- rlang::current_env()
+  prepare <- function(reference, information) {
+    .resid_ref_observed(fit, reference, information, call = call, resid = table())
+  }
+  x <- tryCatch(
+    prepare(reference, information),
+    error = function(cnd) {
+      .resid_ref_unavailable(cnd, fit, fun, reference, information, prepare)
+    }
+  )
   resid <- x$resid
   acov  <- x$acov
 
