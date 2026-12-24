@@ -39,7 +39,7 @@ Imports:
     ggplot2,
     ggrepel,
     igraph,
-    lavaan,
+    lavaan (>= 0.7-4),
     mgcv,
     parallel,
     parallelly,

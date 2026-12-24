@@ -1,0 +1,271 @@
+"file","test","nb","failed","skipped","error","warning","real"
+"test-augment.R","augment returns anchors, predictions and residuals (continuous)",4,0,FALSE,FALSE,0,0.31
+"test-augment.R","augment works on mixed model (yhat present at least)",4,0,FALSE,FALSE,3,2.53
+"test-augment.R","augment works with 2 available cores on a many-core machine (issue #16)",5,0,FALSE,FALSE,3,2.35
+"test-citation.R","the citation identifies the installed release",2,0,FALSE,FALSE,0,0.0300000000000011
+"test-factor_scores.R","factor_scores() returns the same columns and types for every model",84,0,FALSE,FALSE,24,28.19
+"test-factor_scores.R","factor_scores() returns lavaan's scores, standard errors and data",26,4,FALSE,FALSE,8,22.79
+"test-factor_scores.R","standard errors belong to the method that gave the scores",5,0,FALSE,FALSE,0,1.55
+"test-factor_scores.R","factor_scores() keeps lavaan's cases with missing data",8,0,FALSE,FALSE,0,0.440000000000005
+"test-factor_scores.R","correct_extremes re-scores cases whose ML scores are not finite",21,1,FALSE,FALSE,7,15.89
+"test-factor_scores.R","the extreme-score rules flag the documented cases",3,0,FALSE,TRUE,1,4.99000000000001
+"test-factor_scores.R","the default rule re-scores exactly the cases without an ML estimate",10,2,FALSE,TRUE,4,22.8
+"test-factor_scores.R","the rule ""se"" falls back to ""mad"" with a warning",5,1,FALSE,FALSE,3,7.95
+"test-factor_scores.R","the rule ""se"" falls back to ""mad"" when lavaan returns no standard errors",5,0,FALSE,FALSE,2,7.82000000000001
+"test-factor_scores.R","the scores do not depend on `se`",16,0,FALSE,FALSE,12,17.2
+"test-factor_scores.R","extreme_by computes the metric within groups or over all cases",4,0,FALSE,FALSE,0,10.54
+"test-factor_scores.R","the extreme-score correction calls lavaan with method EBM only",4,0,FALSE,FALSE,0,4.42000000000002
+"test-factor_scores.R","a failed re-scoring keeps the ML scores and warns with lavaan's message",6,0,FALSE,FALSE,2,5.28999999999999
+"test-factor_scores.R","metadata describe the computation and print() notes re-scored cases",29,2,FALSE,FALSE,6,11.77
+"test-factor_scores.R","transform = TRUE gives scores with the model-implied moments",20,0,FALSE,FALSE,6,10.33
+"test-factor_scores.R","factor_scores() checks its arguments",9,0,FALSE,TRUE,0,0.349999999999994
+"test-factor_scores.R","the number of workers respects the available cores (issue #16)",6,0,FALSE,FALSE,0,0.0799999999999841
+"test-factor_scores.R","small data, one worker and continuous models start no workers",14,0,FALSE,FALSE,6,9.64000000000001
+"test-factor_scores.R","lavaan gets the parallel arguments factor_scores() decided on",0,0,FALSE,TRUE,0,0.310000000000002
+"test-factor_scores.R","an older lavaan without parallel scoring is used sequentially",3,0,FALSE,FALSE,0,1.12
+"test-factor_scores.R","parallel scoring equals sequential scoring and lavaan",23,2,FALSE,FALSE,15,25.58
+"test-factor_scores.R","the cluster of factor_scores() does not close later connections",0,0,FALSE,TRUE,0,0.699999999999989
+"test-factor_scores.R","augment() and prepare() take the output of factor_scores()",66,0,FALSE,FALSE,24,53.38
+"test-factor_scores.R","augment() still takes the factor-score tables of lavDiag 0.1.0",9,0,FALSE,FALSE,3,6.81
+"test-hopper_plot.R","the default plot shows the largest residual correlations of a single group",27,0,FALSE,FALSE,0,1.69999999999999
+"test-hopper_plot.R","the default plot has one panel per group",12,0,FALSE,FALSE,0,0.96999999999997
+"test-hopper_plot.R","title and axis labels",7,0,FALSE,FALSE,0,0.740000000000009
+"test-hopper_plot.R","the band shows the values of resid_reference() (single group)",0,0,FALSE,TRUE,0,0.439999999999998
+"test-hopper_plot.R","the band is in rank order within every panel of a multi-group plot",0,0,FALSE,TRUE,0,0.360000000000014
+"test-hopper_plot.R","pairs are placed by rank, not by row order or by tied residuals",76,0,FALSE,FALSE,0,1.57999999999998
+"test-hopper_plot.R","a panel with one residual shows the limit as a bar",0,0,FALSE,TRUE,0,0.239999999999952
+"test-hopper_plot.R","panels with one and with several residuals can be combined",0,0,FALSE,TRUE,0,0.25
+"test-hopper_plot.R","ordinal and mixed models",0,0,FALSE,TRUE,0,0.580000000000041
+"test-hopper_plot.R","`information` selects the band as in resid_reference()",0,0,FALSE,TRUE,0,0.419999999999959
+"test-hopper_plot.R","missing values: a warning about MCAR only for a band with expected information",0,0,FALSE,TRUE,0,1.51000000000005
+"test-hopper_plot.R","`cutoff` draws a line in every panel, with and without a reference",8,0,FALSE,TRUE,0,1.38999999999999
+"test-hopper_plot.R","the caption describes the band",6,0,FALSE,TRUE,0,0.300000000000011
+"test-hopper_plot.R","`seed` makes the plot reproducible and leaves the session's RNG alone",0,0,FALSE,TRUE,0,0.259999999999991
+"test-hopper_plot.R","invalid arguments are errors",22,0,FALSE,TRUE,0,0.829999999999984
+"test-item_data.R","item_data returns list with original_data + metrics",8,0,FALSE,FALSE,3,27.78
+"test-item_data.R","item_data stores the metadata in an attribute that print() omits",20,0,FALSE,FALSE,0,6.38999999999999
+"test-item_data.R","item_data scores the latent grid of betar items with the betar GAM",12,0,FALSE,FALSE,0,5.24000000000001
+"test-item_data.R","item_data works with fam_ord = mgcv::betar() and scores the grid with it",6,0,FALSE,FALSE,3,11.11
+"test-item_data.R","item_data(plan = 'sequential') requests no local workers anywhere",5,0,FALSE,FALSE,3,8.82999999999998
+"test-item_data.R","item_data fits binary ordinal items with a logistic GAM",22,3,FALSE,FALSE,0,8.09000000000003
+"test-item_data.R","item_data fits binary ordinal items in each group",17,0,FALSE,FALSE,3,14.45
+"test-item_data.R","item_data(fam_cont = 'ocat') fits two-valued continuous items with a logistic GAM",8,0,FALSE,FALSE,0,1.30000000000001
+"test-item_data.R",".gam_formula limits the basis dimension to the distinct scores",3,0,FALSE,FALSE,0,0.0600000000000023
+"test-item_data.R","item_data works with a factor of three binary items (8 distinct scores)",8,0,FALSE,FALSE,0,26.27
+"test-item_data.R","item_data works with binary and continuous items in one model",10,1,FALSE,FALSE,1,5.89999999999998
+"test-item_data.R","item_data warns and returns NA curves for an item whose GAM cannot be fitted",11,0,FALSE,FALSE,0,22.89
+"test-item_data.R","item_data reports GAM failures by item and group and keeps other errors",8,0,FALSE,FALSE,3,48.76
+"test-item_data.R",".fit_gam_models signals mgcv errors with a class and mgcv's message",2,0,FALSE,FALSE,0,0.0200000000000387
+"test-item_data.R",".gam_separation gives the share of cases with fitted probability 1",7,0,FALSE,FALSE,0,0.389999999999986
+"test-item_data.R","item_data warns when a fitted GAM is a step function of the factor scores",5,0,FALSE,FALSE,0,18.58
+"test-item_data.R","item_data names the group of a step-function GAM",3,0,FALSE,FALSE,0,21.9
+"test-item_data.R","item_data(scores = 'pv') returns one block of rows per draw",21,0,FALSE,FALSE,0,5.48000000000002
+"test-item_data.R","item_data(scores = 'pv') pools the draws by Rubin's rules on one grid",16,0,FALSE,FALSE,0,1
+"test-item_data.R","item_data(scores = 'pv') keeps the asymmetry of logistic intervals",5,0,FALSE,FALSE,0,10.0700000000001
+"test-item_data.R","item_data(scores = 'pv') with one draw gives that draw's curves",3,0,FALSE,FALSE,0,8.27999999999997
+"test-item_data.R","item_data(scores = 'pv') is reproducible with seed",3,0,FALSE,FALSE,0,17.84
+"test-item_data.R","item_data resolves scores, data, n_draws and seed",16,0,FALSE,FALSE,0,26.0699999999999
+"test-item_data.R","item_data(scores = 'pv') pools over the draws in which the GAM was fitted",14,0,FALSE,FALSE,0,5.88999999999999
+"test-item_data.R",".item_data_pool handles one draw, zero variances and bounds",8,0,FALSE,FALSE,0,0.0600000000000591
+"test-item_data.R","item_data(scores = 'pv') runs for ordinal, mixed and multi-group models",63,0,FALSE,FALSE,0,22.13
+"test-item_data.R","item_data(scores = 'ml') warns once when many cases were re-scored",12,3,FALSE,FALSE,3,58.75
+"test-item_data.R","item_data(scores = 'pv') warns and gives no grid when the draws do not overlap",8,0,FALSE,FALSE,0,17.67
+"test-item_data.R","item_data(scores = 'pv') names the group whose draws do not overlap",3,0,FALSE,FALSE,0,8.66999999999996
+"test-item_plot.R","item_plot orders the panels by the sort metric",9,0,FALSE,FALSE,0,7.26999999999998
+"test-item_plot.R","item_plot draws each metric label in the panel of its item",8,0,FALSE,FALSE,0,6.38
+"test-item_plot.R","item_plot(sort = 'none') keeps the order of items",3,0,FALSE,FALSE,0,5.83000000000004
+"test-item_plot.R","item_plot reads the metadata from the attribute and from older results",2,0,FALSE,FALSE,0,7.67999999999995
+"test-item_plot.R","item_plot keeps items without metrics when sorting and puts them last",1,0,FALSE,FALSE,0,6.93000000000006
+"test-item_plot.R","item_plot sorts multi-group rows by the metric averaged over groups",10,0,FALSE,FALSE,3,15.13
+"test-item_plot.R","item_plot orders the group columns as the groups in lavaan",24,0,FALSE,FALSE,3,14.8100000000001
+"test-item_plot.R","item_plot shows the points of one draw of plausible values",11,0,FALSE,FALSE,0,6.09999999999991
+"test-lavPredict_parallel.R","lavPredict_parallel() is deprecated and returns factor_scores()",6,0,FALSE,FALSE,2,5.03000000000009
+"test-lavPredict_parallel.R","lavPredict_parallel() returns multi-group models as a list or one tibble",12,0,FALSE,FALSE,3,7.3599999999999
+"test-lavPredict_parallel.R","lavPredict_parallel(plan = 'sequential') requests no local workers",1,0,FALSE,FALSE,0,2.49000000000001
+"test-lavPredict_parallel.R","lavPredict_parallel() warns about the arguments it no longer uses",6,0,FALSE,FALSE,0,0.840000000000032
+"test-lavPredict_parallel.R","fallback_method = 'EMB' still works as a deprecated name of 'EBM'",5,0,FALSE,FALSE,0,4.61000000000001
+"test-model_fit.R","model_info handles continuous, ordinal, and mixed models",4,0,FALSE,FALSE,0,1.24000000000001
+"test-ordinal.R","ordinal model probabilities reproduce observed category proportions (WLSMV)",18,0,FALSE,FALSE,0,2.38
+"test-ordinal.R","delta and theta parameterizations give the same ordinal predictions and SEs",4,0,FALSE,FALSE,0,7.98000000000002
+"test-ordinal.R","delta and theta agree in a multi-group model with free scale factors",4,0,FALSE,FALSE,0,3.95000000000005
+"test-ordinal.R","ordinal SE of E[Y | eta] matches lavaan's delta method for a defined parameter",2,0,FALSE,FALSE,0,0.509999999999991
+"test-ordinal.R","ordinal indicators in a regression are rejected with a clear error",1,0,FALSE,FALSE,0,0.669999999999959
+"test-ordinal.R","augment() passes vcov_type to the ordinal branch",3,0,FALSE,FALSE,0,2
+"test-ordinal_codes.R","model_info() stores the category labels and values of ordinal items",7,0,FALSE,FALSE,0,1.75
+"test-ordinal_codes.R","factor_scores() returns ordinal items on their original codes",18,0,FALSE,FALSE,12,11.87
+"test-ordinal_codes.R","parallel factor_scores() returns ordinal items on their original codes",9,0,FALSE,FALSE,7,3.97000000000003
+"test-ordinal_codes.R","augment() reports ordinal items, E[Y] and CIs on the original codes",46,0,FALSE,FALSE,12,12.47
+"test-ordinal_codes.R","augment() uses unequally spaced codes; SE matches lavaan's delta method",5,0,FALSE,FALSE,0,1.09000000000003
+"test-ordinal_codes.R","ordinal items with non-numeric labels are numbered 1..K",9,0,FALSE,FALSE,6,4.86000000000001
+"test-ordinal_codes.R","binary items coded 0/1: E[Y] is P(Y = 1)",6,0,FALSE,FALSE,3,3.29999999999995
+"test-ordinal_codes.R","prepare() gives ordinal curves on the original codes",9,0,FALSE,FALSE,6,4.20000000000005
+"test-ordinal_codes.R","item_data() gives model and empirical curves on the original codes",23,0,FALSE,FALSE,6,13.7800000000001
+"test-parameter_estimates.R","parameter_estimates returns tidy table with group column",3,0,FALSE,FALSE,0,0.450000000000045
+"test-parameter_estimates.R","parameter_estimates standardized variant exposes unified est",2,0,FALSE,FALSE,0,0.17999999999995
+"test-plausible_values.R","plausible_values() returns the layout of factor_scores() with a .draw column",45,0,FALSE,FALSE,6,8.23000000000002
+"test-plausible_values.R","ordinal items are returned on their category values",3,0,FALSE,FALSE,0,0.670000000000073
+"test-plausible_values.R","seed makes the draws reproducible and keeps the session's random numbers",7,0,FALSE,FALSE,0,1.57000000000005
+"test-plausible_values.R","print() writes the numbers of draws and cases above the table",5,0,FALSE,FALSE,0,1.11000000000001
+"test-plausible_values.R","continuous models: the draws have the posterior moments of lavaan's regression scores",22,0,FALSE,FALSE,0,4.29999999999995
+"test-plausible_values.R","continuous models with missing data: draws given the observed items",8,0,FALSE,FALSE,0,1
+"test-plausible_values.R","one factor: the draws follow the exact posterior",5,0,FALSE,FALSE,0,1.27999999999997
+"test-plausible_values.R","ordinal and mixed models: the draws have the moments of lavaan's EAP scores",1,0,TRUE,FALSE,0,0.25
+"test-plausible_values.R","strongly discriminating binary items: the defaults give independent draws",3,0,TRUE,FALSE,0,5.46999999999991
+"test-plausible_values.R","delta and theta parameterizations give the same draws",4,0,FALSE,FALSE,0,3.44000000000005
+"test-plausible_values.R","ordinal models with missing data: missing responses are not truncated",3,0,TRUE,FALSE,0,3.38999999999999
+"test-plausible_values.R","residual covariances: draws of the latent responses item by item",3,0,TRUE,FALSE,0,5.18999999999994
+"test-plausible_values.R","residual covariance between an ordinal and a continuous item, with missing values",9,0,FALSE,FALSE,0,5.87
+"test-plausible_values.R","the item-by-item sampler equals the vectorised one for a diagonal Theta",4,0,FALSE,FALSE,0,0.449999999999932
+"test-plausible_values.R","the truncated normal sampler is exact far in the tails",41,0,FALSE,FALSE,0,0.719999999999914
+"test-plausible_values.R","calibration: within bins of the draws, responses scatter around E[Y | draw]",3,0,FALSE,FALSE,0,19.5500000000001
+"test-plausible_values.R","plausible_values() rejects unsupported models with clear errors",9,0,FALSE,TRUE,0,2.25
+"test-plausible_values.R","plausible_values() checks its arguments",15,0,FALSE,FALSE,0,0.649999999999977
+"test-plausible_values.R","augment() and prepare() take one draw and refuse several",19,0,FALSE,FALSE,3,7.8599999999999
+"test-prepare.R","prepare builds latent grids and m_est_* curves (continuous)",3,0,FALSE,FALSE,0,2.55999999999995
+"test-prepare.R","prepare merges branches for mixed model",4,0,FALSE,FALSE,3,6.61000000000001
+"test-prepare.R","prepare works with 2 available cores on a many-core machine (issue #16)",10,0,FALSE,FALSE,6,4.58000000000004
+"test-prepare.R","prepare(plan = 'sequential') requests no local workers",4,0,FALSE,FALSE,3,3.09000000000003
+"test-prepare.R","prepare reports the real error of a failing branch",10,0,FALSE,FALSE,6,3.84999999999991
+"test-prepare.R","prepare without grid_range spans the range of the scores",9,0,FALSE,FALSE,3,3.03999999999996
+"test-prepare.R","prepare(grid_range = ) restricts the grid of the given blocks only",11,0,FALSE,FALSE,3,3.52999999999997
+"test-prepare.R","prepare(grid_range = ) applies per group",6,0,FALSE,FALSE,3,3.92000000000007
+"test-prepare.R","prepare rejects an invalid grid_range",14,0,FALSE,FALSE,0,13.8199999999999
+"test-resid_cor.R","resid_cor returns residual correlation table with cor and z/se",6,0,FALSE,FALSE,0,0.370000000000005
+"test-resid_cor.R","the values are those of lavaan's default call, which adds a summary",84,2,FALSE,FALSE,6,12.62
+"test-resid_cor.R","the summary of lavaan is not computed",6,0,FALSE,FALSE,0,0.530000000000086
+"test-resid_cor.R",".resid_cor_table(se = FALSE) returns the same residuals without standard errors",10,0,FALSE,FALSE,0,0.689999999999941
+"test-resid_corrplot.R","resid_corrplot records a plot object",1,0,FALSE,FALSE,0,0.280000000000086
+"test-resid_corrplot.R","resid_corrplot handles multi-group with common_scale",1,0,FALSE,FALSE,0,0.509999999999991
+"test-resid_corrplot.R","only the residuals are requested from lavaan, and these are plotted",10,0,FALSE,FALSE,0,0.549999999999955
+"test-resid_corrplot.R","fits with bootstrap standard errors can be plotted",1,0,FALSE,TRUE,0,0.389999999999986
+"test-resid_qq.R","resid_qq returns ggplot for single- and multi-group",2,0,FALSE,FALSE,0,0.719999999999914
+"test-resid_qq.R","without a reference, the plot shows the z-statistics of lavaan only",21,0,FALSE,TRUE,0,1.88999999999999
+"test-resid_qq.R","the band shows the values of the engine for the same seed",0,0,FALSE,TRUE,0,0.460000000000036
+"test-resid_qq.R","several groups: two ribbons per panel and one test",0,0,FALSE,TRUE,0,0.409999999999968
+"test-resid_qq.R","resid_reference(plot = ""qq"") returns the numbers that the plot shows",0,0,FALSE,TRUE,0,0.449999999999932
+"test-resid_qq.R","pairs without sampling variance are at zero, small tails are drawn as bars",0,0,FALSE,TRUE,0,1.3599999999999
+"test-resid_qq.R","a group with a single point has neither band nor median line",4,0,FALSE,FALSE,0,0.969999999999914
+"test-resid_qq.R","ordinal and incomplete data",0,0,FALSE,TRUE,0,0.75
+"test-resid_qq.R","`information` changes the band of an MLR fit, not the points",0,0,FALSE,TRUE,0,0.489999999999895
+"test-resid_qq.R","the normal-theory reference is for default standard errors only",0,0,FALSE,TRUE,0,0.579999999999927
+"test-resid_qq.R","`seed` makes the band reproducible and leaves the session's RNG alone",0,0,FALSE,TRUE,0,0.330000000000041
+"test-resid_qq.R","the functions with a reference have the same default number of draws",5,0,FALSE,FALSE,0,0.0900000000000318
+"test-resid_qq.R","invalid arguments are errors",7,0,FALSE,TRUE,0,1.82999999999993
+"test-resid_qq_helpers.R",".resid_qq_reference() returns one row per point with the observed z",0,0,FALSE,TRUE,0,0.450000000000045
+"test-resid_qq_helpers.R","several groups are ordered separately and tested jointly",0,0,FALSE,TRUE,0,0.75
+"test-resid_qq_helpers.R","pairs without sampling variance are displayed at exactly zero",0,0,FALSE,TRUE,0,0.639999999999986
+"test-resid_qq_helpers.R","the simulated curves are the displayed statistic of draws from N(0, B B')",0,0,FALSE,TRUE,0,0.0599999999999454
+"test-resid_qq_helpers.R","small residuals are not divided by their standard error, as in lavaan",2,0,FALSE,TRUE,1,0.3900000000001
+"test-resid_qq_helpers.R","robust reference: simulated residuals are divided by lavaan's standard errors",0,0,FALSE,TRUE,0,0.189999999999941
+"test-resid_qq_helpers.R","`information` changes the draws, not the divisors or the displayed points",0,0,FALSE,TRUE,0,0.0800000000000409
+"test-resid_qq_helpers.R","the engine warns about MCAR and rejects normal theory with observed information",0,0,FALSE,TRUE,0,1.59000000000003
+"test-resid_qq_helpers.R","normal reference: simulated z-statistics have unit variance",0,0,FALSE,TRUE,0,0.120000000000005
+"test-resid_qq_helpers.R","normal reference: an error for ML with standard errors from the data",0,0,FALSE,TRUE,0,0.230000000000018
+"test-resid_qq_helpers.R","normal reference: an error for missing values and for the observed information",0,0,FALSE,TRUE,0,3.86000000000001
+"test-resid_qq_helpers.R","normal reference: available for ML with standard errors from the expected information",0,0,FALSE,TRUE,0,0.200000000000045
+"test-resid_qq_helpers.R","normal reference: ""robust"" is recommended only if it is available for the fit",28,4,FALSE,FALSE,0,5.73000000000002
+"test-resid_qq_helpers.R","a model fitted to a covariance matrix has the normal reference or none",0,0,FALSE,TRUE,0,0.389999999999873
+"test-resid_qq_helpers.R","the simulated residuals are those of the hopper plot for the same seed",0,0,FALSE,TRUE,0,0.120000000000118
+"test-resid_qq_helpers.R","the engine is the envelope of the tails of the centred curves",0,0,FALSE,TRUE,0,0.0899999999999181
+"test-resid_qq_helpers.R","the mean of the z-statistics of a group is not tested",0,0,FALSE,TRUE,0,0.0900000000001455
+"test-resid_qq_helpers.R","the tails are the lowest and highest 10 percent of each group, rounded up",18,0,FALSE,FALSE,0,0.220000000000027
+"test-resid_qq_helpers.R","groups with two or three points have one point per tail",4,0,FALSE,FALSE,0,0.189999999999827
+"test-resid_qq_helpers.R","positions without anything to compare are left out or are an error",9,0,FALSE,FALSE,0,0.1400000000001
+"test-resid_qq_helpers.R","a point is outside the envelope if and only if the test rejects",0,0,FALSE,TRUE,0,0.269999999999982
+"test-resid_qq_helpers.R","a grossly misspecified model gives a small p-value",0,0,FALSE,TRUE,0,0.360000000000127
+"test-resid_qq_helpers.R","tails that are too long or too short count as extreme",0,0,FALSE,TRUE,0,0.0899999999999181
+"test-resid_qq_helpers.R","the envelope can be recomputed without the fit",0,0,FALSE,TRUE,0,0.0999999999999091
+"test-resid_qq_helpers.R","`seed` makes the result reproducible and leaves the session's RNG alone",0,0,FALSE,TRUE,0,0.220000000000027
+"test-resid_qq_helpers.R","pairs without a finite z are left out of the observed and simulated curves",0,0,FALSE,TRUE,0,0.340000000000146
+"test-resid_qq_helpers.R","without z-statistics of lavaan, cor / se is displayed and simulated",0,0,FALSE,TRUE,0,0.159999999999854
+"test-resid_qq_helpers.R","robust reference: a displayed z without a usable standard error is an error",0,0,FALSE,TRUE,0,0.0900000000001455
+"test-resid_qq_helpers.R","models without a reference and invalid arguments are rejected",0,0,FALSE,TRUE,0,0.349999999999909
+"test-resid_reference.R","columns, order and types for a single group",0,0,FALSE,TRUE,0,0.330000000000155
+"test-resid_reference.R","columns, order and types for several groups",0,0,FALSE,TRUE,0,0.419999999999845
+"test-resid_reference.R","the table holds the values of .hopper_reference()",0,0,FALSE,TRUE,0,0.230000000000018
+"test-resid_reference.R","`plot = ""hopper""` is the default",0,0,FALSE,TRUE,0,0.259999999999991
+"test-resid_reference.R","`plot = ""qq""`: one row per point of the Q-Q plot",0,0,FALSE,TRUE,0,0.240000000000009
+"test-resid_reference.R","`plot = ""qq""` returns the values of .resid_qq_reference()",0,0,FALSE,TRUE,0,0.240000000000009
+"test-resid_reference.R","`n_max` is not used with `plot = ""qq""`",0,0,FALSE,TRUE,0,0.210000000000036
+"test-resid_reference.R","`plot = ""qq""` follows the rules of resid_qq() for `reference`",0,0,FALSE,TRUE,0,0.380000000000109
+"test-resid_reference.R","`information` selects the limits, not the residuals",0,0,FALSE,TRUE,0,0.210000000000036
+"test-resid_reference.R","missing values: a warning about MCAR with the expected information",0,0,FALSE,TRUE,0,1.49000000000001
+"test-resid_reference.R","limits, p-value and observed values are consistent",0,0,FALSE,TRUE,0,0.25
+"test-resid_reference.R","the p-value separates a misspecified from a correct model",0,0,FALSE,TRUE,0,0.8599999999999
+"test-resid_reference.R","`seed` makes the tables reproducible and leaves the session's RNG alone",0,0,FALSE,TRUE,0,0.630000000000109
+"test-resid_reference.R","a model fitted to a covariance matrix has the normal-theory reference only",0,0,FALSE,TRUE,0,0.339999999999918
+"test-resid_reference.R","unsupported models and invalid arguments are errors",1,0,FALSE,TRUE,0,0.779999999999973
+"test-resid_reference_advice.R","an error about the reference recommends a call that works, or none exists",37,0,FALSE,FALSE,0,124.07
+"test-resid_reference_advice.R","advice if only the comparison with lavaan fails: none, or the documented price",60,24,FALSE,FALSE,0,6.98000000000002
+"test-resid_reference_advice.R","the message gives the reason and the call that works",21,21,FALSE,FALSE,0,5.33999999999992
+"test-resid_reference_advice.R","without any reference, the message gives the reason once or per reference",13,11,FALSE,FALSE,0,3.31000000000017
+"test-resid_reference_advice.R","a problem of the object itself is reported without advice",4,0,FALSE,FALSE,0,0.139999999999873
+"test-resid_reference_advice.R",".resid_ref_combinations() has the order in which alternatives are tried",4,0,FALSE,FALSE,0,0.0499999999999545
+"test-resid_reference_advice.R",".resid_ref_no_reference() combines the reasons",5,0,FALSE,FALSE,0,0.0600000000001728
+"test-resid_reference_advice.R","the search costs one table of residuals at most, and nothing without an error",12,10,FALSE,TRUE,0,5.29999999999995
+"test-resid_reference_advice.R","the table of the residuals is computed once, the standard errors if needed",11,0,FALSE,FALSE,0,0.369999999999891
+"test-resid_reference_advice.R","only the requested reference is compared with lavaan",12,7,FALSE,TRUE,0,2.63000000000011
+"test-resid_reference_advice.R","the error names the same function as before and leaves the RNG alone",3,1,FALSE,FALSE,0,0.549999999999955
+"test-resid_reference_helpers.R","standard errors of the basic model types match lavResiduals()",0,0,FALSE,TRUE,0,0.1400000000001
+"test-resid_reference_helpers.R","normal theory: standard errors of ML match lavResiduals(h1_acov = 'structured')",0,0,FALSE,TRUE,0,0.129999999999882
+"test-resid_reference_helpers.R","normal theory: expected information, whatever the fit uses",0,0,FALSE,TRUE,0,0.120000000000118
+"test-resid_reference_helpers.R","normal theory with the observed information, as in lavResiduals()",0,0,FALSE,TRUE,0,1
+"test-resid_reference_helpers.R","the expected information is the default, whatever the fit uses",1,0,FALSE,TRUE,0,0.230000000000018
+"test-resid_reference_helpers.R","expected information with missing values: Q is that of lavaan",1,1,FALSE,TRUE,0,2.91999999999985
+"test-resid_reference_helpers.R","the observed information for fits that use the expected one",1,0,FALSE,TRUE,0,0.160000000000082
+"test-resid_reference_helpers.R","`information` has no effect for the least-squares estimators",0,0,FALSE,TRUE,0,0.309999999999945
+"test-resid_reference_helpers.R","h1.information = 'unstructured': one matrix, that of lavResiduals()",0,0,FALSE,TRUE,0,0.170000000000073
+"test-resid_reference_helpers.R","complete-data ML estimates solve Delta' W (s - sigma) = 0 with the expected W",0,0,FALSE,TRUE,0,0.339999999999918
+"test-resid_reference_helpers.R","Gamma from the data: robust ML standard errors match lavResiduals()",0,0,FALSE,TRUE,0,0.1400000000001
+"test-resid_reference_helpers.R","Gamma from the data: standard errors of categorical and mixed models match lavResiduals()",0,0,FALSE,TRUE,0,0.200000000000045
+"test-resid_reference_helpers.R","Gamma from the data: ULS and WLS standard errors match lavResiduals()",0,0,FALSE,TRUE,0,0.139999999999873
+"test-resid_reference_helpers.R","Gamma from the data: covariates, constraints, weights and clusters match lavResiduals()",0,0,FALSE,TRUE,0,0.190000000000055
+"test-resid_reference_helpers.R",".resid_cor_acov() returns the documented structure",0,0,FALSE,TRUE,0,0.200000000000045
+"test-resid_reference_helpers.R","B B' is the covariance matrix Q Gamma Q' / n, joint over groups",0,0,FALSE,TRUE,0,0.279999999999973
+"test-resid_reference_helpers.R","the rank is bounded by the degrees of freedom, the pairs and N - 1",0,0,FALSE,TRUE,0,0.0499999999999545
+"test-resid_reference_helpers.R","standard errors do not depend on the units of the variables",0,0,FALSE,TRUE,0,0.150000000000091
+"test-resid_reference_helpers.R","supported models are accepted",0,0,FALSE,TRUE,0,0.0799999999999272
+"test-resid_reference_helpers.R","the degrees of freedom are those of lavaan",0,0,FALSE,TRUE,0,0.0600000000001728
+"test-resid_reference_helpers.R","unsupported estimators and options are rejected",23,0,FALSE,TRUE,0,6.6099999999999
+"test-resid_reference_helpers.R","models that did not converge and multilevel models are rejected",3,0,FALSE,FALSE,0,0.600000000000136
+"test-resid_reference_helpers.R","unsupported models are rejected",6,0,FALSE,TRUE,1,1.25
+"test-resid_reference_helpers.R","each reference is rejected where it does not exist",0,0,FALSE,TRUE,0,0.139999999999873
+"test-resid_reference_helpers.R","blavaan fits are rejected",1,0,FALSE,FALSE,0,0.0299999999999727
+"test-resid_reference_helpers.R","a missing item of lavTech() is reported with lavaan's message",1,0,FALSE,FALSE,0,0.0200000000002092
+"test-resid_reference_helpers.R","the guard passes for all references, whatever lavaan's default is",0,0,FALSE,TRUE,0,0.0599999999999454
+"test-resid_reference_helpers.R","lavResiduals() is not called again if its standard errors settle the check",0,0,FALSE,TRUE,0,0.119999999999891
+"test-resid_reference_helpers.R","`compare = FALSE` checks the structure only and needs no standard errors",0,0,FALSE,TRUE,0,0.0399999999999636
+"test-resid_reference_helpers.R","the guard fails for a corrupted covariance matrix",0,0,FALSE,TRUE,0,0.0800000000001546
+"test-resid_reference_helpers.R","only the structure is checked above the size limit",0,0,FALSE,TRUE,0,0.0499999999999545
+"test-resid_reference_helpers.R","normal theory works where the observed information gives an indefinite matrix",0,0,FALSE,TRUE,0,1.58999999999992
+"test-resid_reference_helpers.R","the guard verifies the shared computation for fits with observed information",0,0,FALSE,TRUE,0,0.400000000000091
+"test-resid_reference_helpers.R","residuals that are not zero but have no variance are an error",0,0,FALSE,TRUE,0,1.13000000000011
+"test-resid_reference_helpers.R","normal theory with the observed information is an error",1,0,FALSE,TRUE,0,0.139999999999873
+"test-resid_reference_helpers.R","missing values are recognized",9,0,FALSE,TRUE,0,0.940000000000055
+"test-resid_reference_helpers.R","the expected information with missing values gives one warning about MCAR",0,0,FALSE,TRUE,0,0.200000000000045
+"test-resid_reference_helpers.R",".resid_reference_curves() returns ordered absolute values by group",8,0,FALSE,FALSE,0,0.0899999999999181
+"test-resid_reference_helpers.R","the simulated curves have the variances of V",0,0,FALSE,TRUE,0,0.0499999999999545
+"test-resid_reference_helpers.R",".global_envelope() agrees with a direct implementation of the definition",120,0,FALSE,FALSE,0,1.56000000000017
+"test-resid_reference_helpers.R","the global envelope test is exact",1,0,FALSE,FALSE,0,1.40999999999985
+"test-resid_reference_helpers.R",".global_envelope() for one point is the usual Monte Carlo test",8,0,FALSE,FALSE,0,0.0600000000001728
+"test-resid_reference_helpers.R","the envelope leaves out the full share alpha despite rounding",1,0,FALSE,FALSE,0,0
+"test-resid_reference_helpers.R",".global_envelope() rejects too few curves and invalid input",4,0,FALSE,FALSE,0,0.0299999999999727
+"test-resid_reference_helpers.R",".hopper_reference() returns one row per rank with the observed residuals",0,0,FALSE,TRUE,0,0.139999999999873
+"test-resid_reference_helpers.R",".hopper_reference() summarizes the simulated curves",0,0,FALSE,TRUE,0,0.160000000000082
+"test-resid_reference_helpers.R","limits, p-value and observed curve are consistent",0,0,FALSE,TRUE,0,0.1400000000001
+"test-resid_reference_helpers.R","with one dimension the simultaneous limit is the pointwise one",0,0,FALSE,TRUE,0,0.189999999999827
+"test-resid_reference_helpers.R","residual correlations without sampling variance do not count",0,0,FALSE,TRUE,0,0.300000000000182
+"test-resid_reference_helpers.R","a misspecified model gives a small p-value",0,0,FALSE,TRUE,0,0.279999999999973
+"test-resid_reference_helpers.R","`seed` makes the result reproducible and leaves the session's RNG alone",0,0,FALSE,TRUE,0,0.149999999999864
+"test-resid_reference_helpers.R",".hopper_reference() validates its arguments",25,0,FALSE,TRUE,0,0.310000000000173
+"test-set_future_plan.R","default number of workers follows the session limit",3,0,FALSE,FALSE,0,0.0299999999999727
+"test-set_future_plan.R","local_cran_cores() does not depend on parallelly settings (issue #38)",6,0,FALSE,FALSE,0,0.0499999999999545
+"test-set_future_plan.R","lavDiag functions do not query hardware cores directly",1,0,FALSE,FALSE,0,0
+"test-set_future_plan.R","cluster plans reject worker specifications before scoring or changing plans",12,0,FALSE,FALSE,0,0.220000000000027
+"test-set_future_plan.R","explicit workers are capped at availableCores() with a warning",7,0,FALSE,FALSE,0,0.0899999999999181
+"test-set_future_plan.R","plan = 'auto' starts no workers when only 2 cores are available",4,0,FALSE,FALSE,0,0.0300000000002001
+"test-set_future_plan.R","plan = 'auto' keeps a parallel plan set by the user",8,0,FALSE,FALSE,0,0.0799999999999272
+"test-set_future_plan.R",".inner_plan() reuses the current plan",2,0,FALSE,FALSE,0,0.0299999999999727
+"test-set_future_plan.R","plan = 'cluster' uses the supplied cluster",3,0,FALSE,FALSE,0,0.309999999999945
+"test-tidyselect.R","resid_cor() and resid_qq() use no deprecated tidyselect syntax",4,0,FALSE,FALSE,0,0.269999999999982
+"test-tidyselect.R","factor_scores() uses no deprecated tidyselect syntax",11,0,FALSE,FALSE,6,7

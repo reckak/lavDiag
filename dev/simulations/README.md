@@ -15,6 +15,7 @@ of the index are its entries.
 | Reference band for the hopper plot | How large are the largest residual correlations of a correct model, and does a reference band hold its level? | `hopper-reference/` (with its own `README.md`) | 13-19, 31 |
 | Envelope for the residual Q-Q plot | Which points of the Q-Q plot should its reference band compare, does the band hold its level, and which information matrix should the reference use? | `resid-qq-envelope/` (with its own `README.md`) | 26-31 |
 | Computing time of the residual functions | How much time do calls and errors save if lavaan computes only what lavDiag reads? With 30 indicators, `resid_cor()` takes about 40% less, calls with a reference 9-21% less, their errors 45-84% less. | `reference-timing/` (with its own `README.md`) | 34 |
+| Versions of lavaan | Which is the oldest version of lavaan with which lavDiag works? Not a simulation: the test suite and 175 calls of the exported functions with lavaan 0.6-19 to 0.7-4. All tests pass with 0.7-4 only; one test fails with 0.7-3, 110 of 270 with 0.7-2 and 127 or 128 with 0.6. | `lavaan-versions/` (with its own `README.md`) | 35 |
 
 ## Share of re-scored cases
 

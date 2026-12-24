@@ -1,0 +1,941 @@
+lavaan 0.6-21: 127 of 270 tests with a failure or an error, 4 skipped
+
+  test-factor_scores.R                10 of  24
+  test-hopper_plot.R                  11 of  15
+  test-item_data.R                     3 of  29
+  test-plausible_values.R              1 of  19
+  test-resid_cor.R                     1 of   4
+  test-resid_corrplot.R                1 of   4
+  test-resid_qq.R                     10 of  13
+  test-resid_qq_helpers.R             26 of  29
+  test-resid_reference.R              15 of  15
+  test-resid_reference_advice.R        6 of  11
+  test-resid_reference_helpers.R      43 of  52
+
+[FAILURE x1] test-factor_scores.R :: factor_scores() returns lavaan's scores, standard errors and data
+Expected `unname(as.matrix(out[paste0(".se_", lv)]))` to equal `unname(lav_se(ref)[, lv, drop = FALSE])`.
+Differences:
+`actual` is a double vector (NA, NA, NA, NA, NA, ...)
+`expected` is NULL
+
+ord
+
+[FAILURE x1] test-factor_scores.R :: factor_scores() returns lavaan's scores, standard errors and data
+Expected `unname(as.matrix(out[paste0(".se_", lv)]))` to equal `unname(lav_se(ref)[, lv, drop = FALSE])`.
+Differences:
+`actual` is a double vector (NA, NA, NA, NA, NA, ...)
+`expected` is NULL
+
+ord_mg
+
+[FAILURE x1] test-factor_scores.R :: factor_scores() returns lavaan's scores, standard errors and data
+Expected `unname(as.matrix(out[paste0(".se_", lv)]))` to equal `unname(lav_se(ref)[, lv, drop = FALSE])`.
+Differences:
+`actual` is a double vector (NA, NA, NA, NA, NA, ...)
+`expected` is NULL
+
+mixed
+
+[FAILURE x1] test-factor_scores.R :: factor_scores() returns lavaan's scores, standard errors and data
+Expected `unname(as.matrix(out[paste0(".se_", lv)]))` to equal `unname(lav_se(ref)[, lv, drop = FALSE])`.
+Differences:
+`actual` is a double vector (NA, NA, NA, NA, NA, ...)
+`expected` is NULL
+
+mixed_mg
+
+[FAILURE x1] test-factor_scores.R :: correct_extremes re-scores cases whose ML scores are not finite
+Expected `unname(as.matrix(out[fix, paste0(".se_", lv)]))` to equal `unname(attr(ebm, "se")[[1L]][fix, lv, drop = FALSE])`.
+Differences:
+`actual` is a double vector (NA, NA, NA, NA, NA, ...)
+`expected` is NULL
+
+
+[ERROR x1] test-factor_scores.R :: the extreme-score rules flag the documented cases
+Error in `array(STATS, dims[perm])`: 'dim' cannot be of length 0
+
+[FAILURE x1] test-factor_scores.R :: the default rule re-scores exactly the cases without an ML estimate
+Expected `out$.fs_corrected` to be identical to `ext`.
+Differences:
+     actual | expected                
+ [1] FALSE  | FALSE    [1]            
+ [2] FALSE  - TRUE     [2]            
+ [3] TRUE   | TRUE     [3]            
+ [4] FALSE  | FALSE    [4]            
+ [5] FALSE  | FALSE    [5]            
+ [6] FALSE  - TRUE     [6]            
+ [7] FALSE  | FALSE    [7]            
+ [8] TRUE   | TRUE     [8]            
+ [9] FALSE  | FALSE    [9]            
+[10] TRUE   | TRUE     [10]           
+ ... ...      ...      and 21 more ...
+
+     actual | expected               
+[36] TRUE   | TRUE     [3
+
+[FAILURE x1] test-factor_scores.R :: the default rule re-scores exactly the cases without an ML estimate
+Expected `min(out$.fs_metric[ext])` > 10.
+Actual comparison: 2.6 <= 10.0
+Difference: -7.4 <= 0
+
+[ERROR x1] test-factor_scores.R :: the default rule re-scores exactly the cases without an ML estimate
+Error in `apply(se_mg/sd_mg, 1L, max, na.rm = TRUE)`: dim(X) must have a positive length
+
+[FAILURE x1] test-factor_scores.R :: the rule "se" falls back to "mad" with a warning
+Expected `out <- factor_scores(fit, flag_column = TRUE)` to throw a warning.
+
+[FAILURE x1] test-factor_scores.R :: metadata describe the computation and print() notes re-scored cases
+Expected `meta[c("method", "fallback_method", "rule", "by")]` to be identical to `list(method = "ml", fallback_method = "EBM", rule = "se", by = NA_character_)`.
+Differences:
+`actual$rule`:   "mad"
+`expected$rule`: "se" 
+
+`actual$by`:   "global"
+`expected$by`: NA      
+
+
+[FAILURE x1] test-factor_scores.R :: metadata describe the computation and print() notes re-scored cases
+Expected `printed[1L]` to match regexp "^# 142 of 301 cases .* re-scored with EBM \\(rule \"se\", k = 4\\)\\.$".
+Actual text:
+x | # 142 of 301 cases had extreme or non-finite ML factor scores and were re-scored with EBM (rule "mad", k = 4).
+
+[ERROR x1] test-factor_scores.R :: factor_scores() checks its arguments
+Error in `lavaan::lavPredict(...)`: unused argument (optim_method = "nlminb")
+
+[ERROR x1] test-factor_scores.R :: lavaan gets the parallel arguments factor_scores() decided on
+Error in `(function (object, newdata = NULL, type = "lv", method = "EBM", transform = FALSE, se = "none", acov = "none", label = TRUE, fsm = FALSE, mdist = FALSE, rel = FALSE, append.data = FALSE, assemble = FALSE, level = 1L, optim.method = "bfgs", ETA = NULL, drop.list.single.group = TRUE)  {     object <- lav_object_check_version(object)     if (inherits(object, "efaList")) {         object[["loadings"]] <- NULL         if (length(object) == 1L) {             object <- object[[1]]         }         else {             object <- object[[length(object)]]         }     }     stopifnot(inherits(
+
+[FAILURE x1] test-factor_scores.R :: parallel scoring equals sequential scoring and lavaan
+Expected `started` to be an S3 object.
+Actual OO type: none.
+
+[FAILURE x1] test-factor_scores.R :: parallel scoring equals sequential scoring and lavaan
+Expected `started` to have length 2.
+Actual length: 0.
+
+[ERROR x1] test-factor_scores.R :: the cluster of factor_scores() does not close later connections
+Error in `lavaan::lavPredict(...)`: unused arguments (parallel = "snow", ncpus = 2, cl = list(list(5, "localhost", 0), list(6, "localhost", 0)))
+
+[ERROR x1] test-hopper_plot.R :: the band shows the values of resid_reference() (single group)
+Error in `value[[3L]](cond)`: No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect():  
+   what argument unknown: "constraints.nullspace".
+
+[ERROR x1] test-hopper_plot.R :: the band is in rank order within every panel of a multi-group plot
+Error in `value[[3L]](cond)`: No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect():  
+   what argument unknown: "constraints.nullspace".
+
+[ERROR x1] test-hopper_plot.R :: a panel with one residual shows the limit as a bar
+Error in `value[[3L]](cond)`: No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect():  
+   what argument unknown: "constraints.nullspace".
+
+[ERROR x1] test-hopper_plot.R :: panels with one and with several residuals can be combined
+Error in `value[[3L]](cond)`: No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect():  
+   what argument unknown: "constraints.nullspace".
+
+[ERROR x1] test-hopper_plot.R :: ordinal and mixed models
+Error in `value[[3L]](cond)`: No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect():  
+   what argument unknown: "constraints.nullspace".
+
+[ERROR x1] test-hopper_plot.R :: `information` selects the band as in resid_reference()
+Error in `value[[3L]](cond)`: No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect():  
+   what argument unknown: "constraints.nullspace".
+
+[ERROR x1] test-hopper_plot.R :: missing values: a warning about MCAR only for a band with expected information
+Error in `value[[3L]](cond)`: No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect():  
+   what argument unknown: "constraints.nullspace".
+
+[ERROR x1] test-hopper_plot.R :: `cutoff` draws a line in every panel, with and without a reference
+Error in `value[[3L]](cond)`: No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect():  
+   what argument unknown: "constraints.nullspace".
+
+[ERROR x1] test-hopper_plot.R :: the caption describes the band
+Error in `value[[3L]](cond)`: No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect():  
+   what argument unknown: "constraints.nullspace".
+
+[ERROR x1] test-hopper_plot.R :: `seed` makes the plot reproducible and leaves the session's RNG alone
+Error in `value[[3L]](cond)`: No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect():  
+   what argument unknown: "constraints.nullspace".
+
+[ERROR x1] test-hopper_plot.R :: invalid arguments are errors
+Error in `value[[3L]](cond)`: No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect():  
+   what argument unknown: "constraints.nullspace".
+
+[FAILURE x1] test-item_data.R :: item_data fits binary ordinal items with a logistic GAM
+Expected `w` to have length 2.
+Actual length: 5.
+
+[FAILURE x1] test-item_data.R :: item_data fits binary ordinal items with a logistic GAM
+Expected `w[1L]` to match regexp "^item_data\\(\\): 105 of 500 cases \\(21%\\) .* re-scored with EBM".
+Actual text:
+x | lavaan->lav_predict_internal():  
+  |    standard errors not available (yet) for non-normal data
+
+[FAILURE x1] test-item_data.R :: item_data fits binary ordinal items with a logistic GAM
+Expected `w[2L]` to match string "(almost) determine the responses to: b6 (73% of cases).".
+Actual text:
+x | The rule "se" for extreme factor scores needs standard errors of the ML scores, which lavaan did not return; the rule "mad" is used instead.
+
+[FAILURE x1] test-item_data.R :: item_data works with binary and continuous items in one model
+Expected `... <- NULL` not to throw any warnings.
+Actually got a <simpleWarning> with message:
+  lavaan->lav_predict_internal():  
+     standard errors not available (yet) for non-normal data
+
+[FAILURE x1] test-item_data.R :: item_data(scores = 'ml') warns once when many cases were re-scored
+Expected `c(meta$n_corrected, meta$n_rows)` to be identical to `c(170L, 301L)`.
+Differences:
+  `actual`: 110 301
+`expected`: 170 301
+
+
+[FAILURE x2] test-item_data.R :: item_data(scores = 'ml') warns once when many cases were re-scored
+Expected `w[is_mix(w)]` to match regexp "^item_data\\(\\): 170 of 301 cases \\(56%\\) had extreme or non-finite ML factor scores .*misfit that is not in the data.* scores = \"pv\" \\(plausible values\\) avoids this\\.$".
+Actual text:
+x | item_data(): 110 of 301 cases (37%) had extreme or non-finite ML factor scores (no finite ML estimate, typically all indicators of a factor in the lowest or highest category) and were re-scored with EBM. Their scores do not follow the model's relation between latent variable and responses, so the empirical curves and the agreement metrics can show misfit that 
+
+[SKIP x1] test-plausible_values.R :: ordinal and mixed models: the draws have the moments of lavaan's EAP scores
+Reason: lavaan::lavPredict() has no method "EAP": lavaan->lav_predict_eta():  
+   unkown method: eap.
+
+[SKIP x1] test-plausible_values.R :: strongly discriminating binary items: the defaults give independent draws
+Reason: lavaan::lavPredict() has no method "EAP": lavaan->lav_predict_eta():  
+   unkown method: eap.
+
+[SKIP x1] test-plausible_values.R :: ordinal models with missing data: missing responses are not truncated
+Reason: lavaan::lavPredict() has no method "EAP": lavaan->lav_predict_eta():  
+   unkown method: eap.
+
+[SKIP x1] test-plausible_values.R :: residual covariances: draws of the latent responses item by item
+Reason: lavaan::lavPredict() has no method "EAP": lavaan->lav_predict_eta():  
+   unkown method: eap.
+
+[ERROR x1] test-plausible_values.R :: plausible_values() rejects unsupported models with clear errors
+Error: lavaan convergence check failed: Model did not converge.
+
+[FAILURE x2] test-resid_cor.R :: the values are those of lavaan's default call, which adds a summary
+Expected `"summary" %in% names(x[[g]])` to be TRUE.
+Differences:
+`actual`:   FALSE
+`expected`: TRUE 
+
+
+[ERROR x1] test-resid_corrplot.R :: fits with bootstrap standard errors can be plotted
+Error in `Q %*% ACOV.obs[[g]]`: requires numeric/complex matrix/vector arguments
+
+[ERROR x1] test-resid_qq.R :: without a reference, the plot shows the z-statistics of lavaan only
+Error: `resid_qq()` needs residual z-statistics or SE to compute them, but neither `z` nor `se` are available from `resid_cor()`.
+
+[ERROR x1] test-resid_qq.R :: the band shows the values of the engine for the same seed
+Error in `value[[3L]](cond)`: No reference band is available for the Q-Q plot of this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect():  
+   what argument unknown: "constraints.nullspace".
+
+[ERROR x1] test-resid_qq.R :: several groups: two ribbons per panel and one test
+Error in `value[[3L]](cond)`: No reference band is available for the Q-Q plot of this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect():  
+   what argument unknown: "constraints.nullspace".
+
+[ERROR x1] test-resid_qq.R :: resid_reference(plot = "qq") returns the numbers that the plot shows
+Error in `value[[3L]](cond)`: No reference band is available for the Q-Q plot of this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect():  
+   what argument unknown: "constraints.nullspace".
+
+[ERROR x1] test-resid_qq.R :: pairs without sampling variance are at zero, small tails are drawn as bars
+Error in `value[[3L]](cond)`: No reference band is available for the Q-Q plot of this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect():  
+   what argument unknown: "constraints.nullspace".
+
+[ERROR x1] test-resid_qq.R :: ordinal and incomplete data
+Error in `value[[3L]](cond)`: No reference band is available for the Q-Q plot of this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect():  
+   what argument unknown: "constraints.nullspace".
+
+[ERROR x1] test-resid_qq.R :: `information` changes the band of an MLR fit, not the points
+Error in `value[[3L]](cond)`: No reference band is available for the Q-Q plot of this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect():  
+   what argument unknown: "constraints.nullspace".
+
+[ERROR x1] test-resid_qq.R :: the normal-theory reference is for default standard errors only
+Error in `value[[3L]](cond)`: No reference band is available for the Q-Q plot of this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect():  
+   what argument unknown: "constraints.nullspace".
+
+[ERROR x1] test-resid_qq.R :: `seed` makes the band reproducible and leaves the session's RNG alone
+Error in `value[[3L]](cond)`: No reference band is available for the Q-Q plot of this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect():  
+   what argument unknown: "constraints.nullspace".
+
+[ERROR x1] test-resid_qq.R :: invalid arguments are errors
+Error in `.resid_qq_prepare(fit, reference, information, resid = table(), compare = compare)`: No reference band is available for the Q-Q plot of this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect():  
+   what argument unknown: "constraints.nullspace".
+
+[ERROR x1] test-resid_qq_helpers.R :: .resid_qq_reference() returns one row per point with the observed z
+Error in `value[[3L]](cond)`: No reference band is available for the Q-Q plot of this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect():  
+   what argument unknown: "constraints.nullspace".
+
+[ERROR x1] test-resid_qq_helpers.R :: several groups are ordered separately and tested jointly
+Error in `value[[3L]](cond)`: No reference band is available for the Q-Q plot of this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect():  
+   what argument unknown: "constraints.nullspace".
+
+[ERROR x1] test-resid_qq_helpers.R :: pairs without sampling variance are displayed at exactly zero
+Error in `value[[3L]](cond)`: No reference band is available for the Q-Q plot of this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect():  
+   what argument unknown: "constraints.nullspace".
+
+[ERROR x1] test-resid_qq_helpers.R :: the simulated curves are the displayed statistic of draws from N(0, B B')
+Error in `value[[3L]](cond)`: The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect():  
+   what argument unknown: "constraints.nullspace"
+
+[ERROR x1] test-resid_qq_helpers.R :: small residuals are not divided by their standard error, as in lavaan
+Error in `expect_gt(r$se[small], 0.01)`: Result of comparison must be `TRUE`, `FALSE`, or `NA`
+
+[ERROR x1] test-resid_qq_helpers.R :: robust reference: simulated residuals are divided by lavaan's standard errors
+Error in `value[[3L]](cond)`: The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect():  
+   what argument unknown: "constraints.nullspace"
+
+[ERROR x1] test-resid_qq_helpers.R :: `information` changes the draws, not the divisors or the displayed points
+Error in `value[[3L]](cond)`: The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect():  
+   what argument unknown: "constraints.nullspace"
+
+[ERROR x1] test-resid_qq_helpers.R :: the engine warns about MCAR and rejects normal theory with observed information
+Error in `value[[3L]](cond)`: No reference band is available for the Q-Q plot of this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect():  
+   what argument unknown: "constraints.nullspace".
+
+[ERROR x1] test-resid_qq_helpers.R :: normal reference: simulated z-statistics have unit variance
+Error in `value[[3L]](cond)`: The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect():  
+   what argument unknown: "constraints.nullspace"
+
+[ERROR x1] test-resid_qq_helpers.R :: normal reference: an error for ML with standard errors from the data
+Error in `value[[3L]](cond)`: No reference band is available for the Q-Q plot of this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect():  
+   what argument unknown: "constraints.nullspace".
+
+[ERROR x1] test-resid_qq_helpers.R :: normal reference: an error for missing values and for the observed information
+Error in `value[[3L]](cond)`: The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect():  
+   what argument unknown: "constraints.nullspace"
+
+[ERROR x1] test-resid_qq_helpers.R :: normal reference: available for ML with standard errors from the expected information
+Error in `value[[3L]](cond)`: The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect():  
+   what argument unknown: "constraints.nullspace"
+
+[FAILURE x4] test-resid_qq_helpers.R :: normal reference: "robust" is recommended only if it is available for the fit
+Expected `normal` to match string "zero degrees of freedom".
+Actual text:
+x | No reference band is available for the Q-Q plot of this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect():  
+  |    what argument unknown: "constraints.nullspace".
+
+[ERROR x1] test-resid_qq_helpers.R :: a model fitted to a covariance matrix has the normal reference or none
+Error in `value[[3L]](cond)`: No reference band is available for the Q-Q plot of this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect():  
+   what argument unknown: "constraints.nullspace".
+
+[ERROR x1] test-resid_qq_helpers.R :: the simulated residuals are those of the hopper plot for the same seed
+Error in `value[[3L]](cond)`: The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect():  
+   what argument unknown: "constraints.nullspace"
+
+[ERROR x1] test-resid_qq_helpers.R :: the engine is the envelope of the tails of the centred curves
+Error in `value[[3L]](cond)`: The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect():  
+   what argument unknown: "constraints.nullspace"
+
+[ERROR x1] test-resid_qq_helpers.R :: the mean of the z-statistics of a group is not tested
+Error in `value[[3L]](cond)`: The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect():  
+   what argument unknown: "constraints.nullspace"
+
+[ERROR x1] test-resid_qq_helpers.R :: a point is outside the envelope if and only if the test rejects
+Error in `value[[3L]](cond)`: No reference band is available for the Q-Q plot of this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect():  
+   what argument unknown: "constraints.nullspace".
+
+[ERROR x1] test-resid_qq_helpers.R :: a grossly misspecified model gives a small p-value
+Error in `value[[3L]](cond)`: No reference band is available for the Q-Q plot of this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect():  
+   what argument unknown: "constraints.nullspace".
+
+[ERROR x1] test-resid_qq_helpers.R :: tails that are too long or too short count as extreme
+Error in `value[[3L]](cond)`: The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect():  
+   what argument unknown: "constraints.nullspace"
+
+[ERROR x1] test-resid_qq_helpers.R :: the envelope can be recomputed without the fit
+Error in `value[[3L]](cond)`: The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect():  
+   what argument unknown: "constraints.nullspace"
+
+[ERROR x1] test-resid_qq_helpers.R :: `seed` makes the result reproducible and leaves the session's RNG alone
+Error in `value[[3L]](cond)`: No reference band is available for the Q-Q plot of this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect():  
+   what argument unknown: "constraints.nullspace".
+
+[ERROR x1] test-resid_qq_helpers.R :: pairs without a finite z are left out of the observed and simulated curves
+Error in `value[[3L]](cond)`: No reference band is available for the Q-Q plot of this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect():  
+   what argument unknown: "constraints.nullspace".
+
+[ERROR x1] test-resid_qq_helpers.R :: without z-statistics of lavaan, cor / se is displayed and simulated
+Error in `value[[3L]](cond)`: The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect():  
+   what argument unknown: "constraints.nullspace"
+
+[ERROR x1] test-resid_qq_helpers.R :: robust reference: a displayed z without a usable standard error is an error
+Error in `value[[3L]](cond)`: The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect():  
+   what argument unknown: "constraints.nullspace"
+
+[ERROR x1] test-resid_qq_helpers.R :: models without a reference and invalid arguments are rejected
+Error in `value[[3L]](cond)`: No reference band is available for the Q-Q plot of this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect():  
+   what argument unknown: "constraints.nullspace".
+
+[ERROR x1] test-resid_reference.R :: columns, order and types for a single group
+Error in `value[[3L]](cond)`: No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect():  
+   what argument unknown: "constraints.nullspace".
+
+[ERROR x1] test-resid_reference.R :: columns, order and types for several groups
+Error in `value[[3L]](cond)`: No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect():  
+   what argument unknown: "constraints.nullspace".
+
+[ERROR x1] test-resid_reference.R :: the table holds the values of .hopper_reference()
+Error in `value[[3L]](cond)`: No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect():  
+   what argument unknown: "constraints.nullspace".
+
+[ERROR x1] test-resid_reference.R :: `plot = "hopper"` is the default
+Error in `value[[3L]](cond)`: No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect():  
+   what argument unknown: "constraints.nullspace".
+
+[ERROR x1] test-resid_reference.R :: `plot = "qq"`: one row per point of the Q-Q plot
+Error in `value[[3L]](cond)`: No reference band is available for the Q-Q plot of this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect():  
+   what argument unknown: "constraints.nullspace".
+
+[ERROR x1] test-resid_reference.R :: `plot = "qq"` returns the values of .resid_qq_reference()
+Error in `value[[3L]](cond)`: No reference band is available for the Q-Q plot of this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect():  
+   what argument unknown: "constraints.nullspace".
+
+[ERROR x1] test-resid_reference.R :: `n_max` is not used with `plot = "qq"`
+Error in `value[[3L]](cond)`: No reference band is available for the Q-Q plot of this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect():  
+   what argument unknown: "constraints.nullspace".
+
+[ERROR x1] test-resid_reference.R :: `plot = "qq"` follows the rules of resid_qq() for `reference`
+Error in `value[[3L]](cond)`: No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect():  
+   what argument unknown: "constraints.nullspace".
+
+[ERROR x1] test-resid_reference.R :: `information` selects the limits, not the residuals
+Error in `value[[3L]](cond)`: No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect():  
+   what argument unknown: "constraints.nullspace".
+
+[ERROR x1] test-resid_reference.R :: missing values: a warning about MCAR with the expected information
+Error in `value[[3L]](cond)`: No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect():  
+   what argument unknown: "constraints.nullspace".
+
+[ERROR x1] test-resid_reference.R :: limits, p-value and observed values are consistent
+Error in `value[[3L]](cond)`: No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect():  
+   what argument unknown: "constraints.nullspace".
+
+[ERROR x1] test-resid_reference.R :: the p-value separates a misspecified from a correct model
+Error in `value[[3L]](cond)`: No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect():  
+   what argument unknown: "constraints.nullspace".
+
+[ERROR x1] test-resid_reference.R :: `seed` makes the tables reproducible and leaves the session's RNG alone
+Error in `value[[3L]](cond)`: No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect():  
+   what argument unknown: "constraints.nullspace".
+
+[ERROR x1] test-resid_reference.R :: a model fitted to a covariance matrix has the normal-theory reference only
+Error in `value[[3L]](cond)`: No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect():  
+   what argument unknown: "constraints.nullspace".
+
+[ERROR x1] test-resid_reference.R :: unsupported models and invalid arguments are errors
+Error in `value[[3L]](cond)`: No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect():  
+   what argument unknown: "constraints.nullspace".
+
+[FAILURE x6] test-resid_reference_advice.R :: advice if only the comparison with lavaan fails: none, or the documented price
+Expected `msg` to match regexp "the standard errors differ from those of lavaan".
+Actual text:
+x | No reference band is available for the Q-Q plot of this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect():  
+  |    what argument unknown: "constraints.nullspace".
+
+[FAILURE x1] test-resid_reference_advice.R :: advice if only the comparison with lavaan fails: none, or the documented price
+Expected `adv_error(fit, fun, "normal", "observed")` to match string "Use `resid_qq(fit, reference = \"normal\", information = \"expected\")`.".
+Actual text:
+x | No reference band is available for the Q-Q plot of this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect():  
+  |    what argument unknown: "constraints.nullspace".
+
+[FAILURE x4] test-resid_reference_advice.R :: advice if only the comparison with lavaan fails: none, or the documented price
+Expected `adv_run(advised, fit)$msg` to match regexp "the standard errors differ from those of lavaan".
+Actual text:
+x | No reference band is available for the Q-Q plot of this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect():  
+  |    what argument unknown: "constraints.nullspace".
+
+[FAILURE x6] test-resid_reference_advice.R :: advice if only the comparison with lavaan fails: none, or the documented price
+Expected `msg` to match regexp "the standard errors differ from those of lavaan".
+Actual text:
+x | No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect():  
+  |    what argument unknown: "constraints.nullspace".
+
+[FAILURE x1] test-resid_reference_advice.R :: advice if only the comparison with lavaan fails: none, or the documented price
+Expected `adv_error(fit, fun, "normal", "observed")` to match string "Use `hopper_plot(fit, reference = \"normal\", information = \"expected\")`.".
+Actual text:
+x | No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect():  
+  |    what argument unknown: "constraints.nullspace".
+
+[FAILURE x2] test-resid_reference_advice.R :: advice if only the comparison with lavaan fails: none, or the documented price
+Expected `adv_run(advised, fit)$msg` to match regexp "the standard errors differ from those of lavaan".
+Actual text:
+x | No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect():  
+  |    what argument unknown: "constraints.nullspace".
+
+[FAILURE x1] test-resid_reference_advice.R :: advice if only the comparison with lavaan fails: none, or the documented price
+Expected `adv_error(fit, fun, "normal", "observed")` to match string "Use `resid_reference(fit, reference = \"normal\", information = \"expected\")`.".
+Actual text:
+x | No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect():  
+  |    what argument unknown: "constraints.nullspace".
+
+[FAILURE x1] test-resid_reference_advice.R :: advice if only the comparison with lavaan fails: none, or the documented price
+Expected `adv_error(fit, fun, "normal", "observed")` to match string "Use `resid_reference(fit, reference = \"normal\", information = \"expected\", plot = \"qq\")`.".
+Actual text:
+x | No reference band is available for the Q-Q plot of this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect():  
+  |    what argument unknown: "constraints.nullspace".
+
+[FAILURE x1] test-resid_reference_advice.R :: advice if only the comparison with lavaan fails: none, or the documented price
+Expected `adv_error(fit, fun, "normal")` to match string "Use `resid_qq(fit, reference = \"robust\", information = \"expected\")`.".
+Actual text:
+x | No reference band is available for the Q-Q plot of this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect():  
+  |    what argument unknown: "constraints.nullspace".
+
+[FAILURE x1] test-resid_reference_advice.R :: advice if only the comparison with lavaan fails: none, or the documented price
+Expected `adv_error(fit, fun, "normal")` to match string "Use `resid_reference(fit, reference = \"robust\", information = \"expected\", plot = \"qq\")`.".
+Actual text:
+x | No reference band is available for the Q-Q plot of this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect():  
+  |    what argument unknown: "constraints.nullspace".
+
+[FAILURE x1] test-resid_reference_advice.R :: the message gives the reason and the call that works
+Expected `adv_error(.fit_hs_cont(), fun, "normal", "observed")` to be identical to `paste0(...)`.
+Differences:
+lines(actual) vs lines(expected)
+- "No reference band is available for the Q-Q plot of this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect():  "
+- "   what argument unknown: \"constraints.nullspace\"."
++ "`information = \"observed\"` is not available with `reference = \"normal\"`, which always uses the expected information matrix. Use `resid_qq(fit, reference = \"normal\", inform
+
+[FAILURE x1] test-resid_reference_advice.R :: the message gives the reason and the call that works
+Expected `adv_error(.fit_hs_cont(), fun, "normal", "observed")` to be identical to `paste0(...)`.
+Differences:
+lines(actual) vs lines(expected)
+- "No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect():  "
+- "   what argument unknown: \"constraints.nullspace\"."
++ "`information = \"observed\"` is not available with `reference = \"normal\"`, which always uses the expected information matrix. Use `hopper_plot(fit, reference = \"norm
+
+[FAILURE x1] test-resid_reference_advice.R :: the message gives the reason and the call that works
+Expected `adv_error(.fit_hs_cont(), fun, "normal", "observed")` to be identical to `paste0(...)`.
+Differences:
+lines(actual) vs lines(expected)
+- "No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect():  "
+- "   what argument unknown: \"constraints.nullspace\"."
++ "`information = \"observed\"` is not available with `reference = \"normal\"`, which always uses the expected information matrix. Use `resid_reference(fit, reference = \"
+
+[FAILURE x1] test-resid_reference_advice.R :: the message gives the reason and the call that works
+Expected `adv_error(.fit_hs_cont(), fun, "normal", "observed")` to be identical to `paste0(...)`.
+Differences:
+lines(actual) vs lines(expected)
+- "No reference band is available for the Q-Q plot of this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect():  "
+- "   what argument unknown: \"constraints.nullspace\"."
++ "`information = \"observed\"` is not available with `reference = \"normal\"`, which always uses the expected information matrix. Use `resid_reference(fit, reference = \"normal\",
+
+[FAILURE x1] test-resid_reference_advice.R :: the message gives the reason and the call that works
+Expected `adv_error(adv_cov(), "resid_reference", "robust")` to be identical to `paste0(...)`.
+Differences:
+lines(actual) vs lines(expected)
+- "No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect():  "
+- "   what argument unknown: \"constraints.nullspace\"."
++ "No reference for the residual correlations is available for reference = \"robust\": it needs the raw data, and the model was fitted to summary statistics. Use `resid_refer
+
+[FAILURE x1] test-resid_reference_advice.R :: the message gives the reason and the call that works
+Expected `adv_error(.fit_hs_cont(estimator = "MLR"), adv_qq_table, "normal")` to be identical to `paste0(...)`.
+Differences:
+lines(actual) vs lines(expected)
+- "No reference band is available for the Q-Q plot of this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect():  "
+- "   what argument unknown: \"constraints.nullspace\"."
++ "`reference = \"normal\"` is not available for the Q-Q plot of a model with robust standard errors (se = \"robust.huber.white\"): its z-statistics do not assume nor
+
+[FAILURE x1] test-resid_reference_advice.R :: the message gives the reason and the call that works
+Expected `adv_error(fits[[what]], "hopper_plot", "normal")` to be identical to `paste0(...)`.
+Differences:
+lines(actual) vs lines(expected)
+- "No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect():  "
+- "   what argument unknown: \"constraints.nullspace\"."
++ "No reference for the residual correlations is available under normal theory (reference = \"normal\") for models with categorical indicators. Use `hopper_plot(fit, reference
+
+[FAILURE x1] test-resid_reference_advice.R :: the message gives the reason and the call that works
+Expected `adv_error(fits[[what]], "hopper_plot", "normal")` to be identical to `paste0(...)`.
+Differences:
+lines(actual) vs lines(expected)
+- "No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect():  "
+- "   what argument unknown: \"constraints.nullspace\"."
++ "No reference for the residual correlations is available under normal theory (reference = \"normal\") for the estimator \"ULS\". Use `hopper_plot(fit, reference = \"robust\"
+
+[FAILURE x1] test-resid_reference_advice.R :: the message gives the reason and the call that works
+Expected `adv_error(fits[[what]], "hopper_plot", "normal")` to be identical to `paste0(...)`.
+Differences:
+lines(actual) vs lines(expected)
+- "No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect():  "
+- "   what argument unknown: \"constraints.nullspace\"."
++ "No reference for the residual correlations is available under normal theory (reference = \"normal\") for clustered data. Use `hopper_plot(fit, reference = \"robust\", infor
+
+[FAILURE x2] test-resid_reference_advice.R :: the message gives the reason and the call that works
+Expected `msg` to match regexp "^The reference for the residual correlations failed an internal check: the residual correlation of x1-x2 is ".
+Actual text:
+x | No reference band is available for the Q-Q plot of this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect():  
+  |    what argument unknown: "constraints.nullspace".
+
+[FAILURE x1] test-resid_reference_advice.R :: the message gives the reason and the call that works
+Expected `msg` to match string "approximation does not hold for this model. Use `resid_qq(fit, reference = \"robust\", information = \"observed\")`.".
+Actual text:
+x | No reference band is available for the Q-Q plot of this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect():  
+  |    what argument unknown: "constraints.nullspace".
+
+[FAILURE x2] test-resid_reference_advice.R :: the message gives the reason and the call that works
+Expected `msg` to match regexp "^The reference for the residual correlations failed an internal check: the residual correlation of x1-x2 is ".
+Actual text:
+x | No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect():  
+  |    what argument unknown: "constraints.nullspace".
+
+[FAILURE x1] test-resid_reference_advice.R :: the message gives the reason and the call that works
+Expected `msg` to match string "approximation does not hold for this model. Use `hopper_plot(fit, reference = \"robust\", information = \"observed\")`.".
+Actual text:
+x | No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect():  
+  |    what argument unknown: "constraints.nullspace".
+
+[FAILURE x1] test-resid_reference_advice.R :: the message gives the reason and the call that works
+Expected `msg` to match string "approximation does not hold for this model. Use `resid_reference(fit, reference = \"robust\", information = \"observed\")`.".
+Actual text:
+x | No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect():  
+  |    what argument unknown: "constraints.nullspace".
+
+[FAILURE x1] test-resid_reference_advice.R :: the message gives the reason and the call that works
+Expected `msg` to match string "approximation does not hold for this model. Use `resid_reference(fit, reference = \"robust\", information = \"observed\", plot = \"qq\")`.".
+Actual text:
+x | No reference band is available for the Q-Q plot of this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect():  
+  |    what argument unknown: "constraints.nullspace".
+
+[FAILURE x2] test-resid_reference_advice.R :: the message gives the reason and the call that works
+Expected `msg` to match regexp "is not available for the Q-Q plot of a model fitted to data with missing".
+Actual text:
+x | No reference band is available for the Q-Q plot of this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect():  
+  |    what argument unknown: "constraints.nullspace".
+
+[FAILURE x1] test-resid_reference_advice.R :: the message gives the reason and the call that works
+Expected `msg` to match string "Use `resid_qq(fit, reference = \"robust\", information = \"observed\")`.".
+Actual text:
+x | No reference band is available for the Q-Q plot of this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect():  
+  |    what argument unknown: "constraints.nullspace".
+
+[FAILURE x1] test-resid_reference_advice.R :: the message gives the reason and the call that works
+Expected `msg` to match string "Use `resid_reference(fit, reference = \"robust\", information = \"observed\", plot = \"qq\")`.".
+Actual text:
+x | No reference band is available for the Q-Q plot of this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect():  
+  |    what argument unknown: "constraints.nullspace".
+
+[FAILURE x2] test-resid_reference_advice.R :: without any reference, the message gives the reason once or per reference
+Expected `adv_error(adv_cov(adv_sat), "hopper_plot", "normal", information)` to be identical to `zero_df`.
+Differences:
+lines(actual) vs lines(expected)
+- "No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect():  "
+- "   what argument unknown: \"constraints.nullspace\"."
++ "No reference for the residual correlations is available for models with zero degrees of freedom: they reproduce the sample correlations exactly."
+
+
+[FAILURE x1] test-resid_reference_advice.R :: without any reference, the message gives the reason once or per reference
+Expected `adv_error(.fit_ord(), "resid_qq", "normal")` to be identical to `zero_df`.
+Differences:
+lines(actual) vs lines(expected)
+- "No reference band is available for the Q-Q plot of this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect():  "
+- "   what argument unknown: \"constraints.nullspace\"."
++ "No reference for the residual correlations is available for models with zero degrees of freedom: they reproduce the sample correlations exactly."
+
+
+[FAILURE x2] test-resid_reference_advice.R :: without any reference, the message gives the reason once or per reference
+Expected `adv_error(fit, "resid_reference", ref)` to be identical to `paste0(...)`.
+Differences:
+lines(actual) vs lines(expected)
+- "No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect():  "
+- "   what argument unknown: \"constraints.nullspace\"."
++ "No reference for the residual correlations is available for this model: `reference = \"robust\"` needs the raw data, and the model was fitted to summary statistics. `reference = \"no
+
+[FAILURE x4] test-resid_reference_advice.R :: without any reference, the message gives the reason once or per reference
+Expected `adv_error(fit, fun, ref)` to be identical to `paste0(...)`.
+Differences:
+lines(actual) vs lines(expected)
+- "No reference band is available for the Q-Q plot of this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect():  "
+- "   what argument unknown: \"constraints.nullspace\"."
++ "No reference band is available for the Q-Q plot of this model: `reference = \"robust\"` needs the raw data, and the model was fitted to summary statistics. `reference = \"normal\"` is not available for the
+
+[FAILURE x1] test-resid_reference_advice.R :: without any reference, the message gives the reason once or per reference
+Expected `msg` to match regexp "^No reference band is available for the Q-Q plot of this model: with `reference = \"robust\", information = \"expected\"` and with `reference = \"normal\"`: No reference .* is zero\\. With `reference = \"robust\", information = \"observed\"`: No envelope".
+Actual text:
+x | No reference band is available for the Q-Q plot of this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect():  
+  |    what argument unknown: "constraints.nullspace".
+
+[FAILURE x1] test-resid_reference_advice.R :: without any reference, the message gives the reason once or per reference
+Expected `adv_error(fit, "hopper_plot", "robust")` to match string "Use `hopper_plot(fit, reference = \"robust\", information = \"observed\")`.".
+Actual text:
+x | No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect():  
+  |    what argument unknown: "constraints.nullspace".
+
+[FAILURE x1] test-resid_reference_advice.R :: the search costs one table of residuals at most, and nothing without an error
+Expected `adv_requests(engine(adv_cov(), n_draws = 20))` to be identical to `needs`.
+Differences:
+`actual`:          
+`expected`: "table"
+
+
+[FAILURE x1] test-resid_reference_advice.R :: the search costs one table of residuals at most, and nothing without an error
+Expected `adv_requests(...)` to be identical to `needs`.
+Differences:
+`actual`:          
+`expected`: "table"
+
+
+[FAILURE x1] test-resid_reference_advice.R :: the search costs one table of residuals at most, and nothing without an error
+Expected `adv_requests(engine(adv_cov(), n_draws = 20))` to be identical to `needs`.
+Differences:
+`actual`:              
+`expected`: "residuals"
+
+
+[FAILURE x1] test-resid_reference_advice.R :: the search costs one table of residuals at most, and nothing without an error
+Expected `adv_requests(...)` to be identical to `needs`.
+Differences:
+`actual`:              
+`expected`: "residuals"
+
+
+[FAILURE x1] test-resid_reference_advice.R :: the search costs one table of residuals at most, and nothing without an error
+Expected `adv_requests(...)` to be identical to `if (plot == "qq") "table" else "residuals"`.
+Differences:
+`actual`:              
+`expected`: "residuals"
+
+
+[FAILURE x1] test-resid_reference_advice.R :: the search costs one table of residuals at most, and nothing without an error
+Expected `adv_requests(...)` to be identical to `if (plot == "qq") "table" else "residuals"`.
+Differences:
+`actual`:          
+`expected`: "table"
+
+
+[FAILURE x2] test-resid_reference_advice.R :: the search costs one table of residuals at most, and nothing without an error
+Expected `adv_requests(engine(fit, n_draws = 20))` to be identical to "table".
+Differences:
+`actual`:          
+`expected`: "table"
+
+
+[FAILURE x2] test-resid_reference_advice.R :: the search costs one table of residuals at most, and nothing without an error
+Expected `adv_requests(engine(fit, reference = "normal", n_draws = 20))` to be identical to "table".
+Differences:
+`actual`:          
+`expected`: "table"
+
+
+[ERROR x1] test-resid_reference_advice.R :: the search costs one table of residuals at most, and nothing without an error
+Error in `.resid_ref_unavailable(cnd, fit, fun, reference, information, works, plot = "qq")`: search
+
+[FAILURE x2] test-resid_reference_advice.R :: only the requested reference is compared with lavaan
+Expected `compared(engine(ml, n_draws = 20))` to equal 1.
+Differences:
+  `actual`: 0.0
+`expected`: 1.0
+
+
+[FAILURE x2] test-resid_reference_advice.R :: only the requested reference is compared with lavaan
+Expected `adv_requests(engine(ml, n_draws = 20))` to be identical to `c("table", "comparison")`.
+Differences:
+`actual`:                       
+`expected`: "table" "comparison"
+
+
+[FAILURE x2] test-resid_reference_advice.R :: only the requested reference is compared with lavaan
+Expected `compared(engine(mlr, n_draws = 20))` to equal 1.
+Differences:
+  `actual`: 0.0
+`expected`: 1.0
+
+
+[FAILURE x1] test-resid_reference_advice.R :: only the requested reference is compared with lavaan
+Expected `compared(engine(ml, n_draws = 20))` to equal 3.
+Differences:
+  `actual`: 0.0
+`expected`: 3.0
+
+
+[ERROR x1] test-resid_reference_advice.R :: only the requested reference is compared with lavaan
+Error in `value[[3L]](cond)`: No reference band is available for the Q-Q plot of this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect():  
+   what argument unknown: "constraints.nullspace".
+
+[FAILURE x1] test-resid_reference_advice.R :: the error names the same function as before and leaves the RNG alone
+Expected `shown(resid_qq(.fit_hs_cont(estimator = "MLR"), reference = "normal"))` to be identical to ".resid_qq_prepare".
+Differences:
+`actual` is NULL
+`expected` is a character vector ('.resid_qq_prepare')
+
+
+[ERROR x1] test-resid_reference_helpers.R :: standard errors of the basic model types match lavResiduals()
+Error in `value[[3L]](cond)`: The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect():  
+   what argument unknown: "constraints.nullspace"
+
+[ERROR x1] test-resid_reference_helpers.R :: normal theory: standard errors of ML match lavResiduals(h1_acov = 'structured')
+Error in `value[[3L]](cond)`: The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect():  
+   what argument unknown: "constraints.nullspace"
+
+[ERROR x1] test-resid_reference_helpers.R :: normal theory: expected information, whatever the fit uses
+Error in `value[[3L]](cond)`: The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect():  
+   what argument unknown: "constraints.nullspace"
+
+[ERROR x1] test-resid_reference_helpers.R :: normal theory with the observed information, as in lavResiduals()
+Error in `value[[3L]](cond)`: The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect():  
+   what argument unknown: "constraints.nullspace"
+
+[ERROR x1] test-resid_reference_helpers.R :: the expected information is the default, whatever the fit uses
+Error in `value[[3L]](cond)`: The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect():  
+   what argument unknown: "constraints.nullspace"
+
+[FAILURE x1] test-resid_reference_helpers.R :: expected information with missing values: Q is that of lavaan
+Expected `lavaan::lavTech(fit, "gamma")[[1]]` to equal `sandwich("observed")`.
+Differences:
+actual vs expected
+                        [, 1]         [, 2]         [, 3]         [, 4]         [, 5]         [, 6]        [, 7]        [, 8]         [, 9]        [,10]         [,11]        [,12]         [,13]        [,14]       [,15]        [,16]         [,17]        [,18]         [,19]       [,20]        [,21]        [,22]         [,23]        [,24]         [,25]        [,26]        [,27]        [,28]        [,29]        [,30]        [,31]        [,32]        [,33]       [,34]         [,35]        
+
+[ERROR x1] test-resid_reference_helpers.R :: expected information with missing values: Q is that of lavaan
+Error in `value[[3L]](cond)`: The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect():  
+   what argument unknown: "constraints.nullspace"
+
+[ERROR x1] test-resid_reference_helpers.R :: the observed information for fits that use the expected one
+Error in `value[[3L]](cond)`: The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect():  
+   what argument unknown: "constraints.nullspace"
+
+[ERROR x1] test-resid_reference_helpers.R :: `information` has no effect for the least-squares estimators
+Error in `value[[3L]](cond)`: The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect():  
+   what argument unknown: "constraints.nullspace"
+
+[ERROR x1] test-resid_reference_helpers.R :: h1.information = 'unstructured': one matrix, that of lavResiduals()
+Error in `value[[3L]](cond)`: The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect():  
+   what argument unknown: "constraints.nullspace"
+
+[ERROR x1] test-resid_reference_helpers.R :: complete-data ML estimates solve Delta' W (s - sigma) = 0 with the expected W
+Error in `value[[3L]](cond)`: The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect():  
+   what argument unknown: "constraints.nullspace"
+
+[ERROR x1] test-resid_reference_helpers.R :: Gamma from the data: robust ML standard errors match lavResiduals()
+Error in `value[[3L]](cond)`: The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect():  
+   what argument unknown: "constraints.nullspace"
+
+[ERROR x1] test-resid_reference_helpers.R :: Gamma from the data: standard errors of categorical and mixed models match lavResiduals()
+Error in `value[[3L]](cond)`: The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect():  
+   what argument unknown: "constraints.nullspace"
+
+[ERROR x1] test-resid_reference_helpers.R :: Gamma from the data: ULS and WLS standard errors match lavResiduals()
+Error in `value[[3L]](cond)`: The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect():  
+   what argument unknown: "constraints.nullspace"
+
+[ERROR x1] test-resid_reference_helpers.R :: Gamma from the data: covariates, constraints, weights and clusters match lavResiduals()
+Error in `value[[3L]](cond)`: The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect():  
+   what argument unknown: "constraints.nullspace"
+
+[ERROR x1] test-resid_reference_helpers.R :: .resid_cor_acov() returns the documented structure
+Error in `value[[3L]](cond)`: The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect():  
+   what argument unknown: "constraints.nullspace"
+
+[ERROR x1] test-resid_reference_helpers.R :: B B' is the covariance matrix Q Gamma Q' / n, joint over groups
+Error: lavaan->lav_lavaan_lavinspect():  
+   what argument unknown: "constraints.nullspace"
+
+[ERROR x1] test-resid_reference_helpers.R :: the rank is bounded by the degrees of freedom, the pairs and N - 1
+Error in `value[[3L]](cond)`: The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect():  
+   what argument unknown: "constraints.nullspace"
+
+[ERROR x1] test-resid_reference_helpers.R :: standard errors do not depend on the units of the variables
+Error in `value[[3L]](cond)`: The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect():  
+   what argument unknown: "constraints.nullspace"
+
+[ERROR x1] test-resid_reference_helpers.R :: supported models are accepted
+Error in `value[[3L]](cond)`: The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect():  
+   what argument unknown: "constraints.nullspace"
+
+[ERROR x1] test-resid_reference_helpers.R :: the degrees of freedom are those of lavaan
+Error in `value[[3L]](cond)`: The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect():  
+   what argument unknown: "constraints.nullspace"
+
+[ERROR x1] test-resid_reference_helpers.R :: unsupported estimators and options are rejected
+Error in `value[[3L]](cond)`: No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect():  
+   what argument unknown: "constraints.nullspace".
+
+[ERROR x1] test-resid_reference_helpers.R :: unsupported models are rejected
+Error in `expect_gt(r$se, 0.01)`: Result of comparison must be `TRUE`, `FALSE`, or `NA`
+
+[ERROR x1] test-resid_reference_helpers.R :: each reference is rejected where it does not exist
+Error in `value[[3L]](cond)`: The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect():  
+   what argument unknown: "constraints.nullspace"
+
+[ERROR x1] test-resid_reference_helpers.R :: the guard passes for all references, whatever lavaan's default is
+Error in `value[[3L]](cond)`: The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect():  
+   what argument unknown: "constraints.nullspace"
+
+[ERROR x1] test-resid_reference_helpers.R :: lavResiduals() is not called again if its standard errors settle the check
+Error in `value[[3L]](cond)`: The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect():  
+   what argument unknown: "constraints.nullspace"
+
+[ERROR x1] test-resid_reference_helpers.R :: `compare = FALSE` checks the structure only and needs no standard errors
+Error in `value[[3L]](cond)`: The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect():  
+   what argument unknown: "constraints.nullspace"
+
+[ERROR x1] test-resid_reference_helpers.R :: the guard fails for a corrupted covariance matrix
+Error in `value[[3L]](cond)`: The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect():  
+   what argument unknown: "constraints.nullspace"
+
+[ERROR x1] test-resid_reference_helpers.R :: only the structure is checked above the size limit
+Error in `value[[3L]](cond)`: The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect():  
+   what argument unknown: "constraints.nullspace"
+
+[ERROR x1] test-resid_reference_helpers.R :: normal theory works where the observed information gives an indefinite matrix
+Error in `value[[3L]](cond)`: The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect():  
+   what argument unknown: "constraints.nullspace"
+
+[ERROR x1] test-resid_reference_helpers.R :: the guard verifies the shared computation for fits with observed information
+Error in `value[[3L]](cond)`: No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect():  
+   what argument unknown: "constraints.nullspace".
+
+[ERROR x1] test-resid_reference_helpers.R :: residuals that are not zero but have no variance are an error
+Error in `value[[3L]](cond)`: No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect():  
+   what argument unknown: "constraints.nullspace".
+
+[ERROR x1] test-resid_reference_helpers.R :: normal theory with the observed information is an error
+Error in `.hopper_reference(rr_fit("mlr"), reference = "normal", information = "observed")`: No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect():  
+   what argument unknown: "constraints.nullspace".
+
+[ERROR x1] test-resid_reference_helpers.R :: missing values are recognized
+Error in `value[[3L]](cond)`: The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect():  
+   what argument unknown: "constraints.nullspace"
+
+[ERROR x1] test-resid_reference_helpers.R :: the expected information with missing values gives one warning about MCAR
+Error in `value[[3L]](cond)`: No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect():  
+   what argument unknown: "constraints.nullspace".
+
+[ERROR x1] test-resid_reference_helpers.R :: the simulated curves have the variances of V
+Error in `value[[3L]](cond)`: The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect():  
+   what argument unknown: "constraints.nullspace"
+
+[ERROR x1] test-resid_reference_helpers.R :: .hopper_reference() returns one row per rank with the observed residuals
+Error in `value[[3L]](cond)`: No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect():  
+   what argument unknown: "constraints.nullspace".
+
+[ERROR x1] test-resid_reference_helpers.R :: .hopper_reference() summarizes the simulated curves
+Error in `value[[3L]](cond)`: No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect():  
+   what argument unknown: "constraints.nullspace".
+
+[ERROR x1] test-resid_reference_helpers.R :: limits, p-value and observed curve are consistent
+Error in `value[[3L]](cond)`: No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect():  
+   what argument unknown: "constraints.nullspace".
+
+[ERROR x1] test-resid_reference_helpers.R :: with one dimension the simultaneous limit is the pointwise one
+Error in `value[[3L]](cond)`: The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect():  
+   what argument unknown: "constraints.nullspace"
+
+[ERROR x1] test-resid_reference_helpers.R :: residual correlations without sampling variance do not count
+Error in `value[[3L]](cond)`: No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect():  
+   what argument unknown: "constraints.nullspace".
+
+[ERROR x1] test-resid_reference_helpers.R :: a misspecified model gives a small p-value
+Error in `value[[3L]](cond)`: No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect():  
+   what argument unknown: "constraints.nullspace".
+
+[ERROR x1] test-resid_reference_helpers.R :: `seed` makes the result reproducible and leaves the session's RNG alone
+Error in `value[[3L]](cond)`: No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect():  
+   what argument unknown: "constraints.nullspace".
+
+[ERROR x1] test-resid_reference_helpers.R :: .hopper_reference() validates its arguments
+Error in `value[[3L]](cond)`: No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which failed with: lavaan->lav_lavaan_lavinspect():  
+   what argument unknown: "constraints.nullspace".
+
+==== warnings: number and message (first 200 characters) ====
+ 170  lavaan->lav_predict_internal(): standard errors not available (yet) for non-normal data
+  79  The rule "se" for extreme factor scores needs standard errors of the ML scores, which lavaan did not return; the rule "mad" is used instead.
+   4  lavaan 0.6.21 cannot compute factor scores in parallel (lavaan::lavPredict() has no argument `parallel`); `workers` is ignored and the scores are computed sequentially.
+   4  Unknown or uninitialised column: `se`.
+   4  Unknown or uninitialised column: `z`.

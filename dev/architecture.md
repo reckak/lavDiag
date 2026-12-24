@@ -636,6 +636,26 @@ therefore tells users to compare items rather than read absolute sizes. With
 linear items of this kind, about 11% of the cases were re-scored in a
 separate check).
 
+## Version of lavaan
+
+`DESCRIPTION` requires lavaan 0.7-4 or later (`dev/decisions.md`, entry 35). The study in
+`dev/simulations/lavaan-versions/` ran the package with lavaan 0.6-19 to 0.7-4. What the
+package reads from lavaan that older versions do not have:
+
+- `lavaan::lavTech(fit, "constraints.nullspace")`, which `.resid_ref_parts()` reads for
+  every reference: from lavaan 0.7-3.
+- The argument `h1_acov` of `lavaan::lavResiduals()` (`.resid_acov_check_se()`): lavaan 0.6
+  calls it `h1.acov`.
+- Standard errors of the ML factor scores of ordinal indicators, and the arguments
+  `parallel`, `ncpus` and `cl` of `lavaan::lavPredict()`: from the 0.7 series.
+- `lavaan::lavPredict(method = "EAP")`, which only the tests of `plausible_values()` use:
+  lavaan 0.7-4.
+
+`.fs_lavaan_parallel()` and the warning of `.fs_parallel()` handle a lavaan without parallel
+scoring. With the required version this code does not run; whether it stays is an open
+question in `dev/decisions.md`. `tests/testthat/test-lavaan_version.R` fails if the
+requirement is removed or lowered.
+
 ## Calls of `lavaan::lavResiduals()`
 
 By default `lavResiduals()` adds z-statistics and a summary (such as the SRMR with its

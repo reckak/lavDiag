@@ -1,0 +1,41 @@
+lavaan 0.7.4 
+
+1. lavResiduals(): argument for the structured h1 covariance matrix
+  h1.acov  ok, se of x1-x2 = 0.0155999909
+  h1_acov  ok, se of x1-x2 = 0.0155999909
+  largest difference between the two names: 0 
+  default  se of x1-x2 = 0.0148411065
+
+2. lavTech(): items that the references read
+  wls.v                      ok
+  h1.information.expected    ok
+  h1.information.observed    ok
+  nobs                       ok
+  delta                      ok
+  delta.rownames             ok
+  coverage                   ok
+  data                       ok
+  gamma                      ok
+  constraints.nullspace      ok
+  model with one equality constraint: lavTech() gives 21 x 20 | internal slot Model@eq.constraints.K is 21 x 20 
+  the two span the same space: TRUE 
+
+3. lavPredict() for a model with ordinal indicators
+  method = "ml", se = "standard": standard errors returned  
+  method = "EAP": ok 
+  arguments parallel, ncpus, cl: TRUE 
+
+4. lavResiduals(se = TRUE) for ordinal and continuous indicators together (.fit_mixed())
+   standard errors returned 
+
+5. Three-factor model for x1-x9 divided by 100 (test-resid_qq_helpers.R)
+  converged: TRUE | iterations: 54 | warnings of cfa(): none 
+  resid_cor(): ok 
+
+6. Estimates of lavaan for two fixtures (free parameters, 6 decimals)
+  .fit_mixed() (ordinal and continuous, WLSMV)
+    est: 0.970561 0.652642 1.118941 0.482758 0.072756 0.050154 -0.007520 0.821656 0.767047 0.934494 0.256706 0.204431 0.061513 0.015688 0.023650 -0.027324 
+    se:  0.332666 0.202166 0.368230 0.144392 0.039731 0.039711 0.039693 0.080329 0.090017 0.047500 0.100325 0.075134 0.025334 0.032081 0.032032 0.031386 
+  HS three-factor model (continuous, ML)
+    est: 0.553500 0.729370 1.113077 0.926146 1.179951 1.081530 0.549054 1.133839 0.844324 0.371173 0.446255 0.356203 0.799392 0.487697 0.566131 0.809316 0.979491 0.383748 0.408232 0.262225 0.173495 
+    se:  0.099665 0.109110 0.065420 0.055449 0.164987 0.151167 0.113601 0.101723 0.090623 0.047718 0.058393 0.043035 0.081382 0.074194 0.070737 0.145462 0.112106 0.086209 0.073524 0.056276 0.049315 

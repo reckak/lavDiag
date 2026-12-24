@@ -1,0 +1,206 @@
+Calls per version: 175. With lavaan 0.7-4, 154 work and 21 stop (refusals by design, see smoke.R).
+
+================ lavaan 0.6-19 against 0.7-4 ================
+Of the 154 calls that work with 0.7-4: 41 stop, 113 work; of these, 35 differ in the digest by more than 1e-6 (relative).
+
+-- calls that stop, by error message (first 170 characters)
+[22 calls] No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), 
+    hs_fiml | hopper_plot(normal); hs_fiml | hopper_plot(robust); hs_fiml | resid_reference(normal); hs_fiml | resid_reference(robust); hs_mg | hopper_plot(normal); hs_mg | hopper_plot(robust); hs_mg | resid_reference(normal); hs_mg | resid_reference(robust); hs_ml | hopper_plot(normal); hs_ml | hopper_plot(robust); hs_ml | resid_reference(normal); hs_ml | resid_reference(robust); hs_mlr | hopper_plot(normal); hs_mlr | hopper_plot(robust); hs_mlr | resid_reference(normal); hs_mlr | resid_reference(robust); mixed | hopper_plot(robust); mixed | resid_reference(robust); mixed_mg | hopper_plot(robust); mixed_mg | resid_reference(robust); mixed_th | hopper_plot(robust); mixed_th | resid_reference(robust)
+[16 calls] No reference band is available for the Q-Q plot of this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which fai
+    hs_fiml | resid_qq(robust); hs_fiml | resid_reference(robust, qq); hs_mg | resid_qq(normal); hs_mg | resid_qq(robust); hs_mg | resid_reference(robust, qq); hs_ml | resid_qq(normal); hs_ml | resid_qq(robust); hs_ml | resid_reference(robust, qq); hs_mlr | resid_qq(robust); hs_mlr | resid_reference(robust, qq); mixed | resid_qq(robust); mixed | resid_reference(robust, qq); mixed_mg | resid_qq(robust); mixed_mg | resid_reference(robust, qq); mixed_th | resid_qq(robust); mixed_th | resid_reference(robust, qq)
+[3 calls] `resid_qq()` needs residual z-statistics or SE to compute them, but neither `z` nor `se` are available from `resid_cor()`.
+    mixed | resid_qq; mixed_mg | resid_qq; mixed_th | resid_qq
+
+-- digests that differ: call, lavaan 0.7-4, lavaan 0.6-19, relative difference
+mixed_mg | resid_cor                            25.799305      1.2721396  9.51e-01
+mixed | hopper_plot                             10.488505     0.52618488  9.50e-01
+mixed | resid_cor                               10.488505     0.52618488  9.50e-01
+mixed_th | hopper_plot                          10.488468     0.52618439  9.50e-01
+mixed_th | resid_cor                            10.488468     0.52618439  9.50e-01
+mixed_mg | hopper_plot                          70.799305       46.27214  3.46e-01
+mixed_mg | parameter_estimates(std.all)          435.8901      447.98205  2.77e-02
+mixed_th | factor_scores(se=TRUE)               510579.41      509333.64  2.44e-03
+ord | factor_scores(se=TRUE)                    46999.265       46890.51  2.31e-03
+mixed | factor_scores(se=TRUE)                  510405.97      509263.83  2.24e-03
+mixed | parameter_estimates(std.all)            204.96968      205.40411  2.12e-03
+mixed_th | parameter_estimates(std.all)         204.96995       205.4041  2.12e-03
+mixed_mg | factor_scores(se=TRUE)               2021893.8      2019546.1  1.16e-03
+ord | parameter_estimates(std.all)              71.839348      71.908715  9.66e-04
+mixed_mg | item_plot                            96764.207      96808.626  4.59e-04
+mixed_mg | augment                              2069598.4      2069098.7  2.41e-04
+mixed_mg | prepare(plan=none)                   85595.885      85579.063  1.97e-04
+mixed | item_plot                               18333.809      18330.636  1.73e-04
+mixed_mg | item_data(seq)                         2199438        2199765  1.49e-04
+mixed_mg | lavPredict_parallel(seq)             2019692.4      2019546.1  7.24e-05
+mixed_th | prepare(plan=none)                   22694.961      22693.966  4.38e-05
+mixed | prepare(plan=none)                      22688.813      22687.821  4.37e-05
+mixed | item_data(seq)                           578610.7      578592.92  3.07e-05
+mixed_th | augment                              534188.15      534176.78  2.13e-05
+mixed | augment                                 533957.67      533946.69  2.06e-05
+mixed_mg | factor_scores(method=EBM)            2018756.8      2018782.1  1.25e-05
+ord | augment                                   52660.133      52659.779  6.72e-06
+mixed_th | lavPredict_parallel(seq)             509335.37      509333.64  3.40e-06
+hs_fiml | resid_cor                             61.944296      61.944088  3.36e-06
+mixed_th | plausible_values                     1021384.2      1021380.9  3.23e-06
+mixed | lavPredict_parallel(seq)                509265.36      509263.83  3.00e-06
+mixed | plausible_values                        1021256.8      1021253.9  2.84e-06
+mixed_th | factor_scores(method=EBM)            508860.21      508859.15  2.08e-06
+hs_fiml | resid_qq                              108.44442      108.44421  1.94e-06
+mixed | factor_scores(method=EBM)               508822.73      508821.78  1.87e-06
+
+-- warnings that lavaan 0.7-4 does not give (first 200 characters): number of calls
+[14] lavaan->lav_predict_internal(): standard errors not available (yet) for non-normal data || The rule "se" for extreme factor scores needs standard errors of the ML scores, which lavaan did not return; 
+[4] lavPredict_parallel() is deprecated; use factor_scores() instead. See help("lavPredict_parallel") for the differences in the output. || lavaan->lav_predict_internal(): standard errors not available (y
+
+================ lavaan 0.6-20 against 0.7-4 ================
+Of the 154 calls that work with 0.7-4: 41 stop, 113 work; of these, 35 differ in the digest by more than 1e-6 (relative).
+
+-- calls that stop, by error message (first 170 characters)
+[22 calls] No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), 
+    hs_fiml | hopper_plot(normal); hs_fiml | hopper_plot(robust); hs_fiml | resid_reference(normal); hs_fiml | resid_reference(robust); hs_mg | hopper_plot(normal); hs_mg | hopper_plot(robust); hs_mg | resid_reference(normal); hs_mg | resid_reference(robust); hs_ml | hopper_plot(normal); hs_ml | hopper_plot(robust); hs_ml | resid_reference(normal); hs_ml | resid_reference(robust); hs_mlr | hopper_plot(normal); hs_mlr | hopper_plot(robust); hs_mlr | resid_reference(normal); hs_mlr | resid_reference(robust); mixed | hopper_plot(robust); mixed | resid_reference(robust); mixed_mg | hopper_plot(robust); mixed_mg | resid_reference(robust); mixed_th | hopper_plot(robust); mixed_th | resid_reference(robust)
+[16 calls] No reference band is available for the Q-Q plot of this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which fai
+    hs_fiml | resid_qq(robust); hs_fiml | resid_reference(robust, qq); hs_mg | resid_qq(normal); hs_mg | resid_qq(robust); hs_mg | resid_reference(robust, qq); hs_ml | resid_qq(normal); hs_ml | resid_qq(robust); hs_ml | resid_reference(robust, qq); hs_mlr | resid_qq(robust); hs_mlr | resid_reference(robust, qq); mixed | resid_qq(robust); mixed | resid_reference(robust, qq); mixed_mg | resid_qq(robust); mixed_mg | resid_reference(robust, qq); mixed_th | resid_qq(robust); mixed_th | resid_reference(robust, qq)
+[3 calls] `resid_qq()` needs residual z-statistics or SE to compute them, but neither `z` nor `se` are available from `resid_cor()`.
+    mixed | resid_qq; mixed_mg | resid_qq; mixed_th | resid_qq
+
+-- digests that differ: call, lavaan 0.7-4, lavaan 0.6-20, relative difference
+mixed_mg | resid_cor                            25.799305      1.2721396  9.51e-01
+mixed | hopper_plot                             10.488505     0.52618488  9.50e-01
+mixed | resid_cor                               10.488505     0.52618488  9.50e-01
+mixed_th | hopper_plot                          10.488468     0.52618439  9.50e-01
+mixed_th | resid_cor                            10.488468     0.52618439  9.50e-01
+mixed_mg | hopper_plot                          70.799305       46.27214  3.46e-01
+mixed_mg | parameter_estimates(std.all)          435.8901      447.98205  2.77e-02
+mixed_th | factor_scores(se=TRUE)               510579.41      509333.64  2.44e-03
+ord | factor_scores(se=TRUE)                    46999.265       46890.51  2.31e-03
+mixed | factor_scores(se=TRUE)                  510405.97      509263.83  2.24e-03
+mixed | parameter_estimates(std.all)            204.96968      205.40411  2.12e-03
+mixed_th | parameter_estimates(std.all)         204.96995       205.4041  2.12e-03
+mixed_mg | factor_scores(se=TRUE)               2021893.8      2019546.1  1.16e-03
+ord | parameter_estimates(std.all)              71.839348      71.908715  9.66e-04
+mixed_mg | item_plot                            96764.207      96808.626  4.59e-04
+mixed_mg | augment                              2069598.4      2069098.7  2.41e-04
+mixed_mg | prepare(plan=none)                   85595.885      85579.063  1.97e-04
+mixed | item_plot                               18333.809      18330.636  1.73e-04
+mixed_mg | item_data(seq)                         2199438        2199765  1.49e-04
+mixed_mg | lavPredict_parallel(seq)             2019692.4      2019546.1  7.24e-05
+mixed_th | prepare(plan=none)                   22694.961      22693.966  4.38e-05
+mixed | prepare(plan=none)                      22688.813      22687.821  4.37e-05
+mixed | item_data(seq)                           578610.7      578592.92  3.07e-05
+mixed_th | augment                              534188.15      534176.78  2.13e-05
+mixed | augment                                 533957.67      533946.69  2.06e-05
+mixed_mg | factor_scores(method=EBM)            2018756.8      2018782.1  1.25e-05
+ord | augment                                   52660.133      52659.779  6.72e-06
+mixed_th | lavPredict_parallel(seq)             509335.37      509333.64  3.40e-06
+hs_fiml | resid_cor                             61.944296      61.944088  3.36e-06
+mixed_th | plausible_values                     1021384.2      1021380.9  3.23e-06
+mixed | lavPredict_parallel(seq)                509265.36      509263.83  3.00e-06
+mixed | plausible_values                        1021256.8      1021253.9  2.84e-06
+mixed_th | factor_scores(method=EBM)            508860.21      508859.15  2.08e-06
+hs_fiml | resid_qq                              108.44442      108.44421  1.94e-06
+mixed | factor_scores(method=EBM)               508822.73      508821.78  1.87e-06
+
+-- warnings that lavaan 0.7-4 does not give (first 200 characters): number of calls
+[14] lavaan->lav_predict_internal(): standard errors not available (yet) for non-normal data || The rule "se" for extreme factor scores needs standard errors of the ML scores, which lavaan did not return; 
+[4] lavPredict_parallel() is deprecated; use factor_scores() instead. See help("lavPredict_parallel") for the differences in the output. || lavaan->lav_predict_internal(): standard errors not available (y
+
+================ lavaan 0.6-21 against 0.7-4 ================
+Of the 154 calls that work with 0.7-4: 41 stop, 113 work; of these, 35 differ in the digest by more than 1e-6 (relative).
+
+-- calls that stop, by error message (first 170 characters)
+[22 calls] No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), 
+    hs_fiml | hopper_plot(normal); hs_fiml | hopper_plot(robust); hs_fiml | resid_reference(normal); hs_fiml | resid_reference(robust); hs_mg | hopper_plot(normal); hs_mg | hopper_plot(robust); hs_mg | resid_reference(normal); hs_mg | resid_reference(robust); hs_ml | hopper_plot(normal); hs_ml | hopper_plot(robust); hs_ml | resid_reference(normal); hs_ml | resid_reference(robust); hs_mlr | hopper_plot(normal); hs_mlr | hopper_plot(robust); hs_mlr | resid_reference(normal); hs_mlr | resid_reference(robust); mixed | hopper_plot(robust); mixed | resid_reference(robust); mixed_mg | hopper_plot(robust); mixed_mg | resid_reference(robust); mixed_th | hopper_plot(robust); mixed_th | resid_reference(robust)
+[16 calls] No reference band is available for the Q-Q plot of this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which fai
+    hs_fiml | resid_qq(robust); hs_fiml | resid_reference(robust, qq); hs_mg | resid_qq(normal); hs_mg | resid_qq(robust); hs_mg | resid_reference(robust, qq); hs_ml | resid_qq(normal); hs_ml | resid_qq(robust); hs_ml | resid_reference(robust, qq); hs_mlr | resid_qq(robust); hs_mlr | resid_reference(robust, qq); mixed | resid_qq(robust); mixed | resid_reference(robust, qq); mixed_mg | resid_qq(robust); mixed_mg | resid_reference(robust, qq); mixed_th | resid_qq(robust); mixed_th | resid_reference(robust, qq)
+[3 calls] `resid_qq()` needs residual z-statistics or SE to compute them, but neither `z` nor `se` are available from `resid_cor()`.
+    mixed | resid_qq; mixed_mg | resid_qq; mixed_th | resid_qq
+
+-- digests that differ: call, lavaan 0.7-4, lavaan 0.6-21, relative difference
+mixed_mg | resid_cor                            25.799305      1.2721396  9.51e-01
+mixed | hopper_plot                             10.488505     0.52618488  9.50e-01
+mixed | resid_cor                               10.488505     0.52618488  9.50e-01
+mixed_th | hopper_plot                          10.488468     0.52618439  9.50e-01
+mixed_th | resid_cor                            10.488468     0.52618439  9.50e-01
+mixed_mg | hopper_plot                          70.799305       46.27214  3.46e-01
+mixed_mg | parameter_estimates(std.all)          435.8901      447.98205  2.77e-02
+mixed_th | factor_scores(se=TRUE)               510579.41      509333.64  2.44e-03
+ord | factor_scores(se=TRUE)                    46999.265       46890.51  2.31e-03
+mixed | factor_scores(se=TRUE)                  510405.97      509263.83  2.24e-03
+mixed | parameter_estimates(std.all)            204.96968      205.40411  2.12e-03
+mixed_th | parameter_estimates(std.all)         204.96995       205.4041  2.12e-03
+mixed_mg | factor_scores(se=TRUE)               2021893.8      2019546.1  1.16e-03
+ord | parameter_estimates(std.all)              71.839348      71.908715  9.66e-04
+mixed_mg | item_plot                            96764.207      96808.626  4.59e-04
+mixed_mg | augment                              2069598.4      2069098.7  2.41e-04
+mixed_mg | prepare(plan=none)                   85595.885      85579.063  1.97e-04
+mixed | item_plot                               18333.809      18330.636  1.73e-04
+mixed_mg | item_data(seq)                         2199438        2199765  1.49e-04
+mixed_mg | lavPredict_parallel(seq)             2019692.4      2019546.1  7.24e-05
+mixed_th | prepare(plan=none)                   22694.961      22693.966  4.38e-05
+mixed | prepare(plan=none)                      22688.813      22687.821  4.37e-05
+mixed | item_data(seq)                           578610.7      578592.92  3.07e-05
+mixed_th | augment                              534188.15      534176.78  2.13e-05
+mixed | augment                                 533957.67      533946.69  2.06e-05
+mixed_mg | factor_scores(method=EBM)            2018756.8      2018782.1  1.25e-05
+ord | augment                                   52660.133      52659.779  6.72e-06
+mixed_th | lavPredict_parallel(seq)             509335.37      509333.64  3.40e-06
+hs_fiml | resid_cor                             61.944296      61.944088  3.36e-06
+mixed_th | plausible_values                     1021384.2      1021380.9  3.23e-06
+mixed | lavPredict_parallel(seq)                509265.36      509263.83  3.00e-06
+mixed | plausible_values                        1021256.8      1021253.9  2.84e-06
+mixed_th | factor_scores(method=EBM)            508860.21      508859.15  2.08e-06
+hs_fiml | resid_qq                              108.44442      108.44421  1.94e-06
+mixed | factor_scores(method=EBM)               508822.73      508821.78  1.87e-06
+
+-- warnings that lavaan 0.7-4 does not give (first 200 characters): number of calls
+[14] lavaan->lav_predict_internal(): standard errors not available (yet) for non-normal data || The rule "se" for extreme factor scores needs standard errors of the ML scores, which lavaan did not return; 
+[4] lavPredict_parallel() is deprecated; use factor_scores() instead. See help("lavPredict_parallel") for the differences in the output. || lavaan->lav_predict_internal(): standard errors not available (y
+
+================ lavaan 0.7-2 against 0.7-4 ================
+Of the 154 calls that work with 0.7-4: 38 stop, 116 work; of these, 32 differ in the digest by more than 1e-6 (relative).
+
+-- calls that stop, by error message (first 170 characters)
+[22 calls] No reference for the residual correlations is available for this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), 
+    hs_fiml | hopper_plot(normal); hs_fiml | hopper_plot(robust); hs_fiml | resid_reference(normal); hs_fiml | resid_reference(robust); hs_mg | hopper_plot(normal); hs_mg | hopper_plot(robust); hs_mg | resid_reference(normal); hs_mg | resid_reference(robust); hs_ml | hopper_plot(normal); hs_ml | hopper_plot(robust); hs_ml | resid_reference(normal); hs_ml | resid_reference(robust); hs_mlr | hopper_plot(normal); hs_mlr | hopper_plot(robust); hs_mlr | resid_reference(normal); hs_mlr | resid_reference(robust); mixed | hopper_plot(robust); mixed | resid_reference(robust); mixed_mg | hopper_plot(robust); mixed_mg | resid_reference(robust); mixed_th | hopper_plot(robust); mixed_th | resid_reference(robust)
+[16 calls] No reference band is available for the Q-Q plot of this model. The reference for the residual correlations needs `constraints.nullspace` from lavaan::lavTech(), which fai
+    hs_fiml | resid_qq(robust); hs_fiml | resid_reference(robust, qq); hs_mg | resid_qq(normal); hs_mg | resid_qq(robust); hs_mg | resid_reference(robust, qq); hs_ml | resid_qq(normal); hs_ml | resid_qq(robust); hs_ml | resid_reference(robust, qq); hs_mlr | resid_qq(robust); hs_mlr | resid_reference(robust, qq); mixed | resid_qq(robust); mixed | resid_reference(robust, qq); mixed_mg | resid_qq(robust); mixed_mg | resid_reference(robust, qq); mixed_th | resid_qq(robust); mixed_th | resid_reference(robust, qq)
+
+-- digests that differ: call, lavaan 0.7-4, lavaan 0.7-2, relative difference
+mixed_mg | parameter_estimates(std.all)          435.8901      447.98205  2.77e-02
+mixed_th | hopper_plot                          10.488468      10.525296  3.51e-03
+mixed_th | resid_cor                            10.488468      10.525296  3.51e-03
+mixed | hopper_plot                             10.488505      10.525321  3.51e-03
+mixed | resid_cor                               10.488505      10.525321  3.51e-03
+mixed | parameter_estimates(std.all)            204.96968      205.40411  2.12e-03
+mixed_th | parameter_estimates(std.all)         204.96995       205.4041  2.12e-03
+mixed_mg | resid_cor                            25.799305      25.852795  2.07e-03
+mixed_th | resid_qq                             29.676049      29.712877  1.24e-03
+mixed | resid_qq                                29.676086      29.712902  1.24e-03
+ord | parameter_estimates(std.all)              71.839348      71.908715  9.66e-04
+mixed_mg | resid_qq                             64.174466      64.227957  8.34e-04
+mixed_mg | hopper_plot                          70.799305      70.852795  7.56e-04
+mixed | item_plot                               18333.809      18330.636  1.73e-04
+mixed_mg | item_plot                            96764.207      96754.458  1.01e-04
+mixed_th | prepare(plan=none)                   22694.961      22693.966  4.38e-05
+mixed | prepare(plan=none)                      22688.813      22687.821  4.37e-05
+mixed | item_data(seq)                           578610.7      578592.92  3.07e-05
+mixed_th | augment                              534188.15      534176.78  2.13e-05
+mixed | augment                                 533957.67      533946.69  2.06e-05
+mixed_mg | item_data(seq)                         2199438        2199402  1.64e-05
+mixed_mg | augment                              2069598.4      2069565.5  1.59e-05
+mixed_th | factor_scores(se=TRUE)               510579.41      510575.67  7.33e-06
+ord | augment                                   52660.133      52659.779  6.72e-06
+mixed | factor_scores(se=TRUE)                  510405.97      510402.72  6.37e-06
+mixed_mg | prepare(plan=none)                   85595.885      85596.293  4.77e-06
+mixed_th | lavPredict_parallel(seq)             509335.37      509333.64  3.40e-06
+mixed_th | plausible_values                     1021384.2      1021380.9  3.23e-06
+mixed | lavPredict_parallel(seq)                509265.36      509263.83  3.00e-06
+mixed | plausible_values                        1021256.8      1021253.9  2.84e-06
+mixed_th | factor_scores(method=EBM)            508860.21      508859.15  2.08e-06
+mixed | factor_scores(method=EBM)               508822.73      508821.78  1.87e-06
+
+-- warnings that lavaan 0.7-4 does not give (first 200 characters): number of calls
+[1] item_data(): 641 of 2000 cases (32%) had extreme or non-finite ML factor scores (no finite ML estimate, typically all indicators of a factor in the lowest or highest category) and were re-scored with 
+
+================ lavaan 0.7-3 against 0.7-4 ================
+Of the 154 calls that work with 0.7-4: 0 stop, 154 work; of these, 0 differ in the digest by more than 1e-6 (relative).

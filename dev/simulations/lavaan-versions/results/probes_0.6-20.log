@@ -1,0 +1,39 @@
+lavaan 0.6.20 
+
+1. lavResiduals(): argument for the structured h1 covariance matrix
+  h1.acov  ok, se of x1-x2 = 0.0155999909
+  h1_acov  ERROR: unused argument (h1_acov = "structured")
+  default  se of x1-x2 = 0.0148411065
+
+2. lavTech(): items that the references read
+  wls.v                      ok
+  h1.information.expected    ok
+  h1.information.observed    ok
+  nobs                       ok
+  delta                      ok
+  delta.rownames             ok
+  coverage                   ok
+  data                       ok
+  gamma                      ok
+  constraints.nullspace      ERROR: lavaan->lavInspect.lavaan(): what argument unknown: "constraints.nullspace"
+  model with one equality constraint: lavTech() gives an error | internal slot Model@eq.constraints.K is 21 x 20 
+
+3. lavPredict() for a model with ordinal indicators
+  method = "ml", se = "standard": standard errors NOT returned | warning: lavaan->lav_predict_internal(): standard errors not available (yet) for non-normal data 
+  method = "EAP": ERROR: lavaan->lav_predict_eta(): unkown method: eap. 
+  arguments parallel, ncpus, cl: FALSE 
+
+4. lavResiduals(se = TRUE) for ordinal and continuous indicators together (.fit_mixed())
+   standard errors NOT returned 
+
+5. Three-factor model for x1-x9 divided by 100 (test-resid_qq_helpers.R)
+  converged: FALSE | iterations: 1419 | warnings of cfa(): lavaan->lav_lavaan_step11_estoptim(): Model estimation FAILED! Returning starting values. 
+  resid_cor(): ERROR: lavaan convergence check failed: Model did not converge. 
+
+6. Estimates of lavaan for two fixtures (free parameters, 6 decimals)
+  .fit_mixed() (ordinal and continuous, WLSMV)
+    est: 0.971732 0.653608 1.124331 0.481660 0.072756 0.050154 -0.007520 0.822943 0.766202 0.935009 0.256293 0.203144 0.061345 0.015688 0.023650 -0.027324 
+    se:  0.322267 0.206671 0.355362 0.147140 0.039691 0.039671 0.039654 0.077499 0.088474 0.045596 0.097731 0.072381 0.024956 0.032107 0.032028 0.031375 
+  HS three-factor model (continuous, ML)
+    est: 0.553500 0.729370 1.113077 0.926146 1.179951 1.081530 0.549054 1.133839 0.844324 0.371173 0.446255 0.356203 0.799392 0.487697 0.566131 0.809316 0.979491 0.383748 0.408232 0.262225 0.173495 
+    se:  0.099665 0.109110 0.065420 0.055449 0.164987 0.151167 0.113601 0.101723 0.090623 0.047718 0.058393 0.043035 0.081382 0.074194 0.070737 0.145462 0.112106 0.086209 0.073524 0.056276 0.049315 

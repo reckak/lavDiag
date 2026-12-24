@@ -1,0 +1,25 @@
+lavaan 0.7-3: 1 of 270 tests with a failure or an error, 4 skipped
+
+  test-resid_qq_helpers.R              1 of  29
+
+[SKIP x1] test-plausible_values.R :: ordinal and mixed models: the draws have the moments of lavaan's EAP scores
+Reason: lavaan::lavPredict() has no method "EAP": lavaan->lav_predict_eta():  
+   unknown method: eap.
+
+[SKIP x1] test-plausible_values.R :: strongly discriminating binary items: the defaults give independent draws
+Reason: lavaan::lavPredict() has no method "EAP": lavaan->lav_predict_eta():  
+   unknown method: eap.
+
+[SKIP x1] test-plausible_values.R :: ordinal models with missing data: missing responses are not truncated
+Reason: lavaan::lavPredict() has no method "EAP": lavaan->lav_predict_eta():  
+   unknown method: eap.
+
+[SKIP x1] test-plausible_values.R :: residual covariances: draws of the latent responses item by item
+Reason: lavaan::lavPredict() has no method "EAP": lavaan->lav_predict_eta():  
+   unknown method: eap.
+
+[ERROR x1] test-resid_qq_helpers.R :: small residuals are not divided by their standard error, as in lavaan
+Error: lavaan convergence check failed: Model did not converge.
+
+==== warnings: number and message (first 200 characters) ====
+   1  lavaan->lav_sam_global_test(): the Yuan & Chan (2002) scaled test statistic (test = "yuan.chan") is not available for this model; the standard (unscaled) test is reported instead.
