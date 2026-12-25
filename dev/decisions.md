@@ -142,6 +142,50 @@ simulation studies cited as evidence are indexed in
   response patterns (`NEWS.md`, "Factor scores").
 - **Decided by:** not recorded.
 
+### 38. Ordinal items go to `lavPredict(newdata = )` as ordered factors with the labels of the data
+
+- **Date:** 2026-12-25. No result changes with lavaan 0.7-4.
+- **Decision:** for the re-scoring of entry 4, each ordinal item of `newdata` is an
+  ordered factor whose levels are the category labels of the fitted data, in category
+  order (`.ordinal_codes_to_factors()`, labels from `ov_ordinal_levels`). Before, the
+  items were lavaan's internal codes 1, ..., K. The dummy rows with all categories stay.
+- **Why:** lavaan 0.7-4 numbers the categories that it finds in `newdata`, so the codes
+  were read correctly whatever the labels were. From the development version 0.7-4.3537 on
+  (upstream commit 5e80114, issue 665 of yrosseel/lavaan), lavaan matches the values of
+  `newdata` to the labels of the fitted data. The codes then stop the re-scoring for items
+  that are not coded 1, ..., K (`factor_scores()` warned and kept the ML scores), and for
+  ordered factors whose labels are the numbers 1, ..., K in another order they are matched
+  to other categories without any message. A factor with the levels of the fitted data is
+  read correctly by both versions: 0.7-4 takes its level codes, which are the internal
+  codes when all levels occur; the later version takes a factor with the same levels by
+  its codes. `DESCRIPTION` allows both versions (entry 36).
+- **Effect:** with lavaan 0.7-4, `factor_scores()` returns the same values as before. With
+  the development version it returns the values of lavaan 0.7-4 for every coding tried.
+- **Alternatives:**
+  - The numeric labels instead of the codes (0, 1, 2 for items coded from 0). Read
+    correctly by both versions only when the labels are numbers in increasing order; not
+    possible for other labels, and wrong with lavaan 0.7-4 for the levels 3, 2, 1, which
+    it would sort.
+  - Calling `lavPredict()` differently by the version of lavaan. Needs the number of the
+    version that changed the behaviour, which is not released yet, and two paths to test.
+  - Dropping the dummy rows, which the later version no longer needs. Not possible while
+    lavaan 0.7-4 is allowed: it stops when a category is missing in `newdata`. They can go
+    when the minimum version of lavaan is one that matches by label.
+  - Scoring the flagged cases without `newdata` (EBM for all cases, then picking the
+    flagged ones). Not tried; it would score every case twice.
+- **Evidence:** `dev/simulations/newdata-labels/` (README; numbers in
+  `results/<before|after>_<version>.csv`). Of 21 data sets, the code before the change
+  re-scored 21 like lavaan's own EBM scores with lavaan 0.7-4, and 7 with lavaan
+  0.7-4.3537: in 12 the re-scoring failed with a warning, and in 2 (ordered factors with
+  the levels 3, 2, 1) the re-scored cases differed from the reference by up to 1.76 and
+  3.67 latent standard deviations without a warning. After the change all 21 are re-scored
+  like the reference with both versions, with the digests of lavaan 0.7-4 before the
+  change. Tests: `tests/testthat/test-factor_scores.R`, block "Re-scoring and the coding
+  of the ordinal items"; they compare with lavaan's scores of the model's own data, so
+  they hold for both versions.
+- **Decided by:** the implementer; the maintainer asked for a fix that leaves the results
+  with lavaan 0.7-4 unchanged, and is informed in the pull request.
+
 ## Empirical item curves
 
 ### 7. Binary items and latent variables with few distinct scores

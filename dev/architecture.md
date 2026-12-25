@@ -19,7 +19,9 @@ fitted lavaan model (fit)
 |     +-- .fs_correct_extremes() models with ordinal items and method = "ml": rows with
 |         extreme or non-finite scores (.fs_metric(), .fs_flag_extremes()) are scored
 |         again with EBM, through newdata with dummy rows so that lavaan sees all
-|         categories / non-zero variances. Default rule "se" (.fs_metric_se()):
+|         categories / non-zero variances; ordinal items go there as ordered factors
+|         with the labels of the fitted data (.ordinal_codes_to_factors()), see
+|         "Category values". Default rule "se" (.fs_metric_se()):
 |         SE of the ML score / model-implied latent SD of the group (.fs_lv_sd())
 |     +-- .fs_transform()        optional rescaling to the model-implied moments
 |     +-- .fs_finalize()         ordinal items: lavaan's codes 1..K replaced by the
@@ -329,8 +331,8 @@ tau_{c-1} < y* <= tau_c, so under both parameterizations
 ### Category values
 
 lavaan converts an ordinal item to an ordered factor and stores the codes
-1..K of its categories (`lavInspect(fit, "data")`, also the data passed to
-`lavPredict()`). The category labels survive only in `lavaan::varTable(fit)`
+1..K of its categories (`lavInspect(fit, "data")`, also the data that
+`lavPredict()` scores). The category labels survive only in `lavaan::varTable(fit)`
 (`lnam`, the labels joined by "|"; `nlev` = K): the levels of an ordered
 factor, or the sorted values of a numeric item listed in `ordered =`. lavaan
 stops with an error when a category is empty in a group, so all groups share
@@ -341,16 +343,35 @@ the same K categories.
   strictly increasing (0, 1, 2 for items coded from 0; 0, 1, 5), otherwise
   1..K (non-numeric labels). `model_info()` stores them as
   `ov_ordinal_levels` and `ov_ordinal_scores`; `.ordinal_scores(fit, info)`
-  reads them from `info` or, for `info` objects without the field, from `fit`.
+  and `.ordinal_levels(fit, info)` read them from `info` or, for `info`
+  objects without the field, from `fit`.
 - `.ordinal_params()` adds them to each item as `scores`; `.augment_ordinal()`
   and `.prepare_ordinal()` use them for E[Y], its SE and CI, and
   `.augment_ordinal()` computes residuals as observed value minus E[Y] on the
   same values and names the probability columns after them
   (`.pr_X0__<item>`).
-- `factor_scores()` keeps the codes 1..K for every `lavPredict()` call (the
-  re-scoring of extreme scores with its dummy rows) and replaces them by the
+- `factor_scores()` works on the codes 1..K (its dummy rows for the
+  re-scoring of extreme scores are built from them) and replaces them by the
   scores only in its output (`.ordinal_codes_to_scores()`), so `augment()`
   and `item_data()` see the observed items on the same values.
+- `lavaan::lavPredict(newdata = )` does not get the codes. For the re-scoring,
+  `.ordinal_codes_to_factors()` turns each ordinal item of `newdata` into an
+  ordered factor with the labels of the fitted data, in category order
+  (`.ordinal_levels(fit, info)`, i.e. `ov_ordinal_levels`). lavaan 0.7-4 reads
+  the categories of `newdata` from the values present there, in sorted order
+  (for a factor: the order of its levels); with all categories present, which
+  the dummy rows ensure, the factor gives the codes 1..K again. Later versions
+  (0.7-4.3537, upstream issue 665 of yrosseel/lavaan) match the values of
+  `newdata` to the labels of the fitted data: the codes 1..K are then an error
+  for items coded 0, 1, 2, and are matched to the wrong categories without an
+  error when the labels are the numbers 1..K in another order (an ordered
+  factor with the levels 3, 2, 1). A factor with the same levels as the fitted
+  data is taken by its level codes. Labels that contain `|` cannot be split
+  back from `lnam`; `.ordinal_categories()` then gives the levels `"1"`..`"K"`
+  with a warning, and lavaan, which cannot split them either, takes a factor
+  with K levels by its codes. This is the only place where
+  lavDiag passes ordinal items to lavaan as `newdata` (decision 38;
+  `dev/simulations/newdata-labels/`).
 - `item_data()` takes `ord_value_map` and `rng_by_item` of ordinal items from
   the scores. Its `ocat` GAMs are fitted to `as.integer(ordered(y))`, which
   equals the category number because the scores are increasing.

@@ -379,10 +379,19 @@
 #' Flag extreme ML factor scores and re-score those cases
 #'
 #' The flagged cases are scored again with `fallback_method` through
-#' `lavaan::lavPredict(newdata = )`. lavaan counts the categories of ordinal
-#' items (and needs non-zero variances of continuous items) in `newdata`, so
-#' dummy rows with all categories and two distinct values per continuous item
-#' are prepended per group and dropped afterwards.
+#' `lavaan::lavPredict(newdata = )`. How lavaan reads ordinal items in `newdata`
+#' depends on its version:
+#' * lavaan 0.7-4 numbers the categories present in `newdata` (per group), so
+#'   every category must occur there;
+#' * later versions match the values to the category labels of the fitted data
+#'   (yrosseel/lavaan issue 665), so the codes 1..K fail or, when the labels are
+#'   the same numbers in another order, are taken for other categories.
+#'
+#' The ordinal items are therefore passed as ordered factors with the labels of
+#' the fitted data (`.ordinal_codes_to_factors()`), which both read correctly.
+#' For lavaan 0.7-4, and for the non-zero variances of continuous items that
+#' lavaan needs, dummy rows with all categories and two distinct values per
+#' continuous item are prepended per group and dropped afterwards.
 #'
 #' @param fit lavaan object.
 #' @param info `model_info(fit)`.
@@ -436,6 +445,8 @@
   ix    <- c(rep(NA_integer_, nrow(dummy)), seq_len(nrow(sub_df)))
   nd_gid <- if (is_mg) match(as.character(nd[[gvar]]), labels) else rep(1L, nrow(nd))
   n_nd   <- tabulate(nd_gid, nbins = n_groups)
+  # Codes 1..K to labelled factors, which every version of lavaan reads correctly
+  nd     <- .ordinal_codes_to_factors(nd, .ordinal_levels(fit, info))
 
   rescored <- tryCatch(
     .fs_lavaan_scores(fit, method = fallback_method, se = !is.null(se), lv = lv,
@@ -537,12 +548,37 @@
   else df |> dplyr::group_split(.data[[group_var]], .keep = TRUE) |> lapply(build_for_group) |> dplyr::bind_rows()
 }
 
-# Ordinal codes back to category values -------------------------------------
-# lavaan's data hold ordinal items as codes 1..K. Replace them in the output
-# with the category values of each item (`scores`, a named list from
-# .ordinal_categories(): e.g. 0, 1, 2 for items coded from 0). Missing values
-# stay missing. Called once, after the last lavPredict() call, because the
-# re-scoring of extreme scores passes these columns to lavaan as newdata.
+# Ordinal codes back to category labels and values --------------------------
+# lavaan's data hold ordinal items as codes 1..K, and factor_scores() keeps
+# these codes until its output is assembled. Only the copy that the re-scoring
+# of extreme scores passes to lavaan as newdata is converted before.
+
+# Replace the codes with ordered factors that carry the category labels of each
+# item (`levels`, a named list from .ordinal_levels(), in category order).
+# Missing values stay missing; an item without labels (NULL) keeps its codes.
+#' @noRd
+#' @keywords internal
+.ordinal_codes_to_factors <- function(df, levels) {
+  for (j in intersect(names(levels), names(df))) {
+    lab <- levels[[j]]
+    if (is.null(lab)) next
+    x   <- as.vector(df[[j]])
+    idx <- match(x, seq_along(lab))
+    bad <- !is.na(x) & is.na(idx)
+    if (any(bad)) {
+      rlang::abort(paste0(
+        "Ordinal indicator '", j, "' has values outside its category codes 1..",
+        length(lab), " (e.g. ", x[bad][1L], ")."
+      ))
+    }
+    df[[j]] <- factor(lab[idx], levels = lab, ordered = TRUE)
+  }
+  df
+}
+
+# Replace the codes in the output with the category values of each item
+# (`scores`, a named list from .ordinal_categories(): e.g. 0, 1, 2 for items
+# coded from 0). Missing values stay missing.
 #' @noRd
 #' @keywords internal
 .ordinal_codes_to_scores <- function(df, scores) {
