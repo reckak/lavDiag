@@ -17,7 +17,7 @@ test_that("resid_cor returns residual correlation table with cor and z/se", {
 same <- function(fit, type) {
   x <- suppressWarnings(lavaan::lavResiduals(fit, type = type, se = TRUE))
   r <- resid_cor(fit, type = type)
-  expect_named(r, c("v1", "v2", "pair", "cor", "abs_cor", "se", "z",
+  expect_named(r, c("v1", "v2", "pair", "cor", "abs_cor", "se", "z", "p_value", "p_adjusted",
                     if (lavaan::lavInspect(fit, "ngroups") > 1L) "group"))
   expect_identical(r$abs_cor, abs(r$cor))
   if ("group" %in% names(r)) {
@@ -64,10 +64,71 @@ test_that(".resid_cor_table(se = FALSE) returns the same residuals without stand
   for (fit in list(.fit_hs_cont(estimator = "MLR"), .fit_hs_cont(group = "school"))) {
     r <- resid_cor(fit)
     calls <- residual_calls(x <- .resid_cor_table(fit, "cor.bentler", se = FALSE))
-    expect_identical(x, r[setdiff(names(r), c("se", "z"))])
+    expect_identical(x, r[setdiff(names(r), c("se", "z", "p_value", "p_adjusted"))])
     expect_length(calls, 1)
     for (a in c("se", "zstat", "summary")) expect_identical(calls[[1]][[a]], FALSE)
   }
+})
+
+# p-values -----------------------------------------------------------------------------
+
+# Holm's step-down correction by hand
+holm <- function(p) {
+  o <- order(p)
+  pmin(1, cummax((length(p) - seq_along(p) + 1) * p[o]))[order(o)]
+}
+
+test_that("p_value is the two-sided normal p-value of z, p_adjusted the one after Holm", {
+  r <- resid_cor(.fit_hs_cont())
+  expect_equal(r$p_value, 2 * (1 - stats::pnorm(abs(r$z))), tolerance = 1e-8)
+  expect_equal(r$p_adjusted, holm(r$p_value), tolerance = 1e-12)
+  # the correction makes a difference in this model
+  expect_gt(sum(r$p_value < 0.05), sum(r$p_adjusted < 0.05))
+  expect_gt(sum(r$p_adjusted < 0.05), 0)
+})
+
+test_that("in multi-group models each group is corrected separately", {
+  r <- resid_cor(.fit_hs_cont(group = "school"))
+  for (g in unique(r$group)) {
+    i <- r$group == g
+    expect_equal(sum(i), 36)
+    expect_equal(r$p_adjusted[i], holm(r$p_value[i]), tolerance = 1e-12)
+  }
+  # not one correction over all groups
+  expect_true(any(abs(r$p_adjusted - holm(r$p_value)) > 1e-4))
+})
+
+test_that("every method of stats::p.adjust() works and changes only p_adjusted", {
+  fit <- .fit_hs_cont()
+  r <- resid_cor(fit)
+  expect_identical(resid_cor(fit, p_adjust = "holm"), r)
+  for (method in stats::p.adjust.methods) {
+    x <- resid_cor(fit, p_adjust = method)
+    expect_equal(x$p_adjusted, stats::p.adjust(r$p_value, method), tolerance = 1e-12)
+    expect_identical(x[names(x) != "p_adjusted"], r[names(r) != "p_adjusted"])
+  }
+  expect_identical(resid_cor(fit, p_adjust = "none")$p_adjusted, r$p_value)
+  expect_error(resid_cor(fit, p_adjust = "tukey"), "should be one of")
+})
+
+test_that("p-values of missing and absent z-statistics", {
+  x <- tibble::tibble(z = c(3, NA, 1), group = "a")
+  p <- .resid_cor_p_values(x, "bonferroni")
+  # a missing z is not a test
+  expect_equal(p$p_adjusted, c(2, NA, 2) * p$p_value)
+  expect_identical(is.na(p$p_value), c(FALSE, TRUE, FALSE))
+  expect_named(p, c("z", "p_value", "p_adjusted", "group"))
+  expect_identical(.resid_cor_p_values(x["group"], "holm"), x["group"])
+})
+
+test_that("a residual that is zero by construction has a p-value of 1", {
+  skip_on_cran()
+  # uncorrelated factors with three indicators each: the pairs within a factor are saturated
+  fit <- .fit_hs_cont(model = "visual =~ x1 + x2 + x3\ntextual =~ x4 + x5 + x6\nvisual ~~ 0*textual")
+  r <- resid_cor(fit)
+  zero <- r$pair %in% c("x1-x2", "x1-x3", "x2-x3", "x4-x5", "x4-x6", "x5-x6")
+  expect_equal(r$p_value[zero], rep(1, 6), tolerance = 1e-4)
+  expect_equal(r$p_adjusted, holm(r$p_value), tolerance = 1e-12)
 })
 
 # Values of `type` ---------------------------------------------------------------------

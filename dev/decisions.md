@@ -1078,6 +1078,27 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
   - The test that lavaan rejects the three values is not run on CRAN. If a later lavaan
     accepts one of them, it fails in development and this entry has to be read again.
 
+### 39. p-values in `resid_cor()`: Holm by default, corrected within each group
+
+- **Date:** 2026-12-24.
+- **Decision:** `resid_cor()` returns two more columns after `z`: `p_value`, the two-sided
+  normal p-value of `z`, and `p_adjusted`, the same after a correction for multiple testing.
+  The new last argument `p_adjust` takes the methods of `stats::p.adjust()`; its default is
+  `"holm"`. In multi-group models each group is corrected separately. Both columns are always
+  there when `z` is, also with `p_adjust = "none"`.
+- **Why:** the limits of `resid_reference()` belong to ranks, not to pairs, so a test of
+  single pairs needs p-values of their own. Holm's method controls the familywise error rate
+  under any dependence of the tests and is never less powerful than Bonferroni.
+- **Alternatives:** one correction over the pairs of all groups, as in the joint test of
+  `resid_reference()` (proposed by the agent); other methods as the default.
+- **Consequences:** the familywise error rate holds for each group, not for all groups
+  together. Pairs whose residual is zero by construction count as tests, which makes the
+  correction slightly conservative (a choice of the implementation).
+- **Evidence:** properties of the methods: help page of `stats::p.adjust()`. The values are
+  checked in `test-resid_cor.R`, section "p-values". No simulation was made of the error
+  rates of these p-values.
+- **Decided by:** the maintainer.
+
 ## Dependencies
 
 ### 36. lavaan 0.7-4 or later is required

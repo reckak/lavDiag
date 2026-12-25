@@ -95,6 +95,15 @@
   It now takes hardly any time for large models, and it works for models fitted with
   `se = "bootstrap"`, for which it stopped with an error of lavaan.
 
+### p-values of residual correlations: `resid_cor()`
+
+* The table of `resid_cor()` has two new columns after `z`: `p_value`, the two-sided p-value
+  of the z-statistic, and `p_adjusted`, the same p-value corrected for multiple testing.
+  The other columns and their values do not change.
+* New last argument `p_adjust`: the method of the correction, one of those of
+  `stats::p.adjust()`. The default is `"holm"`; `"none"` turns the correction off. In
+  multi-group models the p-values are corrected within each group.
+
 ### Types of residuals: `resid_cor()`, `resid_corrplot()`
 
 * The argument `type` of `resid_cor()` and `resid_corrplot()` now takes `"cor.bentler"`
