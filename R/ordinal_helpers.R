@@ -88,6 +88,16 @@
   info$ov_ordinal_scores %||% .ordinal_categories(fit, info$ov_ordinal)$scores
 }
 
+#' Category labels of ordinal indicators from `info`, or computed from `fit`
+#'
+#' Like `.ordinal_scores()`, for `info` objects without the field
+#' `ov_ordinal_levels`.
+#' @noRd
+#' @keywords internal
+.ordinal_levels <- function(fit, info) {
+  info$ov_ordinal_levels %||% .ordinal_categories(fit, info$ov_ordinal)$levels
+}
+
 #' Measurement parameters of ordinal indicators and their delta-method covariance
 #'
 #' @param fit A lavaan object.

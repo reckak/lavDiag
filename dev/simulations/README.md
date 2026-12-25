@@ -16,6 +16,7 @@ of the index are its entries.
 | Envelope for the residual Q-Q plot | Which points of the Q-Q plot should its reference band compare, does the band hold its level, and which information matrix should the reference use? | `resid-qq-envelope/` (with its own `README.md`) | 26-31 |
 | Computing time of the residual functions | How much time do calls and errors save if lavaan computes only what lavDiag reads? With 30 indicators, `resid_cor()` takes about 40% less, calls with a reference 9-21% less, their errors 45-84% less. | `reference-timing/` (with its own `README.md`) | 34 |
 | Versions of lavaan | Which is the oldest version of lavaan with which lavDiag works? Not a simulation: the test suite and 175 calls of the exported functions with lavaan 0.6-19 to 0.7-4. All tests pass with 0.7-4 only; one test fails with 0.7-3, 110 of 270 with 0.7-2 and 127 or 128 with 0.6. | `lavaan-versions/` (with its own `README.md`) | 36 |
+| Category labels in `lavPredict(newdata = )` | For which codings of ordinal items does the re-scoring of `factor_scores()` fail with the development version of lavaan (0.7-4.3537), which matches `newdata` to the labels of the fitted data? Not a simulation: 21 fixed data sets, both versions of lavaan, before and after the change. Before, 12 data sets were not re-scored and 2 were re-scored with the scores of other response patterns; after, all 21 give the results of lavaan 0.7-4. | `newdata-labels/` (with its own `README.md`) | 38 |
 
 ## Share of re-scored cases
 
