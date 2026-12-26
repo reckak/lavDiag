@@ -1,0 +1,7 @@
+"id","lavaan","R","datasets","analysed","not_analysed","with_warnings","fixed","refit","fixed_redrawn","refit_redrawn","rescored_share","rescore_failed_obs","rescore_failed_fixed","rescore_failed_refit","sec_per_dataset","sec_ml_scores","sec_pv_draws","sec_refit_fit","sec_refit_ml_scores","sec_refit_pv_draws","patterns_scored"
+"one12_ord_N1000_correct","0.7.4.3533",239,100,100,"",0,0,100,0,"",0.0259,0,NA,0,335.7,NA,NA,67.05,16.55,220.17,NA
+"one12_ord_N1000_quadratic","0.7.4.3533",239,50,50,"",0,0,50,0,"",0.022,0,NA,0,354.22,NA,NA,69.34,16.85,234.52,NA
+"one12_ord_N1000_ceiling","0.7.4.3533",239,50,50,"",0,0,50,0,"",0.0203,0,NA,0,290.32,NA,NA,55.94,14.3,192.21,NA
+"three09_ord_N1000_correct","0.7.4.3533",179,100,100,"",0,0,100,0,"improper solution: 115",0.4979,0,NA,0,194.17,NA,NA,31.75,17.95,124.47,NA
+"three09_ord_N1000_quadratic","0.7.4.3533",179,50,50,"",0,0,50,0,"improper solution: 17",0.4873,0,NA,0,181.62,NA,NA,29.24,17.23,116.33,NA
+"three09_ord_N1000_ceiling","0.7.4.3533",179,50,50,"",0,0,50,0,"improper solution: 23",0.476,0,NA,0,226.61,NA,NA,37.55,20.91,144.56,NA

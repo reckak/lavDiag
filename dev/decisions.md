@@ -1208,4 +1208,36 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
 Nothing here is decided; the pull request that settles a question adds its entry
 above, with the evidence.
 
-There are no open questions at present.
+The study `dev/simulations/item-fit-reference/` raises the following questions about a test for the
+fit of single items, which lavDiag does not have yet. Paths are relative to that directory; its
+`README.md`, "Results", explains the numbers.
+
+- **Is such a test offered, and with which reference?** Datasets simulated with the parameters
+  fixed at their estimates, or with the model refitted to each of them? The fixed reference rejects
+  .003 to .011 of the items of correct models at the level 0.05, the refit one .032 to .053 (5
+  plausible values, RMSD, 10 bins; `results*/summary.csv`). The refit one takes more time
+  (`results_timing/timing.csv`, `timing_fork.csv`).
+- **Which scores: plausible values or ML scores?** And how many plausible values? With the refit
+  reference, ML scores reject .003 to .012 with 4 ordinal items or 3 per factor, where about half
+  (3 per factor) or an eighth (4 items) of the cases are re-scored; one plausible value has less
+  power than five (`results*/summary.csv`, `results*/datasets.csv`).
+- **Which statistic: RMSD or Q1?** With the refit reference and 5 plausible values, Q1 has the
+  higher mean power in every form studied (`variants.csv`). It is not finite in up to 0.4% of the observed statistics with
+  ordinal items and has no unit, while the RMSD is on the scale of the item
+  (`results*/summary.csv`, column `nonfinite`).
+- **How many bins, and bins or a window?** The mean power is highest with 10 bins for continuous and
+  with 5 for ordinal items; windows have less power than bins for continuous items (`variants.csv`).
+  Is the rule for `"auto"` (6 bins at N = 300, 20 at N = 1000) to be changed or dropped?
+- **Do ties of the ordering variable need a tolerance?** Ties are defined by exact equality. ML
+  scores of ordinal items that differ by 5e-11 or less make single p-values depend on the machine
+  (`compare_platform.csv`, `compare_platform_ties.csv`) and may explain part of the dependence on
+  the version of lavaan (`results_cran/compare_lavaan.csv`). A tolerance would change the
+  statistic. Its effect on level and power has not been studied.
+- **What are users told about short scales with ordinal items?** With 4 items or 3 per factor the
+  power is .02 to .31 on plausible values (RMSD, refit), although the same misfit is found in .96
+  to 1.00 of the datasets with N = 1000 on the true latent values
+  (`results_actions_*/summary.csv`).
+- **What are users told about omitted cross-loadings?** Ordering the cases by the item's own factor
+  does not show them (at most .10 of the datasets, refit reference, continuous items;
+  `results/summary.csv`; for ordinal items only the pilot, `results_pilot/pilot_three09_ord.csv`).
+  Would another ordering variable be of use? It has not been studied.

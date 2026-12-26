@@ -1,0 +1,78 @@
+lavaan 0.7.4 (default library) - R version 4.6.2 (2026-10-29 ucrt)
+
+1. item_bin_stat() against values computed by hand
+   all equal
+
+2. fi_bin_stats() (fast, used by the study) against item_bin_stat()
+   largest relative difference, 36 settings x 16 variants: 4.4e-15
+
+3. Object with fixed parameters against the original fit (observed data),
+   fi_with_data() against that object (replicate data), and the shortcuts of the study
+   (patterns scored once, stacked datasets, one augment() for all draws) against plain calls.
+   Largest absolute differences of scores, plausible values, augment() and statistics:
+            design                   comparison scores pv augment stats
+   one04_cont_N300          fixed object vs fit      0  0       0     0
+   one04_cont_N300 fi_with_data vs fixed object      0  0       0     0
+   one04_cont_N300    shortcuts vs fixed object      0  0       0     0
+    one04_ord_N300          fixed object vs fit      0  0       0     0
+    one04_ord_N300 fi_with_data vs fixed object      0  0       0     0
+    one04_ord_N300    shortcuts vs fixed object      0  0       0     0
+   one06_cont_N300          fixed object vs fit      0  0       0     0
+   one06_cont_N300 fi_with_data vs fixed object      0  0       0     0
+   one06_cont_N300    shortcuts vs fixed object      0  0       0     0
+    one06_ord_N300          fixed object vs fit      0  0       0     0
+    one06_ord_N300 fi_with_data vs fixed object      0  0       0     0
+    one06_ord_N300    shortcuts vs fixed object      0  0       0     0
+   one12_cont_N300          fixed object vs fit      0  0       0     0
+   one12_cont_N300 fi_with_data vs fixed object      0  0       0     0
+   one12_cont_N300    shortcuts vs fixed object      0  0       0     0
+    one12_ord_N300          fixed object vs fit      0  0       0     0
+    one12_ord_N300 fi_with_data vs fixed object      0  0       0     0
+    one12_ord_N300    shortcuts vs fixed object      0  0       0     0
+ three09_cont_N300          fixed object vs fit      0  0       0     0
+ three09_cont_N300 fi_with_data vs fixed object      0  0       0     0
+ three09_cont_N300    shortcuts vs fixed object      0  0       0     0
+  three09_ord_N300          fixed object vs fit      0  0       0     0
+  three09_ord_N300 fi_with_data vs fixed object      0  0       0     0
+  three09_ord_N300    shortcuts vs fixed object      0  0       0     0
+   one06_ord_N1000          fixed object vs fit      0  0       0     0
+   one06_ord_N1000 fi_with_data vs fixed object      0  0       0     0
+   one06_ord_N1000    shortcuts vs fixed object      0  0       0     0
+   control, one loading changed by 1e-6: scores differ by up to 2.7e-06, augment() by 2.7e-06
+
+4. Moments of data simulated from the fit (1e6 cases) against lavaan's model-implied ones
+   three09_cont_N300: means 0.0017, covariances 0.0035
+   three09_ord_N300: cumulative proportions 0.0009, polychoric correlations (1e5 cases) 0.0084
+
+5. A replicate that lacks a category
+    warning: number of items to replace is not a multiple of replacement length
+    warning: number of items to replace is not a multiple of replacement length
+   fi_fixed_object(): no error
+    warning: Re-scoring of extreme factor scores with method "EBM" failed (lavaan->lav_predict_internal(): mismatch number of categories for some ordered variables in newdata compared to origin
+   fi_with_data() + factor_scores(): no error
+   fi_with_data() + plausible_values(): no error
+   fi_scores_ord(), failed re-scoring noticed: data without the category 1; complete data coded 0, 1, 2: 0
+   complete data coded 1, 2, 3: 0 with 37 cases re-scored; the same, failure provoked: 1 with 0 
+   50 replicates of 300 cases with P(category) = 0.00135: 109 datasets drawn again, expected 100;
+   categories in every kept dataset: TRUE 
+
+6. Fixed reference: p-values of a whole dataset against a plain loop (ML scores, R = 19)
+   one06_ord_N300_quadratic: statistics differ by at most 1.4e-17, p-values identical: TRUE
+   one06_cont_N300_quadratic: statistics differ by at most 2.8e-17, p-values identical: TRUE
+
+7. Refit reference against plain calls: full fit of each replicate, package functions on that
+   fit, one augment() per draw, item_bin_stat(), pooled by hand. All 32 variants, 3 replicates.
+   Relative differences of the statistics; estimates of the fit without standard errors and
+   tests, and with starting values from the observed fit, against the full fit (absolute):
+   one06_cont_N300    statistics 1.2e-15; estimates without SE 0.0e+00, other starting values 2.1e-07
+   one06_ord_N300     statistics 6.7e-15; estimates without SE 0.0e+00, other starting values 3.4e-07
+   three09_cont_N300  statistics 1.2e-15; estimates without SE 0.0e+00, other starting values 1.8e-06
+   three09_ord_N300   statistics 3.3e-15; estimates without SE 0.0e+00, other starting values 5.2e-07
+
+8. Refit reference: replicates that cannot be used, and references computed separately
+   three09_ord_N300, omitted cross-loading 0.2, 12 replicates. Not usable at first: 4 
+   Drawn again: missing category 0, fit error 0, not converged 0, improper solution 9 
+   one04_cont_N300: fixed + refit added later, or the reverse, identical to both at once: TRUE, TRUE
+   one04_ord_N300: fixed + refit added later, or the reverse, identical to both at once: TRUE, TRUE
+
+All checks passed.

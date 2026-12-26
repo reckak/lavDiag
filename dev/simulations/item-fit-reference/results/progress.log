@@ -1,0 +1,42 @@
+2026-12-25 15:40:18  START: 26 cells, 5100 datasets, references fixed and refit, 6 workers, lavaan 0.7.4, R version 4.6.2 (2026-10-29 ucrt)
+2026-12-25 15:59:59  one04_cont_N300_correct: R = 99, 300 datasets computed (23.6 s each, 19.7 min), 300 stored (0 not analysed)
+2026-12-25 16:10:29  one04_cont_N300_quadratic: R = 99, 150 datasets computed (25.1 s each, 10.5 min), 150 stored (0 not analysed)
+2026-12-25 16:21:08  one04_cont_N300_ceiling: R = 99, 150 datasets computed (25.5 s each, 10.6 min), 150 stored (0 not analysed)
+2026-12-25 16:43:19  one04_cont_N1000_correct: R = 99, 300 datasets computed (26.5 s each, 22.2 min), 300 stored (0 not analysed)
+2026-12-25 16:54:24  one04_cont_N1000_quadratic: R = 99, 150 datasets computed (26.5 s each, 11.1 min), 150 stored (0 not analysed)
+2026-12-25 17:04:07  one04_cont_N1000_ceiling: R = 99, 150 datasets computed (23.2 s each, 9.7 min), 150 stored (0 not analysed)
+2026-12-25 17:27:07  one06_cont_N300_correct: R = 119, 300 datasets computed (27.6 s each, 23.0 min), 300 stored (0 not analysed)
+2026-12-25 17:38:43  one06_cont_N300_quadratic: R = 119, 150 datasets computed (27.8 s each, 11.6 min), 150 stored (0 not analysed)
+2026-12-25 17:50:24  one06_cont_N300_ceiling: R = 119, 150 datasets computed (28.0 s each, 11.7 min), 150 stored (0 not analysed)
+2026-12-25 18:15:43  one06_cont_N1000_correct: R = 119, 300 datasets computed (30.3 s each, 25.3 min), 300 stored (0 not analysed)
+2026-12-25 18:28:15  one06_cont_N1000_quadratic: R = 119, 150 datasets computed (30.0 s each, 12.5 min), 150 stored (0 not analysed)
+2026-12-25 18:40:48  one06_cont_N1000_ceiling: R = 119, 150 datasets computed (30.0 s each, 12.6 min), 150 stored (0 not analysed)
+2026-12-25 19:31:49  one12_cont_N300_correct: R = 239, 300 datasets computed (61.0 s each, 51.0 min), 300 stored (0 not analysed)
+2026-12-25 19:53:29  one12_cont_N300_quadratic: R = 239, 150 datasets computed (51.8 s each, 21.7 min), 150 stored (0 not analysed)
+2026-12-25 20:14:46  one12_cont_N300_ceiling: R = 239, 150 datasets computed (50.9 s each, 21.3 min), 150 stored (0 not analysed)
+2026-12-25 20:59:21  one12_cont_N1000_correct: R = 239, 300 datasets computed (53.3 s each, 44.6 min), 300 stored (0 not analysed)
+2026-12-25 21:21:12  one12_cont_N1000_quadratic: R = 239, 150 datasets computed (52.3 s each, 21.9 min), 150 stored (0 not analysed)
+2026-12-25 21:43:59  one12_cont_N1000_ceiling: R = 239, 150 datasets computed (54.4 s each, 22.8 min), 150 stored (0 not analysed)
+2026-12-25 22:17:57  three09_cont_N300_correct: R = 179, 300 datasets computed (40.3 s each, 34.0 min), 300 stored (1 not analysed)
+2026-12-25 22:32:04  three09_cont_N300_quadratic: R = 179, 150 datasets computed (33.6 s each, 14.1 min), 150 stored (1 not analysed)
+2026-12-25 22:51:49  three09_cont_N300_ceiling: R = 179, 150 datasets computed (46.9 s each, 19.8 min), 150 stored (0 not analysed)
+2026-12-25 23:10:51  three09_cont_N300_crossload: R = 179, 150 datasets computed (45.8 s each, 19.0 min), 150 stored (7 not analysed)
+2026-12-25 23:52:19  three09_cont_N1000_correct: R = 179, 300 datasets computed (49.6 s each, 41.5 min), 300 stored (0 not analysed)
+2026-12-26 00:13:00  three09_cont_N1000_quadratic: R = 179, 150 datasets computed (49.5 s each, 20.7 min), 150 stored (0 not analysed)
+2026-12-26 00:34:20  three09_cont_N1000_ceiling: R = 179, 150 datasets computed (51.0 s each, 21.3 min), 150 stored (0 not analysed)
+2026-12-26 00:56:09  three09_cont_N1000_crossload: R = 179, 150 datasets computed (52.0 s each, 21.8 min), 150 stored (2 not analysed)
+2026-12-26 00:56:09  ALL DONE
+2026-12-26 14:03:51  START: 6 cells, 1200 datasets, references fixed and refit, 10 workers, lavaan 0.7.4.3533 (SIM_LAVAAN_LIB), R version 4.6.2 (2026-10-29 ucrt)
+2026-12-26 14:50:03  one06_ord_N300_correct: R = 119, 300 datasets computed (91.7 s each, 46.2 min), 300 stored (0 not analysed)
+2026-12-26 15:13:08  one06_ord_N300_quadratic: R = 119, 150 datasets computed (91.6 s each, 23.1 min), 150 stored (0 not analysed)
+2026-12-26 15:36:58  one06_ord_N300_ceiling: R = 119, 150 datasets computed (94.6 s each, 23.8 min), 150 stored (0 not analysed)
+2026-12-26 17:25:38  one06_ord_N1000_correct: R = 119, 300 datasets computed (215.0 s each, 108.7 min), 300 stored (0 not analysed)
+2026-12-26 18:16:25  one06_ord_N1000_quadratic: R = 119, 150 datasets computed (201.5 s each, 50.8 min), 150 stored (0 not analysed)
+2026-12-26 18:17:36  START: 6 cells, 1200 datasets, references fixed and refit, 10 workers, lavaan 0.7.4.3533 (SIM_LAVAAN_LIB), R version 4.6.2 (2026-10-29 ucrt)
+2026-12-26 18:17:36  one06_ord_N300_correct: already done, skipped
+2026-12-26 18:17:36  one06_ord_N300_quadratic: already done, skipped
+2026-12-26 18:17:36  one06_ord_N300_ceiling: already done, skipped
+2026-12-26 18:17:36  one06_ord_N1000_correct: already done, skipped
+2026-12-26 18:17:36  one06_ord_N1000_quadratic: already done, skipped
+2026-12-26 19:08:50  one06_ord_N1000_ceiling: R = 119, 150 datasets computed (203.2 s each, 51.2 min), 150 stored (0 not analysed)
+2026-12-26 19:08:50  ALL DONE
