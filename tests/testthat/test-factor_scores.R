@@ -390,6 +390,248 @@ test_that("a failed re-scoring keeps the ML scores and warns with lavaan's messa
   expect_identical(attr(out, "lavdiag_fs_meta")$n_corrected, 0L)
 })
 
+# Re-scoring and the coding of the ordinal items ------------------------------
+
+# lavaan holds the ordinal items as codes 1..K, and the flagged cases are scored
+# again through lavPredict(newdata = ). How lavaan reads ordinal items there
+# depends on its version: 0.7-4 numbers the categories it finds in newdata,
+# later versions look each value up among the category labels of the fitted data
+# (yrosseel/lavaan issue 665). Codes passed to the latter stop with an error
+# (labels 0, 1, 2), or are taken for other categories without any message (an
+# ordered factor with the levels 3, 2, 1). The references below are lavaan's
+# scores of the model's own data (no newdata), so they hold for every version.
+
+.ord6 <- paste0("x", 1:6)
+
+# Replace the codes 1, 2, 3 of `items` by labels[code]; `labels` is a vector or
+# a factor (then the items become factors with its levels).
+relabel <- function(d, labels, items = .ord6) {
+  d[items] <- lapply(d[items], function(x) labels[x])
+  d
+}
+fit_ord6 <- function(d, ...) {
+  lavaan::cfa(.m2, d, ordered = .ord6, estimator = "WLSMV", ...)
+}
+rev3 <- factor(1:3, levels = 3:1, ordered = TRUE)   # reverse-keyed item
+
+# Cases without an ML estimate: all observed indicators of a factor are ordinal
+# and in the category at the same end of the factor (the last one, or the first
+# one for a negative loading). One logical per case, groups stacked.
+no_ml_estimate <- function(fit) {
+  est <- lavaan::lavInspect(fit, "est")
+  if ("lambda" %in% names(est)) est <- list(est)
+  vt  <- lavaan::varTable(fit)
+  unlist(Map(function(dat, e) {
+    ends <- lapply(colnames(e$lambda), function(f) {
+      lam <- e$lambda[e$lambda[, f] != 0, f]
+      end <- vapply(names(lam), function(j) {
+        k <- vt$nlev[vt$name == j]   # 0 for a continuous item
+        x <- dat[, j]
+        # +1 / -1: at the upper / lower end of the factor, 0: in between
+        if (k == 0) 0 * x else sign(lam[[j]]) * ((x == k) - (x == 1))
+      }, numeric(nrow(dat)))
+      rowSums(end != 1, na.rm = TRUE) == 0 | rowSums(end != -1, na.rm = TRUE) == 0
+    })
+    Reduce(`|`, ends)
+  }, .fs_as_list(lavaan::lavInspect(fit, "data")), est), use.names = FALSE)
+}
+
+# `out` is factor_scores(fit, se = TRUE, flag_column = TRUE): the cases without
+# an ML estimate carry lavaan's EBM scores and standard errors, all others the
+# ML scores.
+expect_rescored <- function(out, fit, info = NULL) {
+  lv  <- lavaan::lavNames(fit, "lv")
+  ml  <- lav_stack(lavaan::lavPredict(fit, method = "ml"))
+  ebm <- lavaan::lavPredict(fit, method = "EBM", se = "standard")
+  fix <- which(out$.fs_corrected)
+  expect_gt(attr(out, "lavdiag_fs_meta")$n_corrected, 0L)
+  expect_identical(attr(out, "lavdiag_fs_meta")$n_corrected, length(fix), info = info)
+  expect_identical(out$.fs_corrected, no_ml_estimate(fit), info = info)
+  expect_equal(unname(as.matrix(out[fix, lv])), unname(lav_stack(ebm)[fix, lv, drop = FALSE]),
+               tolerance = 1e-8, info = info)
+  expect_equal(unname(as.matrix(out[fix, paste0(".se_", lv)])),
+               unname(lav_se(ebm)[fix, lv, drop = FALSE]), tolerance = 1e-8, info = info)
+  expect_equal(unname(as.matrix(out[-fix, lv])), unname(ml[-fix, lv, drop = FALSE]),
+               tolerance = 1e-10, info = info)
+}
+
+# factor_scores() of `fit` together with the newdata of its re-scoring call
+rescoring_newdata <- function(fit) {
+  nd   <- NULL
+  real <- lavaan::lavPredict
+  local_mocked_bindings(
+    .fs_predict = function(object, ..., newdata = NULL) {
+      if (is.null(newdata)) return(real(object, ...))
+      nd <<- newdata
+      real(object, ..., newdata = newdata)
+    }
+  )
+  out <- factor_scores(fit, se = TRUE, flag_column = TRUE)
+  list(out = out, newdata = nd)
+}
+
+# The ordinal columns of `newdata` are factors with the category labels of the
+# fitted data. The dummy rows hold every category; the rows after them are the
+# re-scored cases with their observed categories.
+expect_labelled_newdata <- function(res, fit) {
+  vt  <- lavaan::varTable(fit)
+  dat <- lavaan::lavInspect(fit, "data")
+  fix <- which(res$out$.fs_corrected)
+  expect_gt(length(fix), 0L)
+  last <- nrow(res$newdata) - rev(seq_along(fix)) + 1L
+  for (j in lavaan::lavNames(fit, "ov.ord")) {
+    x <- res$newdata[[j]]
+    expect_true(is.ordered(x), info = j)
+    expect_identical(levels(x), strsplit(vt$lnam[vt$name == j], "|", fixed = TRUE)[[1L]], info = j)
+    expect_setequal(as.integer(x)[-last], seq_len(vt$nlev[vt$name == j]))
+    expect_equal(as.integer(x)[last], unname(dat[fix, j]), info = j)
+  }
+}
+
+test_that("the re-scoring call gets the ordinal items with the labels of the fitted data", {
+  model <- "visual =~ x1 + x2 + x3"
+  fit0  <- .fit_hs_ord(model, first = 0L)
+  expect_labelled_newdata(rescoring_newdata(fit0), fit0)
+
+  d <- relabel(.hs_ord(), rev3, items = "x2")
+  fit_rev <- lavaan::cfa(model, d, ordered = .ord3, estimator = "WLSMV")
+  expect_identical(lavaan::varTable(fit_rev)$lnam, c("1|2|3", "3|2|1", "1|2|3"))
+  expect_labelled_newdata(rescoring_newdata(fit_rev), fit_rev)
+})
+
+test_that("continuous items stay numeric in the re-scoring call of a mixed model", {
+  skip_on_cran()
+  fit <- .fit_hs_ord(.m2, ordinal = .ord3, first = 0L)
+  res <- rescoring_newdata(fit)
+  expect_labelled_newdata(res, fit)
+  cont <- c("x4", "x5", "x6")
+  fix  <- which(res$out$.fs_corrected)
+  expect_true(all(vapply(res$newdata[cont], is.double, logical(1))))
+  expect_equal(as.matrix(utils::tail(res$newdata[cont], length(fix))),
+               unclass(lavaan::lavInspect(fit, "data"))[fix, cont], ignore_attr = TRUE)
+  expect_rescored(res$out, fit)
+})
+
+test_that("re-scored cases get lavaan's EBM scores however the ordinal items are coded", {
+  skip_on_cran()
+  d <- .hs_ord()[c(TRUE, FALSE), ]   # every second case is enough here
+  cols <- c("visual", "textual", ".se_visual", ".se_textual", ".fs_corrected")
+  score <- function(fit) factor_scores(fit, se = TRUE, flag_column = TRUE)
+
+  fit_123 <- fit_ord6(d)
+  expect_no_warning(out_123 <- score(fit_123))
+  expect_rescored(out_123, fit_123, info = "1, 2, 3")
+
+  # Other labels of the same ordered categories: also the same scores
+  words <- c("low", "mid", "high")
+  same_order <- list(
+    "0, 1, 2"        = 0:2,
+    "2, 3, 4"        = 2:4,
+    "1, 3, 7"        = c(1, 3, 7),
+    "-1, 0.5, 2"     = c(-1, 0.5, 2),
+    "low, mid, high" = factor(words, levels = words, ordered = TRUE)
+  )
+  for (nm in names(same_order)) {
+    fit <- fit_ord6(relabel(d, same_order[[nm]]))
+    expect_no_warning(out <- score(fit))
+    expect_rescored(out, fit, info = nm)
+    expect_equal(plain_df(out)[cols], plain_df(out_123)[cols], tolerance = 1e-8, info = nm)
+  }
+
+  # Items with two and three categories, coded from 0 or from 1
+  d_2_3 <- d |>
+    relabel(0:2, items = c("x1", "x6")) |>
+    relabel(c(0, 1, 1), items = "x2") |>
+    relabel(c(1, 1, 2), items = "x5")
+  other <- list(
+    "2 and 3 categories"  = d_2_3,
+    # Labels that are the codes in another order: a wrong match raises no error
+    "some items reversed" = relabel(d, rev3, items = c("x2", "x4", "x5")),
+    "all items reversed"  = relabel(d, rev3)
+  )
+  for (nm in names(other)) {
+    fit <- fit_ord6(other[[nm]])
+    expect_no_warning(out <- score(fit))
+    expect_rescored(out, fit, info = nm)
+  }
+})
+
+test_that("re-scoring works when the category labels cannot be read back", {
+  # A label with "|" cannot be told from the separator in varTable(fit)$lnam
+  skip_on_cran()
+  d   <- .hs_ord()[c(TRUE, FALSE), ]
+  lab <- c("a|b", "c", "d")
+  fit <- fit_ord6(relabel(d, factor(lab, levels = lab, ordered = TRUE)))
+  msg <- capture_warnings(out <- factor_scores(fit, se = TRUE, flag_column = TRUE))
+  # one warning per item from model_info(), none about the re-scoring
+  expect_length(msg, 6L)
+  expect_match(msg, "category labels .* could not be read", all = TRUE)
+  expect_rescored(out, fit)
+
+  out_123 <- factor_scores(fit_ord6(d), se = TRUE, flag_column = TRUE)
+  cols <- c("visual", "textual", ".se_visual", ".se_textual", ".fs_corrected")
+  expect_equal(plain_df(out)[cols], plain_df(out_123)[cols], tolerance = 1e-8)
+})
+
+test_that("re-scoring of two groups does not depend on the coding of the items", {
+  skip_on_cran()
+  fits <- list(
+    "0, 1, 2"  = .fit_hs_ord(.m2, group = "school", first = 0L),
+    "reversed" = fit_ord6(relabel(.hs_ord(), rev3, items = c("x2", "x4", "x5")), group = "school")
+  )
+  for (nm in names(fits)) {
+    expect_no_warning(out <- factor_scores(fits[[nm]], se = TRUE, flag_column = TRUE))
+    expect_setequal(out$.gid[out$.fs_corrected], 1:2)
+    expect_rescored(out, fits[[nm]], info = nm)
+  }
+})
+
+test_that("cases with missing ordinal items coded 0, 1, 2 are re-scored", {
+  skip_on_cran()
+  d <- .hs_ord(first = 0L)
+  withr::with_seed(2025, {
+    for (v in .ord6) d[[v]][sample.int(nrow(d), 20L)] <- NA
+  })
+  fit <- fit_ord6(d, missing = "pairwise")
+  expect_no_warning(out <- factor_scores(fit, se = TRUE, flag_column = TRUE))
+  expect_gt(sum(out$.fs_corrected & !stats::complete.cases(plain_df(out)[.ord6])), 0L)
+  expect_rescored(out, fit)
+})
+
+test_that("ordinal codes become ordered factors with the given labels", {
+  df  <- tibble::tibble(a = c(1, 3, NA, 2), b = c(2, 1, 1, 2), y = c(0.5, 1, 2, 3))
+  out <- .ordinal_codes_to_factors(df, list(a = c("3", "2", "1"), b = NULL, z = c("0", "1")))
+  expect_s3_class(out, "tbl_df")
+  expect_identical(out$a, factor(c("3", "1", NA, "2"), levels = c("3", "2", "1"), ordered = TRUE))
+  expect_identical(as.integer(out$a), c(1L, 3L, NA, 2L))
+  # no labels, or not an ordinal item: unchanged
+  expect_identical(out[c("b", "y")], df[c("b", "y")])
+
+  expect_error(.ordinal_codes_to_factors(df, list(a = c("0", "1"))),
+               "'a' has values outside its category codes 1..2 \\(e.g. 3\\)")
+
+  # The labels come from `info`, or from `fit` when `info` has no such field
+  fit  <- .fit_hs_ord("visual =~ x1 + x2 + x3", first = 0L)
+  info <- model_info(fit)
+  expect_identical(.ordinal_levels(fit, info), stats::setNames(rep(list(c("0", "1", "2")), 3L), .ord3))
+  info$ov_ordinal_levels <- NULL
+  expect_identical(.ordinal_levels(fit, info), model_info(fit)$ov_ordinal_levels)
+})
+
+test_that("the re-scored values are those of lavaan 0.7-4", {
+  skip_on_cran()
+  # Computed with lavaan 0.7-4: the number of re-scored cases and the scores of
+  # the first two and the last of them. The other tests compare two results of
+  # the installed lavaan.
+  out <- factor_scores(.fit_hs_ord(.m2, first = 0L), flag_column = TRUE)
+  fix <- which(out$.fs_corrected)
+  expect_length(fix, 142L)
+  sel <- out[fix[c(1L, 2L, 142L)], ]
+  expect_identical(sel$.rid, c(2L, 3L, 301L))
+  expect_equal(sel$visual,  c(-0.276280, -0.787010, 0.016147), tolerance = 1e-4)
+  expect_equal(sel$textual, c(-0.824711, -0.926866, 0.917888), tolerance = 1e-4)
+})
+
 test_that("metadata describe the computation and print() notes re-scored cases", {
   fit  <- .fit_hs_ord(.m2)
   out  <- factor_scores(fit, flag_column = TRUE)

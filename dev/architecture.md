@@ -19,7 +19,9 @@ fitted lavaan model (fit)
 |     +-- .fs_correct_extremes() models with ordinal items and method = "ml": rows with
 |         extreme or non-finite scores (.fs_metric(), .fs_flag_extremes()) are scored
 |         again with EBM, through newdata with dummy rows so that lavaan sees all
-|         categories / non-zero variances. Default rule "se" (.fs_metric_se()):
+|         categories / non-zero variances; ordinal items go there as ordered factors
+|         with the labels of the fitted data (.ordinal_codes_to_factors()), see
+|         "Category values". Default rule "se" (.fs_metric_se()):
 |         SE of the ML score / model-implied latent SD of the group (.fs_lv_sd())
 |     +-- .fs_transform()        optional rescaling to the model-implied moments
 |     +-- .fs_finalize()         ordinal items: lavaan's codes 1..K replaced by the
@@ -125,7 +127,7 @@ Two patterns recur everywhere:
 | `prepare()` | `prepare.R` | `.prepare_continuous()`, `.prepare_ordinal()`, `prepare_helpers.R`, `ordinal_helpers.R`, `.set_future_plan()` | tibble | `test-prepare.R`, `test-ordinal.R`, `test-ordinal_codes.R` |
 | `item_data()` | `item_data.R` | `item_data_fit.R`, `item_data_helpers.R`, `.set_future_plan()` | list of class `lavdiag_item_data`: `original_data`, `metrics`, `new_data`; attribute `lavdiag_item_meta` | `test-item_data.R`, `test-ordinal_codes.R` |
 | `item_plot()` | `item_plot.R` | | ggplot | `test-item_plot.R` |
-| `resid_cor()` | `resid_cor.R` | `.resid_type()`, `.resid_cor_table()` | tibble | `test-resid_cor.R` |
+| `resid_cor()` | `resid_cor.R` | `.resid_type()`, `.resid_cor_table()`, `.resid_cor_p_values()` | tibble | `test-resid_cor.R` |
 | `resid_corrplot()` | `resid_corrplot.R` | `.resid_type()` | invisible `NULL`, or `recordedplot`(s) with `record = TRUE` | `test-resid_corrplot.R` |
 | `resid_qq()` | `resid_qq.R` | `resid_cor()`, `.is_single_group()`; with a reference `resid_qq_helpers.R` and the parts of `resid_reference_helpers.R` | ggplot | `test-resid_qq.R`, `test-resid_qq_helpers.R` |
 | `hopper_plot()` | `hopper_plot.R` | `resid_cor()`, `.is_single_group()`, `.reorder_within()`; with a reference `hopper_plot_band.R`, `.hopper_reference()` | ggplot | `test-hopper_plot.R` |
@@ -329,8 +331,8 @@ tau_{c-1} < y* <= tau_c, so under both parameterizations
 ### Category values
 
 lavaan converts an ordinal item to an ordered factor and stores the codes
-1..K of its categories (`lavInspect(fit, "data")`, also the data passed to
-`lavPredict()`). The category labels survive only in `lavaan::varTable(fit)`
+1..K of its categories (`lavInspect(fit, "data")`, also the data that
+`lavPredict()` scores). The category labels survive only in `lavaan::varTable(fit)`
 (`lnam`, the labels joined by "|"; `nlev` = K): the levels of an ordered
 factor, or the sorted values of a numeric item listed in `ordered =`. lavaan
 stops with an error when a category is empty in a group, so all groups share
@@ -341,16 +343,35 @@ the same K categories.
   strictly increasing (0, 1, 2 for items coded from 0; 0, 1, 5), otherwise
   1..K (non-numeric labels). `model_info()` stores them as
   `ov_ordinal_levels` and `ov_ordinal_scores`; `.ordinal_scores(fit, info)`
-  reads them from `info` or, for `info` objects without the field, from `fit`.
+  and `.ordinal_levels(fit, info)` read them from `info` or, for `info`
+  objects without the field, from `fit`.
 - `.ordinal_params()` adds them to each item as `scores`; `.augment_ordinal()`
   and `.prepare_ordinal()` use them for E[Y], its SE and CI, and
   `.augment_ordinal()` computes residuals as observed value minus E[Y] on the
   same values and names the probability columns after them
   (`.pr_X0__<item>`).
-- `factor_scores()` keeps the codes 1..K for every `lavPredict()` call (the
-  re-scoring of extreme scores with its dummy rows) and replaces them by the
+- `factor_scores()` works on the codes 1..K (its dummy rows for the
+  re-scoring of extreme scores are built from them) and replaces them by the
   scores only in its output (`.ordinal_codes_to_scores()`), so `augment()`
   and `item_data()` see the observed items on the same values.
+- `lavaan::lavPredict(newdata = )` does not get the codes. For the re-scoring,
+  `.ordinal_codes_to_factors()` turns each ordinal item of `newdata` into an
+  ordered factor with the labels of the fitted data, in category order
+  (`.ordinal_levels(fit, info)`, i.e. `ov_ordinal_levels`). lavaan 0.7-4 reads
+  the categories of `newdata` from the values present there, in sorted order
+  (for a factor: the order of its levels); with all categories present, which
+  the dummy rows ensure, the factor gives the codes 1..K again. Later versions
+  (0.7-4.3537, upstream issue 665 of yrosseel/lavaan) match the values of
+  `newdata` to the labels of the fitted data: the codes 1..K are then an error
+  for items coded 0, 1, 2, and are matched to the wrong categories without an
+  error when the labels are the numbers 1..K in another order (an ordered
+  factor with the levels 3, 2, 1). A factor with the same levels as the fitted
+  data is taken by its level codes. Labels that contain `|` cannot be split
+  back from `lnam`; `.ordinal_categories()` then gives the levels `"1"`..`"K"`
+  with a warning, and lavaan, which cannot split them either, takes a factor
+  with K levels by its codes. This is the only place where
+  lavDiag passes ordinal items to lavaan as `newdata` (decision 38;
+  `dev/simulations/newdata-labels/`).
 - `item_data()` takes `ord_value_map` and `rng_by_item` of ordinal items from
   the scores. Its `ocat` GAMs are fitted to `as.integer(ordered(y))`, which
   equals the category number because the scores are increasing.
@@ -698,6 +719,16 @@ CRAN that has this function (0.6-3 and later; checked in the sources up to 0.7-4
   `cor` and `abs_cor`, also the residual covariances of `"raw"`. `resid_corrplot()` sets
   `is.corr = FALSE` for `"raw"`.
 - `hopper_plot()`, `resid_qq()` and the references use `"cor.bentler"` only.
+
+### `p_value` and `p_adjusted`
+
+`resid_cor()` adds both columns after `z` (`.resid_cor_p_values()` in `resid_cor.R`):
+`p_value` is `2 * pnorm(-abs(z))`, and `p_adjusted` corrects it with `stats::p.adjust()`, by
+the method `p_adjust` (default `"holm"`) and within each group. Without `z`, both columns are
+absent. `.resid_cor_table()` itself returns no p-values. `hopper_plot()`, `resid_qq()` and the
+references do not use them. Pairs whose residual is zero by construction have z-statistics of
+practically zero (lavaan divides by 1 there), so p-values of practically 1, and count in the
+correction.
 - lavaan checks `type` in `lav_residuals()` against a list that is the same in every
   version on CRAN with `lavResiduals()` (0.6-3 to 0.7-4, read in `R/lav_residuals.R` of
   each release): `"raw"`, `"cor"`, `"cor.bollen"`, `"cor.bentler"`, `"cor.eqs"`, `"rmr"`,

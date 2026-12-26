@@ -95,6 +95,15 @@
   It now takes hardly any time for large models, and it works for models fitted with
   `se = "bootstrap"`, for which it stopped with an error of lavaan.
 
+### p-values of residual correlations: `resid_cor()`
+
+* The table of `resid_cor()` has two new columns after `z`: `p_value`, the two-sided p-value
+  of the z-statistic, and `p_adjusted`, the same p-value corrected for multiple testing.
+  The other columns and their values do not change.
+* New last argument `p_adjust`: the method of the correction, one of those of
+  `stats::p.adjust()`. The default is `"holm"`; `"none"` turns the correction off. In
+  multi-group models the p-values are corrected within each group.
+
 ### Types of residuals: `resid_cor()`, `resid_corrplot()`
 
 * The argument `type` of `resid_cor()` and `resid_corrplot()` now takes `"cor.bentler"`
@@ -196,6 +205,21 @@
 
 ### Bug fixes
 
+* `factor_scores()`: the re-scoring of cases without a finite ML score
+  (`correct_extremes = TRUE`, the default) did not work with the development
+  version of lavaan (0.7-4.3537, which becomes the release after 0.7-4) unless
+  the ordinal items were coded 1, ..., K or had labels that are not numbers.
+  From that version on, `lavaan::lavPredict(newdata = )` matches the values of
+  an ordinal item to the categories of the fitted data by their labels, and
+  lavDiag passed lavaan's internal codes 1, ..., K. For items coded 0, 1, 2,
+  for example, lavaan stopped, and `factor_scores()` warned that the re-scoring
+  had failed and returned the ML scores. For ordered factors whose labels are
+  the numbers 1, ..., K in another order (`factor(x, levels = 3:1, ordered =
+  TRUE)`, as for a reverse-keyed item), there was no error: the cases got the
+  scores of other response patterns. The ordinal items now go to lavaan as
+  ordered factors with the labels of the fitted data, which both versions read
+  correctly. Nothing changes with lavaan 0.7-4: `factor_scores()` returns the
+  same values as before.
 * `item_data()`: the empirical curves on the latent grids (`new_data`, drawn
   by `item_plot()`) of items fitted with `mgcv::betar()`, the default family
   of continuous items, were wrong. Every mgcv extended family has a

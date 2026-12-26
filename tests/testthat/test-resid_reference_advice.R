@@ -398,7 +398,7 @@ test_that("the table of the residuals is computed once, the standard errors if n
   r   <- resid_cor(fit)
   table <- .resid_ref_table(fit)
   expect_identical(adv_requests(x <- table(se = FALSE)), "residuals")
-  expect_identical(x, r[setdiff(names(r), c("se", "z"))])
+  expect_identical(x, r[setdiff(names(r), c("se", "z", "p_value", "p_adjusted"))])
   expect_length(adv_requests(table(se = FALSE)), 0)
   expect_identical(adv_requests(x <- table()), "table")
   expect_identical(x, r)
