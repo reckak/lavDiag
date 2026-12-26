@@ -1,0 +1,4 @@
+2026-12-26 19:08:55  START: 1 cells, 300 datasets, references fixed and refit, 10 workers, lavaan 0.7.4 (default library), R version 4.6.2 (2026-10-29 ucrt)
+2026-12-26 20:08:47  START: 1 cells, 300 datasets, references fixed and refit, 10 workers, lavaan 0.7.4 (default library), R version 4.6.2 (2026-10-29 ucrt)
+2026-12-26 20:30:56  one06_ord_N300_correct: R = 119, 90 datasets computed (145.9 s each, 22.1 min), 300 stored (0 not analysed)
+2026-12-26 20:30:56  ALL DONE

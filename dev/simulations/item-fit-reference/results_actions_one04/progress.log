@@ -1,0 +1,6 @@
+2026-12-26 19:36:19  one04_ord_N300_correct: R = 99, 300 datasets merged from 3 chunks (30.0 s each), lavaan 0.7.4.3533, 0 not analysed
+2026-12-26 19:36:20  one04_ord_N300_quadratic: R = 99, 150 datasets merged from 2 chunks (29.1 s each), lavaan 0.7.4.3533, 0 not analysed
+2026-12-26 19:36:20  one04_ord_N300_ceiling: R = 99, 150 datasets merged from 2 chunks (22.9 s each), lavaan 0.7.4.3533, 0 not analysed
+2026-12-26 19:36:20  one04_ord_N1000_correct: R = 99, 300 datasets merged from 3 chunks (52.8 s each), lavaan 0.7.4.3533, 0 not analysed
+2026-12-26 19:36:20  one04_ord_N1000_quadratic: R = 99, 150 datasets merged from 2 chunks (57.7 s each), lavaan 0.7.4.3533, 0 not analysed
+2026-12-26 19:36:20  one04_ord_N1000_ceiling: R = 99, 150 datasets merged from 2 chunks (37.2 s each), lavaan 0.7.4.3533, 0 not analysed

@@ -2,9 +2,9 @@
 
 Developer material, not part of the built package (`dev/` is in `.Rbuildignore`).
 
-**Status: the scripts are written and checked; the full study has not been run.** This file
-holds the design, the pilot, the checks of the code and the timings. The section "Results" is a
-placeholder.
+**Status: the study has run** (25 and 26 December 2026): 50 of the 52 cells, on two machines; which
+cells, where and with how many datasets is in "Results". No decision about the package has been
+taken; the questions are listed in `dev/decisions.md`, "Open questions".
 
 ## Question
 
@@ -46,9 +46,10 @@ refitted to every simulated dataset?
 
   Both use the same replicates, so that they are paired. The refit reference was added after a
   preliminary run (119 replicates, not stored) in which the fixed one rejected correct models in
-  only 0.3 to 3.4% of the cases and had less power than the test below. p = (1 + number of replicates >= observed) / (R + 1). R is the
-  smallest number, at least 99, at which Holm's correction over the items can reject at all
-  (1 / (R + 1) <= 0.05 / items): 99, 119, 179 and 239 for 4, 6, 9 and 12 items.
+  only 0.3 to 3.4% of the cases and had less power than the test below. p = (1 + number of
+  replicates >= observed) / (R + 1). R is the smallest number, at least 99, at which Holm's
+  correction over the items can reject at all (1 / (R + 1) <= 0.05 / items): 99, 119, 179 and 239
+  for 4, 6, 9 and 12 items.
 - **Test with the exact null distribution**, the benchmark for power: its critical value is the
   95% quantile of the observed statistic of the same item over the datasets with the correct model.
 - **Seeds.** Every cell and dataset has its own seed (`fi_seed()`); all scores and statistics use
@@ -154,21 +155,24 @@ SIM_LAVAAN_LIB=/path/to/lavaan_lib SIM_CELLS=_ord_ Rscript dev/simulations/item-
   (`rescore_failed_*` in `datasets.csv`, must be 0), and `run_study.R` reports it. `check.R` (section
   5) provokes it.
 
-**Fork against lavaan 0.7-4**, `one06_ord_N300_correct`, 16 datasets, R = 119, both references, the
-same codes (not stored). The estimates, everything based on plausible values, and the
-re-scored cases (371 of 4800 observed ones) are the same. The ML scores differ by less than
-1e-4, because the two optimizers stop at slightly different points:
+**Fork against lavaan 0.7-4.** `one06_ord_N300_correct` was computed with both, on the same machine:
+300 datasets, both references. `compare_lavaan.R` compares them (`results_cran/compare_lavaan.csv`,
+one row per scores, method, statistic and reference, 14,400 p-values each):
 
-| Largest difference | ml | pv, pv1 |
-|---|---|---|
-| Observed RMSD, statistics in bins | 3.5e-06 | 0 |
-| Observed RMSD, sliding windows | 3.5e-03 | 0 |
-| p-values, fixed / refit | 0.083 / 0.092 | 0 / 0 |
-| p-values that differ, fixed / refit, of 3072 each | 44 / 44 | 0 / 0 |
-| Decisions at 0.05 that differ | 0 | 0 |
+| | ml | pv, pv1 | true |
+|---|---|---|---|
+| Largest relative difference of an observed statistic, bins / windows | 0.42 / 0.20 | 0 / 0 | 0 / 0 |
+| p-values that differ, bins / windows | 1.0 to 1.1% / 1.4 to 1.7% | 0 / 0 | - |
+| Largest difference of a p-value, bins / windows | 0.175 / 0.108 | 0 / 0 | - |
+| Decisions at 0.05 that differ, of 14,400 | 0 to 2 | 0 | - |
+| Largest difference of a rejection rate, points | 0.014 | 0 | - |
 
-The large differences come from the window statistics of one dataset, in which two response patterns
-with almost equal scores change places. All other p-values differ by at most one replicate (1 / 120).
+**In this cell, results based on plausible values do not depend on the version of lavaan at all**:
+the draws use the estimates, not `lavPredict()`, and the estimates are the same. With ML scores the
+rejection rates agree, single p-values need not. The scores of the two versions differ by less than
+1e-4 (measured in 16 datasets, not stored), because the optimizers stop at slightly different
+points. This can create or break ties and swap cases with almost equal scores (see "Another
+platform"); it was not traced for these 300 datasets. The share of re-scored cases is the same (0.0797).
 
 ## Pilot: sizes of the misfit
 
@@ -254,6 +258,7 @@ reference with the default R, extrapolated from it:
 - With continuous items the refit reference is many times slower than the fixed one, but cheap.
   With ordinal items it is 1.3 to 3.4 times slower at 20 replicates. The most expensive design is
   the three-factor model with ordinal items, because of its ML scores.
+
 **With the fork**, ordinal items (`results_timing/timing_fork.csv`). It was measured while a run with 6
 workers kept all cores busy, which made the same steps with lavaan 0.7-4 about 1.4 to 2 times slower
 than in the table above (`timing_part.csv`, three designs). The times are therefore those to expect
@@ -275,6 +280,24 @@ the last two columns are extrapolated to the default R:
   drawing plausible values, which do not use `lavPredict()`.
 - The gain is large for three factors and small for 4 items.
 - The clock has steps of about 0.01 to 0.02 seconds, so smaller values are not reliable.
+
+**What the study took.** Seconds per dataset and process (`sec_per_dataset` in `datasets.csv`, for
+GitHub the range over the chunks in `chunks.csv`), and the time of the runs (`progress.log`):
+
+| Cells | References, lavaan | Processes | Seconds per dataset | Time |
+|---|---|---|---|---|
+| 26 continuous | both, 0.7-4 | 6, this machine | 23 to 61 | 9.3 hours |
+| `one06_ord_N300` / `N1000` | both, fork | 10, this machine | 92 to 95 / 201 to 215 | 5.1 hours together |
+| `one06_ord_N300_correct` | both, 0.7-4 | 10, this machine | 144 | |
+| `one04_ord_N300` / `N1000` | refit, fork | 4 per job, GitHub | 21 to 35 / 36 to 61 | |
+| `one12_ord_N300` / `N1000` | refit, fork | 4 per job, GitHub | 115 to 198 / 290 to 379 | |
+| `three09_ord_N300` / `N1000` | refit, fork | 4 per job, GitHub | 75 to 133 / 170 to 227 | |
+
+- The fork reduced the time of `one06_ord_N300_correct` from 144 to 92 seconds per dataset, that of
+  the ML scores of the refitted replicates from 58 to 6 (`sec_refit_ml_scores`).
+- On this machine (6 physical cores), 10 workers were faster than 6: 30 datasets of
+  `one06_ord_N300_correct`, refit reference, fork, took 3.2 minutes instead of 4.8 (64.5 instead of
+  57.6 seconds per dataset and process). The results were identical. This benchmark is not tracked.
 
 ## How to run
 
@@ -332,15 +355,235 @@ SIM_OUT=results_refit_smoke SIM_WORKERS=2 SIM_DATASETS=16 SIM_DATASETS_MISFIT=16
 | `pilot.R`, `results_pilot/*.csv` | sizes of the misfit |
 | `timing.R`, `results_timing/timing.csv`, `timing_fork.csv`, `timing_part.csv` | computing times with lavaan 0.7-4, with the fork, and with lavaan 0.7-4 under the load of the fork timing |
 | `run_study.R` | runner; one `.rds` per cell and `progress.log` in `results/` |
-| `summarise.R` | `results/summary.csv` (columns in its header) and `results/datasets.csv` |
+| `summarise.R` | `summary.csv` (columns in its header) and `datasets.csv` of a results directory |
+| `run_chunk.R`, `merge_chunks.R`, `chunk_plan.R` | the study in chunks, see "Running on GitHub Actions" |
+| `readme_tables.R`, `variants.csv` | tables of "Results"; means over groups of cells for every form of the statistic |
+| `compare_lavaan.R` | the same cell with two versions of lavaan: `results_cran/compare_lavaan.csv` |
+| `compare_platform.R`, `compare_platform.csv`, `compare_platform_ties.csv` | four datasets on Linux and on Windows; near-ties of the scores |
+| `results/` | continuous cells and `one06_ord_*` |
+| `results_actions_one04/`, `results_actions_one12_n300/`, `results_actions_three09_n300/`, `results_actions_n1000/` | the other ordinal cells, computed on GitHub; also `chunks.csv` |
+| `results_cran/` | `one06_ord_N300_correct` with lavaan 0.7-4 |
 
-Tracked: scripts, README, the check logs, the CSV files and, after the full run, `progress.log`. Not
-tracked (`.gitignore`): `*.rds` and directories `results*_smoke/`.
+Tracked: scripts, README, the check logs, the CSV files and `progress.log`. Not tracked
+(`.gitignore`): `*.rds` and directories `results*_smoke/`. The two comparison scripts need the
+`.rds` files.
 
 ## Results
 
-**PLACEHOLDER: the full study has not been run.** To be filled from `results/summary.csv` and
-`results/datasets.csv`. Smoke runs are not evidence and are not reported here.
+All numbers come from the `summary.csv`, `datasets.csv` and `chunks.csv` of the directories in the
+next table, or from `variants.csv`. `readme_tables.R` prints the tables by design and by cell and
+writes `variants.csv`. Rates are in percent, power is a proportion. "Level" is the rate at which
+single items are rejected at 0.05 when the model is correct, over all items; "power" is the rate for
+the misfitting item. "Exact" is the test with the exact null distribution. Unless stated otherwise,
+the statistics use 10 bins of cases.
+
+### Which cells ran where
+
+| Cells | Datasets, correct / misfit | References | lavaan | Machine | Directory |
+|---|---|---|---|---|---|
+| 26 cells with continuous items | 300 / 150 | fixed, refit | 0.7-4 | Windows, 6 workers | `results/` |
+| 6 cells `one06_ord_*` | 300 / 150 | fixed, refit | fork | the same, 10 workers | `results/` |
+| 6 cells `one04_ord_*` | 300 / 150 | refit | fork | GitHub (Linux), 4 workers per job | `results_actions_one04/` |
+| 3 cells `one12_ord_N300_*` | 200 / 100 | refit | fork | GitHub | `results_actions_one12_n300/` |
+| 3 cells `three09_ord_N300_*`, no cross-loading | 200 / 100 | refit | fork | GitHub | `results_actions_three09_n300/` |
+| 6 cells `one12_ord_N1000_*`, `three09_ord_N1000_*`, no cross-loading | 100 / 50 | refit | fork | GitHub | `results_actions_n1000/` |
+| `one06_ord_N300_correct` again | 300 | fixed, refit | 0.7-4 | Windows, 10 workers | `results_cran/` |
+
+50 of the 52 cells were computed. Left out on purpose: the two cells `three09_ord_*_crossload`,
+because the pilot and the cells with continuous items show that the statistic does not detect an
+omitted cross-loading; and the fixed reference for the ordinal designs other than `one06`, because
+it was conservative in every design in which it was computed. The last row serves the comparison in
+"Another lavaan" only and enters no table below.
+
+### Level of the correct model
+
+RMSD, 10 bins; last column Q1. Standard errors (`reject_se`) are at most 0.8 points.
+
+| Design | Datasets | fixed ml | fixed pv | fixed pv1 | refit ml | refit pv | refit pv1 | refit pv, Q1 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| one04_cont_N300 | 300 | 1.4 | 0.8 | 2.2 | 2.5 | 3.2 | 4.3 | 4.6 |
+| one04_cont_N1000 | 300 | 1.8 | 0.3 | 2.8 | 5.0 | 5.3 | 3.9 | 5.8 |
+| one06_cont_N300 | 300 | 2.4 | 0.5 | 2.4 | 4.2 | 3.8 | 5.6 | 4.8 |
+| one06_cont_N1000 | 300 | 2.4 | 1.1 | 3.4 | 5.2 | 5.3 | 6.2 | 5.9 |
+| one12_cont_N300 | 300 | 1.9 | 0.7 | 2.1 | 4.7 | 4.5 | 5.1 | 5.0 |
+| one12_cont_N1000 | 300 | 1.8 | 0.6 | 2.3 | 4.9 | 4.8 | 5.0 | 4.8 |
+| three09_cont_N300 | 299 | 1.7 | 0.8 | 2.6 | 3.0 | 3.6 | 3.9 | 5.3 |
+| three09_cont_N1000 | 300 | 1.9 | 0.6 | 2.8 | 3.9 | 3.6 | 5.2 | 4.5 |
+| one04_ord_N300 | 300 | - | - | - | 0.9 | 3.9 | 3.6 | 5.8 |
+| one04_ord_N1000 | 300 | - | - | - | 1.2 | 4.5 | 5.3 | 4.6 |
+| one06_ord_N300 | 300 | 1.3 | 0.6 | 2.9 | 3.3 | 4.8 | 5.1 | 4.8 |
+| one06_ord_N1000 | 300 | 1.8 | 0.3 | 2.6 | 3.1 | 5.3 | 4.9 | 5.4 |
+| one12_ord_N300 | 200 | - | - | - | 4.9 | 3.8 | 4.5 | 4.4 |
+| one12_ord_N1000 | 100 | - | - | - | 5.9 | 4.8 | 5.4 | 5.1 |
+| three09_ord_N300 | 191 | - | - | - | 1.2 | 3.9 | 3.8 | 4.9 |
+| three09_ord_N1000 | 100 | - | - | - | 0.3 | 3.8 | 4.7 | 4.4 |
+
+- **Fixed parameters: conservative in all 10 designs in which they were used**, most of all with 5
+  plausible values (0.3 to 1.1%), less with ML scores (1.3 to 2.4%) or one plausible value (2.1 to
+  3.4%).
+- **Refit, 5 plausible values: 3.2 to 5.3% in all 16 designs** (3.2 to 5.3% continuous, 3.8 to 5.3%
+  ordinal); with Q1 4.4 to 5.9%. No rate exceeds 5% by two standard errors or more; the lowest ones
+  are below 5% by more than that. Over all 16 forms of the statistic the rates are 1.7 to 6.0%; the
+  low ones belong to the RMSD with 20 narrow bins or windows.
+- **Refit, one plausible value:** 3.6 to 6.2%; over all forms 3.1 to 6.7%. In 6 of 256 combinations
+  of design and form the rate exceeds 5% by more than two standard errors, at most by 1.7 points.
+- **Refit, ML scores:** 2.5 to 5.2% with continuous items and 3.1 to 5.9% with 6 or 12 ordinal ones,
+  but only **0.3 to 1.2% with 4 ordinal items or 3 per factor**.
+- **After Holm's correction**, at least one item of a correct model is rejected in 0 to 0.7% of the
+  datasets with the fixed reference and 5 plausible values, and in 1.5 to 8.3% with the refit
+  reference (`holm_any`, RMSD; standard errors up to 2.7 points; the largest rate,
+  `one06_cont_N1000`, has a standard error of 1.6).
+
+### Power for the misfitting item
+
+RMSD, 10 bins; last three columns Q1. Standard errors (`power_se`) are at most .04 with about 150
+datasets, .05 with about 100 and .07 with 50. "exact true" uses the true latent values.
+
+| Design | Misfit | n | fixed pv | refit ml | refit pv | refit pv1 | exact pv | exact true | refit pv, Q1 | exact pv, Q1 | exact true, Q1 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| one04_cont_N300 | quadratic | 150 | .09 | .10 | .19 | .11 | .19 | .29 | .25 | .23 | .21 |
+| one04_cont_N300 | ceiling | 150 | .06 | .09 | .13 | .10 | .17 | .31 | .17 | .15 | .17 |
+| one04_cont_N1000 | quadratic | 150 | .53 | .43 | .63 | .36 | .75 | .90 | .67 | .71 | .89 |
+| one04_cont_N1000 | ceiling | 150 | .32 | .30 | .53 | .25 | .65 | .88 | .57 | .62 | .88 |
+| one06_cont_N300 | quadratic | 150 | .13 | .15 | .27 | .14 | .38 | .39 | .35 | .40 | .35 |
+| one06_cont_N300 | ceiling | 150 | .11 | .19 | .24 | .15 | .31 | .35 | .28 | .33 | .35 |
+| one06_cont_N1000 | quadratic | 150 | .60 | .63 | .79 | .42 | .82 | .91 | .80 | .77 | .90 |
+| one06_cont_N1000 | ceiling | 150 | .51 | .65 | .74 | .40 | .81 | .91 | .75 | .69 | .89 |
+| one12_cont_N300 | quadratic | 150 | .19 | .26 | .38 | .25 | .45 | .39 | .39 | .45 | .37 |
+| one12_cont_N300 | ceiling | 150 | .17 | .30 | .36 | .19 | .51 | .37 | .37 | .40 | .33 |
+| one12_cont_N1000 | quadratic | 150 | .79 | .79 | .91 | .68 | .93 | .93 | .92 | .94 | .92 |
+| one12_cont_N1000 | ceiling | 150 | .80 | .77 | .95 | .66 | .96 | .95 | .95 | .96 | .93 |
+| three09_cont_N300 | quadratic | 149 | .14 | .03 | .13 | .09 | .16 | .29 | .26 | .23 | .18 |
+| three09_cont_N300 | ceiling | 150 | .05 | .05 | .08 | .06 | .09 | .20 | .13 | .11 | .12 |
+| three09_cont_N1000 | quadratic | 150 | .42 | .25 | .59 | .30 | .63 | .90 | .63 | .67 | .80 |
+| three09_cont_N1000 | ceiling | 150 | .24 | .10 | .38 | .18 | .39 | .85 | .41 | .43 | .73 |
+| one04_ord_N300 | quadratic | 150 | - | .01 | .06 | .06 | .19 | .49 | .16 | .11 | .47 |
+| one04_ord_N300 | ceiling | 150 | - | .02 | .10 | .08 | .23 | .79 | .14 | .08 | .45 |
+| one04_ord_N1000 | quadratic | 150 | - | .02 | .07 | .08 | .21 | 1.00 | .21 | .19 | .99 |
+| one04_ord_N1000 | ceiling | 150 | - | .06 | .31 | .17 | .54 | 1.00 | .43 | .41 | 1.00 |
+| one06_ord_N300 | quadratic | 150 | .04 | .09 | .13 | .11 | .29 | .63 | .21 | .25 | .58 |
+| one06_ord_N300 | ceiling | 150 | .03 | .12 | .15 | .11 | .37 | .83 | .19 | .19 | .57 |
+| one06_ord_N1000 | quadratic | 150 | .18 | .53 | .45 | .21 | .57 | 1.00 | .65 | .67 | 1.00 |
+| one06_ord_N1000 | ceiling | 150 | .40 | .35 | .70 | .33 | .85 | 1.00 | .79 | .82 | 1.00 |
+| one12_ord_N300 | quadratic | 100 | - | .27 | .36 | .16 | .46 | .64 | .61 | .59 | .66 |
+| one12_ord_N300 | ceiling | 100 | - | .43 | .56 | .30 | .80 | .93 | .63 | .64 | .76 |
+| one12_ord_N1000 | quadratic | 50 | - | .92 | .86 | .54 | .98 | 1.00 | 1.00 | 1.00 | 1.00 |
+| one12_ord_N1000 | ceiling | 50 | - | .96 | 1.00 | .84 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 |
+| three09_ord_N300 | quadratic | 97 | - | .02 | .02 | .04 | .07 | .21 | .05 | .05 | .12 |
+| three09_ord_N300 | ceiling | 95 | - | .03 | .05 | .05 | .15 | .61 | .09 | .08 | .03 |
+| three09_ord_N1000 | quadratic | 50 | - | .00 | .04 | .06 | .28 | .96 | .12 | .08 | .78 |
+| three09_ord_N1000 | ceiling | 50 | - | .02 | .08 | .12 | .52 | 1.00 | .12 | .06 | .90 |
+
+With 5 plausible values and the refit reference:
+
+- **Continuous items:** .08 to .38 at N = 300 and .38 to .95 at N = 1000. Three items per factor
+  give the lowest power, 12 items the highest.
+- **Ordinal items: the power depends strongly on the number of items per factor.** With 12 items it
+  is .36 and .56 at N = 300, and .86 and 1.00 at N = 1000. With 6 items it is .13 and .15, then .45
+  and .70. With 4 items it is at most .10 at N = 300, and .07 (quadratic) and .31 (ceiling) at
+  N = 1000. With 3 per factor it is at most .08. On the true values the same misfit is found with 4
+  items or 3 per factor in all or nearly all datasets at N = 1000 (.96 to 1.00).
+- **RMSD loses power against its exact benchmark, Q1 hardly any.** Means over the cells with a
+  quadratic or ceiling item:
+
+  | Cells | RMSD, refit | RMSD, exact | Q1, refit | Q1, exact |
+  |---|---|---|---|---|
+  | continuous, 16 cells | .46 | .51 | .49 | .51 |
+  | ordinal, 6 items, 4 cells | .36 | .52 | .46 | .48 |
+  | ordinal, 12 items, 4 cells | .70 | .81 | .81 | .81 |
+  | ordinal, 4 items, 4 cells | .14 | .29 | .23 | .20 |
+  | ordinal, 3 per factor, 4 cells | .05 | .25 | .10 | .07 |
+
+  In every one of the 32 cells Q1 has at least the power of the RMSD with this reference. With 4
+  items or 3 per factor, however, the benchmark of Q1 is low itself: there the misfit is hardly
+  visible in Q1 on plausible values with any reference, and only partly in the RMSD.
+- **One plausible value** has less power than five, for example .42 against .79
+  (`one06_cont_N1000_quadratic`), except in cells where both have almost none (at most .12).
+- **ML scores** have more power than 5 plausible values in two cells only
+  (`one06_ord_N1000_quadratic`, .53 against .45, and `one12_ord_N1000_quadratic`, .92 against .86). With 4 ordinal items or 3 per factor they have almost no power (.00 to .06).
+- **The fixed reference** has less power than the refit reference with 5 plausible values in all
+  cells but one (`three09_cont_N300_quadratic`, .14 against .13).
+
+**The other items**, which follow the model, are rejected at about the nominal rate with the refit
+reference and 5 plausible values: 2.7 to 5.8% (continuous) and 2.8 to 7.8% (ordinal) with the RMSD,
+3.6 to 6.2% and 3.8 to 8.7% with Q1 (`others`; the highest values are from 4 ordinal items at
+N = 1000). With ML scores and 4 continuous items at N = 1000 they are rejected in 8.9 and 11.3% of
+the cases (RMSD), with 6 continuous items in 8.0 and 8.7%. The exact test shows it too (8.0 and
+11.1%, 8.9 and 8.9%), so it is not an error of the reference: the misfitting item also enters the
+scores with which the others are judged.
+
+### Forms of the statistic
+
+Refit reference, 5 plausible values; each group holds the same cells in all rows (level: 8, 4 and 4
+designs; power: 16, 8 and 8 cells with a quadratic or ceiling item). Source: `variants.csv`, which
+also has the other scores and the fixed reference. `"auto"` gives 6 bins at N = 300 and 20 at
+N = 1000. Level in percent / power / power of the exact test:
+
+| Statistic | Cases | Number | continuous: level / power / exact | ordinal, 6 and 12 items: level / power / exact | ordinal, 4 items or 3 per factor: level / power / exact |
+| --- | --- | --- | --- | --- | --- |
+| RMSD | bins | 5 | 4.6 / .43 / .48 | 4.9 / .61 / .68 | 4.7 / .13 / .22 |
+| RMSD | bins | 10 | 4.3 / .46 / .51 | 4.7 / .53 / .67 | 4.0 / .09 / .27 |
+| RMSD | bins | 20 | 3.5 / .40 / .44 | 4.2 / .39 / .60 | 3.6 / .07 / .27 |
+| RMSD | bins | auto | 4.2 / .44 / .46 | 4.3 / .48 / .63 | 3.9 / .09 / .27 |
+| RMSD | window | 5 | 4.7 / .38 / .41 | 4.6 / .60 / .67 | 4.0 / .14 / .25 |
+| RMSD | window | 10 | 4.1 / .35 / .40 | 4.6 / .54 / .67 | 3.6 / .10 / .28 |
+| RMSD | window | 20 | 2.9 / .31 / .41 | 3.9 / .44 / .65 | 2.7 / .06 / .30 |
+| RMSD | window | auto | 3.8 / .35 / .42 | 4.4 / .51 / .64 | 3.7 / .09 / .28 |
+| Q1 | bins | 5 | 4.8 / .45 / .44 | 4.8 / .65 / .65 | 5.3 / .18 / .16 |
+| Q1 | bins | 10 | 5.1 / .49 / .51 | 4.9 / .63 / .65 | 4.9 / .17 / .13 |
+| Q1 | bins | 20 | 5.0 / .47 / .48 | 5.2 / .56 / .54 | 5.1 / .11 / .10 |
+| Q1 | bins | auto | 5.1 / .47 / .47 | 4.8 / .61 / .61 | 5.0 / .13 / .12 |
+| Q1 | window | 5 | 5.1 / .40 / .39 | 4.6 / .63 / .64 | 4.4 / .16 / .16 |
+| Q1 | window | 10 | 5.1 / .39 / .39 | 5.1 / .64 / .61 | 4.6 / .15 / .13 |
+| Q1 | window | 20 | 5.0 / .39 / .40 | 4.9 / .59 / .57 | 4.8 / .15 / .14 |
+| Q1 | window | auto | 5.0 / .41 / .40 | 4.8 / .60 / .60 | 4.9 / .16 / .14 |
+
+- **RMSD or Q1.** Q1 keeps the level at about 5% whatever the number of bins (4.4 to 5.3%). The RMSD
+  becomes conservative with 20 bins or windows. Q1 has the higher mean power in all 24 pairs.
+- **Number of bins.** With continuous items 10 bins have the highest mean power, with ordinal items
+  5 bins. For the RMSD with ordinal items the choice matters most: .61, .53 and .39 with 5, 10 and
+  20 bins (6 and 12 items). `"auto"` is never the best choice for bins in this table.
+- **Bins or window.** With continuous items windows have less power than bins (Q1, 10: .39 against
+  .49). With ordinal items the two are close: windows are at most .05 better and .02 worse.
+- **Ordering the cases by the prediction or by the score** (`by`) cannot be compared here, because
+  the two orders are the same in these models. `summary.csv` has one row, `both`, where the results
+  are identical, and rows `pred` and `score` otherwise; the tables use `both` and `pred`, so that
+  every cell counts once. The rows differ in some ordinal cells only, and the rates by at most .021
+  (ML scores), .001 (5 plausible values) and .010 (one plausible value): rounding decides there
+  which cases are tied, see "Another platform".
+
+### Omitted cross-loading
+
+Continuous items only. Rate at which the item with the omitted cross-loading of 0.15 is rejected,
+refit reference, 10 bins, RMSD / Q1:
+
+| Cell | n | ml | pv | pv1 | exact pv | exact true |
+|---|---|---|---|---|---|---|
+| three09_cont_N300_crossload | 143 | .00 / .02 | .01 / .06 | .02 / .07 | .00 / .07 | .10 / .38 |
+| three09_cont_N1000_crossload | 148 | .01 / .01 | .01 / .05 | .01 / .01 | .00 / .07 | .41 / .65 |
+
+The statistic does not detect it: the rates are at or below the nominal level, also with the exact
+null distribution, which does better on the true values only. No form of the statistic exceeds .10
+(refit reference) or .11 (exact test) on estimated scores. The reason is given in "Pilot". The
+pilot found the same with ordinal items.
+
+### Datasets not analysed, and re-scored cases
+
+- **Datasets.** The cells of the tables have 8,700 datasets. 28 were not analysed, all because of
+  an improper solution and all with three factors: 11 with continuous items
+  (`three09_cont_N300_correct` 1 of 300, `_quadratic` 1 of 150, `_crossload` 7 of 150;
+  `three09_cont_N1000_crossload` 2 of 150) and 17 with ordinal ones at N = 300 (`_correct` 9 of
+  200, `_quadratic` 3 of 100, `_ceiling` 5 of 100).
+- **Replicates drawn again** (`refit_redrawn`) are frequent only with three factors at N = 300:
+  5,668 for the 34,189 used ones of `three09_ord_N300_correct`, 2,310 for the 53,521 of
+  `three09_cont_N300_correct`. The refit reference is then conditional on a proper solution.
+- **Re-scored cases.** `factor_scores()` scores cases without a finite ML score again with EBM.
+  Their share is 2.0 to 2.6% with 12 ordinal items, 6.1 to 8.0% with 6, 11.5 to 14.4% with 4, and
+  **47 to 50% with 3 per factor** (`rescored_share`). The re-scoring never failed
+  (`rescore_failed_*` = 0). The share is highest in the designs in which the ML scores give a very
+  conservative test. The study does not show whether it is the cause.
+- **Q1 is not finite** in at most 0.4% of the observed statistics (`three09_ord_N300_*`;
+  `nonfinite`) and 0.11% of the replicates (`nonfinite_ref`).
 
 ## Limitations
 
@@ -354,9 +597,20 @@ tracked (`.gitignore`): `*.rds` and directories `results*_smoke/`.
 - Q1 is not defined when Var(y | scores) is 0 for a whole bin, which happens when a residual variance
   is almost zero. Such values are counted (`nonfinite`, `nonfinite_ref`).
 - The critical value of the exact test is estimated from the datasets with the correct model; its
-  error is not part of the standard errors.
-- One size per misfit and item type, equally likely categories, normal latent variables, complete
-  data, one group.
+  error is not part of the standard errors. With 100 datasets (`one12_ord_N1000`,
+  `three09_ord_N1000`) it is rough.
+- One size per misfit and item type, so the power says how the forms of the test compare, not how
+  large a misfit has to be. The sizes differ between continuous and ordinal items, so their power
+  must not be compared with each other.
+- Ordinal items have three equally likely categories only; more categories, two, or skewed ones were
+  not studied. Normal latent variables, complete data, one group.
+- Monte Carlo error: standard errors are in `summary.csv`. The large ordinal cells have fewer
+  datasets (50 with a misfitting item at N = 1000 with 12 items or three factors: up to .07), so
+  differences of less than about .15 between two such cells mean little. Forms of the statistic are
+  compared on the same datasets, which makes their differences more precise than the standard
+  errors suggest.
+- The ordinal cells were computed on two platforms, the fixed reference for ordinal items with 6
+  items only.
 
 ## Notes on the stored runs
 
@@ -367,6 +621,18 @@ Var(y | scores) of ordinal items was replaced by an algebraically equal one that
 negative by rounding; these parts were not run again. `check.log` and `results_timing/` were made
 again after the refit reference was added, and `check.log` once more, with `check_fork.log`, after the
 codes of the ordinal items were changed to 1, 2, 3. `timing.csv` was measured with codes 0, 1, 2.
+
+The study, all with R 4.6.2:
+
+- `results/`, continuous cells: the same machine, 25 December 15:40 to 26 December 00:56, 6 workers,
+  lavaan 0.7-4, without interruption.
+- `results/`, `one06_ord_*`: the same machine, 26 December 14:03 to 19:08, 10 workers, fork. Started
+  again once, before the last cell; finished cells were skipped.
+- `results_cran/`: the same machine, 26 December, 10 workers, lavaan 0.7-4. Interrupted and resumed
+  after 210 datasets, so that `progress.log` gives the time of the last 90 only.
+- `results_actions_*/`: GitHub, 26 December, fork, commit in `chunks.csv`; runs in "Running on
+  GitHub Actions".
+- `compare_lavaan.R`, `compare_platform.R`, `readme_tables.R`: the same machine, 26 December.
 
 ## Running on GitHub Actions
 
@@ -382,8 +648,21 @@ change the results.
   `chunks.csv` and `progress.log`. `summarise.R` then works with the same `SIM_OUT`.
 - `.github/workflows/item-fit-study.yaml` runs them: job `plan`, one job `run` per chunk, job `merge`.
 
-The settings are in the headers of the scripts. The three scripts were tested on Windows. The
-workflow itself has not been run yet.
+The settings are in the headers of the scripts.
+
+**Runs so far**, all on 26 December 2026 and all successful:
+
+| Run | Cells | Directory | Jobs `run` | Datasets per job | Longest job |
+|---|---|---|---|---|---|
+| 51972613374 | trial: `one06_ord_N300_correct`, 16 datasets | not kept | 2 | 8 | 3 min |
+| 51979088841 | `three09_ord_N300_*` | `results_actions_three09_n300/` | 8 | 50 | 28 min |
+| 51979020437 | `one12_ord_N1000_*`, `three09_ord_N1000_*` | `results_actions_n1000/` | 8 | 50 | 1 h 22 min |
+| 51994626906 | `one04_ord_*` | `results_actions_one04/` | 14 | 50 or 100 | 27 min |
+| 51994661066 | `one12_ord_N300_*` | `results_actions_one12_n300/` | 8 | 50 | 44 min |
+
+The times of the jobs were read from GitHub (`gh run view`) and include the setup. These runs were
+started by a push, with a temporary trigger that has been removed; the workflow has not yet been
+started by hand.
 
 **Limits** (read on 2026-12-26 in
 <https://docs.github.com/en/actions/reference/limits> and
@@ -398,14 +677,13 @@ workflow itself has not been run yet.
   stores every dataset twice, in a chunk and in the merged cell. The artifacts are kept for 14 days.
 
 **Size of the chunks.** The defaults (cells `_ord_`, refit reference, 100 datasets per job) give 60
-jobs. A job lost to the time limit saves nothing. The times below are computed from the tables in
-"Timings" for 4 workers; the speed of the runners has not been measured, so try one cell first.
-
-| Slowest design | Lavaan, references | Seconds per dataset | Hours for 100 datasets |
-|---|---|---|---|
-| one12_ord_N1000 | fork, refit | 477 | 3.3 |
-| one12_ord_N1000 | fork, both | 829 | 5.8 (use `chunk` = 50) |
-| three09_ord_N1000 | 0.7-4, refit | 2259 | 15.7 (use `chunk` = 25) |
+jobs. A job lost to the time limit saves nothing. With 4 processes a job takes about a quarter of
+the number of datasets times the seconds per dataset ("What the study took" in "Timings"). The
+slowest design, `one12_ord_N1000`, took 290 to 379 seconds with the fork and the refit reference,
+that is 2.0 to 2.6 hours for 100 datasets. Computed from the timings, not measured: both references
+with the fork, 829 seconds or 5.8 hours for 100 datasets (use `chunk` = 50); `three09_ord_N1000`
+with lavaan 0.7-4, 2259 seconds or 15.7 hours (use `chunk` = 25). Jobs of the same cell differed by
+up to 1.8 times in speed.
 
 **Starting a run.** In the Actions tab, choose `item-fit-study.yaml` and "Run workflow", or:
 
@@ -414,15 +692,18 @@ gh workflow run item-fit-study.yaml --ref <branch> \
   -f cells='one06_ord_N300_correct' -f datasets=20 -f chunk=10 -f out=results_actions
 ```
 
-`--ref` names the branch whose code is used. To our knowledge, a workflow with `workflow_dispatch`
-can be started only once its file is on the default branch (not verified). The input `lavaan` is a
-reference for the package pak, or `cran` for the CRAN release. The default is the commit of the fork
-described in "Another lavaan".
+`--ref` names the branch whose code is used. The workflow can be started in this way only once its
+file is on the default branch
+(<https://docs.github.com/en/actions/how-tos/manage-workflow-runs/manually-run-a-workflow>, read on
+2026-12-26). The input `lavaan` is a reference for the package pak, or `cran` for the CRAN release.
+The default is the commit of the fork described in "Another lavaan".
 
-**When a job fails.** `merge` runs only if all chunks succeeded. Use "Re-run failed jobs" on the page
-of the run, or `gh run rerun <run-id> --failed`. To our knowledge this also runs `merge` afterwards
-and keeps the finished chunks (not verified). If a job failed because of the time limit, start a new
-run with a smaller `chunk`.
+**When a job fails.** `merge` runs only if all chunks succeeded. Use "Re-run failed jobs" on the
+page of the run, or `gh run rerun <run-id> --failed`, within 30 days. GitHub then also runs the
+jobs that depend on them, here `merge`
+(<https://docs.github.com/en/actions/how-tos/manage-workflow-runs/re-run-workflows-and-jobs>, read
+on 2026-12-26; not tried here). If a job failed because of the time limit, start a new run with a
+smaller `chunk`.
 
 **Merging locally.** Download the chunks into the directory `chunks` of a results directory and merge
 them. Subdirectories, which `gh` makes for every artifact, are read too:
@@ -437,7 +718,39 @@ The merge stops if chunks of a cell differ in R, size of the misfit, version of 
 if a dataset occurs twice, or if one is missing before the largest one found. It cannot notice
 missing datasets after the largest one.
 
-**Another platform.** Results from the Linux runners need not be bit-identical to those computed on
-Windows, because the numerical libraries differ (BLAS, libm). Every chunk therefore records its R
-version, operating system and source of lavaan, and `chunks.csv` lists them. Keep such results in a
-directory of their own (`SIM_OUT`), and do not mix platforms within a cell.
+**Another platform.** Every chunk records its R version, operating system and source of lavaan, and
+`chunks.csv` lists them. Keep such results in a directory of their own (`SIM_OUT`), and do not mix
+platforms within a cell. `compare_platform.R` recomputed four datasets from GitHub (Linux) on this
+machine (Windows) with the same fork and the refit reference (`compare_platform.csv`):
+
+| Datasets | ml, bins | ml, windows | pv, pv1 |
+|---|---|---|---|
+| `one12_ord_N1000_correct` 1 | equal up to rounding, 0 of 192 p-values differ | the same | the same, 0 of 768 |
+| `three09_ord_N300_correct` 1, 2, 57: observed statistics | differ by up to 24% | equal up to rounding | equal up to rounding |
+| the same: p-values that differ | 310 of 432, by up to 0.27 | 0 of 432 | 12 of 1728, all Q1, by up to 0.011 |
+| the same: decisions at 0.05 that differ | 3 of 432 | 0 | 0 |
+
+"Equal up to rounding" is a relative difference below 1e-13.
+
+**The cause is a property of the statistic with ML scores, not of GitHub.** In bins, cases with
+equal values of the ordering variable stay together, and equal means exactly equal. With three
+factors and ordinal items, many cases have ML scores that ought to be equal but differ in the last
+digits: in the three datasets, 186 pairs of neighbouring scores differ by 3e-18 to 5e-11
+(`compare_platform_ties.csv`). Whether two such cases count as tied, and so share a bin, depends on
+the last bits, which depend on the numerical libraries. Two checks support this:
+
+- Rounding the scores and predictions to 10 decimals, on one machine, changes statistics in bins by
+  up to 90%, and those in windows by nothing beyond rounding.
+- In all 186 pairs the two cases have the same responses to the items of the factor, so their
+  residuals are equal and their order is irrelevant for a window; in bins they move the limits.
+
+Dataset 1 of `one12_ord_N1000_correct` has no such pair, and plausible values have none in any of
+the four datasets. Consequences:
+
+- Single p-values of the statistic in bins with ML scores of ordinal items cannot be reproduced
+  across machines or versions of lavaan. Rejection rates agreed to 0.014 points for two versions
+  of lavaan in one cell ("Another lavaan"); for two platforms they were not compared.
+- Plausible values do not have this problem: all p-values of the RMSD were identical. A few of Q1
+  differed by one or two replicates; why was not examined.
+- A tolerance for ties would remove the dependence, but would change the statistic. The study uses
+  the statistic as it is; the question is open (`dev/decisions.md`).

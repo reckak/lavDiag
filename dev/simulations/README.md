@@ -17,6 +17,7 @@ of the index are its entries.
 | Computing time of the residual functions | How much time do calls and errors save if lavaan computes only what lavDiag reads? With 30 indicators, `resid_cor()` takes about 40% less, calls with a reference 9-21% less, their errors 45-84% less. | `reference-timing/` (with its own `README.md`) | 34 |
 | Versions of lavaan | Which is the oldest version of lavaan with which lavDiag works? Not a simulation: the test suite and 175 calls of the exported functions with lavaan 0.6-19 to 0.7-4. All tests pass with 0.7-4 only; one test fails with 0.7-3, 110 of 270 with 0.7-2 and 127 or 128 with 0.6. | `lavaan-versions/` (with its own `README.md`) | 36 |
 | Category labels in `lavPredict(newdata = )` | For which codings of ordinal items does the re-scoring of `factor_scores()` fail with the development version of lavaan (0.7-4.3537), which matches `newdata` to the labels of the fitted data? Not a simulation: 21 fixed data sets, both versions of lavaan, before and after the change. Before, 12 data sets were not re-scored and 2 were re-scored with the scores of other response patterns; after, all 21 give the results of lavaan 0.7-4. | `newdata-labels/` (with its own `README.md`) | 38 |
+| Reference for the fit of single items | Does a test of the binned residuals of an item, with a reference simulated from the fitted model, hold its level with fixed or with refitted parameters, how much power does it have, and with which scores and which form of the statistic? | `item-fit-reference/` (with its own `README.md`) | none yet |
 
 ## Share of re-scored cases
 
@@ -167,6 +168,36 @@ limitations and the stored runs. In short:
   - With 5000 draws, the limits vary by 1.1 to 1.9% of their size between seeds, and a
     p-value near .05 has a standard deviation of .008 to .016; with 10000 draws, the
     default, 0.9 to 1.4% and .005 to .011.
+
+## Reference for the fit of single items
+
+`item-fit-reference/README.md` describes the design, the commands, the results, the limitations and
+the stored runs. In short:
+
+- **Question:** `item_data()` compares the model-implied curve of an item with an empirical one and
+  gives no reference for their disagreement. Can the residuals of an item, averaged in bins of
+  cases, be tested against datasets simulated from the fitted model, without refitting the model to
+  them?
+- **Design:** one factor with 4, 6 or 12 items and three factors with 3 items each; continuous
+  items or three categories; N = 300 and 1000; a correct model or one item that is quadratic, has a
+  ceiling, or has an omitted cross-loading. ML scores, plausible values and the true values; RMSD
+  and Q1 (sum of squared standardized mean residuals) in 16 forms; references with fixed parameters
+  and with the model refitted. 50 cells, 100 to 300 datasets with a correct model and 50 to 150
+  with a misfitting item.
+- **Main results** (nominal level 0.05, 10 bins; `results*/summary.csv`):
+  - Fixed parameters are conservative: .003 to .011 of the items of correct models are rejected
+    with 5 plausible values, .013 to .024 with ML scores.
+  - With refitted models and plausible values the rate is .032 to .053 in all 16 designs (RMSD).
+    With ML scores it is .003 to .012 for 4 ordinal items or 3 per factor.
+  - With ordinal items the power depends on the number of items per factor. For the RMSD at N = 1000
+    it is .86 and 1.00 with 12 items, .45 and .70 with 6, .07 and .31 with 4, and .04 and .08 with 3
+    per factor.
+  - Q1 reaches the power of a test with the exact null distribution, the RMSD does not (means of .46
+    against .48, and of .36 against .52, with 6 ordinal items).
+  - An omitted cross-loading is not detected.
+  - With ML scores of ordinal items, p-values can depend on the machine and the version of lavaan
+    (`compare_platform.csv`, `results_cran/compare_lavaan.csv`).
+- **Workflow:** `.github/workflows/item-fit-study.yaml` runs the study on GitHub, started by hand.
 
 ## Adding a study
 

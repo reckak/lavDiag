@@ -604,3 +604,47 @@ fi_merge <- function(old, new) {
   old$sec[["total"]] <- total
   old
 }
+
+# Comparisons -----------------------------------------------------------------------
+
+# Differences between two computations `a` and `b` of the same datasets (lists of results of
+# fi_one_dataset() in the same order), one row per kind of scores, method, statistic and
+# reference (NA for `true`, which has none), over all items, numbers of bins and both `by`:
+# largest absolute and relative difference of the observed statistics; p-values compared,
+# those that differ and by how much; decisions at 0.05 that differ, and both rejection rates.
+fi_differences <- function(a, b, references) {
+  v    <- fi_variants()
+  used <- function(d) d$status == "ok"
+  key  <- function(x) lapply(x, `[`, c("rep", "status"))
+  if (!identical(key(a), key(b))) stop("Not the same datasets, or another status.", call. = FALSE)
+  a <- Filter(used, a)
+  b <- Filter(used, b)
+  g <- expand.grid(reference = references, stat = unique(v$stat), method = unique(v$method),
+                   scores = FI_KINDS, stringsAsFactors = FALSE)
+  g$reference[g$scores == "true"] <- NA
+  g <- unique(g)[c("scores", "method", "stat", "reference")]
+  most <- function(x) if (any(is.finite(x))) max(x[is.finite(x)]) else 0
+  rows <- lapply(seq_len(nrow(g)), function(i) {
+    m <- match(g$scores[i], FI_KINDS)
+    k <- which(v$method == g$method[i] & v$stat == g$stat[i])
+    get <- function(x, f) unlist(lapply(x, function(d) f(d)[, m, k]))
+    x <- get(a, function(d) d$obs)
+    y <- get(b, function(d) d$obs)
+    out <- data.frame(g[i, ], datasets = length(a), obs_max_abs = most(abs(x - y)),
+                      obs_max_rel = most(abs(x - y) / abs(y)), p_compared = NA, p_differ = NA,
+                      p_max_diff = NA, decisions_differ = NA, reject_a = NA, reject_b = NA)
+    if (g$scores[i] != "true") {
+      p <- get(a, function(d) d$p[[g$reference[i]]])
+      q <- get(b, function(d) d$p[[g$reference[i]]])
+      rej <- function(p) p <= FI_ALPHA + 1e-9
+      out[8:13] <- list(length(p), sum(abs(p - q) > 1e-9), max(abs(p - q)), sum(rej(p) != rej(q)),
+                        mean(rej(p)), mean(rej(q)))
+    }
+    out
+  })
+  out <- do.call(rbind, rows)
+  num <- c("obs_max_abs", "obs_max_rel", "p_max_diff", "reject_a", "reject_b")
+  out[num] <- lapply(out[num], signif, digits = 4)
+  rownames(out) <- NULL
+  out
+}
