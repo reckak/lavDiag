@@ -4,7 +4,7 @@
 # together and summarises them. See "Running on GitHub Actions" in the README of the
 # study. Inputs reach the scripts through environment variables only.
 # TEMPORARY: the push trigger and the defaults after `||` are for a trial run from this
-# branch (one small cell, 16 datasets in 2 jobs). Remove both before the pull request.
+# branch. Remove both before the pull request.
 on:
   push:
     branches: [claude/item-fit-reference]
@@ -77,11 +77,11 @@ jobs:
       - name: Divide the cells into chunks
         id: plan
         env:
-          SIM_CELLS: ${{ (inputs.cells || 'one06_ord_N300_correct') }}
-          SIM_DATASETS: ${{ (inputs.datasets || '16') }}
-          SIM_DATASETS_MISFIT: ${{ (inputs.datasets_misfit || '8') }}
-          SIM_CHUNK: ${{ (inputs.chunk || '8') }}
-          SIM_OUT: ${{ (inputs.out || 'results_actions_trial') }}
+          SIM_CELLS: ${{ (inputs.cells || '(one12|three09)_ord_N1000_(correct|quadratic|ceiling)') }}
+          SIM_DATASETS: ${{ (inputs.datasets || '100') }}
+          SIM_DATASETS_MISFIT: ${{ (inputs.datasets_misfit || '50') }}
+          SIM_CHUNK: ${{ (inputs.chunk || '50') }}
+          SIM_OUT: ${{ (inputs.out || 'results_actions_n1000') }}
         run: |
           SIM_PLAN=table Rscript dev/simulations/item-fit-reference/chunk_plan.R
           matrix=$(Rscript dev/simulations/item-fit-reference/chunk_plan.R)
@@ -134,7 +134,7 @@ jobs:
           SIM_FROM: ${{ matrix.from }}
           SIM_TO: ${{ matrix.to }}
           SIM_REFERENCE: ${{ (inputs.reference || 'refit') }}
-          SIM_OUT: ${{ (inputs.out || 'results_actions_trial') }}
+          SIM_OUT: ${{ (inputs.out || 'results_actions_n1000') }}
           SIM_LAVAAN_REF: ${{ (inputs.lavaan || 'github::reckak/lavaan@fc0401c9755e9ab00ca7a02619779de87203cfb4') }}
         run: Rscript dev/simulations/item-fit-reference/run_chunk.R
         shell: bash
@@ -142,7 +142,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: chunk-${{ matrix.cell }}-${{ matrix.from }}-${{ matrix.to }}
-          path: dev/simulations/item-fit-reference/${{ (inputs.out || 'results_actions_trial') }}/chunks/*.rds
+          path: dev/simulations/item-fit-reference/${{ (inputs.out || 'results_actions_n1000') }}/chunks/*.rds
           if-no-files-found: error
           retention-days: 14
           overwrite: true
@@ -164,11 +164,11 @@ jobs:
         with:
           pattern: chunk-*
           merge-multiple: true
-          path: dev/simulations/item-fit-reference/${{ (inputs.out || 'results_actions_trial') }}/chunks
+          path: dev/simulations/item-fit-reference/${{ (inputs.out || 'results_actions_n1000') }}/chunks
 
       - name: Merge the chunks and summarise the results
         env:
-          SIM_OUT: ${{ (inputs.out || 'results_actions_trial') }}
+          SIM_OUT: ${{ (inputs.out || 'results_actions_n1000') }}
         run: |
           Rscript dev/simulations/item-fit-reference/merge_chunks.R
           Rscript dev/simulations/item-fit-reference/summarise.R
@@ -176,13 +176,13 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: item-fit-${{ (inputs.out || 'results_actions_trial') }}
+          name: item-fit-${{ (inputs.out || 'results_actions_n1000') }}
           path: |
-            dev/simulations/item-fit-reference/${{ (inputs.out || 'results_actions_trial') }}/*.rds
-            dev/simulations/item-fit-reference/${{ (inputs.out || 'results_actions_trial') }}/summary.csv
-            dev/simulations/item-fit-reference/${{ (inputs.out || 'results_actions_trial') }}/datasets.csv
-            dev/simulations/item-fit-reference/${{ (inputs.out || 'results_actions_trial') }}/chunks.csv
-            dev/simulations/item-fit-reference/${{ (inputs.out || 'results_actions_trial') }}/progress.log
+            dev/simulations/item-fit-reference/${{ (inputs.out || 'results_actions_n1000') }}/*.rds
+            dev/simulations/item-fit-reference/${{ (inputs.out || 'results_actions_n1000') }}/summary.csv
+            dev/simulations/item-fit-reference/${{ (inputs.out || 'results_actions_n1000') }}/datasets.csv
+            dev/simulations/item-fit-reference/${{ (inputs.out || 'results_actions_n1000') }}/chunks.csv
+            dev/simulations/item-fit-reference/${{ (inputs.out || 'results_actions_n1000') }}/progress.log
           if-no-files-found: error
           retention-days: 14
           overwrite: true
