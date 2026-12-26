@@ -1,0 +1,169 @@
+# Runs the simulation study dev/simulations/item-fit-reference on GitHub, started by
+# hand only. A job may take 6 hours at most, so the cells are divided into chunks of
+# datasets: `plan` lists them, `run` computes one chunk per job, `merge` puts them
+# together and summarises them. See "Running on GitHub Actions" in the README of the
+# study. Inputs reach the scripts through environment variables only.
+on:
+  workflow_dispatch:
+    inputs:
+      cells:
+        description: Regular expression, cells whose id matches it
+        type: string
+        default: _ord_
+      datasets:
+        description: Datasets per cell with the correct model
+        type: string
+        default: '300'
+      datasets_misfit:
+        description: Datasets per cell with a misfitting item
+        type: string
+        default: '150'
+      chunk:
+        description: Datasets per job
+        type: string
+        default: '100'
+      reference:
+        description: References to compute (refit, fixed or fixed,refit)
+        type: string
+        default: refit
+      lavaan:
+        description: Source of lavaan (pak reference), or cran for the CRAN release
+        type: string
+        default: github::reckak/lavaan@fc0401c9755e9ab00ca7a02619779de87203cfb4
+      out:
+        description: Name of the results directory, starts with "results"
+        type: string
+        default: results_actions
+
+name: item-fit-study.yaml
+
+permissions:
+  contents: read
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          use-public-rspm: true
+
+      - name: Divide the cells into chunks
+        id: plan
+        env:
+          SIM_CELLS: ${{ inputs.cells }}
+          SIM_DATASETS: ${{ inputs.datasets }}
+          SIM_DATASETS_MISFIT: ${{ inputs.datasets_misfit }}
+          SIM_CHUNK: ${{ inputs.chunk }}
+          SIM_OUT: ${{ inputs.out }}
+        run: |
+          SIM_PLAN=table Rscript dev/simulations/item-fit-reference/chunk_plan.R
+          matrix=$(Rscript dev/simulations/item-fit-reference/chunk_plan.R)
+          echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
+        shell: bash
+
+  run:
+    needs: plan
+
+    runs-on: ubuntu-latest
+
+    name: ${{ matrix.cell }} ${{ matrix.from }}-${{ matrix.to }}
+
+    timeout-minutes: 350
+
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+
+    env:
+      GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
+      SIM_WORKERS: 4
+      # The workers are the parallel part; a BLAS with threads would only compete with them
+      OPENBLAS_NUM_THREADS: 1
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          use-public-rspm: true
+
+      # A cache of its own, so that no other workflow restores this lavaan
+      - uses: r-lib/actions/setup-r-dependencies@v2
+        with:
+          cache-version: item-fit-${{ inputs.lavaan }}
+          extra-packages: |
+            any::pkgload
+            ${{ inputs.lavaan == 'cran' && 'any::lavaan' || inputs.lavaan }}
+
+      - name: Show the installed lavaan
+        run: |
+          cat("lavaan", format(packageVersion("lavaan")), "\n")
+          print(unlist(packageDescription("lavaan")[c("RemoteType", "RemoteRef", "RemoteSha")]))
+          cat("available cores:", parallelly::availableCores(), "\n")
+        shell: Rscript {0}
+
+      - name: Compute the chunk
+        env:
+          SIM_CELL: ${{ matrix.cell }}
+          SIM_FROM: ${{ matrix.from }}
+          SIM_TO: ${{ matrix.to }}
+          SIM_REFERENCE: ${{ inputs.reference }}
+          SIM_OUT: ${{ inputs.out }}
+          SIM_LAVAAN_REF: ${{ inputs.lavaan }}
+        run: Rscript dev/simulations/item-fit-reference/run_chunk.R
+        shell: bash
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: chunk-${{ matrix.cell }}-${{ matrix.from }}-${{ matrix.to }}
+          path: dev/simulations/item-fit-reference/${{ inputs.out }}/chunks/*.rds
+          if-no-files-found: error
+          retention-days: 14
+          overwrite: true
+
+  # Runs only when every chunk succeeded. The two scripts need base R only.
+  merge:
+    needs: run
+
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          use-public-rspm: true
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: chunk-*
+          merge-multiple: true
+          path: dev/simulations/item-fit-reference/${{ inputs.out }}/chunks
+
+      - name: Merge the chunks and summarise the results
+        env:
+          SIM_OUT: ${{ inputs.out }}
+        run: |
+          Rscript dev/simulations/item-fit-reference/merge_chunks.R
+          Rscript dev/simulations/item-fit-reference/summarise.R
+        shell: bash
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: item-fit-${{ inputs.out }}
+          path: |
+            dev/simulations/item-fit-reference/${{ inputs.out }}/*.rds
+            dev/simulations/item-fit-reference/${{ inputs.out }}/summary.csv
+            dev/simulations/item-fit-reference/${{ inputs.out }}/datasets.csv
+            dev/simulations/item-fit-reference/${{ inputs.out }}/chunks.csv
+            dev/simulations/item-fit-reference/${{ inputs.out }}/progress.log
+          if-no-files-found: error
+          retention-days: 14
+          overwrite: true
