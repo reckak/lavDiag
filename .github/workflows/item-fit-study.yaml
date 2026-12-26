@@ -77,11 +77,11 @@ jobs:
       - name: Divide the cells into chunks
         id: plan
         env:
-          SIM_CELLS: ${{ (inputs.cells || 'three09_ord_N300_(correct|quadratic|ceiling)') }}
-          SIM_DATASETS: ${{ (inputs.datasets || '200') }}
-          SIM_DATASETS_MISFIT: ${{ (inputs.datasets_misfit || '100') }}
-          SIM_CHUNK: ${{ (inputs.chunk || '50') }}
-          SIM_OUT: ${{ (inputs.out || 'results_actions_three09_n300') }}
+          SIM_CELLS: ${{ (inputs.cells || 'one04_ord') }}
+          SIM_DATASETS: ${{ (inputs.datasets || '300') }}
+          SIM_DATASETS_MISFIT: ${{ (inputs.datasets_misfit || '150') }}
+          SIM_CHUNK: ${{ (inputs.chunk || '100') }}
+          SIM_OUT: ${{ (inputs.out || 'results_actions_one04') }}
         run: |
           SIM_PLAN=table Rscript dev/simulations/item-fit-reference/chunk_plan.R
           matrix=$(Rscript dev/simulations/item-fit-reference/chunk_plan.R)
@@ -134,7 +134,7 @@ jobs:
           SIM_FROM: ${{ matrix.from }}
           SIM_TO: ${{ matrix.to }}
           SIM_REFERENCE: ${{ (inputs.reference || 'refit') }}
-          SIM_OUT: ${{ (inputs.out || 'results_actions_three09_n300') }}
+          SIM_OUT: ${{ (inputs.out || 'results_actions_one04') }}
           SIM_LAVAAN_REF: ${{ (inputs.lavaan || 'github::reckak/lavaan@fc0401c9755e9ab00ca7a02619779de87203cfb4') }}
         run: Rscript dev/simulations/item-fit-reference/run_chunk.R
         shell: bash
@@ -142,7 +142,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: chunk-${{ matrix.cell }}-${{ matrix.from }}-${{ matrix.to }}
-          path: dev/simulations/item-fit-reference/${{ (inputs.out || 'results_actions_three09_n300') }}/chunks/*.rds
+          path: dev/simulations/item-fit-reference/${{ (inputs.out || 'results_actions_one04') }}/chunks/*.rds
           if-no-files-found: error
           retention-days: 14
           overwrite: true
@@ -164,11 +164,11 @@ jobs:
         with:
           pattern: chunk-*
           merge-multiple: true
-          path: dev/simulations/item-fit-reference/${{ (inputs.out || 'results_actions_three09_n300') }}/chunks
+          path: dev/simulations/item-fit-reference/${{ (inputs.out || 'results_actions_one04') }}/chunks
 
       - name: Merge the chunks and summarise the results
         env:
-          SIM_OUT: ${{ (inputs.out || 'results_actions_three09_n300') }}
+          SIM_OUT: ${{ (inputs.out || 'results_actions_one04') }}
         run: |
           Rscript dev/simulations/item-fit-reference/merge_chunks.R
           Rscript dev/simulations/item-fit-reference/summarise.R
@@ -176,13 +176,13 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: item-fit-${{ (inputs.out || 'results_actions_three09_n300') }}
+          name: item-fit-${{ (inputs.out || 'results_actions_one04') }}
           path: |
-            dev/simulations/item-fit-reference/${{ (inputs.out || 'results_actions_three09_n300') }}/*.rds
-            dev/simulations/item-fit-reference/${{ (inputs.out || 'results_actions_three09_n300') }}/summary.csv
-            dev/simulations/item-fit-reference/${{ (inputs.out || 'results_actions_three09_n300') }}/datasets.csv
-            dev/simulations/item-fit-reference/${{ (inputs.out || 'results_actions_three09_n300') }}/chunks.csv
-            dev/simulations/item-fit-reference/${{ (inputs.out || 'results_actions_three09_n300') }}/progress.log
+            dev/simulations/item-fit-reference/${{ (inputs.out || 'results_actions_one04') }}/*.rds
+            dev/simulations/item-fit-reference/${{ (inputs.out || 'results_actions_one04') }}/summary.csv
+            dev/simulations/item-fit-reference/${{ (inputs.out || 'results_actions_one04') }}/datasets.csv
+            dev/simulations/item-fit-reference/${{ (inputs.out || 'results_actions_one04') }}/chunks.csv
+            dev/simulations/item-fit-reference/${{ (inputs.out || 'results_actions_one04') }}/progress.log
           if-no-files-found: error
           retention-days: 14
           overwrite: true
