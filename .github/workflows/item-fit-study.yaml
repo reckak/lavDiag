@@ -3,7 +3,12 @@
 # datasets: `plan` lists them, `run` computes one chunk per job, `merge` puts them
 # together and summarises them. See "Running on GitHub Actions" in the README of the
 # study. Inputs reach the scripts through environment variables only.
+# TEMPORARY: the push trigger and the defaults after `||` are for a trial run from this
+# branch (one small cell, 16 datasets in 2 jobs). Remove both before the pull request.
 on:
+  push:
+    branches: [claude/item-fit-reference]
+    paths: [.github/workflows/item-fit-study.yaml]
   workflow_dispatch:
     inputs:
       cells:
@@ -57,11 +62,11 @@ jobs:
       - name: Divide the cells into chunks
         id: plan
         env:
-          SIM_CELLS: ${{ inputs.cells }}
-          SIM_DATASETS: ${{ inputs.datasets }}
-          SIM_DATASETS_MISFIT: ${{ inputs.datasets_misfit }}
-          SIM_CHUNK: ${{ inputs.chunk }}
-          SIM_OUT: ${{ inputs.out }}
+          SIM_CELLS: ${{ (inputs.cells || 'one06_ord_N300_correct') }}
+          SIM_DATASETS: ${{ (inputs.datasets || '16') }}
+          SIM_DATASETS_MISFIT: ${{ (inputs.datasets_misfit || '8') }}
+          SIM_CHUNK: ${{ (inputs.chunk || '8') }}
+          SIM_OUT: ${{ (inputs.out || 'results_actions_trial') }}
         run: |
           SIM_PLAN=table Rscript dev/simulations/item-fit-reference/chunk_plan.R
           matrix=$(Rscript dev/simulations/item-fit-reference/chunk_plan.R)
@@ -97,10 +102,10 @@ jobs:
       # A cache of its own, so that no other workflow restores this lavaan
       - uses: r-lib/actions/setup-r-dependencies@v2
         with:
-          cache-version: item-fit-${{ inputs.lavaan }}
+          cache-version: item-fit-${{ (inputs.lavaan || 'github::reckak/lavaan@fc0401c9755e9ab00ca7a02619779de87203cfb4') }}
           extra-packages: |
             any::pkgload
-            ${{ inputs.lavaan == 'cran' && 'any::lavaan' || inputs.lavaan }}
+            ${{ (inputs.lavaan || 'github::reckak/lavaan@fc0401c9755e9ab00ca7a02619779de87203cfb4') == 'cran' && 'any::lavaan' || (inputs.lavaan || 'github::reckak/lavaan@fc0401c9755e9ab00ca7a02619779de87203cfb4') }}
 
       - name: Show the installed lavaan
         run: |
@@ -114,16 +119,16 @@ jobs:
           SIM_CELL: ${{ matrix.cell }}
           SIM_FROM: ${{ matrix.from }}
           SIM_TO: ${{ matrix.to }}
-          SIM_REFERENCE: ${{ inputs.reference }}
-          SIM_OUT: ${{ inputs.out }}
-          SIM_LAVAAN_REF: ${{ inputs.lavaan }}
+          SIM_REFERENCE: ${{ (inputs.reference || 'refit') }}
+          SIM_OUT: ${{ (inputs.out || 'results_actions_trial') }}
+          SIM_LAVAAN_REF: ${{ (inputs.lavaan || 'github::reckak/lavaan@fc0401c9755e9ab00ca7a02619779de87203cfb4') }}
         run: Rscript dev/simulations/item-fit-reference/run_chunk.R
         shell: bash
 
       - uses: actions/upload-artifact@v4
         with:
           name: chunk-${{ matrix.cell }}-${{ matrix.from }}-${{ matrix.to }}
-          path: dev/simulations/item-fit-reference/${{ inputs.out }}/chunks/*.rds
+          path: dev/simulations/item-fit-reference/${{ (inputs.out || 'results_actions_trial') }}/chunks/*.rds
           if-no-files-found: error
           retention-days: 14
           overwrite: true
@@ -145,11 +150,11 @@ jobs:
         with:
           pattern: chunk-*
           merge-multiple: true
-          path: dev/simulations/item-fit-reference/${{ inputs.out }}/chunks
+          path: dev/simulations/item-fit-reference/${{ (inputs.out || 'results_actions_trial') }}/chunks
 
       - name: Merge the chunks and summarise the results
         env:
-          SIM_OUT: ${{ inputs.out }}
+          SIM_OUT: ${{ (inputs.out || 'results_actions_trial') }}
         run: |
           Rscript dev/simulations/item-fit-reference/merge_chunks.R
           Rscript dev/simulations/item-fit-reference/summarise.R
@@ -157,13 +162,13 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: item-fit-${{ inputs.out }}
+          name: item-fit-${{ (inputs.out || 'results_actions_trial') }}
           path: |
-            dev/simulations/item-fit-reference/${{ inputs.out }}/*.rds
-            dev/simulations/item-fit-reference/${{ inputs.out }}/summary.csv
-            dev/simulations/item-fit-reference/${{ inputs.out }}/datasets.csv
-            dev/simulations/item-fit-reference/${{ inputs.out }}/chunks.csv
-            dev/simulations/item-fit-reference/${{ inputs.out }}/progress.log
+            dev/simulations/item-fit-reference/${{ (inputs.out || 'results_actions_trial') }}/*.rds
+            dev/simulations/item-fit-reference/${{ (inputs.out || 'results_actions_trial') }}/summary.csv
+            dev/simulations/item-fit-reference/${{ (inputs.out || 'results_actions_trial') }}/datasets.csv
+            dev/simulations/item-fit-reference/${{ (inputs.out || 'results_actions_trial') }}/chunks.csv
+            dev/simulations/item-fit-reference/${{ (inputs.out || 'results_actions_trial') }}/progress.log
           if-no-files-found: error
           retention-days: 14
           overwrite: true
