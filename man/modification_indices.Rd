@@ -36,7 +36,7 @@ corrected separately.}
 }}
 
 \item{delta}{The smallest misspecification that matters, as a standardized
-parameter (on the scale of \code{sepc.all}). Either a vector with operators as
+parameter (on the scale of \code{sepc_all}). Either a vector with operators as
 names or one number without a name for all operators. For operators that are
 not named, \code{delta}, \code{power} and \code{decision} are \code{NA}. See \emph{Power and decision}.}
 
@@ -50,11 +50,11 @@ groups are in the order of the model. Columns:
 \itemize{
 \item \code{lhs}, \code{op}, \code{rhs}: the parameter, in lavaan syntax.
 \item \code{group}: group label (multi-group models only).
-\item \code{mi}, \code{mi.scaled}: modification index and scaled modification index (\code{NA} if
+\item \code{mi}, \code{mi_scaled}: modification index and scaled modification index (\code{NA} if
 lavaan does not return one).
 \item \code{epc}: expected change of the parameter if it were free.
 \item \code{epc_se}, \code{epc_lower}, \code{epc_upper}: standard error and confidence limits of \code{epc}.
-\item \code{sepc.lv}, \code{sepc.all}, \code{sepc.nox}: the EPC standardized by the latent variables, by
+\item \code{sepc_lv}, \code{sepc_all}, \code{sepc_nox}: the EPC standardized by the latent variables, by
 all variables, and by all but the exogenous observed variables (see
 \code{\link[lavaan:modindices]{lavaan::modindices()}}).
 \item \code{p_value}: p-value of the index, not corrected.
@@ -62,6 +62,9 @@ all variables, and by all but the exogenous observed variables (see
 within each group.
 \item \code{delta}, \code{power}, \code{decision}: see \emph{Power and decision}.
 }
+
+The columns \code{mi_scaled}, \code{sepc_lv}, \code{sepc_all} and \code{sepc_nox} are called \code{mi.scaled},
+\code{sepc.lv}, \code{sepc.all} and \code{sepc.nox} in \code{\link[lavaan:modindices]{lavaan::modindices()}}.
 
 \code{epc_se}, the limits, \code{power} and \code{decision} are \code{NA} for parameters with an index of
 zero, for example covariances of exogenous covariates; these parameters count as
@@ -119,8 +122,8 @@ level \code{1 - level}, detects a misspecification of the size \code{delta}
    \code{decision} \tab Index \tab Power \tab Meaning \cr
    \code{"m"} \tab significant \tab low \tab misspecification \cr
    \code{"nm"} \tab not significant \tab high \tab no misspecification \cr
-   \code{"epc:m"} \tab significant \tab high \tab misspecification: \code{abs(sepc.all)} is above \code{delta} \cr
-   \code{"epc:nm"} \tab significant \tab high \tab no relevant misspecification: \code{abs(sepc.all)} is not above \code{delta} \cr
+   \code{"epc:m"} \tab significant \tab high \tab misspecification: \code{abs(sepc_all)} is above \code{delta} \cr
+   \code{"epc:nm"} \tab significant \tab high \tab no relevant misspecification: \code{abs(sepc_all)} is not above \code{delta} \cr
    \code{"i"} \tab not significant \tab low \tab inconclusive: too little information \cr
 }
 
@@ -157,7 +160,7 @@ parameter at a time.
 \item \strong{The correction covers this one table}, in multi-group models each group
 of it. It does not cover a sequence of changes, in which each table depends on the
 ones before.
-\item \strong{A small p-value does not mean a large misspecification.} Look at \code{sepc.all} and
+\item \strong{A small p-value does not mean a large misspecification.} Look at \code{sepc_all} and
 at the confidence limits of the EPC as well.
 \item \strong{Equality constraints} stay in place. The table does not list their release, and
 lavaan warns about it; see \code{\link[lavaan:lavTestScore]{lavaan::lavTestScore()}}.
@@ -176,7 +179,7 @@ mi <- modification_indices(fit)
 mi
 
 # Significant after the correction for multiple testing (Holm)
-mi[mi$p_adjusted < 0.05, c("lhs", "op", "rhs", "sepc.all", "p_adjusted", "decision")]
+mi[mi$p_adjusted < 0.05, c("lhs", "op", "rhs", "sepc_all", "p_adjusted", "decision")]
 
 # Cross-loadings only, counting loadings above 0.3 as relevant
 modification_indices(fit, op = "=~", delta = c("=~" = 0.3))

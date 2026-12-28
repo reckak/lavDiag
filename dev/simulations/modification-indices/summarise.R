@@ -60,19 +60,19 @@ summarise_level <- function(x) {
 
 summarise_power <- function(x) {
   r <- x$rows[x$rows$lhs == "f1" & x$rows$op == "=~" & x$rows$rhs == "x5", ]
-  index <- if (all(is.na(r$mi.scaled))) r$mi else r$mi.scaled
-  at <- function(delta, index) power_at(delta, index, r$epc, r$sepc.all)
+  index <- if (all(is.na(r$mi_scaled))) r$mi else r$mi_scaled
+  at <- function(delta, index) power_at(delta, index, r$epc, r$sepc_all)
   # power_at() must be what the package computes
   stopifnot(isTRUE(all.equal(at(x$cell$cross, index), r$power, tolerance = 1e-8)))
-  delta_mean <- mean(r$sepc.all)
+  delta_mean <- mean(r$sepc_all)
   cbind(
     data.frame(cell = x$cell$cell, reps = nrow(r), cross_loading = x$cell$cross),
-    mean_se(r$sepc.all, "sepc_all"),
+    mean_se(r$sepc_all, "sepc_all"),
     # rejection rate, uncorrected
     mean_se(as.numeric(r$p_value < alpha), "rejected"),
     # mean of the column `power`, with delta = the cross-loading of the population
     mean_se(r$power, "power"),
-    # power with delta = the mean of sepc.all over the replicates (taken as known in the _se)
+    # power with delta = the mean of sepc_all over the replicates (taken as known in the _se)
     mean_se(at(delta_mean, index), "power_at_mean_sepc"),
     # both from the unscaled index, as in lavaan::modindices(power = TRUE)
     mean_se(at(x$cell$cross, r$mi), "power_unscaled"),
@@ -86,6 +86,11 @@ if (length(args) != 1L) stop("Usage: Rscript summarise.R <results-dir>", call. =
 files <- list.files(args[1], pattern = "[.]rds$", full.names = TRUE)
 if (length(files) == 0L) stop("No .rds files in ", args[1], call. = FALSE)
 x <- lapply(files, readRDS)
+# Files from before the renaming of four columns hold mi.scaled, sepc.lv, sepc.all and sepc.nox
+x <- lapply(x, function(z) {
+  names(z$rows) <- gsub(".", "_", names(z$rows), fixed = TRUE)
+  z
+})
 study <- vapply(x, function(z) z$cell$study, character(1))
 
 write_table <- function(parts, name) {
