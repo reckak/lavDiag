@@ -18,6 +18,7 @@ of the index are its entries.
 | Versions of lavaan | Which is the oldest version of lavaan with which lavDiag works? Not a simulation: the test suite and 175 calls of the exported functions with lavaan 0.6-19 to 0.7-4. All tests pass with 0.7-4 only; one test fails with 0.7-3, 110 of 270 with 0.7-2 and 127 or 128 with 0.6. | `lavaan-versions/` (with its own `README.md`) | 36 |
 | Category labels in `lavPredict(newdata = )` | For which codings of ordinal items does the re-scoring of `factor_scores()` fail with the development version of lavaan (0.7-4.3537), which matches `newdata` to the labels of the fitted data? Not a simulation: 21 fixed data sets, both versions of lavaan, before and after the change. Before, 12 data sets were not re-scored and 2 were re-scored with the scores of other response patterns; after, all 21 give the results of lavaan 0.7-4. | `newdata-labels/` (with its own `README.md`) | 38 |
 | Reference for the fit of single items | Does a test of the binned residuals of an item, with a reference simulated from the fitted model, hold its level with fixed or with refitted parameters, how much power does it have, and with which scores and which form of the statistic? | `item-fit-reference/` (with its own `README.md`) | none yet |
+| Error rates and power of modification indices | Do the p-values of `modification_indices()` hold their level under a correct model, without and with Holm's correction, and does its `power` match the actual rejection rate? Yes, if the estimator suits the data; plain ML with heavy-tailed data rejects far too often, also after the correction. | `modification-indices/` (with its own `README.md`) | 40 |
 
 ## Share of re-scored cases
 
@@ -198,6 +199,28 @@ the stored runs. In short:
   - With ML scores of ordinal items, p-values can depend on the machine and the version of lavaan
     (`compare_platform.csv`, `results_cran/compare_lavaan.csv`).
 - **Workflow:** `.github/workflows/item-fit-study.yaml` runs the study on GitHub, started by hand.
+
+## Error rates and power of modification indices
+
+`modification-indices/README.md` describes the design, the commands, the results and the
+limitations. In short:
+
+- **Question:** do `p_value` and `p_adjusted` of `modification_indices()` hold their level under a
+  correct model, and does `power` match the actual rejection rate of an omitted parameter?
+- **Design:** two correlated factors with four items each, 36 parameters that could be freed.
+  Level: normal data with ML (one and two groups), heavy-tailed data with ML and MLR, complete and
+  with 10% missing values, ordinal data with WLSMV; N = 300, some cells also N = 1000. Power: an
+  omitted standardized cross-loading of 0.15 with ML, MLR and WLSMV, N = 300. 1000 replicates per
+  cell.
+- **Main results** (`modification-indices/results/level.csv`, `power.csv`):
+  - With an estimator that suits the data, the uncorrected tests hold the level .05 (.047 to .053). At
+    least one of the 36 is significant in about three of four tables; with Holm's correction in .027
+    to .057 of them.
+  - Plain ML with t(5) data rejects .183 of the parameters, and .490 of the tables have a significant
+    index after Holm's correction.
+  - `power` is close to the actual rejection rate: .671 against .717 (normal, ML), .396 against .419
+    (t(5), MLR), .475 against .521 (ordinal, WLSMV). The power from the unscaled index is .669 for the
+    MLR fits.
 
 ## Adding a study
 

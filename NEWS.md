@@ -1,5 +1,20 @@
 # lavDiag (development version)
 
+### Modification indices with p-values and power: `modification_indices()`
+
+* New function `modification_indices()`. It returns the modification indices and expected
+  parameter changes (EPC) of `lavaan::modindices()` as a tibble and adds p-values, p-values
+  corrected for multiple testing (Holm by default, within each group), and standard errors
+  and confidence limits of the EPC.
+* It also adds the power of each test to detect a misspecification of the size `delta`, and
+  the decision that Saris, Satorra and van der Veld (2009) derive from significance, power
+  and the size of the EPC. The defaults of `delta` (0.4 for loadings, 0.1 for regressions
+  and covariances) and of `high_power` (0.75) are their suggestions.
+* All added columns use the scaled index `mi.scaled` if lavaan returns it, that is for fits
+  with robust standard errors or a scaled test. The power therefore differs from
+  `lavaan::modindices(power = TRUE)` for such fits, which uses the unscaled index. For ULS
+  and DWLS fits without either, the added columns except `delta` are `NA`, with a warning.
+
 ### Reference band for residual correlations: `resid_reference()`, `hopper_plot()`
 
 * New function `resid_reference()`. It compares the `n_max` largest absolute

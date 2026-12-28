@@ -18,7 +18,10 @@ Description: Diagnostics and visualization tools for latent variable models
     using 'corrplot' (Wei and Simko, 2021 <https://github.com/taiyun/corrplot>),
     and Q–Q checks of residual z-statistics (resid_qq()), optionally with
     non-overlapping labels from 'ggrepel' (Slowikowski, 2024
-    <https://CRAN.R-project.org/package=ggrepel>). Heavy computations are 
+    <https://CRAN.R-project.org/package=ggrepel>). Modification indices come
+    with p-values corrected for multiple testing, power and a decision
+    (modification_indices(); Saris, Satorra and van der Veld, 2009
+    <doi:10.1080/10705510903203433>). Heavy computations are 
     parallelized via 'future'/'furrr' (Bengtsson, 2021 <doi:10.32614/RJ-2021-048>;
     Vaughan and Dancho, 2018 <https://CRAN.R-project.org/package=furrr>).
     Methods build on established literature and packages listed above.

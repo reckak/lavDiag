@@ -1,0 +1,4 @@
+"cell","reps","cross_loading","sepc_all","sepc_all_se","rejected","rejected_se","power","power_se","power_at_mean_sepc","power_at_mean_sepc_se","power_unscaled","power_unscaled_se","power_unscaled_at_mean_sepc","power_unscaled_at_mean_sepc_se","rejected_unscaled","rejected_unscaled_se"
+"pow_normal_ml",1000,0.15,0.16,0.002079,0.717,0.01425,0.6712,0.002055,0.7259,0.002031,0.6712,0.002055,0.7259,0.002031,0.717,0.01425
+"pow_ord_wlsmv",1000,0.15,0.1623,0.002654,0.521,0.01581,0.4752,0.00264,0.5355,0.002839,0.4938,0.002712,0.5554,0.0029,0.539,0.01577
+"pow_t5_mlr",1000,0.15,0.1646,0.003538,0.419,0.01561,0.3956,0.004102,0.4565,0.004592,0.6685,0.002994,0.7449,0.002928,0.671,0.01487
