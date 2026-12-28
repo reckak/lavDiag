@@ -35,7 +35,8 @@ test_that("without a reference, the plot shows the z-statistics of lavaan only",
     if (!"group" %in% names(r)) r$group <- "1"
     points <- qq_layer(p, "GeomPoint")
     labels <- qq_layer(p, text)
-    groups <- sort(unique(r$group))     # panels in alphabetical order
+    # panels in the order of the model, not of the alphabet
+    groups <- intersect(c("Pasteur", "Grant-White", "1"), r$group)
     for (g in seq_along(groups)) {
       rg <- r[r$group == groups[g], ]
       expect_equal(points$y[points$PANEL == g], sort(rg$z))
@@ -98,7 +99,7 @@ test_that("several groups: two ribbons per panel and one test", {
   points <- qq_layer(p, "GeomPoint")
   median <- qq_layer(p, "GeomLine")
   for (g in 1:2) {
-    x <- ref[ref$group == c("Grant-White", "Pasteur")[g], ]
+    x <- ref[ref$group == c("Pasteur", "Grant-White")[g], ]
     b <- ribbon[ribbon$PANEL == g, ]
     expect_length(unique(b$group), 2)
     expect_equal(sort(b$ymin), sort(x$lower))
@@ -120,7 +121,7 @@ test_that("resid_reference(plot = \"qq\") returns the numbers that the plot show
     median <- qq_layer(p, "GeomLine")
     ribbon <- qq_layer(p, "GeomRibbon")
     expect_equal(nrow(points), nrow(x))
-    groups <- sort(unique(x$group))     # panels in alphabetical order
+    groups <- intersect(c("Pasteur", "Grant-White", "1"), x$group)
     for (g in seq_along(groups)) {
       xg   <- x[x$group == groups[g], ]
       tail <- xg[!is.na(xg$tail), ]

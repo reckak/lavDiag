@@ -489,7 +489,8 @@
 #' a dashed line for the median over all points. A tail with a single point (groups with
 #' up to ten points) gets a bar, because no ribbon can be drawn from one position; a
 #' group with a single point has no line.
-#' @param ref Tibble from `.resid_qq_reference()`.
+#' @param ref Tibble from `.resid_qq_reference()`. With several groups, `group` is a factor whose
+#'   levels give the order of the panels.
 #' @param n Number of labels per group.
 #' @param multi_group `TRUE` for one panel per group.
 #' @return A `ggplot2` object without caption and title.

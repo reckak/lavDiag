@@ -15,7 +15,9 @@ hopper_plot(
   n_draws = 10000,
   cutoff = NULL,
   seed = NULL,
-  information = c("expected", "observed")
+  information = c("expected", "observed"),
+  p_adjust = "holm",
+  abbreviate = FALSE
 )
 }
 \arguments{
@@ -27,8 +29,7 @@ models} in \code{\link[=resid_reference]{resid_reference()}}.}
 \item{n_max}{Number of variable pairs to show (per group when multi-group).
 The simultaneous band covers these pairs and changes with \code{n_max}.}
 
-\item{sep}{Separator used by the internal axis labels of multi-group plots. You
-usually don't need to change this.}
+\item{sep}{Not used any more; the argument stays so that older calls keep working.}
 
 \item{reference}{Reference band: \code{"none"} (default) for the residuals only,
 \code{"robust"} for a band that does not assume normal data, or \code{"normal"} for a
@@ -39,7 +40,8 @@ only if they are missing completely at random.}
 band. Not used with \code{reference = "none"}.}
 
 \item{level}{Single number between 0 and 1 (default 0.95); the coverage of the
-band. Not used with \code{reference = "none"}.}
+band. \code{1 - level} is the significance level of the filled points, also with
+\code{reference = "none"}.}
 
 \item{n_draws}{Single whole number (default 10000); the number of simulated
 vectors of residual correlations. Not used with \code{reference = "none"}.}
@@ -59,17 +61,51 @@ matrix that \code{reference = "robust"} uses for ML fits. With missing values,
 warns. No effect for the least-squares estimators (e.g. WLSMV); \code{"observed"} is an
 error with \code{reference = "normal"}. Not used with \code{reference = "none"}. See
 \emph{Information matrix} in \code{\link[=resid_reference]{resid_reference()}}.}
+
+\item{p_adjust}{Character; the correction of the p-values for multiple testing that
+decides which points are filled, one of the methods of \code{\link[stats:p.adjust]{stats::p.adjust()}}: \code{"holm"}
+(default), \code{"hochberg"}, \code{"hommel"}, \code{"bonferroni"}, \code{"BH"}, \code{"BY"}, \code{"fdr"} (the same as
+\code{"BH"}) or \code{"none"}. In multi-group models each group is corrected separately. It does
+not change the band.}
+
+\item{abbreviate}{\code{FALSE} (default) for the full names of the variables, \code{TRUE} for names
+shortened to about 8 characters, or a single whole number, at least 1, for another length.
+Different names stay different, so some can be longer. \code{\link[=modification_plot]{modification_plot()}} uses the same
+short forms for the same model and length. \code{\link[=resid_cor]{resid_cor()}} has the full names.}
 }
 \value{
-A \code{ggplot2} object.
+A \code{ggplot2} object. A caption describes the points and the band; remove it with
+\code{+ ggplot2::labs(caption = NULL)}.
 }
 \description{
 Draws a "hopper" plot of the \code{n_max} largest absolute residual correlations
 (Bentler type) computed by \code{\link[=resid_cor]{resid_cor()}}, ordered from the largest, with one
-panel per group for multi-group models. The plot was proposed by Fife et al.
-(n.d., p. 8). With \code{reference = "robust"} it also shows how large these
+panel per group for multi-group models, in the order of the groups in the model.
+The y axis starts at zero, so the heights can be compared. The plot was proposed by
+Fife et al. (n.d., p. 8). With \code{reference = "robust"} it also shows how large these
 residuals would be if the model were correct.
 }
+\section{Filled and open points}{
+
+A filled point is a pair whose residual differs significantly from zero after the
+correction for multiple testing: its \code{p_adjusted} in \code{\link[=resid_cor]{resid_cor()}} is below
+\code{1 - level}. The correction covers all pairs of the group, not only the ones shown, so
+it does not depend on \code{n_max}. If lavaan returns no z-statistics, all points look the
+same.
+
+The points and the reference band are different tests, and they can disagree:
+\itemize{
+\item The points test single pairs, with the standard errors of lavaan.
+\item The band is about ranks. It compares all residuals shown with those of a correct
+model, and does not say which pairs differ from zero.
+}
+
+For models fitted with plain ML, the standard errors of lavaan assume normal data. With
+heavy-tailed data the p-values can be far too small, and too many points are then filled
+(see \emph{p-values} in \code{\link[=resid_cor]{resid_cor()}}). The band with \code{reference = "robust"} does not assume
+normal data.
+}
+
 \section{Reference band}{
 
 With \code{reference = "robust"} or \code{"normal"}, a shaded area runs from zero to the
@@ -100,10 +136,8 @@ band more often than the nominal level. Compare the plot with
 \verb{reference = "robust", information = "observed"} (see \emph{Information matrix} in
 \code{\link[=resid_reference]{resid_reference()}}).
 
-A caption describes the band; remove it with
-\code{+ ggplot2::labs(caption = NULL)}. In a panel with a single residual, the band
-is drawn as a bar and the median as a dashed segment. The band carries Monte
-Carlo error: set \code{seed} for a reproducible plot.
+In a panel with a single residual, the band is drawn as a bar and the median as a
+dashed segment. The band carries Monte Carlo error: set \code{seed} for a reproducible plot.
 }
 
 \section{How to read the reference}{
@@ -163,8 +197,8 @@ Modeling, 16}(4), 561-582. \doi{10.1080/10705510903203433}
 }
 \seealso{
 \code{\link[=resid_reference]{resid_reference()}} for the reference values as a table with the
-p-value, \code{\link[=resid_cor]{resid_cor()}}, \code{\link[=resid_corrplot]{resid_corrplot()}}, \code{\link[=modification_plot]{modification_plot()}} for the largest
-modification indices
+p-value, \code{\link[=resid_cor]{resid_cor()}} for all residuals with their p-values, \code{\link[=resid_corrplot]{resid_corrplot()}},
+\code{\link[=modification_plot]{modification_plot()}} for the largest modification indices
 
 Other lavDiag-visualization:
 \code{\link[=item_plot]{item_plot()}},

@@ -72,8 +72,11 @@ fitted lavaan model (fit)
 |     |     |   +-- .resid_qq_envelope()    draws, centring, tails, two-sided .global_envelope()
 |     |     +-- .resid_qq_plot_band(), .resid_qq_caption()
 |     +-- hopper_plot(fit) .................... largest absolute residual correlations
-|     |     +-- .hopper_plot_band()   reference = "robust" or "normal": the data of
-|     |         .hopper_reference() with band, median and caption
+|     |     +-- .hopper_plot_data()   rows and order from resid_cor() or .hopper_reference();
+|     |     |                         p-values from resid_cor() in both cases
+|     |     +-- .hopper_plot_band()   reference = "robust" or "normal": band and median
+|     |     +-- .hopper_plot_caption()
+|     |     +-- .plot_ranked() and the other helpers in plot_helpers.R
 |     +-- resid_reference(fit) ................ the numbers of either band as a table
 |           +-- .resid_qq_reference() plot = "qq": see resid_qq() above
 |           +-- .hopper_reference()   plot = "hopper", the default; shared with hopper_plot()
@@ -91,8 +94,8 @@ fitted lavaan model (fit)
 |                                                p-values, power and a decision
 |     +-- modification_plot(fit) .............. largest indices or standardized changes
 |           +-- .mi_plot_data()       rows, order and heights; interval on the scale of the plot
-|           +-- .mi_plot_short()      abbreviate = TRUE or a number: short names of variables
 |           +-- .mi_plot_draw(), .mi_plot_caption()
+|           +-- .plot_ranked() and the other helpers in plot_helpers.R
 |
 +-- resid_corrplot(fit) ........................ corrplot of residual matrices (base graphics);
 |                                                lavResiduals() without standard errors
@@ -136,10 +139,10 @@ Two patterns recur everywhere:
 | `item_plot()` | `item_plot.R` | | ggplot | `test-item_plot.R` |
 | `resid_cor()` | `resid_cor.R` | `.resid_type()`, `.resid_cor_table()`, `.resid_cor_p_values()` | tibble | `test-resid_cor.R` |
 | `modification_indices()` | `modification_indices.R` | `.mi_epc_se()`, `.mi_power()`, `.mi_decision()`, `.p_adjust_by_group()`, `.mi_check_*()` | tibble | `test-modification_indices.R` |
-| `modification_plot()` | `modification_plot.R` | `modification_indices()`, `.mi_plot_data()`, `.mi_plot_short()`, `.mi_plot_draw()`, `.mi_plot_caption()`, `.reorder_within()`, `.resid_ref_is_whole()` | ggplot | `test-modification_plot.R` |
+| `modification_plot()` | `modification_plot.R` | `modification_indices()`, `.mi_plot_data()`, `.mi_plot_draw()`, `.mi_plot_caption()`, `plot_helpers.R`, `.reorder_within()`, `.resid_ref_is_whole()` | ggplot | `test-modification_plot.R` |
 | `resid_corrplot()` | `resid_corrplot.R` | `.resid_type()` | invisible `NULL`, or `recordedplot`(s) with `record = TRUE` | `test-resid_corrplot.R` |
 | `resid_qq()` | `resid_qq.R` | `resid_cor()`, `.is_single_group()`; with a reference `resid_qq_helpers.R` and the parts of `resid_reference_helpers.R` | ggplot | `test-resid_qq.R`, `test-resid_qq_helpers.R` |
-| `hopper_plot()` | `hopper_plot.R` | `resid_cor()`, `.is_single_group()`, `.reorder_within()`; with a reference `hopper_plot_band.R`, `.hopper_reference()` | ggplot | `test-hopper_plot.R` |
+| `hopper_plot()` | `hopper_plot.R` | `.resid_ref_table()` (`resid_cor()`), `.hopper_plot_data()`, `plot_helpers.R`, `.is_single_group()`, `.reorder_within()`; with a reference `hopper_plot_band.R`, `.hopper_reference()` | ggplot | `test-hopper_plot.R` |
 | `resid_reference()` | `resid_reference.R` | `resid_reference_helpers.R` (`.hopper_reference()`), `.is_single_group()` | tibble | `test-resid_reference.R`, `test-resid_reference_helpers.R` |
 | `parameter_estimates()` | `parameter_estimates.R` | | data frame in the style of `lavaan::parameterEstimates()` | `test-parameter_estimates.R` |
 | `plot_cfa()` | `plot_cfa.R` | `parameter_estimates()`, `.fnum()`, `.ci()`, `.rescale()`, `.compute_xy()`, `.generate_node_labels()`, `.vis_network()` | list of visNetwork widgets, one per group | none |
@@ -157,6 +160,11 @@ Shared internal helpers:
   `.is_sequential_plan()`, `.inner_plan()` (see Parallelism).
 - `.p_adjust_by_group()` (`p_adjust_by_group.R`): `stats::p.adjust()` within each group,
   for `resid_cor()` and `modification_indices()`.
+- `plot_helpers.R`, for `hopper_plot()` and `modification_plot()`: `.plot_ranked()` (points ordered
+  by size, with scales, legends, zero on the y axis and panels), `.plot_ranked_line()`,
+  `.plot_significant()` (which points are filled), `.plot_points_caption()`, and
+  `.plot_short_names()` with `.short_names()` and `.use_short_names()` (`abbreviate`). See "Plots of
+  ordered points" below.
 - `%||%` (`null_coalescing.R`), `.is_single_group()`, `.fnum()`, `.ci()`,
   `.rescale()`, `.reorder_within()`, `.cast_like()`.
 - `.ordinal_params()` and `.ordinal_predict()` (`ordinal_helpers.R`): the
@@ -740,8 +748,8 @@ CRAN that has this function (0.6-3 and later; checked in the sources up to 0.7-4
 `resid_cor()` adds both columns after `z` (`.resid_cor_p_values()` in `resid_cor.R`):
 `p_value` is `2 * pnorm(-abs(z))`, and `p_adjusted` corrects it with `stats::p.adjust()`, by
 the method `p_adjust` (default `"holm"`) and within each group (`.p_adjust_by_group()`).
-Without `z`, both columns are absent. `.resid_cor_table()` itself returns no p-values. `hopper_plot()`, `resid_qq()` and the
-references do not use them. Pairs whose residual is zero by construction have z-statistics of
+Without `z`, both columns are absent. `.resid_cor_table()` itself returns no p-values. `hopper_plot()`
+fills its points by them; `resid_qq()` and the references do not use them. Pairs whose residual is zero by construction have z-statistics of
 practically zero (lavaan divides by 1 there), so p-values of practically 1, and count in the
 correction.
 - lavaan checks `type` in `lav_residuals()` against a list that is the same in every
@@ -810,13 +818,9 @@ also checks `op`, `p_adjust`, `level` and `delta`.
   `y = "epc"`. Ties keep the order of the table. `y = "epc"` leaves out rows with `lhs == rhs` and
   rows without a finite `sepc_all`. The x axis is ordered by the rank within the group; its levels
   end with the number of the group, and the labels are looked up by level, not cut out of it.
-- **Short names.** `abbreviate` changes the labels only; positions and order come from the full
-  names. `.mi_plot_short()` shortens all names of the model (`lavaan::lavNames()`, observed and
-  latent) in one call of `base::abbreviate()`. The short form of a name therefore does not depend on
-  the panel, `y`, `op` or `n_max`, and no two names share one. Operators and the names of
-  thresholds (`t1`) stay whole.
-- **y axis.** It includes zero in every panel (`ggplot2::expand_limits()`), with limits below zero
-  where an interval goes there.
+- **Short names.** See "Plots of ordered points" below. Operators and the names of thresholds
+  (`t1`) stay whole.
+- **y axis.** The limits are below zero where an interval goes there.
 - **Interval.** `epc_lower` and `epc_upper` times |`sepc_all`| / `epc`: the factor
   `sepc_all / epc`, which is treated as known (see *Power* above), and the sign of `sepc_all`, so that
   the interval surrounds the absolute value. For a negative EPC the factor is negative and swaps the
@@ -826,6 +830,24 @@ also checks `op`, `p_adjust`, `level` and `delta`.
   `qchisq(level, 1)`, the critical value without a correction.
 - **No chi-square distribution.** If all p-values are `NA`, the plot has no dashed line, no intervals
   and no scale for the shape. The marks at `delta` stay.
+
+### Plots of ordered points
+
+`hopper_plot()` and `modification_plot()` share `plot_helpers.R` (`dev/decisions.md`, entry 43). Each
+builds a table with one row per point (`.hopper_plot_data()`, `.mi_plot_data()`) and passes it to
+`.plot_ranked()` with its own layers below the points.
+
+- **Panels and positions.** `group` is a factor in the order of the model. The x axis is ordered by
+  `rank` within the group; its levels are made of the full names and end with the number of the group.
+  The labels are looked up by level, not cut out of it.
+- **Points.** `.plot_significant()` gives `"Yes"` if `p_adjusted < 1 - level`, `"No"` otherwise and for a
+  single missing p-value, and `NA` if there is no p-value at all. In the last case the plot has no scale
+  for the shape, and the caption does not mention significance.
+- **y axis.** It includes zero in every panel (`ggplot2::expand_limits()`).
+- **Short names.** `abbreviate` changes the labels only. `.plot_short_names()` shortens all names of the
+  model (`lavaan::lavNames()`, observed and latent) in one call of `base::abbreviate()`. The short form of
+  a name is therefore the same in all panels, for all other arguments and in both functions, and no two
+  names share one.
 
 ## Reference for the largest residual correlations
 
@@ -933,6 +955,12 @@ instead. The simulations behind the design are in
    must give the reason only. The MCAR warning still names the arguments to compare with;
    it does not check them.
 
+`hopper_plot()` also needs the p-values of `resid_cor()` for its points. It creates the table of
+residuals (`.resid_ref_table()`) itself and passes it to `.hopper_reference()`, so that
+`lavaan::lavResiduals()` computes it only once. `.hopper_plot_data()` matches the two by group and pair:
+the residuals are those of the reference (zero without sampling variance), the p-values those of
+`resid_cor()`.
+
 In the plot the pairs are placed by `rank` within the group, never by row order
 or by `abs_cor`, which can have ties. A ribbon needs two positions, so a panel
 with a single rank gets a bar and a dashed segment instead.
@@ -1015,7 +1043,9 @@ order of the fit and `z` increasing within a group:
 single group.
 
 The plot draws one ribbon per value of `tail` in each panel, so that nothing connects the
-two tails. A tail with a single point (up to ten points in the group) gets a bar.
+two tails. A tail with a single point (up to ten points in the group) gets a bar. With and without a
+band, `resid_qq()` makes `group` a factor in the order of the model before it draws, so that all layers
+have the same order of panels; the tables stay as they are.
 
 Limitations: conservative for heavy-tailed continuous data, most of all with 30
 indicators; low power against a single local misfit, lower than that of the

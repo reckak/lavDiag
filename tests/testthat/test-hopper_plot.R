@@ -20,14 +20,21 @@ hp_fit <- function(nm) {
 }
 
 # What a plot draws: the geoms in drawing order, the data of the layers, and for
-# each panel its group and the labels of its x axis from left to right. A plot is
-# built only once, which takes most of the time of these tests.
+# each panel its group and the labels of its x axis from left to right. The y axis
+# must include zero in every panel; the blank layer that extends it is left out. A
+# plot is built only once, which takes most of the time of these tests.
 hp <- function(p) {
   b   <- ggplot2::ggplot_build(p)
   lay <- b$layout$layout
+  for (x in b$layout$panel_params) {
+    expect_lte(x$y.range[1], 0)
+    expect_gte(x$y.range[2], 0)
+  }
+  geoms <- unname(vapply(p$layers, function(l) class(l$geom)[1], ""))
+  drawn <- geoms != "GeomBlank"
   list(
-    geoms  = unname(vapply(p$layers, function(l) class(l$geom)[1], "")),
-    data   = b$data,
+    geoms  = geoms[drawn],
+    data   = b$data[drawn],
     group  = if (is.null(lay$group)) "1" else as.character(lay$group),
     labels = lapply(b$layout$panel_params[lay$PANEL], function(x) as.character(x$x$get_labels()))
   )
@@ -44,6 +51,9 @@ hp_layer <- function(h, geom, panel = 1L, i = NULL) {
   if ("x" %in% names(d)) d[order(d$x), ] else d
 }
 
+# Filled (19) or open (21) point for each row of a table of resid_cor()
+hp_shape <- function(r, level = 0.95) ifelse(r$p_adjusted < 1 - level, 19, 21)
+
 # ---- reference = "none" ------------------------------------------------------
 
 test_that("the default plot shows the largest residual correlations of a single group", {
@@ -54,15 +64,22 @@ test_that("the default plot shows the largest residual correlations of a single 
     top <- r[seq_len(k), ]
     expect_s3_class(p, "ggplot")
     h <- hp(p)
-    expect_identical(h$geoms, c("GeomLine", "GeomPoint"))
+    # no line through a single point, and no message of ggplot2 about it
+    expect_identical(h$geoms, c(if (k > 1) "GeomLine", "GeomPoint"))
+    if (k == 1) expect_silent(ggplot2::ggplotGrob(p))
     expect_identical(h$labels[[1]], top$pair)
-    for (g in c("GeomLine", "GeomPoint")) {
+    for (g in h$geoms) {
       d <- hp_layer(h, g)
       expect_equal(as.numeric(d$x), seq_len(k))
       expect_identical(d$y, top$abs_cor)
     }
-    expect_identical(unique(d$size), 5)
-    if (k > 1) expect_identical(d$colour == d$colour[top$cor < 0][1], top$cor < 0)
+    expect_identical(unique(d$size), 4)
+    # the same colour and shape of a pair for every n_max
+    expect_identical(d$colour, ifelse(top$cor < 0, "#F8766D", "#00BFC4"))
+    expect_equal(d$shape, hp_shape(top))
+    if (k == 15) expect_length(unique(paste(d$colour, d$shape)), 4)
+    expect_identical(p$labels$caption,
+                     "Filled points: p < 0.05 after the Holm correction for 36 tests")
   }
   # more ranks than pairs
   expect_equal(nrow(hp_layer(hp(hopper_plot(fit, n_max = 100)), "GeomPoint")), 36)
@@ -72,10 +89,13 @@ test_that("the default plot has one panel per group", {
   fit <- hp_fit("mg")
   h   <- hp(hopper_plot(fit, n_max = 6))
   expect_identical(h$geoms, c("GeomLine", "GeomPoint"))
-  expect_identical(h$group, c("Grant-White", "Pasteur"))
+  # the order of the groups in the model, not the alphabet
+  expect_identical(h$group, c("Pasteur", "Grant-White"))
   r <- resid_cor(fit)
   for (i in 1:2) {
     top <- r[r$group == h$group[i], ][1:6, ]
+    # corrected within the group
+    expect_equal(hp_layer(h, "GeomPoint", i)$shape, hp_shape(top))
     expect_identical(h$labels[[i]], top$pair)
     for (g in c("GeomLine", "GeomPoint")) {
       d <- hp_layer(h, g, i)
@@ -91,9 +111,67 @@ test_that("title and axis labels", {
   expect_identical(p$labels$x, "Variable pair")
   expect_identical(p$labels$y, "Absolute residual correlation")
   expect_identical(p$labels$colour, "Sign")
-  expect_null(p$labels$caption)
   expect_null(hopper_plot(hp_fit("ml"))$labels$title)
   expect_identical(hopper_plot(hp_fit("mg"), "By school")$labels$title, "By school")
+})
+
+test_that("`level` and `p_adjust` set which points are filled", {
+  skip_on_cran()
+  fit <- hp_fit("ml")
+  r <- resid_cor(fit, p_adjust = "none")[1:15, ]
+  p <- hopper_plot(fit, level = 0.99, p_adjust = "none")
+  shape <- hp_layer(hp(p), "GeomPoint")$shape
+  expect_equal(shape, ifelse(r$p_value < 0.01, 19, 21))
+  # neither the level nor the correction can be ignored without changing a point
+  expect_false(identical(shape, ifelse(r$p_value < 0.05, 19, 21)))
+  expect_false(identical(shape, hp_shape(resid_cor(fit)[1:15, ], 0.99)))
+  expect_match(p$labels$caption, "p < 0.01, not corrected for multiple testing \\(36 tests\\)")
+  expect_match(p$scales$get_scales("shape")$name, "not corrected")
+})
+
+test_that("residuals without a z-statistic", {
+  skip_on_cran()
+  fit <- hp_fit("ml")
+  full <- .resid_cor_table(fit, "cor.bentler")
+  # one is missing: an open point
+  local_mocked_bindings(.resid_cor_table = function(...) dplyr::mutate(full, z = replace(z, 1, NA)))
+  p <- hopper_plot(fit)
+  expect_silent(ggplot2::ggplotGrob(p))
+  expect_equal(hp_layer(hp(p), "GeomPoint")$shape[1:2], c(21, 19))
+  expect_match(p$labels$caption, "35 tests")
+  # all are missing, or there is no column: no distinction and no word about significance
+  for (x in list(dplyr::mutate(full, z = NA_real_), dplyr::select(full, -"z"))) {
+    local_mocked_bindings(.resid_cor_table = function(...) x)
+    p <- hopper_plot(fit)
+    expect_length(unique(hp_layer(hp(p), "GeomPoint")$shape), 1)
+    expect_null(p$scales$get_scales("shape"))
+    expect_null(p$labels$caption)
+  }
+})
+
+test_that("`abbreviate` shortens the names of the two variables", {
+  skip_on_cran()
+  d <- .hs_cont()
+  item <- paste0("satisfaction_", c("work", "home", "friends", "health"))
+  names(d)[match(paste0("x", 1:4), names(d))] <- item
+  fit <- lavaan::cfa(paste("f =~", paste(item, collapse = " + ")), data = d)
+  full <- hp(hopper_plot(fit))$labels[[1]]
+  expect_identical(full, resid_cor(fit)$pair)
+  h <- hp(hopper_plot(fit, abbreviate = 6))
+  short <- .plot_short_names(fit, 6)
+  pairs <- strsplit(full, "-", fixed = TRUE)
+  expect_identical(h$labels[[1]], vapply(pairs, function(x) paste(short[x], collapse = "-"), ""))
+  expect_true(all(nchar(h$labels[[1]]) < nchar(full)))
+  # the same short forms as in modification_plot()
+  p <- modification_plot(fit, op = "~~", abbreviate = 6)
+  other <- as.character(ggplot2::ggplot_build(p)$layout$panel_params[[1]]$x$get_labels())
+  expect_setequal(unlist(strsplit(other, " ~~ ")), unlist(strsplit(h$labels[[1]], "-")))
+
+  # names are not cut out of the pair, where a hyphen would be ambiguous
+  tab <- tibble::tibble(v1 = c("a-b", "a"), v2 = c("c", "d-e"), pair = c("a-b-c", "a-d-e"),
+                        cor = c(0.2, 0.1), abs_cor = cor)
+  x <- .hopper_plot_data(tab, NULL, 15, 0.95, "1", c("a-b" = "X", "d-e" = "Y"))
+  expect_identical(x$label, c("X-c", "a-Y"))
 })
 
 # ---- Reference band ----------------------------------------------------------
@@ -132,8 +210,8 @@ test_that("the band shows the values of resid_reference() (single group)", {
   h <- expect_band(hopper_plot(fit, reference = "robust", n_draws = 200, seed = 1), ref)
   # data on top of the band
   expect_identical(h$geoms, c("GeomRibbon", "GeomLine", "GeomLine", "GeomPoint"))
-  # the points are those of the plot without a reference
-  v <- c("x", "y", "colour", "size", "PANEL")
+  # the points are those of the plot without a reference, also filled and open ones
+  v <- c("x", "y", "colour", "shape", "size", "PANEL")
   expect_equal(hp_layer(h, "GeomPoint")[v], hp_layer(hp(hopper_plot(fit)), "GeomPoint")[v],
                ignore_attr = TRUE)
   # the two limits differ, so that the comparison can tell them apart
@@ -152,7 +230,7 @@ test_that("the band is in rank order within every panel of a multi-group plot", 
   h   <- expect_band(
     hopper_plot(fit, n_max = 8, reference = "robust", n_draws = 200, seed = 1), ref
   )
-  expect_identical(h$group, hp(hopper_plot(fit))$group)
+  expect_identical(h$group, c("Pasteur", "Grant-White"))
   # the limits differ between the groups and decrease from left to right
   lim <- lapply(1:2, function(i) hp_layer(h, "GeomRibbon", i)$ymax)
   expect_false(identical(lim[[1]], lim[[2]]))
@@ -161,9 +239,9 @@ test_that("the band is in rank order within every panel of a multi-group plot", 
 
 test_that("pairs are placed by rank, not by row order or by tied residuals", {
   ref <- tibble::tibble(
-    group = rep(c("b", "a"), c(4, 3)),
+    group = rep(c("Pasteur", "Grant-White"), c(4, 3)),
     rank  = c(1:4, 1:3),
-    pair  = c("x9-y", "x7-y", "x3-y", "x1-y", "x7-y", "x9-y", "x1-y"),
+    pair  = c("x3-x9", "x2-x7", "x1-x3", "x1-x2", "x2-x7", "x3-x9", "x1-x2"),
     cor   = c(-0.2, 0.1, -0.1, 0, 0.3, 0, 0),
     abs_cor = abs(cor),      # ties at 0.1 and 0, not in alphabetical order
     median  = c(4:1, 3:1) / 40,
@@ -173,9 +251,10 @@ test_that("pairs are placed by rank, not by row order or by tied residuals", {
   )
   local_mocked_bindings(.hopper_reference = function(...) ref[c(6, 3, 1, 7, 4, 2, 5), ])
   expect_band(hopper_plot(hp_fit("mg"), reference = "robust"), ref)
-  # the separator is used literally
-  expect_band(hopper_plot(hp_fit("mg"), reference = "robust", sep = "."), ref)
+  # the separator has no effect, also if it occurs in the labels
+  expect_band(hopper_plot(hp_fit("mg"), reference = "robust", sep = "x"), ref)
   one <- ref[1:4, ]
+  one$group <- "1"
   local_mocked_bindings(.hopper_reference = function(...) one[c(3, 1, 4, 2), ])
   expect_band(hopper_plot(hp_fit("ml"), reference = "robust"), one[names(one) != "group"])
 })
@@ -221,24 +300,29 @@ test_that("panels with one and with several residuals can be combined", {
   p <- hopper_plot(fit, reference = "robust")
   expect_silent(ggplot2::ggplotGrob(p))
   h <- hp(p)
-  expect_identical(h$group, c("Grant-White", "Pasteur"))
-  expect_bar(h, ref[ref$group == "Grant-White", ], 1)
-  expect_equal(nrow(hp_layer(h, "GeomRibbon", 1)), 0)
-  expect_equal(nrow(hp_layer(h, "GeomCol", 2)), 0)
+  expect_identical(h$group, c("Pasteur", "Grant-White"))
+  expect_bar(h, ref[ref$group == "Grant-White", ], 2)
+  expect_equal(nrow(hp_layer(h, "GeomRibbon", 2)), 0)
+  expect_equal(nrow(hp_layer(h, "GeomCol", 1)), 0)
   x <- ref[ref$group == "Pasteur", ]
-  expect_identical(h$labels[[2]], x$pair)
-  expect_equal(as.numeric(hp_layer(h, "GeomRibbon", 2)$x), 1:3)
-  expect_identical(hp_layer(h, "GeomRibbon", 2)$ymax, x$simultaneous)
-  expect_identical(hp_layer(h, "GeomLine", 2, 1)$y, x$median)
-  expect_identical(hp_layer(h, "GeomLine", 2, 2)$y, x$abs_cor)
+  expect_identical(h$labels[[1]], x$pair)
+  expect_equal(as.numeric(hp_layer(h, "GeomRibbon", 1)$x), 1:3)
+  expect_identical(hp_layer(h, "GeomRibbon", 1)$ymax, x$simultaneous)
+  expect_identical(hp_layer(h, "GeomLine", 1, 1)$y, x$median)
+  expect_identical(hp_layer(h, "GeomLine", 1, 2)$y, x$abs_cor)
 })
 
 test_that("ordinal and mixed models", {
   skip_on_cran()
   for (nm in c("ord", "mixed", "rescov")) {
     fit <- hp_fit(nm)
-    p <- hopper_plot(fit, reference = "robust", n_draws = 200, seed = 1)
-    expect_band(p, resid_reference(fit, n_draws = 200, seed = 1))
+    # lavaan computes its residuals, the slow part, only once for the band and the p-values
+    calls <- residual_calls(p <- hopper_plot(fit, reference = "robust", n_draws = 200, seed = 1))
+    expect_length(calls, 1)
+    h <- expect_band(p, resid_reference(fit, n_draws = 200, seed = 1))
+    # also for the residual of `rescov` that the reference sets to zero
+    r <- resid_cor(fit)
+    expect_equal(hp_layer(h, "GeomPoint")$shape, hp_shape(r[match(h$labels[[1]], r$pair), ]))
   }
   expect_error(hopper_plot(hp_fit("ord"), reference = "normal"), "categorical indicators")
 })
@@ -282,7 +366,7 @@ test_that("`cutoff` draws a line in every panel, with and without a reference", 
   h   <- hp(p)
   expect_identical(h$geoms, c("GeomHline", "GeomLine", "GeomPoint"))
   expect_equal(h$data[-1], h0$data)
-  expect_null(p$labels$caption)
+  expect_no_match(p$labels$caption, "correct model")
   line <- h$data[[1]]
   expect_identical(line$yintercept, c(0.1, 0.1))
   expect_equal(as.integer(line$PANEL), 1:2)
@@ -313,7 +397,11 @@ test_that("the caption describes the band", {
 
   p <- hopper_plot(hp_fit("mg"), "Title", reference = "robust", level = 0.9, n_draws = 200)
   expect_identical(p$labels$title, "Title")
-  expect_identical(p$labels$caption, joint)
+  # after the band the sentence about the points
+  expect_identical(
+    p$labels$caption,
+    paste0(joint, "\nFilled points: p < 0.1 after the Holm correction for 36 tests in each group")
+  )
   expect_null((p + ggplot2::labs(caption = NULL))$labels$caption)
 })
 
@@ -344,7 +432,12 @@ test_that("invalid arguments are errors", {
   expect_error(hopper_plot(fit, reference = "bootstrap"), "should be one of")
   expect_error(hopper_plot(fit, reference = "robust", band = "both"), "should be one of")
   expect_error(hopper_plot(fit, information = "default"), "should be one of")
-  expect_error(hopper_plot(fit, reference = "robust", level = 95), "`level` must be")
+  # `level` also sets which points are filled, so it matters without a reference
+  for (ref in c("none", "robust")) {
+    expect_error(hopper_plot(fit, reference = ref, level = 95), "`level` must be")
+  }
+  expect_error(hopper_plot(fit, p_adjust = "tukey"), "should be one of")
+  expect_error(hopper_plot(fit, abbreviate = 0), "`abbreviate` must be")
   expect_error(hopper_plot(fit, reference = "robust", n_max = 0), "`n_max` must be")
   expect_error(hopper_plot(fit, reference = "robust", n_draws = 10), "at least 19")
   expect_error(hopper_plot(fit, reference = "robust", seed = 1.5), "`seed` must be")

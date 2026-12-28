@@ -2,8 +2,8 @@
 #'
 #' Plots the ordered z-statistics of all residual correlations (Bentler type, see
 #' [resid_cor()]) against the quantiles of the standard normal distribution, with one
-#' panel per group for multi-group models. The `n` pairs with the largest absolute z are
-#' labeled. With `reference = "robust"` the plot also shows where the lowest and the
+#' panel per group for multi-group models, in the order of the groups in the model. The `n`
+#' pairs with the largest absolute z are labeled. With `reference = "robust"` the plot also shows where the lowest and the
 #' highest points would lie if the model were correct.
 #'
 #' The z-statistics of a correct model follow approximately a standard normal
@@ -306,6 +306,8 @@ resid_qq <- function(fit, n = 5, title = NULL,
       information = information
     )
     multi_group <- !.is_single_group(fit)
+    # panels in the order of the model
+    if (multi_group) ref$group <- factor(ref$group, levels = .resid_ref_groups(fit))
     p <- .resid_qq_plot_band(ref, n, multi_group) +
       ggplot2::labs(caption = .resid_qq_caption(reference, level, ref$p_value[1], multi_group))
     if (!is.null(title)) p <- p + ggplot2::labs(title = title)
@@ -350,8 +352,9 @@ resid_qq <- function(fit, n = 5, title = NULL,
     return(p)
   }
 
-  # multi-group
+  # multi-group, panels in the order of the model
   r2 <- r |>
+    dplyr::mutate(group = factor(.data$group, levels = .resid_ref_groups(fit))) |>
     dplyr::group_by(.data$group) |>
     dplyr::arrange(.data$z, .by_group = TRUE) |>
     dplyr::mutate(
