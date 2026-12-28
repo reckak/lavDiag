@@ -30,6 +30,24 @@
   critical value, no intervals and no significance, with the warning of
   `modification_indices()`.
 
+### `hopper_plot()`: significant pairs, zero on the y axis, order of the groups
+
+* **The plot of `hopper_plot()` looks different from the one in version 0.1.0**, also with the
+  default arguments. The pairs that are shown and their residual correlations are the same.
+  * Points are filled if the residual of the pair is significant after the correction for
+    multiple testing, and open otherwise. The p-values are those of `resid_cor()`, corrected for
+    all pairs of the group.
+  * A caption says what the filled points mean, with the method of correction and the number of
+    tests.
+  * The y axis always includes zero.
+  * The panels of a multi-group model are in the order of the groups in the model, not in
+    alphabetical order.
+  * The points are a little smaller.
+* New argument `p_adjust` (default `"holm"`): the method of correction, as in `resid_cor()`.
+  `level` now also sets the significance level of the points, `1 - level`.
+* New argument `abbreviate` for short names of the variables, as in `modification_plot()`.
+* The argument `sep` has no effect any more.
+
 ### Reference band for residual correlations: `resid_reference()`, `hopper_plot()`
 
 * New function `resid_reference()`. It compares the `n_max` largest absolute
@@ -45,8 +63,7 @@
   "normal")`, `band = c("simultaneous", "pointwise")`, `level`, `n_draws` and
   `seed`, which add this reference to the plot as a shaded band with a dashed
   median, and `cutoff`, which draws a horizontal guide line (for example at
-  0.10) with or without a band. The default `reference = "none"` gives the
-  same plot as before.
+  0.10) with or without a band. The default is `reference = "none"`.
 * The reference is based on `n_draws = 10000` simulated vectors of residuals by
   default, in `resid_reference()`, `hopper_plot()` and `resid_qq()` (below). The
   limits and p-values vary a little between runs; `seed` makes them reproducible.

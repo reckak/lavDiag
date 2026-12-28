@@ -2,9 +2,27 @@
 #'
 #' Draws a "hopper" plot of the `n_max` largest absolute residual correlations
 #' (Bentler type) computed by [resid_cor()], ordered from the largest, with one
-#' panel per group for multi-group models. The plot was proposed by Fife et al.
-#' (n.d., p. 8). With `reference = "robust"` it also shows how large these
+#' panel per group for multi-group models, in the order of the groups in the model.
+#' The y axis starts at zero, so the heights can be compared. The plot was proposed by
+#' Fife et al. (n.d., p. 8). With `reference = "robust"` it also shows how large these
 #' residuals would be if the model were correct.
+#'
+#' @section Filled and open points:
+#' A filled point is a pair whose residual differs significantly from zero after the
+#' correction for multiple testing: its `p_adjusted` in [resid_cor()] is below
+#' `1 - level`. The correction covers all pairs of the group, not only the ones shown, so
+#' it does not depend on `n_max`. If lavaan returns no z-statistics, all points look the
+#' same.
+#'
+#' The points and the reference band are different tests, and they can disagree:
+#' * The points test single pairs, with the standard errors of lavaan.
+#' * The band is about ranks. It compares all residuals shown with those of a correct
+#'   model, and does not say which pairs differ from zero.
+#'
+#' For models fitted with plain ML, the standard errors of lavaan assume normal data. With
+#' heavy-tailed data the p-values can be far too small, and too many points are then filled
+#' (see *p-values* in [resid_cor()]). The band with `reference = "robust"` does not assume
+#' normal data.
 #'
 #' @section Reference band:
 #' With `reference = "robust"` or `"normal"`, a shaded area runs from zero to the
@@ -34,10 +52,8 @@
 #' `reference = "robust", information = "observed"` (see *Information matrix* in
 #' [resid_reference()]).
 #'
-#' A caption describes the band; remove it with
-#' `+ ggplot2::labs(caption = NULL)`. In a panel with a single residual, the band
-#' is drawn as a bar and the median as a dashed segment. The band carries Monte
-#' Carlo error: set `seed` for a reproducible plot.
+#' In a panel with a single residual, the band is drawn as a bar and the median as a
+#' dashed segment. The band carries Monte Carlo error: set `seed` for a reproducible plot.
 #'
 #' @inheritSection resid_reference How to read the reference
 #'
@@ -46,8 +62,7 @@
 #' @param title Optional plot title.
 #' @param n_max Number of variable pairs to show (per group when multi-group).
 #'   The simultaneous band covers these pairs and changes with `n_max`.
-#' @param sep Separator used by the internal axis labels of multi-group plots. You
-#'   usually don't need to change this.
+#' @param sep Not used any more; the argument stays so that older calls keep working.
 #' @param reference Reference band: `"none"` (default) for the residuals only,
 #'   `"robust"` for a band that does not assume normal data, or `"normal"` for a
 #'   band that is valid for normal continuous data only and, with missing values,
@@ -55,7 +70,8 @@
 #' @param band `"simultaneous"` (default) or `"pointwise"`; the limit shown as the
 #'   band. Not used with `reference = "none"`.
 #' @param level Single number between 0 and 1 (default 0.95); the coverage of the
-#'   band. Not used with `reference = "none"`.
+#'   band. `1 - level` is the significance level of the filled points, also with
+#'   `reference = "none"`.
 #' @param n_draws Single whole number (default 10000); the number of simulated
 #'   vectors of residual correlations. Not used with `reference = "none"`.
 #' @param cutoff `NULL` (default) or a single number of at least 0; draws a dotted
@@ -71,8 +87,18 @@
 #'   warns. No effect for the least-squares estimators (e.g. WLSMV); `"observed"` is an
 #'   error with `reference = "normal"`. Not used with `reference = "none"`. See
 #'   *Information matrix* in [resid_reference()].
+#' @param p_adjust Character; the correction of the p-values for multiple testing that
+#'   decides which points are filled, one of the methods of [stats::p.adjust()]: `"holm"`
+#'   (default), `"hochberg"`, `"hommel"`, `"bonferroni"`, `"BH"`, `"BY"`, `"fdr"` (the same as
+#'   `"BH"`) or `"none"`. In multi-group models each group is corrected separately. It does
+#'   not change the band.
+#' @param abbreviate `FALSE` (default) for the full names of the variables, `TRUE` for names
+#'   shortened to about 8 characters, or a single whole number, at least 1, for another length.
+#'   Different names stay different, so some can be longer. [modification_plot()] uses the same
+#'   short forms for the same model and length. [resid_cor()] has the full names.
 #'
-#' @return A `ggplot2` object.
+#' @return A `ggplot2` object. A caption describes the points and the band; remove it with
+#'   `+ ggplot2::labs(caption = NULL)`.
 #'
 #' @references
 #' Fife, D. A., Brunwasser, S., & Merkle, E. C. (n.d.). *Seeing the impossible:
@@ -87,8 +113,8 @@
 #' Modeling, 16*(4), 561-582. \doi{10.1080/10705510903203433}
 #'
 #' @seealso [resid_reference()] for the reference values as a table with the
-#'   p-value, [resid_cor()], [resid_corrplot()], [modification_plot()] for the largest
-#'   modification indices
+#'   p-value, [resid_cor()] for all residuals with their p-values, [resid_corrplot()],
+#'   [modification_plot()] for the largest modification indices
 #' @family lavDiag-visualization
 #' @importFrom rlang .data
 #'
@@ -114,86 +140,101 @@ hopper_plot <- function(fit, title = NULL, n_max = 15, sep = "___",
                         n_draws     = 10000,
                         cutoff      = NULL,
                         seed        = NULL,
-                        information = c("expected", "observed")) {
+                        information = c("expected", "observed"),
+                        p_adjust    = "holm",
+                        abbreviate  = FALSE) {
   # stop early if not a lavaan fit (internal helper)
   .assert_lavaan_fit(fit)
   reference   <- match.arg(reference)
   band        <- match.arg(band)
   information <- match.arg(information)
+  p_adjust    <- match.arg(p_adjust, stats::p.adjust.methods)
+  .mi_check_share(level, "level")
   if (!is.null(cutoff) && !(is.numeric(cutoff) && length(cutoff) == 1L &&
                             is.finite(cutoff) && cutoff >= 0)) {
     rlang::abort("`cutoff` must be NULL or a single finite number of at least 0.")
   }
-  # Adding NULL to a ggplot leaves it unchanged
-  guide <- if (!is.null(cutoff)) {
-    ggplot2::geom_hline(yintercept = cutoff, linetype = "dotted")
-  }
+  short <- .plot_short_names(fit, abbreviate)
+  multi_group <- !.is_single_group(fit)
 
-  if (reference != "none") {
-    ref <- .hopper_reference(
+  # One table of lavaan's residuals for the band and for the p-values
+  table <- .resid_ref_table(fit)
+  ref <- if (reference != "none") {
+    .hopper_reference(
       fit,
       n_max       = n_max,
       reference   = reference,
       level       = level,
       n_draws     = n_draws,
       seed        = seed,
-      information = information
-    )
-    multi_group <- !.is_single_group(fit)
-    p <- .hopper_plot_band(ref, band, multi_group, sep, guide) +
-      ggplot2::labs(caption = .hopper_plot_caption(reference, band, level, multi_group))
-    if (!is.null(title)) p <- p + ggplot2::labs(title = title)
-    return(p)
+      information = information,
+      table       = table
+    ) |>
+      dplyr::rename(limit = dplyr::all_of(band))
   }
+  tab <- .resid_cor_p_values(table(), p_adjust)
+  df  <- .hopper_plot_data(tab, ref, n_max, level, .resid_ref_groups(fit), short)
 
-  residuals <- resid_cor(fit)
-
-  if (.is_single_group(fit)) {
-    df <- residuals |>
-      dplyr::slice_max(.data$abs_cor, n = n_max, with_ties = FALSE) |>
-      dplyr::mutate(
-        pair = stats::reorder(.data$pair, - .data$abs_cor),
-        sign = ifelse(.data$cor < 0, "Negative", "Positive")
-      )
-
-    p <- ggplot2::ggplot(df, ggplot2::aes(x = .data$pair, y = .data$abs_cor)) +
-      guide +
-      ggplot2::geom_line(ggplot2::aes(group = 1)) +
-      ggplot2::geom_point(ggplot2::aes(color = .data$sign), size = 5) +
-      ggplot2::labs(
-        y = "Absolute residual correlation",
-        x = "Variable pair",
-        color = "Sign"
-      ) +
-      ggplot2::theme(axis.text.x = ggplot2::element_text(angle = 90, vjust = 0.5, hjust = 1))
-
-    if (!is.null(title)) p <- p + ggplot2::labs(title = title)
-    return(p)
+  # Adding NULL to a ggplot leaves it unchanged
+  guide <- if (!is.null(cutoff)) {
+    ggplot2::geom_hline(yintercept = cutoff, linetype = "dotted")
   }
-
-  # multi-group
-  df <- residuals |>
-    dplyr::group_by(.data$group) |>
-    dplyr::slice_max(.data$abs_cor, n = n_max, with_ties = FALSE) |>
-    dplyr::arrange(.data$group, .data$abs_cor) |>
-    dplyr::mutate(
-      pair = .reorder_within(.data$pair, - .data$abs_cor, .data$group, sep = sep),
-      sign = ifelse(.data$cor < 0, "Negative", "Positive")
-    )
-
-  p <- ggplot2::ggplot(df, ggplot2::aes(x = .data$pair, y = .data$abs_cor)) +
-    guide +
-    ggplot2::geom_line(ggplot2::aes(group = 1)) +
-    ggplot2::geom_point(ggplot2::aes(color = .data$sign), size = 5) +
-    ggplot2::labs(
-      y = "Absolute residual correlation",
-      x = "Variable pair",
-      color = "Sign"
-    ) +
-    ggplot2::theme(axis.text.x = ggplot2::element_text(angle = 90, vjust = 0.5, hjust = 1)) +
-    ggplot2::facet_wrap(~group, scales = "free_x") +
-    ggplot2::scale_x_discrete(labels = function(x) sub(paste0(sep, ".*$"), "", x))
-
+  caption <- c(
+    if (!is.null(ref)) .hopper_plot_caption(reference, band, level, multi_group),
+    .plot_points_caption(df$significant, tab[["p_value"]], if (multi_group) tab$group,
+                         p_adjust, level)
+  )
+  p <- .plot_ranked(
+    df,
+    layers    = c(if (is.null(ref)) list(guide) else .hopper_plot_band(df, guide),
+                  list(.plot_ranked_line(df))),
+    corrected = p_adjust != "none",
+    x         = "Variable pair",
+    y         = "Absolute residual correlation",
+    colour    = "Sign"
+  )
+  if (length(caption)) p <- p + ggplot2::labs(caption = paste(caption, collapse = "\n"))
   if (!is.null(title)) p <- p + ggplot2::labs(title = title)
-  return(p)
+  p
+}
+
+#' Rows and columns that hopper_plot() draws
+#'
+#' With a reference, the pairs, their order and their residuals are those of the reference, which
+#' sets residuals without sampling variance to zero. The p-values are those of `tab` in both cases. The
+#' order on the x axis comes from the rank, not from the order of the rows or from `abs_cor`, which
+#' can have ties.
+#' @param tab Tibble from [resid_cor()]; the columns with p-values can be missing.
+#' @param ref `NULL`, or tibble from `.hopper_reference()` with the limit to show in `limit`.
+#' @inheritParams hopper_plot
+#' @param groups Labels of the groups in the order of the panels.
+#' @param short Short forms from `.plot_short_names()`, or `NULL` for full names. They are used in
+#'   `label` only; `position` has the full names.
+#' @return Tibble with the columns that `.plot_ranked()` needs and, with a reference, `limit` and
+#'   `median`.
+#' @keywords internal
+#' @noRd
+.hopper_plot_data <- function(tab, ref, n_max, level, groups, short = NULL) {
+  tab$group       <- .resid_ref_row_groups(tab)
+  tab$significant <- .plot_significant(tab[["p_adjusted"]], level)
+
+  df <- if (is.null(ref)) {
+    tab |>
+      dplyr::group_by(.data$group) |>
+      dplyr::slice_max(.data$abs_cor, n = n_max, with_ties = FALSE) |>
+      dplyr::mutate(rank = dplyr::row_number()) |>
+      dplyr::ungroup()
+  } else {
+    k <- .resid_ref_match(ref$group, ref$pair, tab$group, tab$pair)
+    dplyr::bind_cols(ref, tab[k, c("v1", "v2", "significant")])
+  }
+  dplyr::mutate(
+    df,
+    group    = factor(.data$group, levels = groups),
+    label    = paste0(.use_short_names(.data$v1, short), "-", .use_short_names(.data$v2, short)),
+    height   = .data$abs_cor,
+    sign     = ifelse(.data$cor < 0, "Negative", "Positive"),
+    # The number of the group keeps the same pair of two groups apart
+    position = .reorder_within(.data$pair, .data$rank, as.integer(.data$group))
+  )
 }

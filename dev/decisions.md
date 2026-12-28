@@ -483,7 +483,8 @@ misspecification; missing data with 9 indicators only.
   The plot with `reference = "none"` was tested against the previous code
   (PR #48, "Effect on existing results").
 - **Decided by:** the maintainer.
-- **Later change:** the default of `n_draws` is 10000 (entry 31).
+- **Later change:** the default of `n_draws` is 10000 (entry 31). The plot with `reference = "none"` is
+  no longer that of earlier versions, and `level` matters for it too (entry 43).
 
 ### 22. Unverified models are errors, and the result is checked against lavaan at run time
 
@@ -1103,6 +1104,37 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
   rates of these p-values.
 - **Decided by:** the maintainer.
 
+### 43. `hopper_plot()` looks and works like `modification_plot()`
+
+- **Date:** 2026-12-28.
+- **Decision:** four changes of `hopper_plot()`, with and without a band:
+  - the panels are in the order of the groups in the model, not in alphabetical order;
+  - the y axis always includes zero;
+  - points are filled if the residual of the pair is significant after the correction, with the
+    legend "Significant after correction", and open otherwise. The p-values are those of `resid_cor()`
+    (entry 39), corrected for all pairs of the group;
+  - a new argument `abbreviate` for short names.
+
+  A new argument `p_adjust = "holm"` sets the correction. Both arguments are at the end, so that calls
+  by position keep working.
+- **Why:** the two plots are read side by side (entry 42), so the same symbol should mean the same in
+  both.
+- **Alternatives:** filled points only without a band, so that the plot shows one test at a time.
+  Rejected: the band belongs to ranks and does not say which pairs differ from zero (entry 39).
+- **Consequences:**
+  - The default plot differs from the one in version 0.1.0. The pairs and the residuals do not. The
+    rows of `resid_cor()` and `resid_reference()` do not change.
+  - `level` now sets two things: the coverage of the band and the significance level of the points. It
+    matters with `reference = "none"` too.
+  - The points and the band can disagree. The points use the standard errors of lavaan, which assume
+    normal data for plain ML; the band with `reference = "robust"` does not. The help page says so.
+- **Details of the implementation**, chosen by the implementer: the code that both plots use is in
+  `R/plot_helpers.R`. `sep` has no effect any more, because the labels are looked up and not cut out of
+  the levels of the axis; the argument stays for older calls. A single missing p-value gives an open point.
+- **Evidence:** `test-hopper_plot.R` compares the points with `resid_cor()`, with and without a band.
+- **Decided by:** the maintainer: the four changes. `p_adjust` was proposed by the agent, who told the
+  maintainer.
+
 ## Modification indices
 
 ### 40. `modification_indices()`: p-values, power and a decision for the modification indices of lavaan
@@ -1213,6 +1245,8 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
   a computation by hand.
 - **Decided by:** the maintainer: the own function, the two values of `y`, the interface, zero on the
   y axis and the argument for short names. The details above: the implementer.
+- **Later change:** `hopper_plot()` got zero on the y axis, filled and open points and the argument for
+  short names as well (entry 43).
 
 ## Dependencies
 

@@ -1293,6 +1293,8 @@
 #'   error with `reference = "normal"`.
 #' @param fun Name of the exported function that the user called, for the call that an
 #'   error recommends.
+#' @param table Result of `.resid_ref_table()`. [hopper_plot()] passes it to use the
+#'   p-values in the table without a second call of `lavaan::lavResiduals()`.
 #' @return Tibble with one row per group and rank: `group` (`"1"` for a single
 #'   group), `rank` (1 = largest), `pair`, `cor`, `abs_cor`, `median` (of the
 #'   simulated values at this rank), `pointwise` (their `level` quantile, type 1),
@@ -1308,7 +1310,8 @@
                               n_draws     = 10000,
                               seed        = NULL,
                               information = c("expected", "observed"),
-                              fun         = "hopper_plot") {
+                              fun         = "hopper_plot",
+                              table       = .resid_ref_table(fit)) {
   # -- Arguments ---------------------------------------------------------------
   reference   <- match.arg(reference)
   information <- match.arg(information)
@@ -1318,7 +1321,6 @@
   .resid_ref_check_args(level, n_draws, seed)
 
   # -- Observed residuals and their covariance matrix ----------------------------
-  table   <- .resid_ref_table(fit)
   call    <- rlang::current_env()
   # only the comparison with lavaan needs the standard errors in the table
   prepare <- function(reference, information, compare = TRUE) {

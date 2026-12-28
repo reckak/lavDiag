@@ -128,10 +128,8 @@ modification_plot <- function(fit, y = c("mi", "epc"), op = NULL, n_max = 15, ti
   if (!.resid_ref_is_whole(n_max, 1)) {
     rlang::abort("`n_max` must be a single whole number of at least 1.")
   }
-  if (isTRUE(abbreviate)) abbreviate <- 8
-  if (!isFALSE(abbreviate) && !.resid_ref_is_whole(abbreviate, 1)) {
-    rlang::abort("`abbreviate` must be TRUE, FALSE or a single whole number of at least 1.")
-  }
+  # The names of the model, not of the table: the short forms then do not depend on `op`
+  short <- .plot_short_names(fit, abbreviate)
 
   tab <- modification_indices(fit, op = op, p_adjust = p_adjust, level = level, delta = delta)
   if (nrow(tab) == 0L) {
@@ -139,10 +137,6 @@ modification_plot <- function(fit, y = c("mi", "epc"), op = NULL, n_max = 15, ti
       "There is nothing to plot: the model has no fixed parameter that could be freed",
       if (!is.null(op)) " with an operator in `op`", "."
     ))
-  }
-  # The names of the model, not of the table: the short forms then do not depend on `op`
-  short <- if (!isFALSE(abbreviate)) {
-    .mi_plot_short(c(lavaan::lavNames(fit, "ov"), lavaan::lavNames(fit, "lv")), abbreviate)
   }
   df <- .mi_plot_data(tab, y, n_max, level, short)
   if (nrow(df) == 0L) {
@@ -162,22 +156,6 @@ modification_plot <- function(fit, y = c("mi", "epc"), op = NULL, n_max = 15, ti
   p
 }
 
-#' Short forms of variable names
-#'
-#' `base::abbreviate()` without `strict` lengthens the forms until all are different, also from names
-#' that are short already. It warns about every non-ASCII letter, although the result is usable.
-#' The text of the warning is translated and it has no class of its own, so all warnings of this
-#' single call are suppressed.
-#' @param x Character vector of names.
-#' @param length Number of characters to aim at.
-#' @return Character vector of the short forms, with the full names as names.
-#' @keywords internal
-#' @noRd
-.mi_plot_short <- function(x, length) {
-  x <- unique(x)
-  stats::setNames(suppressWarnings(base::abbreviate(x, minlength = length, named = FALSE)), x)
-}
-
 #' Rows and columns that modification_plot() draws
 #'
 #' `epc_lower` and `epc_upper` are brought to the scale of `abs(sepc_all)`: the factor
@@ -186,7 +164,7 @@ modification_plot <- function(fit, y = c("mi", "epc"), op = NULL, n_max = 15, ti
 #' gives no power in `.mi_power()`.
 #' @param tab Tibble from [modification_indices()].
 #' @inheritParams modification_plot
-#' @param short Short forms from `.mi_plot_short()`, or `NULL` for full names. They are used in
+#' @param short Short forms from `.plot_short_names()`, or `NULL` for full names. They are used in
 #'   `label` only; `position` has the full names.
 #' @return The `n_max` largest rows of each group in decreasing order, with the columns `label`,
 #'   `height`, `rank`, `position` (factor for the x axis, one level per row), `sign`, `lower`,
@@ -199,16 +177,16 @@ modification_plot <- function(fit, y = c("mi", "epc"), op = NULL, n_max = 15, ti
   to_height <- abs(tab$sepc_all) / tab$epc
   to_height[!is.finite(to_height) | to_height == 0] <- NA_real_
 
-  shorten <- function(x, keep = FALSE) ifelse(x %in% names(short) & !keep, short[x], x)
   # `~1` has no right side; the right side of `|` is a threshold, not a variable
-  tab$label <- trimws(paste(shorten(tab$lhs), tab$op, shorten(tab$rhs, keep = tab$op == "|")))
+  rhs <- ifelse(tab$op == "|", tab$rhs, .use_short_names(tab$rhs, short))
+  tab$label <- trimws(paste(.use_short_names(tab$lhs, short), tab$op, rhs))
   tab$height <- if (y == "epc") {
     ifelse(tab$lhs == tab$rhs, NA_real_, abs(tab$sepc_all))
   } else if (.mi_plot_scaled(tab)) tab$mi_scaled else tab$mi
   tab$sign  <- ifelse(tab$epc < 0, "Negative", "Positive")
   tab$lower <- pmin(tab$epc_lower * to_height, tab$epc_upper * to_height)
   tab$upper <- pmax(tab$epc_lower * to_height, tab$epc_upper * to_height)
-  tab$significant <- ifelse(tab$p_adjusted < 1 - level, "Yes", "No")
+  tab$significant <- .plot_significant(tab$p_adjusted, level)
 
   tab |>
     dplyr::filter(is.finite(.data$height)) |>
@@ -233,11 +211,6 @@ modification_plot <- function(fit, y = c("mi", "epc"), op = NULL, n_max = 15, ti
 .mi_plot_scaled <- function(x) !all(is.na(x$mi_scaled))
 
 #' Draw the data of modification_plot()
-#'
-#' A line cannot be drawn from a single position, so panels with one parameter have none (see
-#' `.hopper_plot_band()`). The colours and shapes have names, so that they do not depend on the
-#' levels that occur; the colours are those of hopper_plot(), the first two of ggplot2. The y axis
-#' includes zero, the lowest possible index, in both plots.
 #' @param df Tibble from `.mi_plot_data()`.
 #' @inheritParams modification_plot
 #' @param corrected Are the p-values corrected for multiple testing?
@@ -245,16 +218,12 @@ modification_plot <- function(fit, y = c("mi", "epc"), op = NULL, n_max = 15, ti
 #' @keywords internal
 #' @noRd
 .mi_plot_draw <- function(df, y, level, corrected) {
-  tested <- !all(is.na(df$significant))
-  x_labels <- stats::setNames(df$label, df$position)
-
   layers <- if (y == "mi") {
-    several <- df[df$group %in% df$group[df$rank > 1L], ]
     list(
-      if (tested) ggplot2::geom_hline(
+      if (!all(is.na(df$significant))) ggplot2::geom_hline(
         yintercept = stats::qchisq(level, df = 1), linetype = "dashed", colour = "grey30"
       ),
-      if (nrow(several)) ggplot2::geom_line(ggplot2::aes(group = 1), data = several)
+      .plot_ranked_line(df)
     )
   } else {
     with_interval <- df[!is.na(df$lower), ]
@@ -270,40 +239,14 @@ modification_plot <- function(fit, y = c("mi", "epc"), op = NULL, n_max = 15, ti
       )
     )
   }
-
-  # Shape 21 has a filling, which hides the line behind an open point
-  points <- if (tested) {
-    list(
-      ggplot2::geom_point(
-        ggplot2::aes(colour = .data$sign, shape = .data$significant),
-        size = 4, stroke = 1, fill = "white"
-      ),
-      ggplot2::scale_shape_manual(
-        name = if (corrected) "Significant after\ncorrection" else "Significant\n(not corrected)",
-        values = c(Yes = 19, No = 21)
-      )
-    )
-  } else {
-    ggplot2::geom_point(ggplot2::aes(colour = .data$sign), size = 4, stroke = 1)
-  }
-
-  p <- ggplot2::ggplot(df, ggplot2::aes(x = .data$position, y = .data$height)) +
-    layers +
-    points +
-    ggplot2::expand_limits(y = 0) +
-    ggplot2::scale_colour_manual(values = c(Negative = "#F8766D", Positive = "#00BFC4")) +
-    ggplot2::scale_x_discrete(labels = function(x) unname(x_labels[x])) +
-    ggplot2::guides(colour = ggplot2::guide_legend(order = 1)) +
-    ggplot2::labs(
-      x = "Parameter",
-      y = if (y == "epc") {
-        "Absolute standardized EPC"
-      } else if (.mi_plot_scaled(df)) "Scaled modification index" else "Modification index",
-      colour = "Sign of EPC"
-    ) +
-    ggplot2::theme(axis.text.x = ggplot2::element_text(angle = 90, vjust = 0.5, hjust = 1))
-  if (nlevels(df$group) > 1L) p <- p + ggplot2::facet_wrap(~group, scales = "free_x")
-  p
+  .plot_ranked(
+    df, layers, corrected,
+    x = "Parameter",
+    y = if (y == "epc") {
+      "Absolute standardized EPC"
+    } else if (.mi_plot_scaled(df)) "Scaled modification index" else "Modification index",
+    colour = "Sign of EPC"
+  )
 }
 
 #' Caption that explains the lines and points of modification_plot()
@@ -314,39 +257,18 @@ modification_plot <- function(fit, y = c("mi", "epc"), op = NULL, n_max = 15, ti
 #' @keywords internal
 #' @noRd
 .mi_plot_caption <- function(df, tab, y, p_adjust, level) {
-  tested   <- !all(is.na(df$significant))
-  alpha    <- format(1 - level)
-  by_group <- "group" %in% names(tab)
-  n        <- range(tapply(!is.na(tab$p_value), if (by_group) tab$group else rep(1, nrow(tab)), sum))
-  tests    <- paste0(
-    if (n[1] == n[2]) n[1] else paste(n[1], "to", n[2]),
-    if (n[2] == 1L) " test" else " tests",
-    if (by_group) " in each group"
-  )
-  method <- switch(
-    p_adjust,
-    BH = , fdr = "Benjamini-Hochberg",
-    BY = "Benjamini-Yekutieli",
-    paste0(toupper(substr(p_adjust, 1, 1)), substring(p_adjust, 2))
-  )
+  points <- .plot_points_caption(df$significant, tab$p_value,
+                                 if ("group" %in% names(tab)) tab$group, p_adjust, level)
   paste(c(
-    if (y == "mi" && tested) paste0("Dashed line: critical value of one test at the level ", alpha),
+    if (y == "mi" && !is.null(points)) {
+      paste0("Dashed line: critical value of one test at the level ", format(1 - level))
+    },
     if (y == "epc" && !all(is.na(df$lower))) {
       paste0("Vertical lines: ", format(100 * level),
              "% confidence intervals, not corrected for multiple testing")
     },
     if (y == "epc" && !all(is.na(df$delta))) "Horizontal marks: smallest change that matters (delta)",
-    if (!tested) {
-      "No tests: the index of this fit does not have a chi-square distribution"
-    } else {
-      paste0(
-        if ("Yes" %in% df$significant) "Filled points: p < " else "Open points: p >= ", alpha,
-        if (p_adjust == "none") {
-          paste0(", not corrected for multiple testing (", tests, ")")
-        } else {
-          paste0(" after the ", method, " correction for ", tests)
-        }
-      )
-    }
+    if (is.null(points)) "No tests: the index of this fit does not have a chi-square distribution",
+    points
   ), collapse = "\n")
 }

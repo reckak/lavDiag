@@ -201,7 +201,7 @@ test_that("short names stay different and thresholds stay whole", {
   # the second name is the short form of the first one; the fourth one has Czech letters
   x <- c("satisfaction_work", "stsfctn_", "satisfaction_home", "\u017eivotn\u00ed_spokojenost", "x1")
   expect_true("stsfctn_" %in% base::abbreviate(x[1], 8))
-  expect_silent(s <- .mi_plot_short(c(x, x), 8))
+  expect_silent(s <- .short_names(c(x, x), 8))
   expect_named(s, x)
   expect_identical(anyDuplicated(s), 0L)
   expect_true(all(nchar(s) < nchar(x) | s == x))
