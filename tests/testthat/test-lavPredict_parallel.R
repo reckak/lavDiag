@@ -20,6 +20,7 @@ test_that("lavPredict_parallel() is deprecated and returns factor_scores()", {
 })
 
 test_that("lavPredict_parallel() returns multi-group models as a list or one tibble", {
+  skip_on_cran()
   fit <- .fit_hs_ord("visual =~ x1 + x2 + x3", group = "school")
   fs  <- factor_scores(fit, flag_column = TRUE)
   gl  <- lavaan::lavInspect(fit, "group.label")

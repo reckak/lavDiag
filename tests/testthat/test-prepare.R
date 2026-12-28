@@ -7,12 +7,6 @@ test_that("prepare builds latent grids and m_est_* curves (continuous)", {
   expect_true(any(grepl(paste0("^m_est_", ov, "_"), names(prp))))
 })
 
-test_that("prepare merges branches for mixed model", {
-  fit <- .fit_mixed(n = 100)
-  prp <- prepare(fit, length.out = 15)
-  expect_true(all(c(".rid",".gid",".group",".latent_var") %in% names(prp)))
-})
-
 test_that("prepare works with 2 available cores on a many-core machine (issue #16)", {
   local_cran_cores()
   local_restore_plan()
@@ -36,6 +30,7 @@ test_that("prepare(plan = 'sequential') requests no local workers", {
 })
 
 test_that("prepare reports the real error of a failing branch", {
+  skip_on_cran()
   local_cran_cores()
   fit_o <- .fit_ord(n = 100)
   err <- expect_error(prepare(fit_o, length.out = 1), "ordinal indicators failed")
@@ -50,6 +45,7 @@ test_that("prepare reports the real error of a failing branch", {
 # block runs from `lower` to `upper`; without it, over the range of the scores.
 
 test_that("prepare without grid_range spans the range of the scores", {
+  skip_on_cran()
   fit <- .fit_mixed(n = 300, n_cat = 4, thr = c(-1, 0, 1))
   fs  <- factor_scores(fit, workers = 1)
   prp <- prepare(fit, data = fs, length.out = 11, plan = "sequential")
@@ -102,6 +98,7 @@ test_that("prepare(grid_range = ) restricts the grid of the given blocks only", 
 })
 
 test_that("prepare(grid_range = ) applies per group", {
+  skip_on_cran()
   fit <- .fit_bin(n = 400, groups = TRUE)
   fs  <- factor_scores(fit, workers = 1)
   prp <- prepare(fit, data = fs, length.out = 7, plan = "sequential")

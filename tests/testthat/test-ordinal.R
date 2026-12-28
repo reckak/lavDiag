@@ -72,6 +72,7 @@ test_that("delta and theta parameterizations give the same ordinal predictions a
 })
 
 test_that("delta and theta agree in a multi-group model with free scale factors", {
+  skip_on_cran()
   # Equal loadings and thresholds: under "delta" the scale factors of group 2 are
   # free parameters (and enter theta_jj), under "theta" the residual variances are.
   m  <- "visual =~ x1 + x2 + x3"

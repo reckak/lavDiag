@@ -6,10 +6,27 @@
   unique(as.character(lay$item))
 }
 
+# Results of item_data() used by several tests, computed once
+.ip_cache <- new.env()
+ip_res <- function(nm) {
+  if (is.null(.ip_cache[[nm]])) {
+    fit <- switch(nm, cont = .fit_cont(), groups = {
+      # Group 1 in lavaan (first in the data) is "zeta": alphabetical order differs
+      d <- .make_bin_data(n = 1000, groups = TRUE)
+      d$group <- ifelse(d$group == 1, "zeta", "alpha")
+      lavaan::cfa(.model_bin, data = d, ordered = paste0("b", 1:6), group = "group",
+                  meanstructure = TRUE)
+    })
+    # "groups": cases re-scored with EBM, see test-item_data.R
+    .ip_cache[[nm]] <- suppressWarnings(
+      item_data(fit, plan = "sequential", progress = FALSE, verbose = FALSE)
+    )
+  }
+  .ip_cache[[nm]]
+}
 test_that("item_plot orders the panels by the sort metric", {
   skip_on_cran() # mgcv + GAMs can be slower on CRAN
-  fit <- .fit_cont()
-  res <- item_data(fit, plan = "sequential", progress = FALSE, verbose = FALSE)
+  res <- ip_res("cont")
   m <- res$metrics
 
   # auto: R2 descending, error metrics ascending
@@ -35,8 +52,7 @@ test_that("item_plot orders the panels by the sort metric", {
 
 test_that("item_plot draws each metric label in the panel of its item", {
   skip_on_cran() # mgcv + GAMs can be slower on CRAN
-  fit <- .fit_cont()
-  res <- item_data(fit, plan = "sequential", progress = FALSE, verbose = FALSE)
+  res <- ip_res("cont")
   m <- res$metrics
 
   p <- item_plot(res, latent = "F2", sort = "r2")
@@ -56,8 +72,7 @@ test_that("item_plot draws each metric label in the panel of its item", {
 
 test_that("item_plot(sort = 'none') keeps the order of items", {
   skip_on_cran() # mgcv + GAMs can be slower on CRAN
-  fit <- .fit_cont()
-  res <- item_data(fit, plan = "sequential", progress = FALSE, verbose = FALSE)
+  res <- ip_res("cont")
 
   p <- item_plot(res, latent = "F2")
   expect_identical(.panel_items(p), c("c3", "c2", "c1"))  # order in the model
@@ -69,8 +84,7 @@ test_that("item_plot(sort = 'none') keeps the order of items", {
 
 test_that("item_plot reads the metadata from the attribute and from older results", {
   skip_on_cran() # mgcv + GAMs can be slower on CRAN
-  fit  <- .fit_cont()
-  res  <- item_data(fit, plan = "sequential", progress = FALSE, verbose = FALSE)
+  res <- ip_res("cont")
   meta <- attr(res, "lavdiag_item_meta", exact = TRUE)
   p    <- item_plot(res, latent = "F2", sort = "r2")
 
@@ -87,8 +101,7 @@ test_that("item_plot reads the metadata from the attribute and from older result
 
 test_that("item_plot keeps items without metrics when sorting and puts them last", {
   skip_on_cran() # mgcv + GAMs can be slower on CRAN
-  fit <- .fit_cont()
-  res <- item_data(fit, plan = "sequential", progress = FALSE, verbose = FALSE)
+  res <- ip_res("cont")
   res$metrics <- res$metrics[res$metrics$item != "c1", , drop = FALSE]
   m <- res$metrics
 
@@ -98,9 +111,7 @@ test_that("item_plot keeps items without metrics when sorting and puts them last
 
 test_that("item_plot sorts multi-group rows by the metric averaged over groups", {
   skip_on_cran() # mgcv + GAMs can be slower on CRAN
-  fit <- .fit_bin(n = 1000, groups = TRUE)
-  expect_warning(res <- item_data(fit, plan = "sequential", progress = FALSE, verbose = FALSE),
-                        "re-scored with EBM")
+  res <- ip_res("groups")
   m <- res$metrics
   expect_equal(nrow(m), 12L)
 
@@ -119,14 +130,8 @@ test_that("item_plot sorts multi-group rows by the metric averaged over groups",
 
 test_that("item_plot orders the group columns as the groups in lavaan", {
   skip_on_cran() # mgcv + GAMs can be slower on CRAN
-  # Group 1 in lavaan (first in the data) is "zeta": alphabetical order differs
-  d <- .make_bin_data(n = 1000, groups = TRUE)
-  d$group <- ifelse(d$group == 1, "zeta", "alpha")
-  fit <- lavaan::cfa(.model_bin, data = d, ordered = paste0("b", 1:6),
-                     group = "group", meanstructure = TRUE)
-  expect_identical(lavaan::lavInspect(fit, "group.label"), c("zeta", "alpha"))
-  expect_warning(res <- item_data(fit, plan = "sequential", progress = FALSE, verbose = FALSE),
-                        "re-scored with EBM")
+  res <- ip_res("groups")
+  expect_identical(unique(res$original_data$.group), c("zeta", "alpha"))
   m   <- res$metrics
   n_g <- table(res$original_data$.group)
 

@@ -21,13 +21,25 @@ fs_fits <- function() {
   .fs_cache$fits
 }
 
-# Reuse the default scores for layout, printing and downstream comparisons.
-# Calls with other arguments and the independent lavaan references stay fresh.
-fs_default <- function(nm) {
-  if (is.null(.fs_cache$scores[[nm]])) {
-    .fs_cache$scores[[nm]] <- factor_scores(fs_fits()[[nm]])
-  }
-  .fs_cache$scores[[nm]]
+# Scoring takes most of the time of this file, so what several tests need is computed
+# once: the default scores, the scores with all optional columns, the rule "mad", and the
+# references, which are lavaan's own scores and standard errors.
+fs_once <- function(key, expr) {
+  if (is.null(.fs_cache[[key]])) .fs_cache[[key]] <- expr
+  .fs_cache[[key]]
+}
+fs_default <- function(nm) fs_once(paste("default", nm), factor_scores(fs_fits()[[nm]]))
+fs_full <- function(nm) {
+  fs_once(paste("full", nm),
+          factor_scores(fs_fits()[[nm]], se = TRUE, flag_column = TRUE, diagnostics = TRUE))
+}
+fs_mad <- function(nm) {
+  fs_once(paste("mad", nm),
+          factor_scores(fs_fits()[[nm]], extreme_rule = "mad", flag_column = TRUE, diagnostics = TRUE))
+}
+fs_lavaan <- function(nm, method = "ml") {
+  fs_once(paste("lavaan", nm, method),
+          lavaan::lavPredict(fs_fits()[[nm]], method = method, se = "standard"))
 }
 
 # Plain data frame without the class and metadata of factor_scores()
@@ -50,6 +62,7 @@ lav_se <- function(pred) {
 }
 
 test_that("factor_scores() returns the same columns and types for every model", {
+  skip_on_cran()
   fits <- fs_fits()
   for (nm in names(fits)) {
     fit <- fits[[nm]]
@@ -59,14 +72,15 @@ test_that("factor_scores() returns the same columns and types for every model", 
     mg  <- grepl("_mg$", nm)
 
     # Default arguments: anchors, scores, observed variables
-    out <- fs_default(nm)
-    expect_identical(names(out), c(".rid", ".gid", ".group", lv, ov), info = nm)
-    expect_identical(class(out), c("lavdiag_factor_scores", "tbl_df", "tbl", "data.frame"),
-                     info = nm)
-    expect_equal(nrow(out), n, info = nm)
+    if (nm %in% c("cont", "cont_mg", "mixed_mg")) {
+      expect_identical(names(fs_default(nm)), c(".rid", ".gid", ".group", lv, ov), info = nm)
+    }
 
     # All optional columns
-    all_cols <- factor_scores(fit, se = TRUE, flag_column = TRUE, diagnostics = TRUE)
+    all_cols <- fs_full(nm)
+    expect_identical(class(all_cols), c("lavdiag_factor_scores", "tbl_df", "tbl", "data.frame"),
+                     info = nm)
+    expect_equal(nrow(all_cols), n, info = nm)
     expect_identical(
       names(all_cols),
       c(".rid", ".gid", ".group", lv, paste0(".se_", lv), ov, ".fs_corrected", ".fs_metric"),
@@ -80,30 +94,34 @@ test_that("factor_scores() returns the same columns and types for every model", 
     expect_true(all(vapply(all_cols, function(x) is.null(attributes(x)), logical(1))), info = nm)
 
     # Anchors
-    expect_identical(out$.rid, as.integer(unlist(lavaan::lavInspect(fit, "case.idx"))), info = nm)
+    expect_identical(all_cols$.rid, as.integer(unlist(lavaan::lavInspect(fit, "case.idx"))), info = nm)
     if (mg) {
       gl <- lavaan::lavInspect(fit, "group.label")
-      expect_identical(unique(out$.group), gl, info = nm)
-      expect_identical(out$.gid, match(out$.group, gl), info = nm)
+      expect_identical(unique(all_cols$.group), gl, info = nm)
+      expect_identical(all_cols$.gid, match(all_cols$.group, gl), info = nm)
     } else {
-      expect_true(all(is.na(out$.group)), info = nm)
-      expect_true(all(out$.gid == 1L), info = nm)
+      expect_true(all(is.na(all_cols$.group)), info = nm)
+      expect_true(all(all_cols$.gid == 1L), info = nm)
     }
   }
 })
 
 test_that("factor_scores() returns lavaan's scores, standard errors and data", {
+  skip_on_cran()
   fits <- fs_fits()
   for (nm in names(fits)) {
-    fit <- fits[[nm]]
-    lv  <- lavaan::lavNames(fit, "lv")
-    ref <- lavaan::lavPredict(fit, method = "ml", se = "standard")
-    out <- factor_scores(fit, se = TRUE, correct_extremes = FALSE)
+    fit  <- fits[[nm]]
+    lv   <- lavaan::lavNames(fit, "lv")
+    ref  <- fs_lavaan(nm)
+    out  <- fs_full(nm)
+    # the re-scored cases have a test of their own below
+    keep <- which(!out$.fs_corrected)
+    expect_gt(length(keep), 100L)
 
-    expect_equal(unname(as.matrix(out[lv])), unname(lav_stack(ref)[, lv, drop = FALSE]),
+    expect_equal(unname(as.matrix(out[keep, lv])), unname(lav_stack(ref)[keep, lv, drop = FALSE]),
                  tolerance = 1e-10, info = nm)
-    expect_equal(unname(as.matrix(out[paste0(".se_", lv)])), unname(lav_se(ref)[, lv, drop = FALSE]),
-                 tolerance = 1e-10, info = nm)
+    expect_equal(unname(as.matrix(out[keep, paste0(".se_", lv)])),
+                 unname(lav_se(ref)[keep, lv, drop = FALSE]), tolerance = 1e-10, info = nm)
     dat <- lav_stack(lavaan::lavInspect(fit, "data"))
     expect_equal(unname(as.matrix(out[colnames(dat)])), unname(dat), info = nm)
   }
@@ -159,17 +177,18 @@ test_that("factor_scores() keeps lavaan's cases with missing data", {
 })
 
 test_that("correct_extremes re-scores cases whose ML scores are not finite", {
+  skip_on_cran()
   # lavaan's ML scores are NA for response patterns with every indicator of a
   # factor in an extreme category. Their extreme metric is NA, so a threshold
   # alone would skip exactly the cases the correction is meant for.
-  fit <- .fit_hs_ord(.m2)
+  fit <- fs_fits()$ord
   lv  <- lavaan::lavNames(fit, "lv")
-  ml  <- unclass(lavaan::lavPredict(fit, method = "ml"))
-  ebm <- lavaan::lavPredict(fit, method = "EBM", se = "standard")
+  ml  <- lav_stack(fs_lavaan("ord"))
+  ebm <- fs_lavaan("ord", "EBM")
   bad <- which(rowSums(!is.finite(ml)) > 0)
   expect_gt(length(bad), 0L)
 
-  out <- factor_scores(fit, se = TRUE, flag_column = TRUE, diagnostics = TRUE)
+  out <- fs_full("ord")
   expect_true(all(is.finite(as.matrix(out[lv]))))
   expect_true(all(out$.fs_corrected[bad]))
   expect_true(all(is.infinite(out$.fs_metric[bad])))
@@ -190,10 +209,9 @@ test_that("correct_extremes re-scores cases whose ML scores are not finite", {
   expect_true(all(is.na(raw$.fs_metric)))
 
   # Two groups: lavaan returns the re-scored cases per group
-  fit_mg <- .fit_hs_ord(.m2, group = "school")
-  ml_mg  <- lav_stack(lavaan::lavPredict(fit_mg, method = "ml"))
-  ebm_mg <- lav_stack(lavaan::lavPredict(fit_mg, method = "EBM"))
-  out_mg <- factor_scores(fit_mg, flag_column = TRUE)
+  ml_mg  <- lav_stack(fs_lavaan("ord_mg"))
+  ebm_mg <- lav_stack(fs_lavaan("ord_mg", "EBM"))
+  out_mg <- fs_full("ord_mg")
   fix_mg <- which(out_mg$.fs_corrected)
   expect_true(all(which(rowSums(!is.finite(ml_mg)) > 0) %in% fix_mg))
   expect_true(all(c(1L, 2L) %in% out_mg$.gid[fix_mg]))
@@ -204,9 +222,10 @@ test_that("correct_extremes re-scores cases whose ML scores are not finite", {
 })
 
 test_that("the extreme-score rules flag the documented cases", {
-  fit <- .fit_hs_ord(.m2)
+  skip_on_cran()
+  fit <- fs_fits()$ord
   lv  <- lavaan::lavNames(fit, "lv")
-  ref <- lavaan::lavPredict(fit, method = "ml", se = "standard")
+  ref <- fs_lavaan("ord")
   ml  <- unclass(ref)[, lv]
   se  <- attr(ref, "se")[[1L]][, lv]
   nonfinite <- rowSums(!is.finite(ml)) > 0
@@ -218,7 +237,7 @@ test_that("the extreme-score rules flag the documented cases", {
 
   # "mad": |score - median| / (1.4826 * MAD), the largest over the latent variables
   z_mad <- apply(ml, 2L, function(x) abs(x - stats::median(x, na.rm = TRUE)) / stats::mad(x, na.rm = TRUE))
-  out_mad <- factor_scores(fit, extreme_rule = "mad", flag_column = TRUE, diagnostics = TRUE)
+  out_mad <- fs_mad("ord")
   expect_equal(out_mad$.fs_metric[!nonfinite], row_max(z_mad)[!nonfinite], tolerance = 1e-10)
   expect_identical(out_mad$.fs_corrected, nonfinite | (!is.na(row_max(z_mad)) & row_max(z_mad) > 4))
 
@@ -227,10 +246,11 @@ test_that("the extreme-score rules flag the documented cases", {
   sd_lv  <- sqrt(diag(lavaan::lavInspect(fit, "cov.lv")))[lv]
   z_sd   <- suppressWarnings(apply(sweep(se, 2L, sd_lv, "/"), 1L, max, na.rm = TRUE))
   z_sd[!is.finite(z_sd)] <- NA_real_
-  out_sd <- factor_scores(fit, extreme_rule = "se", flag_column = TRUE, diagnostics = TRUE)
+  out_sd <- factor_scores(fit, extreme_rule = "se", se = TRUE, flag_column = TRUE,
+                          diagnostics = TRUE)
   expect_equal(out_sd$.fs_metric[!nonfinite], z_sd[!nonfinite], tolerance = 1e-10)
   expect_identical(out_sd$.fs_corrected, nonfinite | (!is.na(z_sd) & z_sd > 4))
-  out_auto <- factor_scores(fit, flag_column = TRUE, diagnostics = TRUE)
+  out_auto <- fs_full("ord")
   expect_equal(out_auto, out_sd)
   expect_identical(attr(out_auto, "lavdiag_fs_meta")$rule, "se")
   expect_true(is.na(attr(out_auto, "lavdiag_fs_meta")$by))
@@ -254,6 +274,7 @@ test_that("the extreme-score rules flag the documented cases", {
 })
 
 test_that("the default rule re-scores exactly the cases without an ML estimate", {
+  skip_on_cran()
   # With every indicator of a factor in its lowest or highest category, the
   # likelihood of the factor score is monotone and the ML estimate does not
   # exist; lavaan stops at an arbitrary value with a huge standard error. The
@@ -280,35 +301,38 @@ test_that("the default rule re-scores exactly the cases without an ML estimate",
   expect_false(any(mad$.fs_corrected & !ext))
 
   # Two groups: the SD of each group's latent variables
-  fit_mg <- .fit_hs_ord(group = "school")
+  fit_mg <- fs_fits()$ord_mg
   lv     <- lavaan::lavNames(fit_mg, "lv")
-  ref    <- lavaan::lavPredict(fit_mg, method = "ml", se = "standard")
+  ref    <- fs_lavaan("ord_mg")
   se_mg  <- do.call(rbind, lapply(attr(ref, "se"), function(m) unclass(m)[, lv]))
   sd_mg  <- do.call(rbind, lapply(seq_along(ref), function(g) {
     s <- sqrt(diag(lavaan::lavInspect(fit_mg, "cov.lv")[[g]]))[lv]
     matrix(s, nrow(ref[[g]]), length(lv), byrow = TRUE)
   }))
   z_mg <- suppressWarnings(apply(se_mg / sd_mg, 1L, max, na.rm = TRUE))
-  out_mg <- factor_scores(fit_mg, flag_column = TRUE, diagnostics = TRUE)
+  out_mg <- fs_full("ord_mg")
   fin <- is.finite(z_mg) & rowSums(!is.finite(lav_stack(ref))) == 0
   expect_equal(out_mg$.fs_metric[fin], z_mg[fin], tolerance = 1e-10)
   dat_mg <- do.call(rbind, lavaan::lavInspect(fit_mg, "data"))
-  expect_identical(out_mg$.fs_corrected, all_extreme(dat_mg, sets))
+  expect_identical(out_mg$.fs_corrected, all_extreme(dat_mg, sets[1:2]))
 })
 
 test_that("the rule \"se\" falls back to \"mad\" with a warning", {
-  fit <- .fit_hs_ord(.m2)
-  mad <- factor_scores(fit, extreme_rule = "mad", flag_column = TRUE)
+  skip_on_cran()
+  fit <- fs_fits()$ord
+  mad <- fs_mad("ord")
 
   # No positive latent variances
   local_mocked_bindings(.fs_lv_sd = function(...) NULL)
-  expect_warning(out <- factor_scores(fit, flag_column = TRUE), "variances.*\"mad\" is used")
+  expect_warning(out <- factor_scores(fit, flag_column = TRUE, diagnostics = TRUE),
+                 "variances.*\"mad\" is used")
   expect_equal(out, mad)
 })
 
 test_that("the rule \"se\" falls back to \"mad\" when lavaan returns no standard errors", {
-  fit  <- .fit_hs_ord(.m2)
-  mad  <- factor_scores(fit, extreme_rule = "mad", flag_column = TRUE)
+  skip_on_cran()
+  fit  <- fs_fits()$ord
+  mad  <- fs_mad("ord")
   real <- lavaan::lavPredict
   local_mocked_bindings(
     .fs_predict = function(object, ...) {
@@ -317,27 +341,29 @@ test_that("the rule \"se\" falls back to \"mad\" when lavaan returns no standard
       out
     }
   )
-  expect_warning(out <- factor_scores(fit, flag_column = TRUE),
+  expect_warning(out <- factor_scores(fit, flag_column = TRUE, diagnostics = TRUE),
                  "standard errors of the ML scores.*\"mad\" is used")
   expect_equal(plain_df(out), plain_df(mad))
   expect_identical(attr(out, "lavdiag_fs_meta")$rule, "mad")
 })
 
 test_that("the scores do not depend on `se`", {
+  skip_on_cran()
   # lavaan >= 0.7 returns standard errors of ordinal models. With the rule of
   # lavDiag 0.1.0 ("z_by_se" whenever standard errors were present), se = TRUE
   # would have re-scored other cases than se = FALSE.
-  for (fit in fs_fits()[c("ord", "mixed_mg")]) {
-    a <- factor_scores(fit, flag_column = TRUE)
-    b <- factor_scores(fit, flag_column = TRUE, se = TRUE)
+  for (nm in c("ord", "mixed_mg")) {
+    a <- factor_scores(fs_fits()[[nm]], flag_column = TRUE, diagnostics = TRUE)
+    b <- fs_full(nm)
     expect_equal(plain_df(b)[names(a)], plain_df(a))
     expect_identical(attr(a, "lavdiag_fs_meta"), attr(b, "lavdiag_fs_meta"))
   }
 })
 
 test_that("extreme_by computes the metric within groups or over all cases", {
-  fit <- .fit_hs_ord(.m2, group = "school")
-  ml  <- lav_stack(lavaan::lavPredict(fit, method = "ml"))
+  skip_on_cran()
+  fit <- fs_fits()$ord_mg
+  ml  <- lav_stack(fs_lavaan("ord_mg"))
   gid <- rep(1:2, times = lavaan::lavInspect(fit, "nobs"))
   z   <- function(x) abs(x - stats::median(x, na.rm = TRUE)) / stats::mad(x, na.rm = TRUE)
   rmax <- function(m) suppressWarnings(apply(m, 1L, max, na.rm = TRUE))
@@ -348,7 +374,7 @@ test_that("extreme_by computes the metric within groups or over all cases", {
   expect_identical(attr(out_gl, "lavdiag_fs_meta")$by, "global")
 
   # "auto" = within groups
-  out_gr <- factor_scores(fit, extreme_rule = "mad", diagnostics = TRUE)
+  out_gr <- fs_mad("ord_mg")
   by_g <- ml
   for (g in 1:2) by_g[gid == g, ] <- apply(ml[gid == g, , drop = FALSE], 2L, z)
   expect_equal(out_gr$.fs_metric[fin], rmax(by_g)[fin], tolerance = 1e-10)
@@ -356,6 +382,7 @@ test_that("extreme_by computes the metric within groups or over all cases", {
 })
 
 test_that("the extreme-score correction calls lavaan with method EBM only", {
+  skip_on_cran()
   fit <- .fit_hs_ord(.m2)
   expect_identical(eval(formals(factor_scores)$fallback_method), "EBM")
   expect_error(factor_scores(fit, fallback_method = "EMB"), "EBM")
@@ -374,6 +401,7 @@ test_that("the extreme-score correction calls lavaan with method EBM only", {
 })
 
 test_that("a failed re-scoring keeps the ML scores and warns with lavaan's message", {
+  skip_on_cran()
   fit  <- .fit_hs_ord(.m2)
   real <- lavaan::lavPredict
   local_mocked_bindings(
@@ -491,7 +519,9 @@ expect_labelled_newdata <- function(res, fit) {
 test_that("the re-scoring call gets the ordinal items with the labels of the fitted data", {
   model <- "visual =~ x1 + x2 + x3"
   fit0  <- .fit_hs_ord(model, first = 0L)
-  expect_labelled_newdata(rescoring_newdata(fit0), fit0)
+  res0  <- rescoring_newdata(fit0)
+  expect_labelled_newdata(res0, fit0)
+  expect_rescored(res0$out, fit0)
 
   d <- relabel(.hs_ord(), rev3, items = "x2")
   fit_rev <- lavaan::cfa(model, d, ordered = .ord3, estimator = "WLSMV")
@@ -526,9 +556,7 @@ test_that("re-scored cases get lavaan's EBM scores however the ordinal items are
   words <- c("low", "mid", "high")
   same_order <- list(
     "0, 1, 2"        = 0:2,
-    "2, 3, 4"        = 2:4,
-    "1, 3, 7"        = c(1, 3, 7),
-    "-1, 0.5, 2"     = c(-1, 0.5, 2),
+    "-1, 0.5, 7"     = c(-1, 0.5, 7),
     "low, mid, high" = factor(words, levels = words, ordered = TRUE)
   )
   for (nm in names(same_order)) {
@@ -633,8 +661,9 @@ test_that("the re-scored values are those of lavaan 0.7-4", {
 })
 
 test_that("metadata describe the computation and print() notes re-scored cases", {
-  fit  <- .fit_hs_ord(.m2)
-  out  <- factor_scores(fit, flag_column = TRUE)
+  skip_on_cran()
+  fit  <- fs_fits()$ord
+  out  <- fs_full("ord")
   meta <- attr(out, "lavdiag_fs_meta")
   expect_identical(names(meta), c("method", "fallback_method", "rule", "by", "k", "n_rows",
                                   "n_corrected", "transform"))
@@ -660,11 +689,9 @@ test_that("metadata describe the computation and print() notes re-scored cases",
   expect_identical(print(out, n = 1) |> capture.output() |> length(),
                    length(capture.output(print(tibble::as_tibble(.fs_plain(out)), n = 1))) + 2L)
 
-  # One line at or below the share (8 of 500 cases)
-  out_few  <- factor_scores(.fit_mixed(n = 500, n_cat = 4, thr = c(-1, 0, 1)))
-  meta_few <- attr(out_few, "lavdiag_fs_meta")
-  expect_gt(meta_few$n_corrected, 0L)
-  expect_lte(meta_few$n_corrected / meta_few$n_rows, .fs_extreme_share)
+  # One line at or below the share
+  out_few <- out
+  attr(out_few, "lavdiag_fs_meta")$n_corrected <- 15L
   printed_few <- capture.output(print(out_few, n = 3))
   expect_match(printed_few[1L], "re-scored with EBM")
   expect_match(printed_few[2L], "A tibble")
@@ -682,15 +709,12 @@ test_that("metadata describe the computation and print() notes re-scored cases",
 })
 
 test_that("transform = TRUE gives scores with the model-implied moments", {
-  fits <- list(
-    cont_mg = lavaan::cfa(.m2, lavaan::HolzingerSwineford1939, group = "school",
-                          meanstructure = TRUE),
-    ord_mg  = .fit_hs_ord(.m2, group = "school")
-  )
+  skip_on_cran()
+  fits <- fs_fits()[c("cont_mg", "ord_mg")]
   for (nm in names(fits)) {
     fit <- fits[[nm]]
     lv  <- lavaan::lavNames(fit, "lv")
-    raw <- factor_scores(fit)
+    raw <- fs_default(nm)
     out <- factor_scores(fit, transform = TRUE)
     # rows keep their place (lavDiag 0.1.0 sorted the groups by label here)
     expect_identical(out$.rid, raw$.rid, info = nm)
@@ -759,8 +783,9 @@ test_that("small data, one worker and continuous models start no workers", {
   expect_identical(.fs_parallel(1, has_ord = TRUE, n_patterns = 1e6)$mode, "no")
   expect_identical(.fs_parallel(8, has_ord = FALSE, n_patterns = 1e6)$mode, "no")
 
-  expect_no_error(factor_scores(.fit_hs_ord(.m2)))               # 301 cases
-  expect_no_error(factor_scores(.fit_hs_ord(.m2), workers = 1))
+  fit <- .fit_hs_ord("visual =~ x1 + x2 + x3")   # 301 cases
+  expect_no_error(factor_scores(fit))
+  expect_no_error(factor_scores(fit, workers = 1))
   expect_no_error(factor_scores(fs_fits()$cont, workers = 4))
 })
 
@@ -853,11 +878,11 @@ test_that("the cluster of factor_scores() does not close later connections", {
 # Reuse by augment() and prepare() --------------------------------------------
 
 test_that("augment() and prepare() take the output of factor_scores()", {
-  fits <- fs_fits()
-  for (nm in names(fits)) {
-    fit  <- fits[[nm]]
-    cont <- grepl("^cont", nm)
-    fs   <- if (cont) factor_scores(fit, se = TRUE) else fs_default(nm)
+  skip_on_cran()
+  # a continuous model, and one with both kinds of items and two groups
+  for (nm in c("cont", "mixed_mg")) {
+    fit <- fs_fits()[[nm]]
+    fs  <- if (nm == "cont") factor_scores(fit, se = TRUE) else fs_default(nm)
     aug  <- augment(fit)
     expect_equal(augment(fit, data = fs), aug, info = nm)
     # a plain tibble, as before
@@ -873,6 +898,7 @@ test_that("augment() and prepare() take the output of factor_scores()", {
 })
 
 test_that("augment() still takes the factor-score tables of lavDiag 0.1.0", {
+  skip_on_cran()
   fit <- .fit_hs_ord(.m2, ordinal = .ord3, group = "school")
   fs  <- factor_scores(fit)
   aug <- augment(fit, data = fs)

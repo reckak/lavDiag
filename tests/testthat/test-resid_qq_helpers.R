@@ -96,6 +96,7 @@ test_that(".resid_qq_reference() returns one row per point with the observed z",
 })
 
 test_that("several groups are ordered separately and tested jointly", {
+  skip_on_cran()
   fit <- qq_fit("mg")
   r   <- resid_cor(fit)
   x   <- .resid_qq_reference(fit, n_draws = 200, seed = 1)
@@ -121,6 +122,7 @@ test_that("several groups are ordered separately and tested jointly", {
 })
 
 test_that("pairs without sampling variance are displayed at exactly zero", {
+  skip_on_cran()
   none <- list(rescov = c("r1-r2", "r3-r4"), mixed_rescov = "y1-y3")
   for (nm in names(none)) {
     r <- resid_cor(qq_fit(nm))
@@ -216,6 +218,7 @@ test_that("robust reference: simulated residuals are divided by lavaan's standar
 })
 
 test_that("`information` changes the draws, not the divisors or the displayed points", {
+  skip_on_cran()
   # MLR: lavaan's standard errors use the observed information
   fit  <- qq_fit("mlr")
   a    <- .resid_qq_prepare(fit, "robust", "observed")
@@ -240,6 +243,7 @@ test_that("`information` changes the draws, not the divisors or the displayed po
 })
 
 test_that("the engine warns about MCAR and rejects normal theory with observed information", {
+  skip_on_cran()
   fit <- .fit_hs_cont(missing = "ml", n_miss = 30)
   expect_warning(.resid_qq_reference(fit, n_draws = 20, seed = 1), class = "lavdiag_mcar_warning")
   expect_no_warning(.resid_qq_reference(fit, n_draws = 20, seed = 1, information = "observed"))
@@ -263,6 +267,7 @@ test_that("normal reference: simulated z-statistics have unit variance", {
 })
 
 test_that("normal reference: an error for ML with standard errors from the data", {
+  skip_on_cran()
   se <- c(mlr = "robust.huber.white", mlm = "robust.sem")
   for (nm in names(se)) {
     msg <- paste0("robust standard errors (se = \"", se[[nm]], "\")")
@@ -279,6 +284,7 @@ test_that("normal reference: an error for ML with standard errors from the data"
 })
 
 test_that("normal reference: an error for missing values and for the observed information", {
+  skip_on_cran()
   start <- "`reference = \"normal\"` is not available for the Q-Q plot of a model "
   end   <- " Use `resid_qq(fit, reference = \"robust\", information = \"expected\")`."
   values   <- "fitted to data with missing values (missing = \"%s\"): "
@@ -303,7 +309,6 @@ test_that("normal reference: an error for missing values and for the observed in
     msg <- paste0(start, paste(unlist(case[-1]), collapse = ""))
     expect_error(.resid_qq_prepare(case[[1]], "normal"), msg, fixed = TRUE)
   }
-  skip_on_cran()
   # the engine adds what to do instead
   for (case in cases) {
     msg <- paste0(start, paste(unlist(case[-1]), collapse = ""), end)
@@ -324,6 +329,7 @@ test_that("normal reference: an error for missing values and for the observed in
 })
 
 test_that("normal reference: available for ML with standard errors from the expected information", {
+  skip_on_cran()
   se <- function(fit) {
     s <- lavaan::lavResiduals(fit, type = "cor.bentler", se = TRUE, summary = FALSE)$cov.se
     s[upper.tri(s)]
@@ -382,6 +388,7 @@ test_that("normal reference: \"robust\" is recommended only if it is available f
 })
 
 test_that("a model fitted to a covariance matrix has the normal reference or none", {
+  skip_on_cran()
   s   <- stats::cov(.hs_cont()[paste0("x", 1:9)])
   fit <- lavaan::cfa(.model_hs_ord, sample.cov = s, sample.nobs = 301)
   x   <- .resid_qq_reference(fit, "normal", n_draws = 200, seed = 1)
@@ -564,6 +571,7 @@ test_that("the envelope can be recomputed without the fit", {
 })
 
 test_that("`seed` makes the result reproducible and leaves the session's RNG alone", {
+  skip_on_cran()
   fit <- qq_fit("mixed")
   withr::local_seed(5)
   before <- .Random.seed
@@ -583,6 +591,7 @@ test_that("`seed` makes the result reproducible and leaves the session's RNG alo
 # ---- Displayed set and errors --------------------------------------------------
 
 test_that("pairs without a finite z are left out of the observed and simulated curves", {
+  skip_on_cran()
   original <- resid_cor
   local_mocked_bindings(resid_cor = function(...) {
     r <- original(...)
@@ -629,6 +638,7 @@ test_that("without z-statistics of lavaan, cor / se is displayed and simulated",
 })
 
 test_that("robust reference: a displayed z without a usable standard error is an error", {
+  skip_on_cran()
   original <- resid_cor
   normal   <- .resid_qq_prepare(qq_fit("ml"), "normal")
   for (bad in list(NA_real_, 0, Inf)) {

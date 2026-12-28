@@ -67,28 +67,16 @@ test_that("every value of `type` draws the residuals of lavaan of that type", {
   expect_gt(max(abs(bentler - raw)), 0.05)
 })
 
-test_that("every value of `type` gives a plot", {
-  is_plot <- function(x) inherits(x, "recordedplot")
-  fit    <- .fit_hs_cont()
-  fit_mg <- .fit_hs_cont(group = "school")
-  for (type in resid_types) {
-    expect_true(is_plot(resid_corrplot(fit, type = type, record = TRUE)))
-    rec <- resid_corrplot(fit_mg, type = type, record = TRUE)
-    expect_named(rec, lavaan::lavInspect(fit_mg, "group.label"))
-    expect_true(all(vapply(rec, is_plot, logical(1))))
-    expect_null(resid_corrplot(fit, type = type))
-  }
+test_that("ordinal, mixed and multi-group models are plotted", {
   skip_on_cran()
-  for (type in resid_types) {
-    for (order in c("original", "hclust")) {
-      for (common_scale in c(TRUE, FALSE)) {
-        expect_true(is_plot(resid_corrplot(.fit_hs_ord(), type = type, order = order,
-                                           common_scale = common_scale, record = TRUE)))
-        expect_true(is_plot(resid_corrplot(.fit_mixed(n = 300), type = type, order = order,
-                                           common_scale = common_scale, record = TRUE)))
-      }
-    }
-    rec <- resid_corrplot(suppressWarnings(.fit_mixed_mg(n = 400)), type = type, record = TRUE)
-    expect_true(all(vapply(rec, is_plot, logical(1))))
+  is_plot <- function(x) inherits(x, "recordedplot")
+  for (fit in list(.fit_hs_ord(), .fit_mixed(n = 300))) {
+    expect_true(is_plot(resid_corrplot(fit, order = "original", common_scale = TRUE, record = TRUE)))
+    expect_true(is_plot(resid_corrplot(fit, order = "hclust", common_scale = FALSE, record = TRUE)))
   }
+  fit <- .fit_hs_cont(group = "school")
+  rec <- resid_corrplot(fit, type = "raw", record = TRUE)
+  expect_named(rec, lavaan::lavInspect(fit, "group.label"))
+  expect_true(all(vapply(rec, is_plot, logical(1))))
+  expect_null(resid_corrplot(.fit_hs_cont()))
 })

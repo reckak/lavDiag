@@ -37,6 +37,7 @@ Run from the repository root.
 | Regenerate `man/` and `NAMESPACE` | `devtools::document()` |
 | Run all tests | `devtools::test()` |
 | Run one test file | `devtools::test(filter = "augment")` |
+| List slow tests | `devtools::test(filter = "augment", reporter = "slow")` |
 | Full check as CRAN runs it | `rcmdcheck::rcmdcheck(args = c("--no-manual", "--as-cran"), env = c(MC_CORES = "2"), error_on = "warning")` |
 | Spelling | `spelling::spell_check_package()` |
 | URLs in docs | `urlchecker::url_check()` |
@@ -54,6 +55,29 @@ lines into error records.
 and the exact `Rscript -e` one-liners for `document()`, `test()`, spelling and
 `rcmdcheck` from the table above without asking. The rules match only the
 command as written, with `Rscript` found on `PATH`; anything else still asks.
+
+### Time of the tests
+
+The limits and the rules for new tests are in `AGENTS.md`, section "Tests".
+
+- `devtools::test(reporter = "slow")` lists every test that takes more than half a
+  second; with `filter =` for one file only.
+- Set the environment variable `NOT_CRAN=false` before R starts to run the selection
+  that CRAN runs (`skip_on_cran()` is then active). A local `rcmdcheck` does this as
+  well, CI and `devtools::test()` run all tests.
+- Set `TESTTHAT_PARALLEL=true` and `TESTTHAT_CPUS=4` to run the test files side by
+  side. The files run in separate R processes, so no test may depend on another
+  file. Install lavDiag first if tests start workers (see below). CI
+  does the same with 3 processes; `DESCRIPTION` has no such setting, so that CRAN
+  runs one file after another.
+
+Time of all tests, added up over the files (2026-12-28, 12-core Windows computer, five or six
+files at a time, so the times of a single run are shorter):
+
+| Tests | before the reduction | after |
+|---|---|---|
+| all tests | 1253 s (294 tests) | 780 s (286 tests) |
+| selection for CRAN | 471 s | 135 s |
 
 ### CPU limits: reproducing CRAN
 
@@ -108,7 +132,8 @@ one of the two paths only; CI covers the other one (the tests with
 - `.github/workflows/R-CMD-check.yaml` runs `R CMD check --as-cran` with
   `MC_CORES=2` on every push to `main` and on every pull
   request: Ubuntu
-  (R devel, release, oldrel-1), Windows (release) and macOS (release). A pull
+  (R devel, release, oldrel-1), Windows (release) and macOS (release). It runs all
+  tests, three test files at a time (`TESTTHAT_PARALLEL`, `TESTTHAT_CPUS`). A pull
   request should be green before it is merged.
 - `.github/workflows/rhub.yaml` runs R-hub checks on more platforms. It starts
   only manually (`rhub::rhub_check()` or from the Actions tab); the maintainer

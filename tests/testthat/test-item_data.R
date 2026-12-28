@@ -1,14 +1,3 @@
-test_that("item_data returns list with original_data + metrics", {
-  skip_on_cran() # mgcv + GAMs can be slower on CRAN
-  fit <- .fit_mixed(n = 500, n_cat = 4, thr = c(-1, 0, 1))  # mixed gives both branches to exercise code paths
-  res <- item_data(fit, store_fits = FALSE, progress = FALSE, verbose = FALSE)
-  expect_true(is.list(res))
-  expect_true(all(c("original_data","metrics") %in% names(res)))
-  expect_s3_class(res$original_data, "data.frame")
-  expect_s3_class(res$metrics, "data.frame")
-  expect_true(all(c("r2","rmse","mae") %in% names(res$metrics)))
-})
-
 # The metadata used to be the element `meta` and filled the console whenever
 # the result was printed; they now live in an attribute that print() omits.
 test_that("item_data stores the metadata in an attribute that print() omits", {
@@ -118,6 +107,7 @@ test_that("item_data(plan = 'sequential') requests no local workers anywhere", {
   fit <- .fit_mixed(n = 300, n_cat = 4, thr = c(-1, 0, 1))
   res <- item_data(fit, plan = "sequential", progress = FALSE, verbose = FALSE)
   expect_false(is.null(res$new_data))  # prepare() ran inside item_data()
+  expect_true(all(is.finite(res$metrics$rmse)))
   expect_true(inherits(future::plan(), "sequential"))
 })
 
@@ -320,7 +310,7 @@ mixed_fixture <- local({
   fixture <- NULL
   function() {
     if (is.null(fixture)) {
-      fit <- .fit_mixed_mg()
+      fit <- .fit_mixed_mg(n = 400)
       fixture <<- list(fit = fit, data = factor_scores(fit, se = TRUE, workers = 1))
     }
     fixture
@@ -623,14 +613,13 @@ test_that("item_data(scores = 'pv') with one draw gives that draw's curves", {
 test_that("item_data(scores = 'pv') is reproducible with seed", {
   skip_on_cran() # mgcv + GAMs can be slower on CRAN
   fit <- .fit_cont()
-  run <- function(...) {
-    item_data(fit, scores = "pv", n_draws = 2, store_fits = FALSE, plan = "sequential",
-              progress = FALSE, verbose = FALSE, ...)
+  run <- function(seed) {
+    item_data(fit, scores = "pv", n_draws = 2, seed = seed, store_fits = FALSE,
+              plan = "sequential", progress = FALSE, verbose = FALSE)
   }
-  a <- run(seed = 7)
-  expect_identical(run(seed = 7), a)
-  expect_false(identical(run(seed = 8)$original_data$F2, a$original_data$F2))
-  expect_false(identical(run()$original_data$F2, run()$original_data$F2))
+  a <- run(7)
+  expect_identical(run(7), a)
+  expect_false(identical(run(8)$original_data$F2, a$original_data$F2))
 })
 
 test_that("item_data resolves scores, data, n_draws and seed", {
@@ -642,7 +631,7 @@ test_that("item_data resolves scores, data, n_draws and seed", {
     item_data(fit, ..., store_fits = FALSE, plan = "sequential", progress = FALSE, verbose = FALSE)
   }
   # data with .draw and no `scores`: plausible values, draws from the table
-  r <- run(data = pv)
+  expect_no_warning(r <- run(data = pv))
   expect_identical(attr(r, "lavdiag_item_meta")[c("scores", "n_draws", "seed")],
                    list(scores = "pv", n_draws = 2L, seed = 1))
   expect_identical(unique(r$original_data$.draw), 1:2)
@@ -653,12 +642,10 @@ test_that("item_data resolves scores, data, n_draws and seed", {
   # ... and with draws other than 1, 2, ...
   r <- run(data = pv[pv$.draw == 2L, ])
   expect_identical(unique(r$original_data$.draw), 2L)
-  # data with .draw and scores = "ml": error; scores = "pv" is fine
+  # data with .draw and scores = "ml": error
   expect_error(run(data = pv, scores = "ml"), "holds plausible values")
-  expect_no_warning(run(data = pv, scores = "pv"))
   # data with .draw and n_draws or seed: ignored, with a warning
-  expect_warning(run(data = pv, n_draws = 3), "`n_draws` and `seed` are ignored")
-  expect_warning(run(data = pv, seed = 2), "`n_draws` and `seed` are ignored")
+  expect_warning(run(data = pv, n_draws = 3, seed = 2), "`n_draws` and `seed` are ignored")
   # data without .draw and scores = "pv": error
   expect_error(run(data = fs, scores = "pv"), "has no column `.draw`")
   # scores = "ml" with n_draws or seed: ignored, with a warning
@@ -796,40 +783,29 @@ test_that("item_data(scores = 'pv') runs for ordinal, mixed and multi-group mode
 
 test_that("item_data(scores = 'ml') warns once when many cases were re-scored", {
   skip_on_cran() # mgcv + GAMs can be slower on CRAN
-  fit <- .fit_hs_ord()
-  fs  <- factor_scores(fit, workers = 1)
+  fit  <- .fit_hs_ord("visual =~ x1 + x2 + x3")
+  fs   <- factor_scores(fit, workers = 1)
   meta <- attr(fs, "lavdiag_fs_meta")
-  expect_identical(c(meta$n_corrected, meta$n_rows), c(170L, 301L))
-  collect <- function(expr) {
-    w <- character(0L)
-    withCallingHandlers(expr, warning = function(cnd) {
-      w <<- c(w, conditionMessage(cnd))
-      invokeRestart("muffleWarning")
-    })
-    w
-  }
-  is_mix <- function(w) grepl("were re-scored with EBM", w, fixed = TRUE)
-  run <- function(...) {
-    item_data(fit, ..., store_fits = FALSE, plan = "sequential", progress = FALSE, verbose = FALSE)
+  expect_identical(c(meta$n_corrected, meta$n_rows), c(55L, 301L))
+  # Number of the warnings about re-scored cases, and their text
+  mixed <- function(...) {
+    w <- capture_warnings(item_data(fit, ..., store_fits = FALSE, plan = "sequential",
+                                    progress = FALSE, verbose = FALSE))
+    w[grepl("were re-scored with EBM", w, fixed = TRUE)]
   }
   # Computed scores and passed-in scores: one warning each
-  for (w in list(collect(run()), collect(run(data = fs)))) {
-    expect_identical(sum(is_mix(w)), 1L)
-    expect_match(w[is_mix(w)], paste0(
-      "^item_data\\(\\): 170 of 301 cases \\(56%\\) had extreme or non-finite ML factor scores .*",
+  for (w in list(mixed(), mixed(data = fs))) {
+    expect_length(w, 1L)
+    expect_match(w, paste0(
+      "^item_data\\(\\): 55 of 301 cases \\(18%\\) had extreme or non-finite ML factor scores .*",
       "misfit that is not in the data.* scores = \"pv\" \\(plausible values\\) avoids this\\.$"))
   }
-  # Scores without the attribute, and plausible values: no such warning
-  expect_false(any(is_mix(collect(run(data = tibble::as_tibble(.fs_plain(fs)))))))
-  expect_false(any(is_mix(collect(run(scores = "pv", n_draws = 1, seed = 1)))))
-  # At or below the share: no warning (8 of 500 cases)
-  fit_few <- .fit_mixed(n = 500, n_cat = 4, thr = c(-1, 0, 1))
-  expect_false(any(is_mix(collect(
-    item_data(fit_few, store_fits = FALSE, plan = "sequential", progress = FALSE, verbose = FALSE)
-  ))))
-  # Continuous model: no re-scoring, no warning
-  expect_no_warning(item_data(.fit_cont(), store_fits = FALSE, plan = "sequential",
-                              progress = FALSE, verbose = FALSE))
+  # Scores without the attribute, a share of at most 5%, and plausible values: no such warning
+  few <- fs
+  attr(few, "lavdiag_fs_meta")$n_corrected <- 15L
+  expect_length(mixed(data = tibble::as_tibble(.fs_plain(fs))), 0L)
+  expect_length(mixed(data = few), 0L)
+  expect_length(mixed(scores = "pv", n_draws = 1, seed = 1), 0L)
 })
 
 test_that("item_data(scores = 'pv') warns and gives no grid when the draws do not overlap", {

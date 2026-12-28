@@ -30,6 +30,7 @@ test_that("factor_scores() uses no deprecated tidyselect syntax", {
   key <- paste(out$x1, out$x2, out$x3)
   expect_true(all(tapply(out$visual, key, function(x) length(unique(x))) == 1L))
 
+  skip_on_cran()
   fit_mg <- .fit_hs_ord("visual =~ x1 + x2 + x3\n textual =~ x4 + x5 + x6",
                         ordinal = c("x1", "x2", "x3"), group = "school")
   expect_no_error(out_mg <- factor_scores(fit_mg, flag_column = TRUE))

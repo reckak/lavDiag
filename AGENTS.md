@@ -199,14 +199,43 @@ These follow the existing code; match the surrounding file when in doubt.
 - Every bug fix gets a regression test that fails before the fix.
 - Test values, not only column names: compare with lavaan or with hand-computed
   results using `expect_equal(..., tolerance = )`.
-- Mark slow tests (GAM fitting, large grids) with `skip_on_cran()`.
+
+The tests are kept short on purpose: in December 2026 they took 8 to 15 of the 9
+to 17 minutes of a CI check. Before you add a test, look for one that can take
+one more expectation instead.
+
+- **Time limits.** One test takes at most 10 seconds, the tests that run on CRAN
+  at most 3 minutes in total. Time the test files you change (commands in
+  `dev/development.md`, "Time of the tests"). A test above the limit needs a comment
+  that says why; a few tests from before this rule are still above it.
+- **CRAN runs a selection.** Without `skip_on_cran()`: one comparison with lavaan
+  or with a hand-computed result for each kind of model, the limits on cores, and
+  quick argument checks. Everything else gets `skip_on_cran()` in its first line;
+  CI runs all tests.
+- **No full crossing of models, functions, options and types.** Vary one factor at
+  a time and take one case for each branch of the code. Functions that share a
+  helper are tested in full once, through one of them; the others need one test
+  that they pass their arguments on.
+- **Compute once.** Fits, `factor_scores()`, `item_data()` and reference results of
+  lavaan that several tests of a file need go into the cache at the top of that
+  file (`fs_full()`, `ip_res()`, `rr_fit()`). Scoring ordinal models is the slowest
+  step: use the smallest model and sample that show the effect, e.g. one factor
+  with three items, or `.fit_mixed_mg(n = 400)`.
+- **Test behaviour, not implementation.** Do not test how often an internal function
+  or lavaan is called, which function an error names, or a complete message; match
+  the part of the message that the user needs. Exceptions are behaviour that users
+  feel: limits on cores, no needless search or refitting.
+- **Do not repeat a test at every layer.** `seed`, argument checks and warnings are
+  tested in full where they are implemented, and at most once in each exported
+  function that passes them on.
 
 ## Definition of done
 
 Before you report a change as done:
 
 1. `devtools::document()` produces no unexpected changes in `man/` or `NAMESPACE`.
-2. `devtools::test()` passes.
+2. `devtools::test()` passes, and the new or changed tests keep the time limits in
+   "Tests".
 3. `rcmdcheck` with `--as-cran` and `MC_CORES=2` gives no ERROR or WARNING;
    explain every NOTE. Exception: until the version is bumped above the
    archived 0.1.0, "checking CRAN incoming feasibility" gives a WARNING

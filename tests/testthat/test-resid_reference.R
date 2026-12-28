@@ -84,6 +84,7 @@ test_that("the table holds the values of .hopper_reference()", {
 })
 
 test_that("`plot = \"hopper\"` is the default", {
+  skip_on_cran()
   for (nm in c("ml", "mg")) {
     fit <- ref_fit(nm)
     expect_identical(resid_reference(fit, n_draws = 100, seed = 1, plot = "hopper"),
@@ -145,6 +146,7 @@ test_that("`plot = \"qq\"` returns the values of .resid_qq_reference()", {
 })
 
 test_that("`n_max` is not used with `plot = \"qq\"`", {
+  skip_on_cran()
   fit <- ref_fit("ml")
   x   <- resid_reference(fit, n_draws = 50, seed = 1, plot = "qq")
   for (n_max in list(3, "a")) {
@@ -172,6 +174,7 @@ test_that("`plot = \"qq\"` follows the rules of resid_qq() for `reference`", {
 })
 
 test_that("`information` selects the limits, not the residuals", {
+  skip_on_cran()
   fit <- ref_fit("mlr")
   x <- resid_reference(fit, n_draws = 1000, seed = 1)
   y <- resid_reference(fit, n_draws = 1000, seed = 1, information = "observed")
@@ -196,6 +199,7 @@ test_that("`information` selects the limits, not the residuals", {
 })
 
 test_that("missing values: a warning about MCAR with the expected information", {
+  skip_on_cran()
   fit <- ref_fit("fiml")
   for (ref in c("robust", "normal")) {
     expect_warning(resid_reference(fit, reference = ref, n_draws = 20, seed = 1),
@@ -246,6 +250,7 @@ test_that("the p-value separates a misspecified from a correct model", {
 })
 
 test_that("`seed` makes the tables reproducible and leaves the session's RNG alone", {
+  skip_on_cran()
   fit <- ref_fit("mixed")
   for (plot in c("hopper", "qq")) {
     ref <- function(seed = NULL) resid_reference(fit, n_draws = 200, seed = seed, plot = plot)

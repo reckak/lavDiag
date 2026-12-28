@@ -106,6 +106,7 @@ pv_acf1 <- function(pv, k) {
 # Structure ---------------------------------------------------------------------
 
 test_that("plausible_values() returns the layout of factor_scores() with a .draw column", {
+  skip_on_cran()
   fits <- list(cont = .fit_cont(), ord = .fit_ord(), mixed_mg = pv_fit("mixed_mg"))
   for (nm in names(fits)) {
     fit <- fits[[nm]]
@@ -315,6 +316,7 @@ test_that("strongly discriminating binary items: the defaults give independent d
 })
 
 test_that("delta and theta parameterizations give the same draws", {
+  skip_on_cran()
   # With std.lv = TRUE both fits have the same latent metric. The latent
   # responses differ by a scale factor per item that cancels from the
   # posterior of eta, so the same random numbers give the same draws (up to
@@ -536,6 +538,7 @@ test_that("calibration: within bins of the draws, responses scatter around E[Y |
 # Errors --------------------------------------------------------------------------
 
 test_that("plausible_values() rejects unsupported models with clear errors", {
+  skip_on_cran()
   hs <- lavaan::HolzingerSwineford1939
   # Heywood cases
   expect_error(plausible_values(lavaan::cfa("visual =~ x1 + x2 + x3\n x1 ~~ 0*x1", hs)),
@@ -591,6 +594,7 @@ test_that("plausible_values() checks its arguments", {
 # Reuse by augment() and prepare() ----------------------------------------------
 
 test_that("augment() and prepare() take one draw and refuse several", {
+  skip_on_cran()
   for (nm in c("cont", "mixed_mg")) {
     fit <- pv_fit(nm)
     lv  <- lavaan::lavNames(fit, "lv")

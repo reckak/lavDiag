@@ -90,6 +90,7 @@ test_that("the band shows the values of the engine for the same seed", {
 })
 
 test_that("several groups: two ribbons per panel and one test", {
+  skip_on_cran()
   fit <- .fit_hs_cont(group = "school")
   p   <- resid_qq(fit, n = 2, reference = "robust", n_draws = 200, seed = 1)
   ref <- .resid_qq_reference(fit, n_draws = 200, seed = 1)
@@ -151,6 +152,7 @@ test_that("resid_reference(plot = \"qq\") returns the numbers that the plot show
 })
 
 test_that("pairs without sampling variance are at zero, small tails are drawn as bars", {
+  skip_on_cran()
   # 6 and 10 pairs: one point per tail
   for (fit in list(.fit_rescov(), .fit_mixed_rescov())) {
     p      <- resid_qq(fit, reference = "robust", n_draws = 200, seed = 1)
@@ -205,6 +207,7 @@ test_that("ordinal and incomplete data", {
 })
 
 test_that("`information` changes the band of an MLR fit, not the points", {
+  skip_on_cran()
   fit <- .fit_hs_cont(estimator = "MLR")
   p <- lapply(c(expected = "expected", observed = "observed"), function(i) {
     resid_qq(fit, reference = "robust", n_draws = 200, seed = 1, information = i)
@@ -221,6 +224,7 @@ test_that("`information` changes the band of an MLR fit, not the points", {
 })
 
 test_that("the normal-theory reference is for default standard errors only", {
+  skip_on_cran()
   for (est in c("MLR", "MLM")) {
     fit <- .fit_hs_cont(estimator = est)
     expect_error(resid_qq(fit, reference = "normal"), "model with robust standard errors")
@@ -233,6 +237,7 @@ test_that("the normal-theory reference is for default standard errors only", {
 })
 
 test_that("`seed` makes the band reproducible and leaves the session's RNG alone", {
+  skip_on_cran()
   fit <- .fit_hs_cont()
   band <- function(seed) {
     qq_layer(resid_qq(fit, reference = "robust", n_draws = 200, seed = seed), "GeomRibbon")
