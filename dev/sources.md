@@ -36,7 +36,7 @@ repository.
 | Complete/quasicomplete separation & non-finite ML estimates: `.gam_separation()`, `.fs_correct_extremes()` | Albert & Anderson (1984) |
 | Residual covariances/correlations (`cor.bentler`, `cor`, `cov`), SRMR/CRMR (close- & exact-fit tests), local vs. global fit workflow: `resid_cor()`, `resid_corrplot()`, `resid_qq()`, `hopper_plot()` | Maydeu-Olivares (2017), Maydeu-Olivares & Shi (2017), Pavlov et al. (2020), Shi et al. (2024), Fife et al. (2023, `flexplavaan`), Kline (2023, Ch. 9, 10, 14, 17, 18, 23), Kline (2024), Thoemmes et al. (2018), Muthén (1998–2004, App. 5) |
 | Asymptotic SEs of residuals & summary indices; ADF / non-normal inference ($\Gamma_{\text{ADF}}$, sandwich SEs, kurtosis corrections) | Ogasawara (2001), Browne (1984), Maydeu-Olivares (2017), Maydeu-Olivares & Shi (2017), Savalei & Rosseel (2022) |
-| Power-informed misspecification detection (MI + EPC) & local item dependence (LID: $X^2$, $G^2$, $Q_3$) | Saris, Satorra & van der Veld (2009, `modification_indices()`), Chen & Thissen (1997), Yen (1984), Liu & Maydeu-Olivares (2013), Maydeu-Olivares & Liu (2015) |
+| Power-informed misspecification detection (MI + EPC) & local item dependence (LID: $X^2$, $G^2$, $Q_3$) | Saris, Satorra & van der Veld (2009, `modification_indices()`, `modification_plot()`), Chen & Thissen (1997), Yen (1984), Liu & Maydeu-Olivares (2013), Maydeu-Olivares & Liu (2015) |
 | Null reference for the largest or ordered residual correlations: `resid_reference()`, `hopper_plot()` | Christensen et al. (2017), Guo & Tang (2021), Chen et al. (2013), Hills (1969), Debelak & Koller (2020), Byukusenge (2022, Sec. 3.5), Byukusenge et al. (2022), Ludlow (1986), Levy et al. (2009, per pair, Bayesian), Spector et al. (2024, estimated residuals are dependent) |
 | Practical size of local misfit (.10 and .15 reference values, limits of fixed cut-offs): `hopper_plot(cutoff = )`, `resid_cor()` | Shi et al. (2018), Kline (2024), McNeish (2025), McNeish & Wolf (2023), Nason & DeMars (2025), Meyer (2025) |
 | Simulated reference without refitting, cumulative and generalized residuals: `resid_reference()`, `item_plot()` | Sánchez et al. (2009), Lin et al. (2002), Holst (2015), Haberman & Sinharay (2013), Sung et al. (2025) |
@@ -44,7 +44,7 @@ repository.
 | Person-level residuals of observed variables and latent disturbances: `augment()` | Bollen & Arminger (1991), Sánchez et al. (2009) |
 | Local misfit beyond global fit, causes of local dependence: `resid_cor()`, `hopper_plot()` | Kyriazos & Poga (2026), Black (2026), Thoemmes et al. (2018) |
 | Maximum-type tests, multiplier bootstrap, multiplicity control: `resid_reference()`, `hopper_plot()` | Guo & Tang (2021), Maydeu-Olivares & Liu (2015, pairwise z with Bonferroni/BH), Hothorn et al. (2008), Chernozhukov et al. (2013), Fan et al. (2018), Heiny et al. (2021), Leung & Drton (2018), Smith & Cribbie (2013) |
-| Visual LVM diagnostics (`hopper_plot()` origin, trail plots, disturbance-dependence, measurement & crosshair plots): `hopper_plot()`, `item_plot()`, `plausible_values()` | Fife et al. (2023, `flexplavaan`), Buja et al. (2009, inference from plots) |
+| Visual LVM diagnostics (`hopper_plot()` origin, trail plots, disturbance-dependence, measurement & crosshair plots): `hopper_plot()`, `modification_plot()`, `item_plot()`, `plausible_values()` | Fife et al. (2023, `flexplavaan`), Buja et al. (2009, inference from plots) |
 | Simultaneous Q–Q confidence bands, global envelope tests (`rank`, `erl`, `cont`, `area`, `qdir`, `st`), combined & composite-hypothesis envelopes: `resid_qq()`, `item_plot()` | Myllymäki & Mrkvička (2024, `GET`), Myllymäki et al. (2017), Aldor-Noiman et al. (2013), Warton (2023), Weine et al. (2023, `qqconf`), Buja & Rolke (n.d.), Atkinson (1981, min-max envelope), Moral et al. (2017, pointwise, `hnp`) |
 | Bootstrap hypothesis testing guidelines ($H_0$-consistent resampling, pivotal/Studentized statistics) | Hall & Wilson (1991) |
 
@@ -355,7 +355,7 @@ repository.
 - **File:** `sources/saris_2009_testing_sem_detection_misspecifications.pdf`
 - **Citation:** Saris, W. E., Satorra, A., & van der Veld, W. M. (2009). Testing Structural Equation Models or Detection of Misspecifications? *Structural Equation Modeling*, 16(4), 561–582. https://doi.org/10.1080/10705510903203433
 - **Type & length:** Journal article; 23 PDF pages (cover + pp. 561–582).
-- **Used in:** `modification_indices()` (standard error and limits of the EPC, Eqs. 6–8; power, Eqs. 9–11; `decision`, Table 6; defaults of `delta` and `high_power`, pp. 571, 575 and 580); help pages of `resid_reference()`, `resid_qq()` and `hopper_plot()` (what a significant or non-significant result means).
+- **Used in:** `modification_indices()` (standard error and limits of the EPC, Eqs. 6–8; power, Eqs. 9–11; `decision`, Table 6; defaults of `delta` and `high_power`, pp. 571, 575 and 580); `modification_plot()` (index, interval of the EPC and `delta`); help pages of `resid_reference()`, `resid_qq()` and `hopper_plot()` (what a significant or non-significant result means).
 - **What to find here:**
   - Demonstrates why global $\chi^2$ and fit indices (RMSEA, CFI, AGFI, SRMR) vary strongly with incidental parameters unrelated to misspecification size.
   - Derives EPC standard error $\sigma = \text{EPC}/\sqrt{\text{MI}}$, 95% CI, and noncentrality parameter / test power for a minimum substantively relevant misspecification $\delta$ (suggesting $\delta = 0.1$ for structural/error covariances, $\delta = 0.4$ for loadings, power cutoff $0.75$).
@@ -420,7 +420,7 @@ repository.
 - **File:** `sources/fife_2023_visualizing_latent_variable_models.pdf`
 - **Citation:** Fife, D. A., Brunwasser, S. M., & Merkle, E. C. (2023). Seeing the impossible: Visualizing latent variable models with flexplavaan. *Psychological Methods*, 28(6), 1456–1477. https://doi.org/10.1037/met0000468. *Published version; cite this one instead of the manuscript in the entry above.*
 - **Type & length:** Journal article; 22 pages (pp. 1456–1477).
-- **Used in:** `hopper_plot()` (origin of the plot), `item_plot()`, `plausible_values()`.
+- **Used in:** `hopper_plot()` (origin of the plot), `modification_plot()` (form of the plot; its use for modification indices is not in the paper), `item_plot()`, `plausible_values()`.
 - **What to find here:**
   - Same content areas as the manuscript above; page numbers here are those to cite. Hopper plots show the size of the residuals against their rank order, as an alternative to stem-and-leaf plots of the residual matrix.
   - Limits for `lavDiag`: no reference distribution, critical value or band for the hopper plot was found. The authors stress that it shows only compressed data (p. 1460).

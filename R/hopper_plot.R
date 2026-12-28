@@ -87,7 +87,8 @@
 #' Modeling, 16*(4), 561-582. \doi{10.1080/10705510903203433}
 #'
 #' @seealso [resid_reference()] for the reference values as a table with the
-#'   p-value, [resid_cor()], [resid_corrplot()]
+#'   p-value, [resid_cor()], [resid_corrplot()], [modification_plot()] for the largest
+#'   modification indices
 #' @family lavDiag-visualization
 #' @importFrom rlang .data
 #'

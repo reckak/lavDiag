@@ -15,6 +15,21 @@
   `lavaan::modindices(power = TRUE)` for such fits, which uses the unscaled index. For ULS
   and DWLS fits without either, the added columns except `delta` are `NA`, with a warning.
 
+### Plot of the largest modification indices: `modification_plot()`
+
+* New function `modification_plot()`. It shows the parameters with the largest modification
+  indices (`y = "mi"`), with the critical value of one test as a dashed line, or with the
+  largest absolute standardized expected parameter changes (`y = "epc"`), with confidence
+  intervals and marks at `delta`. All numbers are those of `modification_indices()`.
+* Filled points are significant after the correction for multiple testing. The correction
+  covers all parameters of the table, not only the `n_max` that are shown. Multi-group models
+  have one panel per group.
+* The y axis always includes zero. `abbreviate = TRUE` or a number of characters shortens long
+  names of variables in the labels.
+* For ULS and DWLS fits without robust standard errors or a scaled test, the plot shows no
+  critical value, no intervals and no significance, with the warning of
+  `modification_indices()`.
+
 ### Reference band for residual correlations: `resid_reference()`, `hopper_plot()`
 
 * New function `resid_reference()`. It compares the `n_max` largest absolute

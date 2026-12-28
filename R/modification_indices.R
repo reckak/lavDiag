@@ -139,7 +139,8 @@
 #' equation models or detection of misspecifications? *Structural Equation
 #' Modeling, 16*(4), 561-582. \doi{10.1080/10705510903203433}
 #'
-#' @seealso [lavaan::modindices()], [lavaan::lavTestScore()] for tests of several
+#' @seealso [modification_plot()] for a plot of the largest indices or changes,
+#'   [lavaan::modindices()], [lavaan::lavTestScore()] for tests of several
 #'   parameters at once and of equality constraints, [resid_cor()] for the residual
 #'   correlations.
 #'
