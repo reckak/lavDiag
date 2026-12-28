@@ -13,8 +13,8 @@ mi_fit <- function(name) {
   mi_cache[[name]]
 }
 
-mi_columns <- c("lhs", "op", "rhs", "mi", "mi.scaled", "epc", "epc_se", "epc_lower", "epc_upper",
-                "sepc.lv", "sepc.all", "sepc.nox", "p_value", "p_adjusted", "delta", "power",
+mi_columns <- c("lhs", "op", "rhs", "mi", "mi_scaled", "epc", "epc_se", "epc_lower", "epc_upper",
+                "sepc_lv", "sepc_all", "sepc_nox", "p_value", "p_adjusted", "delta", "power",
                 "decision")
 # Columns that need the distribution of the index
 mi_tested <- c("epc_se", "epc_lower", "epc_upper", "p_value", "p_adjusted", "power")
@@ -35,12 +35,12 @@ expect_score_tests <- function(fit, scaled) {
   expect_false(anyNA(k))
   expect_lt(max(abs(r$mi - u$X2[k])), 5e-4)
   if (scaled) {
-    expect_lt(max(abs(r$mi.scaled - u$X2.scaled[k])), 5e-4)
+    expect_lt(max(abs(r$mi_scaled - u$X2.scaled[k])), 5e-4)
     expect_lt(max(abs(r$p_value - u$p.value.scaled[k])), 5e-4)
     # the two indices differ, so the test shows which one is used
-    expect_gt(max(abs(r$mi - r$mi.scaled)), 1)
+    expect_gt(max(abs(r$mi - r$mi_scaled)), 1)
   } else {
-    expect_identical(r$mi.scaled, rep(NA_real_, nrow(r)))
+    expect_identical(r$mi_scaled, rep(NA_real_, nrow(r)))
     expect_lt(max(abs(r$p_value - u$p.value[k])), 5e-4)
   }
 }
@@ -64,7 +64,9 @@ test_that("the table is a plain tibble in the documented order", {
   # the values of lavaan, matched by parameter
   x <- lavaan::modindices(mi_fit("ml"))
   k <- match(paste(r$lhs, r$op, r$rhs), paste(x$lhs, x$op, x$rhs))
-  for (v in c("mi", "epc", "sepc.lv", "sepc.all", "sepc.nox")) expect_identical(r[[v]], x[[v]][k])
+  lavaan_names <- c(mi = "mi", epc = "epc", sepc_lv = "sepc.lv", sepc_all = "sepc.all",
+                    sepc_nox = "sepc.nox")
+  for (v in names(lavaan_names)) expect_identical(r[[v]], x[[lavaan_names[[v]]]][k])
 })
 
 test_that("power and decision are those of lavaan for ML", {
@@ -84,12 +86,12 @@ test_that("power and decision are those of lavaan for ML", {
 
 test_that("standard error, limits and power by hand, from the scaled index", {
   r <- modification_indices(mi_fit("mlr"), level = 0.9, delta = 0.2)
-  se <- abs(r$epc) / sqrt(r$mi.scaled)
+  se <- abs(r$epc) / sqrt(r$mi_scaled)
   expect_equal(r$epc_se, se, tolerance = 1e-12)
   expect_equal(r$epc_lower, r$epc - stats::qnorm(0.95) * se, tolerance = 1e-12)
   expect_equal(r$epc_upper, r$epc + stats::qnorm(0.95) * se, tolerance = 1e-12)
   # power of a two-sided z-test of the standardized EPC
-  shift <- 0.2 / (se * r$sepc.all / r$epc)
+  shift <- 0.2 / (se * r$sepc_all / r$epc)
   crit  <- stats::qnorm(0.95)
   expect_equal(r$power, stats::pnorm(shift - crit) + stats::pnorm(-shift - crit), tolerance = 1e-8)
   # the limits exclude zero exactly when the test is significant at 1 - level
@@ -152,9 +154,9 @@ test_that("ULS and DWLS fits without robust corrections have no p-values", {
     w <- testthat::capture_warnings(r <- modification_indices(fit))
     expect_length(w, 1)
     expect_match(w, "chi-square.*robust standard errors.*WLSMV")
-    for (v in c("mi.scaled", mi_tested)) expect_identical(r[[v]], rep(NA_real_, nrow(r)))
+    for (v in c("mi_scaled", mi_tested)) expect_identical(r[[v]], rep(NA_real_, nrow(r)))
     expect_identical(r$decision, rep(NA_character_, nrow(r)))
-    expect_false(anyNA(r[c("mi", "epc", "sepc.lv", "sepc.all", "sepc.nox", "delta")]))
+    expect_false(anyNA(r[c("mi", "epc", "sepc_lv", "sepc_all", "sepc_nox", "delta")]))
     expect_false(is.unsorted(-r$mi))
   }
   # a robust ULS fit is tested
@@ -185,7 +187,7 @@ test_that("an index of zero gives NA, not NaN or Inf", {
   zero <- r$lhs %in% c("sex", "ageyr") & r$rhs %in% c("sex", "ageyr")
   expect_equal(r$p_value[zero], rep(1, sum(zero)))
   expect_true(all(is.na(r[zero, c("epc_se", "epc_lower", "epc_upper", "power", "decision")])))
-  expect_false(anyNA(r[!zero, setdiff(names(r), "mi.scaled")]))
+  expect_false(anyNA(r[!zero, setdiff(names(r), "mi_scaled")]))
   for (v in names(r)[vapply(r, is.numeric, logical(1))]) {
     expect_false(any(is.nan(r[[v]]) | is.infinite(r[[v]])))
   }

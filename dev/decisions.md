@@ -1151,6 +1151,24 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
   DWLS, and the plan with the interface and the defaults. The treatment of variances: the
   implementer.
 
+### 41. All columns of `modification_indices()` are in snake_case
+
+- **Date:** 2026-12-28.
+- **Decision:** four columns get new names: `mi_scaled`, `sepc_lv`, `sepc_all` and `sepc_nox` instead
+  of lavaan's `mi.scaled`, `sepc.lv`, `sepc.all` and `sepc.nox`. The help page names the columns of
+  lavaan. `parameter_estimates()` does not change.
+- **Why:** one table mixed two styles, for example `sepc.all` next to `epc_se`. Other tables that the
+  package builds itself, such as those of `resid_cor()` and `resid_reference()`, have no dots inside
+  names. The function is not released yet, so the change breaks no code that uses a released version.
+- **Alternatives:**
+  - keeping lavaan's names, as in the first version of the function;
+  - renaming the columns of `parameter_estimates()` too (`ci.lower`, `ci.upper`, `pvalue`). They were
+    on CRAN in version 0.1.0, and the function is documented as a table in the style of lavaan.
+- **Consequences:** only the names change, no value and no order of rows or columns.
+- **Evidence:** `test-modification_indices.R` checks the names and compares the values with those
+  of lavaan.
+- **Decided by:** the maintainer, on a question that the maintainer raised.
+
 ## Dependencies
 
 ### 36. lavaan 0.7-4 or later is required

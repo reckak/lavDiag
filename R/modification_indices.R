@@ -23,7 +23,7 @@
 #'   1. The tests behind `power` and `decision` have the significance level
 #'   `1 - level`.
 #' @param delta The smallest misspecification that matters, as a standardized
-#'   parameter (on the scale of `sepc.all`). Either a vector with operators as
+#'   parameter (on the scale of `sepc_all`). Either a vector with operators as
 #'   names or one number without a name for all operators. For operators that are
 #'   not named, `delta`, `power` and `decision` are `NA`. See *Power and decision*.
 #' @param high_power Number between 0 and 1; the power above which a test counts as
@@ -71,8 +71,8 @@
 #' |---|---|---|---|
 #' | `"m"` | significant | low | misspecification |
 #' | `"nm"` | not significant | high | no misspecification |
-#' | `"epc:m"` | significant | high | misspecification: `abs(sepc.all)` is above `delta` |
-#' | `"epc:nm"` | significant | high | no relevant misspecification: `abs(sepc.all)` is not above `delta` |
+#' | `"epc:m"` | significant | high | misspecification: `abs(sepc_all)` is above `delta` |
+#' | `"epc:nm"` | significant | high | no relevant misspecification: `abs(sepc_all)` is not above `delta` |
 #' | `"i"` | not significant | low | inconclusive: too little information |
 #'
 #' * The defaults of `delta`, 0.4 for loadings and 0.1 for regressions and
@@ -103,7 +103,7 @@
 #' * **The correction covers this one table**, in multi-group models each group
 #'   of it. It does not cover a sequence of changes, in which each table depends on the
 #'   ones before.
-#' * **A small p-value does not mean a large misspecification.** Look at `sepc.all` and
+#' * **A small p-value does not mean a large misspecification.** Look at `sepc_all` and
 #'   at the confidence limits of the EPC as well.
 #' * **Equality constraints** stay in place. The table does not list their release, and
 #'   lavaan warns about it; see [lavaan::lavTestScore()].
@@ -115,17 +115,20 @@
 #'
 #' * `lhs`, `op`, `rhs`: the parameter, in lavaan syntax.
 #' * `group`: group label (multi-group models only).
-#' * `mi`, `mi.scaled`: modification index and scaled modification index (`NA` if
+#' * `mi`, `mi_scaled`: modification index and scaled modification index (`NA` if
 #'   lavaan does not return one).
 #' * `epc`: expected change of the parameter if it were free.
 #' * `epc_se`, `epc_lower`, `epc_upper`: standard error and confidence limits of `epc`.
-#' * `sepc.lv`, `sepc.all`, `sepc.nox`: the EPC standardized by the latent variables, by
+#' * `sepc_lv`, `sepc_all`, `sepc_nox`: the EPC standardized by the latent variables, by
 #'   all variables, and by all but the exogenous observed variables (see
 #'   [lavaan::modindices()]).
 #' * `p_value`: p-value of the index, not corrected.
 #' * `p_adjusted`: p-value corrected for multiple testing by the method `p_adjust`,
 #'   within each group.
 #' * `delta`, `power`, `decision`: see *Power and decision*.
+#'
+#' The columns `mi_scaled`, `sepc_lv`, `sepc_all` and `sepc_nox` are called `mi.scaled`,
+#' `sepc.lv`, `sepc.all` and `sepc.nox` in [lavaan::modindices()].
 #'
 #' `epc_se`, the limits, `power` and `decision` are `NA` for parameters with an index of
 #' zero, for example covariances of exogenous covariates; these parameters count as
@@ -152,7 +155,7 @@
 #' mi
 #'
 #' # Significant after the correction for multiple testing (Holm)
-#' mi[mi$p_adjusted < 0.05, c("lhs", "op", "rhs", "sepc.all", "p_adjusted", "decision")]
+#' mi[mi$p_adjusted < 0.05, c("lhs", "op", "rhs", "sepc_all", "p_adjusted", "decision")]
 #'
 #' # Cross-loadings only, counting loadings above 0.3 as relevant
 #' modification_indices(fit, op = "=~", delta = c("=~" = 0.3))
@@ -222,10 +225,10 @@ modification_indices <- function(
 
   out <- tibble::tibble(
     lhs = as.character(x$lhs), op = as.character(x$op), rhs = as.character(x$rhs),
-    mi = as.numeric(x$mi), mi.scaled = as.numeric(x$mi.scaled),
+    mi = as.numeric(x$mi), mi_scaled = as.numeric(x$mi.scaled),
     epc = epc, epc_se = epc_se, epc_lower = epc - z * epc_se, epc_upper = epc + z * epc_se,
-    sepc.lv = as.numeric(x$sepc.lv), sepc.all = as.numeric(x$sepc.all),
-    sepc.nox = as.numeric(x$sepc.nox),
+    sepc_lv = as.numeric(x$sepc.lv), sepc_all = as.numeric(x$sepc.all),
+    sepc_nox = as.numeric(x$sepc.nox),
     p_value = p_value, p_adjusted = .p_adjust_by_group(p_value, gid, p_adjust),
     delta = delta_row, power = power,
     decision = .mi_decision(p_value < 1 - level, power > high_power, x$sepc.all, delta_row)
@@ -262,8 +265,8 @@ modification_indices <- function(
 #'
 #' Saris, Satorra & van der Veld (2009, Eqs. 9-11, pp. 570-571): the noncentrality parameter of
 #' a misspecification `delta` is (delta / se)^2. `delta` is standardized, so the standard error
-#' is brought to the scale of `sepc.all` by the factor sepc.all / epc, which is treated as known.
-#' @param epc,epc_se,sepc,delta Vectors: EPC, its standard error, `sepc.all` and `delta`.
+#' is brought to the scale of `sepc_all` by the factor sepc_all / epc, which is treated as known.
+#' @param epc,epc_se,sepc,delta Vectors: EPC, its standard error, `sepc_all` and `delta`.
 #' @param level 1 minus the significance level.
 #' @return Power; `NA` where an input is missing or the standardized change is zero.
 #' @keywords internal

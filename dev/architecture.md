@@ -239,6 +239,10 @@ prefixes, all configurable through `augment()` arguments:
 `augment()` orders columns with `col_layout = "by_type"` (all yhat, then all
 CIs, ...) or `"by_item"` (each item's block together).
 
+The columns of `resid_cor()`, `resid_reference()` and `modification_indices()` are in snake_case
+without dots. `parameter_estimates()` keeps names in the style of lavaan (`ci.lower`, `ci.upper`,
+`pvalue`).
+
 ## Return structures and attributes
 
 - `item_data()` returns `list(original_data, metrics, new_data)` with class
@@ -749,11 +753,14 @@ correction.
 
 `modification_indices()` calls `lavaan::modindices(fit)` with its defaults and returns a plain
 tibble with the columns `lhs`, `op`, `rhs`, `group` (label, multi-group models only), `mi`,
-`mi.scaled`, `epc`, `epc_se`, `epc_lower`, `epc_upper`, `sepc.lv`, `sepc.all`, `sepc.nox`,
+`mi_scaled`, `epc`, `epc_se`, `epc_lower`, `epc_upper`, `sepc_lv`, `sepc_all`, `sepc_nox`,
 `p_value`, `p_adjusted`, `delta`, `power` and `decision`. The columns do not depend on the model
-or the arguments, except for `group`. Columns that lavaan computes keep its names; `block` and
-`level` are dropped. Rows: groups in the order of `lavInspect(fit, "group.label")` (not
-alphabetical as in `resid_cor()`), within a group by decreasing index.
+or the arguments, except for `group`. Columns that lavaan computes keep its names, but in
+snake_case: `mi_scaled`, `sepc_lv`, `sepc_all` and `sepc_nox` are lavaan's `mi.scaled`, `sepc.lv`,
+`sepc.all` and `sepc.nox` (`dev/decisions.md`, entry 41). Below, a name with a dot is the column of
+lavaan. `block` and `level` are dropped. Rows: groups in the order of
+`lavInspect(fit, "group.label")` (not alphabetical as in `resid_cor()`), within a group by
+decreasing index.
 
 - **Index.** T is `mi.scaled` if lavaan returns this column and `mi` otherwise. lavaan returns it
   when the fit has the parts of a sandwich covariance matrix (robust standard errors or a scaled
@@ -768,7 +775,7 @@ alphabetical as in `resid_cor()`), within a group by decreasing index.
   b / (n v^2), the sandwich variance (comment at `.mi_epc_se()`).
 - **Correction.** `op` filters the rows before `.p_adjust_by_group()`, so the family of tests is
   what the table shows, per group. An index of zero by construction (below) counts as a test.
-- **Power.** `delta` is on the scale of `sepc.all`; the factor `sepc.all / epc` is treated as known
+- **Power.** `delta` is on the scale of `sepc_all`; the factor `sepc_all / epc` is treated as known
   and T, not `mi`, gives the noncentrality parameter (Eqs. 9-11). For ML fits `power` and
   `decision` equal those of `lavaan::modindices(power = TRUE, delta_std = "std.all")`, apart from
   the names of the codes (`test-modification_indices.R`).
@@ -789,7 +796,7 @@ alphabetical as in `resid_cor()`), within a group by decreasing index.
   are passed on.
 
 The error rates and the accuracy of the power are studied in
-`dev/simulations/modification-indices/`; the decisions are in `dev/decisions.md`, entry 40.
+`dev/simulations/modification-indices/`; the decisions are in `dev/decisions.md`, entries 40 and 41.
 
 ## Reference for the largest residual correlations
 

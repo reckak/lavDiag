@@ -10,7 +10,7 @@
   the decision that Saris, Satorra and van der Veld (2009) derive from significance, power
   and the size of the EPC. The defaults of `delta` (0.4 for loadings, 0.1 for regressions
   and covariances) and of `high_power` (0.75) are their suggestions.
-* All added columns use the scaled index `mi.scaled` if lavaan returns it, that is for fits
+* All added columns use the scaled index (`mi_scaled`) if lavaan returns it, that is for fits
   with robust standard errors or a scaled test. The power therefore differs from
   `lavaan::modindices(power = TRUE)` for such fits, which uses the unscaled index. For ULS
   and DWLS fits without either, the added columns except `delta` are `NA`, with a warning.
