@@ -36,7 +36,7 @@ repository.
 | Complete/quasicomplete separation & non-finite ML estimates: `.gam_separation()`, `.fs_correct_extremes()` | Albert & Anderson (1984) |
 | Residual covariances/correlations (`cor.bentler`, `cor`, `cov`), SRMR/CRMR (close- & exact-fit tests), local vs. global fit workflow: `resid_cor()`, `resid_corrplot()`, `resid_qq()`, `hopper_plot()` | Maydeu-Olivares (2017), Maydeu-Olivares & Shi (2017), Pavlov et al. (2020), Shi et al. (2024), Fife et al. (2023, `flexplavaan`), Kline (2023, Ch. 9, 10, 14, 17, 18, 23), Kline (2024), Thoemmes et al. (2018), Muthén (1998–2004, App. 5) |
 | Asymptotic SEs of residuals & summary indices; ADF / non-normal inference ($\Gamma_{\text{ADF}}$, sandwich SEs, kurtosis corrections) | Ogasawara (2001), Browne (1984), Maydeu-Olivares (2017), Maydeu-Olivares & Shi (2017), Savalei & Rosseel (2022) |
-| Power-informed misspecification detection (MI + EPC) & local item dependence (LID: $X^2$, $G^2$, $Q_3$) | Saris, Satorra & van der Veld (2009), Chen & Thissen (1997), Yen (1984), Liu & Maydeu-Olivares (2013), Maydeu-Olivares & Liu (2015) |
+| Power-informed misspecification detection (MI + EPC) & local item dependence (LID: $X^2$, $G^2$, $Q_3$) | Saris, Satorra & van der Veld (2009, `modification_indices()`), Chen & Thissen (1997), Yen (1984), Liu & Maydeu-Olivares (2013), Maydeu-Olivares & Liu (2015) |
 | Null reference for the largest or ordered residual correlations: `resid_reference()`, `hopper_plot()` | Christensen et al. (2017), Guo & Tang (2021), Chen et al. (2013), Hills (1969), Debelak & Koller (2020), Byukusenge (2022, Sec. 3.5), Byukusenge et al. (2022), Ludlow (1986), Levy et al. (2009, per pair, Bayesian), Spector et al. (2024, estimated residuals are dependent) |
 | Practical size of local misfit (.10 and .15 reference values, limits of fixed cut-offs): `hopper_plot(cutoff = )`, `resid_cor()` | Shi et al. (2018), Kline (2024), McNeish (2025), McNeish & Wolf (2023), Nason & DeMars (2025), Meyer (2025) |
 | Simulated reference without refitting, cumulative and generalized residuals: `resid_reference()`, `item_plot()` | Sánchez et al. (2009), Lin et al. (2002), Holst (2015), Haberman & Sinharay (2013), Sung et al. (2025) |
@@ -355,7 +355,7 @@ repository.
 - **File:** `sources/saris_2009_testing_sem_detection_misspecifications.pdf`
 - **Citation:** Saris, W. E., Satorra, A., & van der Veld, W. M. (2009). Testing Structural Equation Models or Detection of Misspecifications? *Structural Equation Modeling*, 16(4), 561–582. https://doi.org/10.1080/10705510903203433
 - **Type & length:** Journal article; 23 PDF pages (cover + pp. 561–582).
-- **Used in:** Local misfit/misspecification diagnostics alongside `resid_cor()`, `resid_corrplot()`, `resid_qq()`, `hopper_plot()`, `parameter_estimates()`.
+- **Used in:** `modification_indices()` (standard error and limits of the EPC, Eqs. 6–8; power, Eqs. 9–11; `decision`, Table 6; defaults of `delta` and `high_power`, pp. 571, 575 and 580); help pages of `resid_reference()`, `resid_qq()` and `hopper_plot()` (what a significant or non-significant result means).
 - **What to find here:**
   - Demonstrates why global $\chi^2$ and fit indices (RMSEA, CFI, AGFI, SRMR) vary strongly with incidental parameters unrelated to misspecification size.
   - Derives EPC standard error $\sigma = \text{EPC}/\sqrt{\text{MI}}$, 95% CI, and noncentrality parameter / test power for a minimum substantively relevant misspecification $\delta$ (suggesting $\delta = 0.1$ for structural/error covariances, $\delta = 0.4$ for loadings, power cutoff $0.75$).
@@ -552,7 +552,7 @@ repository.
 - **File:** `sources/smith_2013_multiplicity_control_sem.pdf`
 - **Citation:** Smith, C. E., & Cribbie, R. A. (2013). Multiplicity control in structural equation modeling: Incorporating parameter dependencies. *Structural Equation Modeling*, 20(1), 79–85. https://doi.org/10.1080/10705511.2013.742385. *PDF is the published version (Taylor & Francis, with a cover page).*
 - **Type & length:** Journal article (Monte Carlo study); 8 PDF pages (cover + pp. 79–85).
-- **Used in:** `hopper_plot()`, `resid_cor()`, `resid_qq()` (background for flagging many dependent tests; the paper itself studies parameter tests, not residuals).
+- **Used in:** `hopper_plot()`, `resid_cor()`, `resid_qq()`, `modification_indices()` (background for flagging many dependent tests; the paper itself studies tests of free parameters, not residuals or modification indices).
 - **What to find here:**
   - Two Bonferroni adjustments using the mean absolute correlation |r̄_j| of parameter j with the other parameters: AB1: α_FW / [k − (k−1)·√|r̄_j|]; AB2: α_FW / k^(1 − √|r̄_j|).
   - Simulation: structural parameters in two latent models (k = 15 and 29; 237 and 565 df), N = 100 and 400, 1,000 replications; results discussed for Model B only.

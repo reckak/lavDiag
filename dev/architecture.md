@@ -87,6 +87,9 @@ fitted lavaan model (fit)
 |               |                                 reference works? (also in .resid_qq_reference())
 |               +-- .resid_reference_curves()     ordered |B z|, z standard normal
 |               +-- .global_envelope()            simultaneous limit and p-value
++-- modification_indices(fit) .................. lavaan::modindices() as a tidy table with
+|                                                p-values, power and a decision
+|
 +-- resid_corrplot(fit) ........................ corrplot of residual matrices (base graphics);
 |                                                lavResiduals() without standard errors
 |
@@ -128,6 +131,7 @@ Two patterns recur everywhere:
 | `item_data()` | `item_data.R` | `item_data_fit.R`, `item_data_helpers.R`, `.set_future_plan()` | list of class `lavdiag_item_data`: `original_data`, `metrics`, `new_data`; attribute `lavdiag_item_meta` | `test-item_data.R`, `test-ordinal_codes.R` |
 | `item_plot()` | `item_plot.R` | | ggplot | `test-item_plot.R` |
 | `resid_cor()` | `resid_cor.R` | `.resid_type()`, `.resid_cor_table()`, `.resid_cor_p_values()` | tibble | `test-resid_cor.R` |
+| `modification_indices()` | `modification_indices.R` | `.mi_epc_se()`, `.mi_power()`, `.mi_decision()`, `.p_adjust_by_group()`, `.mi_check_*()` | tibble | `test-modification_indices.R` |
 | `resid_corrplot()` | `resid_corrplot.R` | `.resid_type()` | invisible `NULL`, or `recordedplot`(s) with `record = TRUE` | `test-resid_corrplot.R` |
 | `resid_qq()` | `resid_qq.R` | `resid_cor()`, `.is_single_group()`; with a reference `resid_qq_helpers.R` and the parts of `resid_reference_helpers.R` | ggplot | `test-resid_qq.R`, `test-resid_qq_helpers.R` |
 | `hopper_plot()` | `hopper_plot.R` | `resid_cor()`, `.is_single_group()`, `.reorder_within()`; with a reference `hopper_plot_band.R`, `.hopper_reference()` | ggplot | `test-hopper_plot.R` |
@@ -146,6 +150,8 @@ Shared internal helpers:
   Same file: `.validate_cluster()` (existing cluster for the cluster plan),
   `.n_local_workers()` (number of local workers),
   `.is_sequential_plan()`, `.inner_plan()` (see Parallelism).
+- `.p_adjust_by_group()` (`p_adjust_by_group.R`): `stats::p.adjust()` within each group,
+  for `resid_cor()` and `modification_indices()`.
 - `%||%` (`null_coalescing.R`), `.is_single_group()`, `.fnum()`, `.ci()`,
   `.rescale()`, `.reorder_within()`, `.cast_like()`.
 - `.ordinal_params()` and `.ordinal_predict()` (`ordinal_helpers.R`): the
@@ -724,8 +730,8 @@ CRAN that has this function (0.6-3 and later; checked in the sources up to 0.7-4
 
 `resid_cor()` adds both columns after `z` (`.resid_cor_p_values()` in `resid_cor.R`):
 `p_value` is `2 * pnorm(-abs(z))`, and `p_adjusted` corrects it with `stats::p.adjust()`, by
-the method `p_adjust` (default `"holm"`) and within each group. Without `z`, both columns are
-absent. `.resid_cor_table()` itself returns no p-values. `hopper_plot()`, `resid_qq()` and the
+the method `p_adjust` (default `"holm"`) and within each group (`.p_adjust_by_group()`).
+Without `z`, both columns are absent. `.resid_cor_table()` itself returns no p-values. `hopper_plot()`, `resid_qq()` and the
 references do not use them. Pairs whose residual is zero by construction have z-statistics of
 practically zero (lavaan divides by 1 there), so p-values of practically 1, and count in the
 correction.
@@ -738,6 +744,52 @@ correction.
 - `"cor.sample"`, `"cov"` and `"cov.sample"`, values of `type` in lavDiag up to 0.2.0, are
   in none of these versions. `.resid_type()` stops for them with an error of its own
   before lavaan is called (`dev/decisions.md`, entry 35).
+
+## Modification indices
+
+`modification_indices()` calls `lavaan::modindices(fit)` with its defaults and returns a plain
+tibble with the columns `lhs`, `op`, `rhs`, `group` (label, multi-group models only), `mi`,
+`mi.scaled`, `epc`, `epc_se`, `epc_lower`, `epc_upper`, `sepc.lv`, `sepc.all`, `sepc.nox`,
+`p_value`, `p_adjusted`, `delta`, `power` and `decision`. The columns do not depend on the model
+or the arguments, except for `group`. Columns that lavaan computes keep its names; `block` and
+`level` are dropped. Rows: groups in the order of `lavInspect(fit, "group.label")` (not
+alphabetical as in `resid_cor()`), within a group by decreasing index.
+
+- **Index.** T is `mi.scaled` if lavaan returns this column and `mi` otherwise. lavaan returns it
+  when the fit has the parts of a sandwich covariance matrix (robust standard errors or a scaled
+  test). `p_value`, `epc_se`, the limits, `power`, `decision` and the order of the rows use T.
+  `lavaan::modindices(power = TRUE)` is not used, because it computes the power from `mi` also
+  if `mi.scaled` exists.
+  For continuous data and `estimator = "ULS"`, lavaan's default standard errors
+  (`robust.sem.nt`) give a scaled index that assumes normal data; `"ULSMV"` does not.
+- **Standard error.** `epc_se` = |epc| / sqrt(T) (Saris et al., 2009, Eq. 7). In lavaan's code,
+  epc = s / v and `mi.scaled` = n s^2 / b, with the score s, the information v of the parameter
+  given the free ones, and the meat b in the same direction. So epc^2 / `mi.scaled` =
+  b / (n v^2), the sandwich variance (comment at `.mi_epc_se()`).
+- **Correction.** `op` filters the rows before `.p_adjust_by_group()`, so the family of tests is
+  what the table shows, per group. An index of zero by construction (below) counts as a test.
+- **Power.** `delta` is on the scale of `sepc.all`; the factor `sepc.all / epc` is treated as known
+  and T, not `mi`, gives the noncentrality parameter (Eqs. 9-11). For ML fits `power` and
+  `decision` equal those of `lavaan::modindices(power = TRUE, delta_std = "std.all")`, apart from
+  the names of the codes (`test-modification_indices.R`).
+- **Decision.** Table 6 with the uncorrected `p_value` at `1 - level`, because the power belongs to
+  that test: `"m"`, `"nm"`, `"epc:m"`, `"epc:nm"`, `"i"`.
+- **No chi-square distribution.** For ULS and DWLS fits without `mi.scaled`, T is `NA`, and so is
+  everything derived from it, with one warning. The rows are then ordered by `mi`.
+- **Fixed variances and response scales** (`lhs == rhs`) have `NA` in `delta`, `power` and
+  `decision`. lavaan's `sepc.all` is not a change there. For a variance it is the standardized
+  fixed value with the sign of the EPC, and 0 for a variance fixed to 0, so the factor
+  `sepc.all / epc` would give a wrong power, in the last case a power of 1. For `~*~` it is 1 or -1.
+  Covariances with a variable whose residual variance is 0 have no `sepc.all` in lavaan and no
+  power either.
+- **Index of zero.** lavaan sets epc = mi when the score is numerically zero, for example for
+  covariances of fixed exogenous covariates. `.mi_epc_se()` returns `NA` for indices below the
+  machine precision; `p_value` is then 1.
+- Warnings of lavaan (equality constraints, some saturated models) and its errors (PML, composites)
+  are passed on.
+
+The error rates and the accuracy of the power are studied in
+`dev/simulations/modification-indices/`; the decisions are in `dev/decisions.md`, entry 40.
 
 ## Reference for the largest residual correlations
 

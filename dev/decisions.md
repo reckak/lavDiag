@@ -1103,6 +1103,54 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
   rates of these p-values.
 - **Decided by:** the maintainer.
 
+## Modification indices
+
+### 40. `modification_indices()`: p-values, power and a decision for the modification indices of lavaan
+
+- **Date:** 2026-12-28.
+- **Decision:** a new exported function `modification_indices(fit, op, p_adjust, level, delta,
+  high_power)`. It returns `lavaan::modindices()` as a tibble and adds
+  - `p_value` and `p_adjusted`: Holm by default, corrected within each group, as in `resid_cor()`
+    (entry 39);
+  - the standard error and confidence limits of the EPC;
+  - `power` for a standardized misspecification `delta` and the `decision` of Saris, Satorra &
+    van der Veld (2009, Table 6). Defaults: `delta` 0.4 for loadings and 0.1 for regressions
+    and covariances, high power above 0.75, `level = 0.95`.
+
+  All added columns use `mi.scaled` if lavaan returns it. For ULS and DWLS fits without it, they are
+  `NA` except for `delta`, with a warning.
+- **Why:** lavaan 0.7-4 returns no p-values, no correction for multiple testing and no standard
+  errors of the EPC. Its power and decision use the unscaled index for the power even if the
+  fit is robust.
+- **Details of the implementation:**
+  - The decision uses the uncorrected p-value, because the power is that of the uncorrected test.
+    A significant change counts as relevant if it exceeds `delta`, as in lavaan. Saris et al.
+    (2009, p. 573) leave this limit open; they mention .2 as an example.
+  - `op` selects the rows before the correction, so the family of tests is the returned table.
+  - Fixed variances and response scales have no power and no decision, because lavaan's
+    `sepc.all` is not a standardized change for them (`dev/architecture.md`, "Modification
+    indices"). Chosen by the implementer.
+- **Alternatives:**
+  - only the two columns of p-values, without power and decision;
+  - for ULS and DWLS fits without `mi.scaled`: an error, or tests that treat the index as
+    chi-square distributed, with a warning, as in lavaan's own `decision`.
+- **Consequences:** the correction covers one table, not a sequence of model changes, and in
+  multi-group models one group. The defaults of `delta` and `high_power` are called "rather
+  arbitrary" by their authors (p. 580), and the help page says so. With plain ML and heavy-tailed
+  data the p-values are too small: 18.3% of the tests reject at the level .05, and 49.0% of the
+  tables have a significant index after Holm's correction (`results/level.csv` of the study below).
+- **Evidence:** `test-modification_indices.R` compares the indices and p-values with
+  `lavaan::lavTestScore()` for ML, MLR and WLSMV, and power and decision with lavaan for ML.
+  Error rates and accuracy of the power: `dev/simulations/modification-indices/`. With the
+  estimator that suits the data, the uncorrected tests reject 4.7% to 5.3% of the parameters of a
+  correct model at the level .05, and 72.5% to 77.8% of the tables have at least one p-value below
+  .05; after Holm's correction 2.7% to 5.7% (`results/level.csv`). For an omitted cross-loading with
+  t(5) data and MLR, 41.9% of the tests reject; the mean of `power` is .396, from the unscaled
+  index it would be .669 (`results/power.csv`).
+- **Decided by:** the maintainer: power and decision are included, `NA` with a warning for ULS and
+  DWLS, and the plan with the interface and the defaults. The treatment of variances: the
+  implementer.
+
 ## Dependencies
 
 ### 36. lavaan 0.7-4 or later is required

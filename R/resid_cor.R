@@ -162,6 +162,5 @@ resid_cor <- function(
   if (!"z" %in% names(x)) return(x)
   p     <- 2 * stats::pnorm(-abs(x$z))
   group <- if ("group" %in% names(x)) x$group else rep(1L, nrow(x))
-  adjusted <- stats::ave(p, group, FUN = function(p_g) stats::p.adjust(p_g, method = p_adjust))
-  dplyr::mutate(x, p_value = p, p_adjusted = adjusted, .after = "z")
+  dplyr::mutate(x, p_value = p, p_adjusted = .p_adjust_by_group(p, group, p_adjust), .after = "z")
 }

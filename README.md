@@ -50,6 +50,11 @@ models, returning tidy `tibble` outputs ready for plotting or downstream analysi
   * `resid_reference()` — the numbers behind the band of either plot as a table, with the p-value of
     a joint test
 
+* 🔹 **Modification indices**
+  `modification_indices()` — modification indices and expected parameter changes from lavaan as a
+  tibble, with p-values corrected for multiple testing, confidence limits, power and a decision
+  for each parameter.
+
 * 🔹 **Model summaries and estimates**
   `model_info()` and `parameter_estimates()` — consistent schema for metadata and estimates.
 
