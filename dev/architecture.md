@@ -89,6 +89,10 @@ fitted lavaan model (fit)
 |               +-- .global_envelope()            simultaneous limit and p-value
 +-- modification_indices(fit) .................. lavaan::modindices() as a tidy table with
 |                                                p-values, power and a decision
+|     +-- modification_plot(fit) .............. largest indices or standardized changes
+|           +-- .mi_plot_data()       rows, order and heights; interval on the scale of the plot
+|           +-- .mi_plot_short()      abbreviate = TRUE or a number: short names of variables
+|           +-- .mi_plot_draw(), .mi_plot_caption()
 |
 +-- resid_corrplot(fit) ........................ corrplot of residual matrices (base graphics);
 |                                                lavResiduals() without standard errors
@@ -132,6 +136,7 @@ Two patterns recur everywhere:
 | `item_plot()` | `item_plot.R` | | ggplot | `test-item_plot.R` |
 | `resid_cor()` | `resid_cor.R` | `.resid_type()`, `.resid_cor_table()`, `.resid_cor_p_values()` | tibble | `test-resid_cor.R` |
 | `modification_indices()` | `modification_indices.R` | `.mi_epc_se()`, `.mi_power()`, `.mi_decision()`, `.p_adjust_by_group()`, `.mi_check_*()` | tibble | `test-modification_indices.R` |
+| `modification_plot()` | `modification_plot.R` | `modification_indices()`, `.mi_plot_data()`, `.mi_plot_short()`, `.mi_plot_draw()`, `.mi_plot_caption()`, `.reorder_within()`, `.resid_ref_is_whole()` | ggplot | `test-modification_plot.R` |
 | `resid_corrplot()` | `resid_corrplot.R` | `.resid_type()` | invisible `NULL`, or `recordedplot`(s) with `record = TRUE` | `test-resid_corrplot.R` |
 | `resid_qq()` | `resid_qq.R` | `resid_cor()`, `.is_single_group()`; with a reference `resid_qq_helpers.R` and the parts of `resid_reference_helpers.R` | ggplot | `test-resid_qq.R`, `test-resid_qq_helpers.R` |
 | `hopper_plot()` | `hopper_plot.R` | `resid_cor()`, `.is_single_group()`, `.reorder_within()`; with a reference `hopper_plot_band.R`, `.hopper_reference()` | ggplot | `test-hopper_plot.R` |
@@ -797,6 +802,30 @@ decreasing index.
 
 The error rates and the accuracy of the power are studied in
 `dev/simulations/modification-indices/`; the decisions are in `dev/decisions.md`, entries 40 and 41.
+
+`modification_plot()` (entry 42) draws this table and calls `modification_indices()` once, which
+also checks `op`, `p_adjust`, `level` and `delta`.
+
+- **Rows.** The `n_max` largest per group, by T with `y = "mi"` and by |`sepc_all`| with
+  `y = "epc"`. Ties keep the order of the table. `y = "epc"` leaves out rows with `lhs == rhs` and
+  rows without a finite `sepc_all`. The x axis is ordered by the rank within the group; its levels
+  end with the number of the group, and the labels are looked up by level, not cut out of it.
+- **Short names.** `abbreviate` changes the labels only; positions and order come from the full
+  names. `.mi_plot_short()` shortens all names of the model (`lavaan::lavNames()`, observed and
+  latent) in one call of `base::abbreviate()`. The short form of a name therefore does not depend on
+  the panel, `y`, `op` or `n_max`, and no two names share one. Operators and the names of
+  thresholds (`t1`) stay whole.
+- **y axis.** It includes zero in every panel (`ggplot2::expand_limits()`), with limits below zero
+  where an interval goes there.
+- **Interval.** `epc_lower` and `epc_upper` times |`sepc_all`| / `epc`: the factor
+  `sepc_all / epc`, which is treated as known (see *Power* above), and the sign of `sepc_all`, so that
+  the interval surrounds the absolute value. For a negative EPC the factor is negative and swaps the
+  limits. No interval where `epc_se` is `NA` or `sepc_all` is 0.
+- **Significance.** A point is filled if `p_adjusted < 1 - level`. The number of tests in the caption
+  counts all rows of the table, not only the drawn ones. The dashed line is
+  `qchisq(level, 1)`, the critical value without a correction.
+- **No chi-square distribution.** If all p-values are `NA`, the plot has no dashed line, no intervals
+  and no scale for the shape. The marks at `delta` stay.
 
 ## Reference for the largest residual correlations
 

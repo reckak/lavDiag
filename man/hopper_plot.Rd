@@ -163,9 +163,11 @@ Modeling, 16}(4), 561-582. \doi{10.1080/10705510903203433}
 }
 \seealso{
 \code{\link[=resid_reference]{resid_reference()}} for the reference values as a table with the
-p-value, \code{\link[=resid_cor]{resid_cor()}}, \code{\link[=resid_corrplot]{resid_corrplot()}}
+p-value, \code{\link[=resid_cor]{resid_cor()}}, \code{\link[=resid_corrplot]{resid_corrplot()}}, \code{\link[=modification_plot]{modification_plot()}} for the largest
+modification indices
 
 Other lavDiag-visualization:
-\code{\link[=item_plot]{item_plot()}}
+\code{\link[=item_plot]{item_plot()}},
+\code{\link[=modification_plot]{modification_plot()}}
 }
 \concept{lavDiag-visualization}

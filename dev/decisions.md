@@ -1169,6 +1169,51 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
   of lavaan.
 - **Decided by:** the maintainer, on a question that the maintainer raised.
 
+### 42. `modification_plot()`: an own function for the plot of modification indices
+
+- **Date:** 2026-12-28.
+- **Decision:** a new exported function `modification_plot(fit, y, op, n_max, title, p_adjust, level,
+  delta, abbreviate)` with two values of `y`: `"mi"` (default), the tested index, and `"epc"`, the absolute
+  standardized EPC with its confidence interval. All numbers come from one call of
+  `modification_indices()`. The dashed line is the critical value of one test, filled points are
+  significant after the correction (Holm by default, within each group), and marks show `delta`.
+- **Why:** the index shows how strong the evidence is and grows with N; the EPC shows how large the
+  change is. Residual correlations belong to pairs of variables and indices to parameters, so the plot
+  does not repeat `hopper_plot()`.
+- **Added on the same day**, after the maintainer had seen the plots:
+  - The y axis always includes zero. The index has a true zero, so heights can be compared. This also
+    holds for `y = "epc"`. `hopper_plot()` does not change.
+  - `abbreviate = FALSE` (default), `TRUE` or a number of characters shortens long names of variables
+    in the labels.
+- **Details of the implementation**, chosen by the implementer:
+  - `abbreviate = TRUE` means 8 characters. The names are shortened by `base::abbreviate()`, which makes
+    them longer where two would be equal. All names of the model are shortened together, so a name has
+    one short form in all plots of a model with the same length.
+  - An open point is white inside, so the line and the interval do not show through it. The colours are
+    those of `hopper_plot()`, but they are tied to the sign also if only one sign occurs.
+  - No interval if `sepc_all` is 0, because the factor `sepc_all / epc` is then 0; `power` is `NA`
+    in the same case.
+  - If no shown point is filled, the caption explains the open points instead of the filled ones.
+  - Without a chi-square distribution (ULS and DWLS), the marks at `delta` stay, because they do not
+    depend on the test.
+- **Alternatives:**
+  - an argument in `hopper_plot()`. Rejected: its arguments `reference`, `band`, `n_draws`, `seed` and
+    `information` describe a simulated band for residuals and would have no meaning for indices;
+  - any column of `modification_indices()` on the y axis. Rejected: the p-values give the same order
+    as the index, and `power` and `delta` are no sizes of a misspecification.
+- **Consequences:** the form follows the hopper plot of Fife et al. (2023, p. 1460), who proposed it
+  for residuals. Its use for indices is an extension of this package, and the help page says so.
+- **Evidence:** the three-factor model for x1-x9 of `lavaan::HolzingerSwineford1939` with
+  `estimator = "MLR"`. The largest absolute residual correlation is that of x2 and x7 (-0.19). The
+  largest index is that of `visual =~ x9` (23.8), followed by `x7 ~~ x8` (23.4), whose residual
+  correlation is only the eighth largest (0.075). Ordered by the absolute `sepc_all`,
+  `visual =~ x9` is fourth. The numbers can be read from `resid_cor()` and `modification_indices()`
+  for this fit, the first example of both help pages of the modification indices.
+  `test-modification_plot.R` compares the plots with `modification_indices()` and the intervals with
+  a computation by hand.
+- **Decided by:** the maintainer: the own function, the two values of `y`, the interface, zero on the
+  y axis and the argument for short names. The details above: the implementer.
+
 ## Dependencies
 
 ### 36. lavaan 0.7-4 or later is required
