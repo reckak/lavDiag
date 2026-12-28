@@ -47,6 +47,8 @@
   `level` now also sets the significance level of the points, `1 - level`.
 * New argument `abbreviate` for short names of the variables, as in `modification_plot()`.
 * The argument `sep` has no effect any more.
+* `resid_qq()` now also shows the panels of a multi-group model in the order of the groups in the
+  model. Nothing else in this plot changes.
 
 ### Reference band for residual correlations: `resid_reference()`, `hopper_plot()`
 

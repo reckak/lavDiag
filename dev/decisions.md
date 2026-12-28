@@ -1104,7 +1104,7 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
   rates of these p-values.
 - **Decided by:** the maintainer.
 
-### 43. `hopper_plot()` looks and works like `modification_plot()`
+### 43. `hopper_plot()` looks and works like `modification_plot()`; order of the panels in `resid_qq()`
 
 - **Date:** 2026-12-28.
 - **Decision:** four changes of `hopper_plot()`, with and without a band:
@@ -1117,6 +1117,8 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
 
   A new argument `p_adjust = "holm"` sets the correction. Both arguments are at the end, so that calls
   by position keep working.
+
+  The panels of `resid_qq()` are in the order of the groups in the model too. Nothing else changes there.
 - **Why:** the two plots are read side by side (entry 42), so the same symbol should mean the same in
   both.
 - **Alternatives:** filled points only without a band, so that the plot shows one test at a time.
@@ -1132,8 +1134,10 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
   `R/plot_helpers.R`. `sep` has no effect any more, because the labels are looked up and not cut out of
   the levels of the axis; the argument stays for older calls. A single missing p-value gives an open point.
 - **Evidence:** `test-hopper_plot.R` compares the points with `resid_cor()`, with and without a band.
-- **Decided by:** the maintainer: the four changes. `p_adjust` was proposed by the agent, who told the
-  maintainer.
+  `test-resid_qq.R` checks the order of the panels.
+- **Decided by:** the maintainer: the four changes and the order of the panels in `resid_qq()`.
+  `p_adjust` was proposed by the agent in the conversation; the maintainer was told and did not object
+  before the pull request.
 
 ## Modification indices
 

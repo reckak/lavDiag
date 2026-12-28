@@ -1043,7 +1043,9 @@ order of the fit and `z` increasing within a group:
 single group.
 
 The plot draws one ribbon per value of `tail` in each panel, so that nothing connects the
-two tails. A tail with a single point (up to ten points in the group) gets a bar.
+two tails. A tail with a single point (up to ten points in the group) gets a bar. With and without a
+band, `resid_qq()` makes `group` a factor in the order of the model before it draws, so that all layers
+have the same order of panels; the tables stay as they are.
 
 Limitations: conservative for heavy-tailed continuous data, most of all with 30
 indicators; low power against a single local misfit, lower than that of the

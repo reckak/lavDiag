@@ -54,8 +54,8 @@ median and the limits of the band.
 \description{
 Plots the ordered z-statistics of all residual correlations (Bentler type, see
 \code{\link[=resid_cor]{resid_cor()}}) against the quantiles of the standard normal distribution, with one
-panel per group for multi-group models. The \code{n} pairs with the largest absolute z are
-labeled. With \code{reference = "robust"} the plot also shows where the lowest and the
+panel per group for multi-group models, in the order of the groups in the model. The \code{n}
+pairs with the largest absolute z are labeled. With \code{reference = "robust"} the plot also shows where the lowest and the
 highest points would lie if the model were correct.
 }
 \details{
