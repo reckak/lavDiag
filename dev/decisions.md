@@ -913,8 +913,10 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
   that works, with a warning: the user would get a plot with another meaning than the one
   asked for.
 - **Evidence:** `test-resid_reference_advice.R`, "an error about the reference recommends a
-  call that works, or none exists": the three functions with all four combinations of the
-  two arguments for more than 30 kinds of fits; every recommended call is run.
+  call that works, or none exists": all four combinations of the two arguments for one fit
+  for each main reason why a reference is not available; every recommended call is run. Until
+  2026-12-28 the test covered the three functions and more than 30 kinds of fits, without a
+  violation (commit 7085eb1); it was reduced because it took 160 seconds.
 - **Decided by:** the maintainer for `resid_qq()`; extended to `hopper_plot()` and
   `resid_reference()` by the orchestrating agent, because the texts come from shared
   helpers. The order of the combinations: the orchestrating agent.
@@ -1012,8 +1014,9 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
     maintainer: `lavaan::lavResiduals()` is called without its summary, which lavDiag does not
     read. That change alone reduced the time of `resid_cor()` from 9.70 to 5.62 and from
     19.83 to 12.13 seconds.
-  - Recommendations: `test-resid_reference_advice.R` runs the recommended calls for more than
-    30 kinds of fits, with the complete check. All of them work. The example of the price
+  - Recommendations: `test-resid_reference_advice.R` runs the recommended calls with the
+    complete check, until 2026-12-28 for more than 30 kinds of fits, since then for one fit
+    for each main reason (entry 32). All of them work. The example of the price
     and the exception have a test of their own.
 - **Decided by:** the maintainer for leaving out the comparison and for the price; the second
   part of the price was added by the orchestrating agent. The exception: the orchestrating
@@ -1056,14 +1059,15 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
     0.6-3, the first release with `lavResiduals()`, to 0.7-4, and none of the three values
     is in it. Run with lavaan 0.6-19 and 0.7-4: the three values end in the error above.
   - `test-resid_cor.R`: "every value of `type` gives the residuals of lavaan of that type"
-    (residuals, standard errors and z-statistics for continuous, ordinal, mixed, multi-group
-    and incomplete data); "the types are the residuals that the help page describes" (the
-    three formulas by hand, for a model in which they differ by more than 0.05); "`type =
+    and "the residuals are those of lavaan for every kind of model" (residuals, standard
+    errors and z-statistics for continuous, ordinal, mixed, multi-group and incomplete data);
+    "the types are the residuals that the help page describes" (the three formulas by hand,
+    for a model in which they differ by more than 0.05); "`type =
     "cor"` is the Bollen type, and the Bentler type with mimic = "EQS""; "the values of
     `type` that lavaan never accepted are an error of lavDiag", which also checks that
     lavaan still rejects them.
   - `test-resid_corrplot.R`: "every value of `type` draws the residuals of lavaan of that
-    type" and "every value of `type` gives a plot".
+    type" and "ordinal, mixed and multi-group models are plotted".
 - **Decided by:** the maintainer, who chose this variant of the proposal: the four values,
   `"cor"` kept, the removal without deprecation with an error of lavDiag, and the column
   `cor` for every type. The texts of the errors, and an error of lavDiag instead of that of

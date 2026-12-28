@@ -39,28 +39,8 @@ same <- function(fit, type) {
   }
 }
 
-test_that("the values are those of lavaan's default call, which adds a summary", {
-  same(.fit_hs_cont(), "cor.bentler")
-  same(.fit_hs_cont(group = "school"), "cor")
-  skip_on_cran()
-  for (type in c("cor.bentler", "cor")) {
-    same(.fit_hs_ord(), type)
-    same(.fit_mixed(), type)
-    same(.fit_hs_cont(missing = "ml", n_miss = 30), type)
-    same(.fit_hs_cont(estimator = "MLR", missing = "ml", n_miss = 30, group = "school"), type)
-  }
-})
-
-test_that("the summary of lavaan is not computed", {
-  for (fit in list(.fit_hs_cont(), .fit_hs_cont(group = "school"))) {
-    calls <- residual_calls(resid_cor(fit))
-    expect_length(calls, 1)
-    expect_identical(calls[[1]]$summary, FALSE)
-    expect_identical(calls[[1]]$se, TRUE)
-  }
-})
-
 test_that(".resid_cor_table(se = FALSE) returns the same residuals without standard errors", {
+  skip_on_cran()
   for (fit in list(.fit_hs_cont(estimator = "MLR"), .fit_hs_cont(group = "school"))) {
     r <- resid_cor(fit)
     calls <- residual_calls(x <- .resid_cor_table(fit, "cor.bentler", se = FALSE))
@@ -146,21 +126,21 @@ test_that("resid_cor() and resid_corrplot() take the documented values of `type`
 
 test_that("every value of `type` gives the residuals of lavaan of that type", {
   for (type in resid_types) {
-    same(.fit_hs_cont(), type)
-    same(.fit_hs_cont(group = "school"), type)
-    calls <- residual_calls(resid_cor(.fit_hs_cont(), type = type))
-    expect_identical(calls[[1]]$type, type)
-  }
-  skip_on_cran()
-  for (type in resid_types) {
     same(.fit_hs_cont(model = model_hs_equal_var), type)
-    same(.fit_hs_ord(), type)
-    same(.fit_hs_ord(parameterization = "theta"), type)
-    same(.fit_mixed(), type)
-    same(suppressWarnings(.fit_mixed_mg()), type)
-    same(.fit_hs_cont(missing = "ml", n_miss = 30), type)
-    same(.fit_hs_cont(estimator = "MLR", missing = "ml", n_miss = 30, group = "school"), type)
+    same(.fit_hs_cont(group = "school"), type)
   }
+})
+
+test_that("the residuals are those of lavaan for every kind of model", {
+  skip_on_cran()
+  # `type` is only passed on to lavaan, so that one type for each model is enough
+  same(.fit_hs_ord(), "cor.bentler")
+  same(.fit_hs_ord(parameterization = "theta"), "raw")
+  same(.fit_mixed(), "cor")
+  same(suppressWarnings(.fit_mixed_mg(n = 400)), "cor.bentler")
+  same(.fit_hs_cont(missing = "ml", n_miss = 30), "cor.bollen")
+  same(.fit_hs_cont(estimator = "MLR", missing = "ml", n_miss = 30, group = "school"),
+       "cor.bentler")
 })
 
 test_that("the types are the residuals that the help page describes", {

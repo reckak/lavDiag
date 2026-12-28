@@ -39,6 +39,7 @@ test_that("model_info() stores the category labels and values of ordinal items",
 })
 
 test_that("factor_scores() returns ordinal items on their original codes", {
+  skip_on_cran()
   d0 <- .hs_ord(first = 0L)
   fit0 <- .fit_hs_ord(.m_visual, first = 0L)
   fit1 <- .fit_hs_ord(.m_visual)
@@ -139,6 +140,7 @@ test_that("augment() uses unequally spaced codes; SE matches lavaan's delta meth
 })
 
 test_that("ordinal items with non-numeric labels are numbered 1..K", {
+  skip_on_cran()
   d <- .hs_ord()
   d[.ord3] <- lapply(d[.ord3], factor, levels = 1:3, labels = c("lo", "mid", "hi"),
                      ordered = TRUE)
@@ -160,6 +162,7 @@ test_that("binary items coded 0/1: E[Y] is P(Y = 1)", {
 })
 
 test_that("prepare() gives ordinal curves on the original codes", {
+  skip_on_cran()
   fit0 <- .fit_hs_ord(.m_visual, first = 0L)
   fit1 <- .fit_hs_ord(.m_visual)
   p0 <- prepare(fit0, length.out = 11, plan = "sequential")

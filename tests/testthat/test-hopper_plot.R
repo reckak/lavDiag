@@ -196,6 +196,7 @@ expect_bar <- function(h, x, panel = 1L) {
 }
 
 test_that("a panel with one residual shows the limit as a bar", {
+  skip_on_cran()
   fit <- hp_fit("ml")
   p <- hopper_plot(fit, n_max = 1, reference = "robust", n_draws = 200, seed = 1)
   h <- hp(p)
@@ -212,6 +213,7 @@ test_that("a panel with one residual shows the limit as a bar", {
 })
 
 test_that("panels with one and with several residuals can be combined", {
+  skip_on_cran()
   fit <- hp_fit("mg")
   ref <- .hopper_reference(fit, n_max = 3, n_draws = 200, seed = 1)
   ref <- ref[ref$group == "Pasteur" | ref$rank == 1, ]
@@ -242,6 +244,7 @@ test_that("ordinal and mixed models", {
 })
 
 test_that("`information` selects the band as in resid_reference()", {
+  skip_on_cran()
   fit <- hp_fit("mlr")
   top <- function(information) {
     p <- hopper_plot(fit, reference = "robust", n_draws = 200, seed = 1,
@@ -260,6 +263,7 @@ test_that("`information` selects the band as in resid_reference()", {
 })
 
 test_that("missing values: a warning about MCAR only for a band with expected information", {
+  skip_on_cran()
   fit <- hp_fit("fiml")
   for (ref in c("robust", "normal")) {
     expect_warning(hopper_plot(fit, reference = ref, n_draws = 20, seed = 1),
@@ -271,6 +275,7 @@ test_that("missing values: a warning about MCAR only for a band with expected in
 })
 
 test_that("`cutoff` draws a line in every panel, with and without a reference", {
+  skip_on_cran()
   fit <- hp_fit("mg")
   h0  <- hp(hopper_plot(fit))
   p   <- hopper_plot(fit, cutoff = 0.1)

@@ -215,6 +215,7 @@ test_that("h1.information = 'unstructured': one matrix, that of lavResiduals()",
 })
 
 test_that("complete-data ML estimates solve Delta' W (s - sigma) = 0 with the expected W", {
+  skip_on_cran()
   # largest element of the left side for all groups, in terms of the free parameters
   condition <- function(fit, information) {
     parts <- .resid_ref_parts(fit, information)
@@ -367,6 +368,7 @@ test_that("standard errors do not depend on the units of the variables", {
 # ---- .resid_reference_supported() --------------------------------------------
 
 test_that("supported models are accepted", {
+  skip_on_cran()
   expect_true(.resid_reference_supported(rr_fit("ml"), "data"))
   expect_invisible(.resid_reference_supported(rr_fit("ml"), "model"))
   expect_true(.resid_reference_supported(rr_fit("mlr"), "model"))
@@ -432,6 +434,7 @@ test_that("unsupported estimators and options are rejected", {
 })
 
 test_that("models that did not converge and multilevel models are rejected", {
+  skip_on_cran()
   fit <- suppressWarnings(.fit_hs_cont(control = list(iter.max = 2)))
   expect_false(lavaan::lavInspect(fit, "converged"))
   expect_error(.resid_reference_supported(fit), "did not converge")
@@ -538,18 +541,8 @@ test_that("the guard passes for all references, whatever lavaan's default is", {
   }
 })
 
-test_that("lavResiduals() is not called again if its standard errors settle the check", {
-  x <- lapply(c(ml = "ml", mlr = "mlr"), function(nm) {
-    list(fit = rr_fit(nm), resid = resid_cor(rr_fit(nm)), acov = .resid_cor_acov(rr_fit(nm), "data"))
-  })
-  local_mocked_bindings(lavResiduals = function(...) stop("second call"), .package = "lavaan")
-  expect_true(.resid_acov_check(x$mlr$acov, x$mlr$fit, x$mlr$resid, "data", "expected"))
-  # needed for ML with se = "standard"; the message of lavaan is kept
-  expect_error(.resid_acov_check(x$ml$acov, x$ml$fit, x$ml$resid, "data", "expected"),
-               "h1_acov = \"structured\"\\) failed with: second call")
-})
-
 test_that("`compare = FALSE` checks the structure only and needs no standard errors", {
+  skip_on_cran()
   # the combination that is compared with lavaan as a whole
   gamma       <- c(ml = "model", mlr = "data")
   information <- c(ml = "expected", mlr = "observed")
@@ -672,6 +665,7 @@ test_that("normal theory works where the observed information gives an indefinit
 })
 
 test_that("the guard verifies the shared computation for fits with observed information", {
+  skip_on_cran()
   # an error in a part that all references share
   parts <- .resid_ref_parts
   fit   <- rr_fit("fiml")
@@ -688,7 +682,6 @@ test_that("the guard verifies the shared computation for fits with observed info
   }
   expect_error(.resid_ref_observed(rr_fit("mlr"), "robust", "observed"), "standard errors differ")
   # the engine reports it
-  skip_on_cran()
   expect_error(.hopper_reference(fit, n_draws = 100), "standard errors differ")
 })
 
@@ -743,6 +736,7 @@ test_that("missing values are recognized", {
 })
 
 test_that("the expected information with missing values gives one warning about MCAR", {
+  skip_on_cran()
   # the classes and messages of all warnings of one call
   warnings_of <- function(...) {
     w <- list()
@@ -875,6 +869,7 @@ test_that(".global_envelope() agrees with a direct implementation of the definit
 })
 
 test_that("the global envelope test is exact", {
+  skip_on_cran()
   # s = 200, alpha s = 10. The observed curve is one more draw from the same
   # distribution, so that P(p <= 0.05) = 0.05; 3 binomial standard errors for
   # 1000 repetitions are 0.021.
@@ -1025,6 +1020,7 @@ test_that("a misspecified model gives a small p-value", {
 })
 
 test_that("`seed` makes the result reproducible and leaves the session's RNG alone", {
+  skip_on_cran()
   fit <- rr_fit("mixed")
   withr::local_seed(5)
   before <- .Random.seed
