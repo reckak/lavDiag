@@ -1,8 +1,7 @@
-# Runs a simulation study of the fit of single items on GitHub, started by hand only:
-# dev/simulations/item-fit-reference (default) or dev/simulations/item-fit-missing, input
-# `study`. The latter ignores the inputs `reference` and `ml` and is run with `lavaan` =
-# cran. A job may take 6 hours at most, so the cells are divided into chunks of datasets:
-# `plan` lists them, `run` computes one chunk per job, `merge` puts them together and
+# Runs a simulation study on GitHub, started by hand only: dev/simulations/item-fit-reference
+# (default), dev/simulations/item-fit-missing or dev/simulations/hopper-power, input `study`.
+# The last two ignore the inputs `reference` and `ml` and are run with `lavaan` = cran. A job
+# may take 6 hours at most, so the cells are divided into chunks of datasets: `plan` lists them, `run` computes one chunk per job, `merge` puts them together and
 # summarises them. See "Running on GitHub Actions" in the README of the study. Inputs reach
 # the scripts through environment variables only.
 on:
@@ -14,6 +13,7 @@ on:
         options:
           - item-fit-reference
           - item-fit-missing
+          - hopper-power
         default: item-fit-reference
       cells:
         description: Regular expression, cells whose id matches it
@@ -157,7 +157,8 @@ jobs:
           retention-days: 14
           overwrite: true
 
-  # Runs only when every chunk succeeded. The two scripts need base R only.
+  # Runs only when every chunk succeeded. The scripts need base R only; summarise.R of
+  # hopper-power merges the chunks itself.
   merge:
     needs: run
 
@@ -180,13 +181,13 @@ jobs:
         env:
           SIM_OUT: ${{ inputs.out }}
         run: |
-          Rscript "$STUDY_DIR/merge_chunks.R"
+          if [ -f "$STUDY_DIR/merge_chunks.R" ]; then Rscript "$STUDY_DIR/merge_chunks.R"; fi
           Rscript "$STUDY_DIR/summarise.R"
         shell: bash
 
       - uses: actions/upload-artifact@v4
         with:
-          # Files that a study does not write (datasets.csv, units.csv, paired.csv) are skipped
+          # Files that a study does not write are skipped
           name: item-fit-${{ inputs.out }}
           path: |
             ${{ env.STUDY_DIR }}/${{ inputs.out }}/*.rds
@@ -196,6 +197,10 @@ jobs:
             ${{ env.STUDY_DIR }}/${{ inputs.out }}/paired.csv
             ${{ env.STUDY_DIR }}/${{ inputs.out }}/chunks.csv
             ${{ env.STUDY_DIR }}/${{ inputs.out }}/progress.log
+            ${{ env.STUDY_DIR }}/${{ inputs.out }}/runs.csv
+            ${{ env.STUDY_DIR }}/${{ inputs.out }}/level.csv
+            ${{ env.STUDY_DIR }}/${{ inputs.out }}/power.csv
+            ${{ env.STUDY_DIR }}/${{ inputs.out }}/ranks.csv
           if-no-files-found: error
           retention-days: 14
           overwrite: true

@@ -43,8 +43,8 @@ data, so that tests are compared at the same actual level.
   items each). Loadings .8, .7, .6 in turn, factor correlations .4, as in `../hopper-reference/`.
 - **Data:** normal with ML; heavy tails (10% of the rows with nine times the variance) with MLR; four
   ordered categories with WLSMV.
-- **Correct models:** N = 200, 500 and 1000; 2000 replicates, 1000 for `three30` (27 cells).
-- **Misspecified models:** N = 500; 1000 replicates, 500 for `three30` (30 cells).
+- **Correct models:** N = 200, 500 and 1000; 2000 replicates (27 cells).
+- **Misspecified models:** N = 500; 1000 replicates (30 cells).
 
   | Scenario | What the model omits | `one10` | `three9` | `three30` |
   |---|---|---|---|---|
@@ -98,9 +98,27 @@ Rscript $D/run.R | tr -d '\r' | xargs -P 8 -I{} sh -c "Rscript $D/run.R {} $D/re
 Rscript $D/summarise.R $D/results
 ```
 
-A stopped run continues with the same command. Expected time of the full run: about 4 hours with eight
-processes (33 hours of process time, extrapolated from 5 replicates per cell with eight processes on an AMD
-Ryzen 5 5600 with 6 cores and 12 threads).
+A stopped run continues with the same command. Expected time on the computer named below: about 6 hours with
+eight processes (50 hours of process time, extrapolated from 5 replicates per cell with eight processes on
+an AMD Ryzen 5 5600 with 6 cores and 12 threads).
+
+### Running on GitHub Actions
+
+`.github/workflows/item-fit-study.yaml` runs this study with the input `study=hopper-power`. The limits of
+GitHub and what to do when a job fails are described in `../item-fit-reference/README.md`, "Running on
+GitHub Actions"; only the directory differs. The inputs `reference` and `ml` have no effect.
+
+```sh
+gh workflow run item-fit-study.yaml --ref <branch> -f study=hopper-power -f lavaan=cran \
+  -f cells=. -f datasets=2000 -f datasets_misfit=1000 -f chunk=500 -f out=results_actions
+```
+
+- This is the full run: 168 jobs with four processes each (`chunk_plan.R` lists them).
+- `lavaan=cran` is needed because the default of the workflow is the fork of an earlier study.
+- `power.csv` needs the correct models with the same data and N = 500 in the same results directory for
+  `reject_adj`.
+- The artifact `item-fit-<out>` has the CSV files. `run_chunk.R` divides a chunk among the processes; the
+  seeds make the results independent of the division.
 
 ## References
 

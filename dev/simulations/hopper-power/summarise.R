@@ -2,7 +2,8 @@
 #
 # Usage, from the repository root:
 #   Rscript dev/simulations/hopper-power/summarise.R <results-dir>
-# Merges every .rds file that run.R wrote to <results-dir> and writes there
+# Without an argument the directory is dev/simulations/hopper-power/<SIM_OUT> (GitHub Actions). Merges
+# every .rds file that run.R wrote to <results-dir> or its subdirectory chunks/ and writes there
 #   runs.csv    one row per cell: replicates by status, missing ones, improper solutions, time
 #   level.csv   correct models, one row per cell and test
 #   power.csv   misspecified models, one row per cell and test
@@ -20,8 +21,8 @@
 source("dev/simulations/hopper-power/common.R")
 
 args <- commandArgs(trailingOnly = TRUE)
-if (length(args) != 1L) stop("Usage: Rscript summarise.R <results-dir>", call. = FALSE)
-files <- list.files(args[1], pattern = "[.]rds$", full.names = TRUE)
+if (length(args) == 0L) args <- hp_out_dir()
+files <- list.files(c(args[1], file.path(args[1], "chunks")), pattern = "[.]rds$", full.names = TRUE)
 if (length(files) == 0L) stop("No .rds files in ", args[1], call. = FALSE)
 parts <- lapply(files, readRDS)
 cells <- hp_cells()

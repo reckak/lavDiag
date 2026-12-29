@@ -43,9 +43,24 @@ hp_cells <- function() {
   x[c("cell", "scenario", "size", "model", "dist", "estimator", "n", "data")]
 }
 
-# Replicates of the full study; a dataset with 30 items takes three to four times as long
-hp_reps <- function(cell) {
-  (if (cell$scenario == "null") 2000L else 1000L) %/% (if (cell$model == "three30") 2L else 1L)
+# Replicates of the full study
+hp_reps <- function(cell) if (cell$scenario == "null") 2000L else 1000L
+
+# Settings of the scripts for GitHub Actions from environment variables
+hp_env_int <- function(name, default) {
+  x <- suppressWarnings(as.numeric(Sys.getenv(name, default)))
+  if (is.na(x) || x < 1 || x > 9999 || x != round(x)) {
+    stop(name, " must be a whole number from 1 to 9999.", call. = FALSE)
+  }
+  as.integer(x)
+}
+
+hp_out_dir <- function() {
+  out <- Sys.getenv("SIM_OUT", "results_actions")
+  if (!grepl("^results[A-Za-z0-9_]*$", out)) {
+    stop("SIM_OUT must start with \"results\" and hold only letters, digits and _.", call. = FALSE)
+  }
+  file.path("dev", "simulations", "hopper-power", out)
 }
 
 hp_items <- function(model) paste0("x", seq_len(prod(hp_models[[model]])))
