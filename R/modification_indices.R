@@ -106,7 +106,7 @@
 #' * **A small p-value does not mean a large misspecification.** Look at `sepc_all` and
 #'   at the confidence limits of the EPC as well.
 #' * **Equality constraints** stay in place. The table does not list their release, and
-#'   lavaan warns about it; see [lavaan::lavTestScore()].
+#'   lavaan warns about it; [constraint_tests()] tests it.
 #'
 #' @return
 #' A tibble with one row per fixed parameter that could be freed, ordered by
@@ -141,9 +141,9 @@
 #'
 #' @seealso [modification_plot()] for a plot of the largest indices or changes,
 #'   [plot_cfa_mi()] for the path diagram with the indices as additional lines,
-#'   [lavaan::modindices()], [lavaan::lavTestScore()] for tests of several
-#'   parameters at once and of equality constraints, [resid_cor()] for the residual
-#'   correlations.
+#'   [constraint_tests()] for tests of equality constraints, [lavaan::modindices()],
+#'   [lavaan::lavTestScore()] for tests of several parameters at once, [resid_cor()] for the
+#'   residual correlations.
 #'
 #' @examples
 #' HS.model <- '
@@ -198,18 +198,11 @@ modification_indices <- function(
   gid <- gid[o]
   index <- index[o]
 
-  # The unscaled index of ULS and DWLS is no chi-square(1) variable. lavaan makes the same
-  # distinction for its column `decision`.
-  estimator <- lavaan::lavInspect(fit, "options")$estimator
-  if (!scaled && estimator %in% c("ULS", "DWLS")) {
+  if (.score_not_chisq(fit, scaled)) {
     index[] <- NA_real_
     if (nrow(x) > 0L) {
-      rlang::warn(paste0(
-        "The modification indices of this ", estimator, " fit do not have a chi-square ",
-        "distribution, because it has neither robust standard errors nor a scaled test. ",
-        "`p_value`, `p_adjusted`, `epc_se`, the confidence limits, `power` and `decision` are ",
-        "NA. Refit the model with robust standard errors or a scaled test, for example with ",
-        "estimator = \"WLSMV\" or \"ULSMV\"."
+      .warn_score_not_chisq(fit, "modification indices", paste0(
+        "`p_value`, `p_adjusted`, `epc_se`, the confidence limits, `power` and `decision`"
       ))
     }
   }
@@ -239,6 +232,29 @@ modification_indices <- function(
     out <- dplyr::mutate(out, group = lavaan::lavInspect(fit, "group.label")[gid], .after = "rhs")
   }
   out
+}
+
+#' Score statistics without a chi-square distribution
+#'
+#' The unscaled score statistic of ULS and DWLS has no chi-square distribution. lavaan makes the
+#' same distinction for the column `decision` of `lavaan::modindices()`. Shared by
+#' `modification_indices()` and `constraint_tests()`.
+#' @param fit A fitted lavaan object.
+#' @param scaled Did lavaan return a scaled statistic?
+#' @param what,columns For the warning: the name of the statistics and of the columns that are `NA`.
+#' @keywords internal
+#' @noRd
+.score_not_chisq <- function(fit, scaled) {
+  !scaled && lavaan::lavInspect(fit, "options")$estimator %in% c("ULS", "DWLS")
+}
+
+.warn_score_not_chisq <- function(fit, what, columns) {
+  rlang::warn(paste0(
+    "The ", what, " of this ", lavaan::lavInspect(fit, "options")$estimator, " fit do not have a ",
+    "chi-square distribution, because it has neither robust standard errors nor a scaled test. ",
+    columns, " are NA. Refit the model with robust standard errors or a scaled test, for example ",
+    "with estimator = \"WLSMV\" or \"ULSMV\"."
+  ))
 }
 
 #' Standard error of the expected parameter change

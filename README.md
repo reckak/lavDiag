@@ -63,6 +63,11 @@ models, returning tidy `tibble` outputs ready for plotting or downstream analysi
   * `modification_plot()` — the largest indices, or the largest standardized expected changes with
     their confidence intervals
 
+* 🔹 **Tests of equality constraints**
+  `constraint_tests()`: a score test for every set of parameters that the model holds equal, for
+  example loadings and intercepts across groups, with p-values corrected for multiple testing and
+  the values that the parameters are expected to have if they were free.
+
 * 🔹 **Interactive plots**
   `hopper_plot()`, `modification_plot()` and `resid_qq()` with `interactive = TRUE` — HTML widgets
   with the names, labels and statistics of a point in a tooltip (needs the package ggiraph).
