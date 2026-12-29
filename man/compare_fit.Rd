@@ -101,8 +101,9 @@ of the row minus its reference.
 \item The test is \code{NA} if the models are not nested (\code{nested} is \code{FALSE}) or if they are equivalent
 (\code{nested} is \code{TRUE} and both have the same degrees of freedom).
 \item If lavaan cannot decide, \code{nested} and the test are \code{NA}, with a warning. The test is also \code{NA} with a
-warning if lavaan cannot compute it (another \code{method} of \code{\link[lavaan:lavTestLRT]{lavaan::lavTestLRT()}} may work), and for the estimators ULS and DWLS without a scaled
-test, whose statistic does not have a chi-square distribution.
+warning if lavaan cannot compute it (another \code{method} of \code{\link[lavaan:lavTestLRT]{lavaan::lavTestLRT()}} may work), and for
+the estimators ULS and DWLS without a scaled test, whose statistic does not have a chi-square
+distribution.
 \item The p-values are not corrected for the number of comparisons.
 \item The chi-square difference grows with the sample size. In large samples, differences without practical
 importance are significant too.
@@ -139,7 +140,8 @@ compare_fit("three factors" = three, "two factors" = two)[
 }
 \seealso{
 \code{\link[=resid_cor]{resid_cor()}} and \code{\link[=hopper_plot]{hopper_plot()}} for the residual correlations of one model,
-\code{\link[=modification_indices]{modification_indices()}} for changes that would improve it, \code{\link[lavaan:fitMeasures]{lavaan::fitMeasures()}},
+\code{\link[=modification_indices]{modification_indices()}} for changes that would improve it, \code{\link[=constraint_tests]{constraint_tests()}} for the equality
+constraints behind a difference between two models, \code{\link[lavaan:fitMeasures]{lavaan::fitMeasures()}},
 \code{\link[lavaan:lavTestLRT]{lavaan::lavTestLRT()}} and \code{\link[lavaan:lavTestNET]{lavaan::lavTestNET()}}. The function \code{compareFit()} of the package
 semTools has a similar purpose, with more fit indices and without the residual correlations.
 }

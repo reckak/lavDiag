@@ -1732,6 +1732,47 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
   not omitted.
 - **Decided by:** the maintainer, on the suggestion of the implementer.
 
+### 61. `constraint_tests()`: one score test per set of equal parameters
+
+- **Date:** 2026-12-30.
+- **Decision:** a new exported function `constraint_tests(fit, op, p_adjust)`. It returns one row per set of
+  parameters that simple equalities hold equal, with the joint score test of releasing the whole set,
+  the p-value, the p-value after Holm's correction over the whole table, the common estimate and the expected
+  values if only this set were released.
+- **Why:** `modification_indices()` does not list the release of equality constraints, so measurement
+  invariance could not be examined with the package. The default output of `lavaan::lavTestScore()` does not
+  answer the question: with three or more groups its univariate tests compare each group with the first one,
+  and its expected values belong to the release of all constraints.
+- **Details of the implementation**, chosen by the implementer:
+  - Sets are connected components of equalities of two parameters, so `a == b` joins two labels.
+    Other constraints stay in place, with one warning.
+  - No test (`NA`, one warning per reason, not counted in the correction) if the model without the
+    set is not identified, if other constraints still imply the equality, or if the statistic of lavaan
+    differs from an own computation by more than 0.001 (relative for statistics above 1).
+  - Identification is judged by eigenvalues of the information in the directions that the remaining constraints
+    leave free, scaled to a unit diagonal, with the limit 1e-6.
+  - A fit with an estimate at an active bound is an error, because the score of this parameter would
+    inflate every test.
+  - Repeated constraints do not count as degrees of freedom, also in the scaled statistic.
+- **Alternatives:**
+  - a table of `lavTestScore()` with its univariate tests. Rejected: they depend on the order of the
+    groups;
+  - correction within groups, as in `modification_indices()`. Rejected: a constraint links groups;
+  - an error instead of `NA` for a set without a test. Rejected: the other sets can be tested;
+  - an own computation of all statistics instead of `lavTestScore()`. Rejected: the scaled statistic needs
+    parts that lavaan does not export.
+- **Consequences:** one call of `lavTestScore()` per set. If the intercepts are held equal too, the test of a
+  loading depends on the reference group, because the released model does; the help page recommends testing
+  the loadings first. The score test extrapolates: with three random groups of the Holzinger-Swineford data,
+  the test of `speed=~x9` was 3.19 and the likelihood ratio test 8.62 (df = 2), because one loading
+  changed from 1.0 to 2.4. The help page says that the refitted model decides.
+- **Evidence:** `test-constraint_tests.R`: statistics against `lavTestScore()` for ML, MLR and WLSMV, against
+  the likelihood ratio test, and for two orders of three groups; expected values against the refitted model;
+  the cases without a test. Limit 1e-6: in the models tried during the implementation (two and three groups,
+  ML, FIML, WLSMV, effect coding, labels within a group) the smallest eigenvalue was above 0.004 for
+  identified and below 1e-14 for unidentified releases. No simulation study was run.
+- **Decided by:** the maintainer (interface, 2026-12-30); the implementer (rest).
+
 ## Fit of single items
 
 ### 44. The test for the fit of single items uses Q1; the RMSD is reported as the size of the misfit

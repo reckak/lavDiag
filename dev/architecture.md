@@ -104,6 +104,11 @@ fitted lavaan model (fit)
 |               |                                 reference works? (also in .resid_qq_reference())
 |               +-- .resid_reference_curves()     ordered |B z|, z standard normal
 |               +-- .global_envelope()            simultaneous limit and p-value
++-- constraint_tests(fit) ...................... lavaan::lavTestScore() for each set of equal
+|     |                                          parameters: x2, p-values, expected values
+|     +-- .ct_constraints(), .ct_sets()   constraints of lavaan, joined to sets
+|     +-- .ct_scores()                    test of each set; .ct_released(): rank, identification
+|                                         and an own computation of the statistic as a check
 +-- modification_indices(fit) .................. lavaan::modindices() as a tidy table with
 |                                                p-values, power and a decision
 |     +-- modification_plot(fit) .............. largest indices or standardized changes
@@ -164,7 +169,8 @@ Two patterns recur everywhere:
 | `item_plot()` | `item_plot.R` | | ggplot | `test-item_plot.R` |
 | `item_fit()` | `item_fit.R` | `item_fit_helpers.R`, `plausible_values_helpers.R`, `.ordinal_predict()`, `.set_future_plan()`, `.p_adjust_by_group()` | tibble; attribute `lavdiag_item_fit_meta` | `test-item_fit.R` |
 | `resid_cor()` | `resid_cor.R` | `.resid_type()`, `.resid_cor_table()`, `.resid_cor_p_values()` | tibble | `test-resid_cor.R` |
-| `modification_indices()` | `modification_indices.R` | `.mi_epc_se()`, `.mi_power()`, `.mi_decision()`, `.p_adjust_by_group()`, `.mi_check_*()` | tibble | `test-modification_indices.R` |
+| `modification_indices()` | `modification_indices.R` | `.mi_epc_se()`, `.mi_power()`, `.mi_decision()`, `.score_not_chisq()`, `.warn_score_not_chisq()`, `.p_adjust_by_group()`, `.mi_check_*()` | tibble | `test-modification_indices.R` |
+| `constraint_tests()` | `constraint_tests.R` | `constraint_tests_helpers.R`, `.mi_check_op()`, `.score_not_chisq()`, `.warn_score_not_chisq()` | tibble | `test-constraint_tests.R` |
 | `modification_plot()` | `modification_plot.R` | `modification_indices()`, `.mi_plot_data()`, `.mi_plot_draw()`, `.mi_plot_caption()`, `plot_helpers.R`, `plot_interactive.R`, `plot_caption.R`, `.reorder_within()`, `.resid_ref_is_whole()` | ggplot, or `girafe` widget with `interactive = TRUE` | `test-modification_plot.R`, `test-plot_interactive.R` |
 | `resid_corrplot()` | `resid_corrplot.R` | `.resid_type()` | invisible `NULL`, or `recordedplot`(s) with `record = TRUE` | `test-resid_corrplot.R` |
 | `resid_qq()` | `resid_qq.R` | `resid_cor()`, `.is_single_group()`; `plot_interactive.R`, `plot_caption.R`; with a reference `resid_qq_helpers.R` and the parts of `resid_reference_helpers.R` | ggplot, or `girafe` widget with `interactive = TRUE` | `test-resid_qq.R`, `test-resid_qq_helpers.R`, `test-plot_interactive.R` |
@@ -290,8 +296,8 @@ prefixes, all configurable through `augment()` arguments:
 `augment()` orders columns with `col_layout = "by_type"` (all yhat, then all
 CIs, ...) or `"by_item"` (each item's block together).
 
-The columns of `resid_cor()`, `resid_reference()` and `modification_indices()` are in snake_case
-without dots. `item_fit()` has the anchor columns `.gid` and `.group`, then `item`, `n`, `n_bins`,
+The columns of `resid_cor()`, `resid_reference()`, `modification_indices()` and `constraint_tests()`
+are in snake_case without dots. `item_fit()` has the anchor columns `.gid` and `.group`, then `item`, `n`, `n_bins`,
 `rmsd`, `q1`, `p_value` and `p_adjusted`. `parameter_estimates()` keeps names in the style of lavaan (`ci.lower`, `ci.upper`,
 `pvalue`).
 
@@ -996,6 +1002,41 @@ both versions; only the layer of the points, the text below the plot and the cla
   the width of the row when it is drawn.
 - **Theme of the session.** If `ggplot2::theme_get()` has `element_blank()` or an element of another
   package as `plot.caption`, the caption is left to it, without italics and glossary.
+
+## Tests of equality constraints
+
+`constraint_tests()` returns a plain tibble with one row per set of equal parameters: `lhs`, `op`,
+`rhs`, `groups` (multi-group models only), `x2`, `df`, `p_value`, `p_adjusted`, `est` and the list
+column `epv`, ordered by p-value, `NA` last (`dev/decisions.md`, entry 61).
+
+- **Constraints.** `.ct_constraints()` takes the rows `==` of the parameter table and their
+  derivatives from `lavInspect(fit, "con.jac")`. This matrix also has rows for bounds, so only its
+  `ceq.idx` is used. Fits with `ceq.simple = TRUE` and only simple equalities have no rows `==`; there
+  the constraints are rebuilt from repeated numbers in `free`, in the order of `lavTestScore()`.
+- **Sets.** A simple equality names one free parameter on each side (by plabel or label). The sets are
+  the connected components of the parameters that such equalities link. All other constraints
+  stay in place and are counted in one warning.
+- **Test.** `lavTestScore(fit, release = <all constraints of the set>, univariate = FALSE, epc = TRUE)`,
+  once per set. `x2` is `score.scaled` if lavaan returns it and `score` otherwise. The p-value is computed
+  with `lower.tail = FALSE`.
+- **Repeated constraints.** With `effect.coding`, lavaan 0.7-4 holds the equalities of intercepts twice.
+  It counts both as degrees of freedom. `score` is right, but `score.scaled` = `score` * df / trace is
+  too large by the factor (released rows) / (parameters - 1), which `.ct_scores()` takes out.
+- **Checks.** `.ct_released()` computes, for the constraints that stay in place, their rank, the number
+  of free directions without information and the unscaled statistic, all after scaling to a unit
+  diagonal. From this follows for a set:
+  - rank falls by less than `df`: other constraints imply the equality, no test;
+  - more directions without information than in the fitted model: not identified, no test;
+  - `score` of lavaan differs from the own value: no test. `lavTestScore()` inverts the
+    unscaled information, and if `solve()` fails it uses `MASS::ginv()`, which drops small singular values
+    without a warning. This happens if the scales of the variables differ very much.
+
+  With all constraints in place, the statistic has to be zero. It is not if an estimate is at a
+  bound. `lavTestScore()` would then add the same amount to every test, so the function stops.
+- **No chi-square distribution.** `.score_not_chisq()` is shared with `modification_indices()`. `epv` stays.
+- Warnings of lavaan are passed on once, not once per set (`.ct_warn_once()`).
+- Not supported, with an error: `sam()` (as in lavaan), inequality constraints (as in lavaan) and `efa()`
+  blocks, whose rotation constraints `lavTestScore()` leaves out.
 
 ## Reference for the largest residual correlations
 
