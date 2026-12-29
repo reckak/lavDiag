@@ -4,8 +4,7 @@ Notes for a function that tests how well the responses of single persons fit a l
 function does not exist yet and nothing here is decided; the open points are listed in
 `dev/decisions.md`, "Open questions". Single articles: `dev/sources.md`, sections F1 to F3.
 
-**How far this is checked.** Subagents read 62 articles in full in December 2026. Block, Reise &
-Widaman (2025) was read in the Scite database, where the numbers of the tables are missing; it is not in `sources/`. The
+**How far this is checked.** 63 articles were read in full in December 2026, 62 of them by subagents. The
 formulas and passages marked (checked) and a sample of the reported numbers were compared with the PDFs a
 second time. Before a formula goes into code, read it in the article. "(inference)" marks conclusions that no
 article states.
@@ -49,9 +48,11 @@ approximation (Yuan & Hayashi, 2010, p. 339, checked; derivation in Ferrando, 20
 pp. 132-133). For known parameters it holds exactly and for every trait value, because the Bartlett residuals
 do not depend on the factors (inference). In simulations with non-skewed 5-point items and N from 200 to 1,000,
 means and variances were close to theory also with estimated parameters (Ferrando, 2007, Tables 2-3, pp. 495-496;
-2009, Table 7, p. 124), but neither article reports a rejection rate. Block, Reise & Widaman (2025)
-simulated 100,000 persons per condition from a four-factor model of the 10 WAIS-IV subtests with known parameters: mean,
-variance and rejection rate at .05 agreed with chi-square. In the norm sample of 2,200 persons 6.5% were rejected.
+2009, Table 7, p. 124), but neither article reports a rejection rate.
+
+Block et al. (2025, Table 3, p. 1135, checked) simulated 100,000 persons from a four-factor model of 10 subtests with
+known parameters: 5.05% were rejected at .05, mean and variance were 6.00 and 12.04 with 6 degrees of freedom. In the real
+norm sample of 2,200 persons it was 6.5%, with a variance of 15.89.
 
 It breaks down for skewed items with few categories that are analysed as continuous: the SD of *lco* was up to 2
 to 3 times the expected one (Ferrando, 2010, Table 1, p. 230), 16.95 instead of 8.25 in real data (p. 231). With a
@@ -110,9 +111,10 @@ and 8; the text on p. 121, checked, calls the fit still acceptable).
 ## Missing data
 
 **Continuous items.** The distance over the observed items has $p_i - q$ degrees of freedom, which differ between persons.
-Block, Reise & Widaman (2025) used exactly this with `lavPredict(mdist = TRUE)` and simulated the missing patterns of real
-patients: with 6 to 10 of 10 subtests the distribution agreed with chi-square. With 6 or 7 subtests about 25% of the
-persons had no value, mostly because a factor with two indicators lacked data.
+Block et al. (2025, Table 3, p. 1135, checked) used exactly this with `lavPredict(mdist = TRUE)` and simulated the missing
+patterns of real patients: with 6 to 9 of 10 subtests, 5.00 to 5.02% were rejected at .05. With 8, 7 and 6 subtests 98, 75 and
+79% of the persons had a value; for the others mostly a factor with two indicators lacked data (p. 1134). The parameters were
+known; they did not study power.
 
 Checked on 2026-12-29 in lavaan 0.7-4 (three factors, nine items, 0 to 4 items missing completely at random, N = 4,000,
 FIML): if a person has at least one item of every factor, the values equal the equations above for the observed items, and
@@ -250,12 +252,8 @@ cut-offs so that the level holds before comparing power (pp. 19-20).
 
 ## Works not yet in `sources/`
 
-The literature is sufficient to start the simulation study. One article is still to be downloaded:
-
-- **Block, Reise & Widaman (2025)**, *Educ. Psychol. Meas.*, 85, 1123-1151, https://doi.org/10.1177/00131644251339444 (open access).
-  The only article found that applies $d_r^2$ through lavaan and checks its distribution with missing data.
-
-Only if a special question comes up (none has been read):
+The literature is sufficient to start the simulation study. Get these only if a special question comes up (none has been
+read):
 
 | Work | Question |
 |---|---|

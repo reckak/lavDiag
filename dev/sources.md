@@ -1,7 +1,7 @@
 # lavDiag reference sources
 
 Map of methodological articles, textbooks, and technical documentation stored
-in subfolders of `sources/` (139 indexed PDFs). The `sources/` directory is listed in
+in subfolders of `sources/` (140 indexed PDFs). The `sources/` directory is listed in
 `.gitignore` and `.Rbuildignore`, so copyrighted PDFs and large books stay out
 of Git and out of built package tarballs, while this index stays tracked in the
 repository.
@@ -77,14 +77,14 @@ section; the quick lookup below names it under every topic.
 | Simulated reference without refitting, cumulative and generalized residuals: `resid_reference()`, `item_plot()` | Sánchez et al. (2009), Lin et al. (2002), Holst (2015), Haberman & Sinharay (2013), Sung et al. (2025) |
 | Rank-by-rank simulated reference for ordered statistics (parallel analysis): `resid_reference()`, `hopper_plot()` | Horn (1965), Buja & Eyuboglu (1992) |
 | Person-level residuals of observed variables and latent disturbances: `augment()` | Bollen & Arminger (1991), Sánchez et al. (2009), Ferrando (2010, item residuals of one person) |
-| Person fit, residual-based Mahalanobis distance (definition, chi-square reference, one or several factors, ordinal items as in `lavPredict(mdist = TRUE)`): planned person-fit function | Yuan & Hayashi (2010), Yuan & Zhong (2008), Mansolf & Reise (2018), Yuan, Fung & Reise (2004), Ferrando (2007, 2009, 2010), Ferrando et al. (2016), Schuster & Lübbe (2020), Yuan & Zhang (2012, R package `semdiag`) |
+| Person fit, residual-based Mahalanobis distance (definition, chi-square reference, one or several factors, ordinal items as in `lavPredict(mdist = TRUE)`): planned person-fit function | Yuan & Hayashi (2010), Yuan & Zhong (2008), Mansolf & Reise (2018), Block et al. (2025, with lavaan), Yuan, Fung & Reise (2004), Ferrando (2007, 2009, 2010), Ferrando et al. (2016), Schuster & Lübbe (2020), Yuan & Zhang (2012, R package `semdiag`) |
 | Outliers, good and bad leverage cases, masking, robust estimation, distance plots | Yuan & Zhong (2008), Yuan & Hayashi (2010), Rousseeuw & van Zomeren (1990), Yuan & Bentler (2000), Reise et al. (2016) |
 | Person fit, standardized log-likelihood $l_z$ and its corrections for estimated scores and short tests | Snijders (2001), Magis et al. (2012, tutorial), Sinharay (2016a, 2018), Gorney (2024), Gorney, Sinharay & Eckerly (2024), Reise & Widaman (1999), Sinharay (2016c, `lzstarMix`) |
 | Person fit with several factors or subtests | Ferrando (2009), Conijn et al. (2014), Albers et al. (2016), Hong, Lin & Cheng (2021), Drasgow et al. (1991), Glas & Dagohoy (2007) |
 | Person fit, choice of the reference (population, replicates at the person's score, conditional on the score, posterior predictive), level by trait value | Molenaar & Hoijtink (1990), de la Torre & Deng (2008), van Krimpen-Stoop & Meijer (1999), Sinharay (2016b), Glas & Meijer (2003), Gelman et al. (1996), Hong, Monroe & Falk (2020), Tendeiro et al. (2016, `PerFit`) |
 | Person fit, targeted tests and follow-up of a flagged person (item residuals, person-response function, invariance over item subsets) | Ferrando & Lorenzo-Seva (2016), Emons et al. (2005), Glas & Dagohoy (2007), Klauer & Rettig (1990) |
 | Person fit, nonparametric statistics and comparisons of many statistics | Karabatsos (2003), Emons (2008), Tendeiro & Meijer (2014), Meijer & Sijtsma (2001), Beck et al. (2019) |
-| Person fit with missing responses; uncertainty of the item parameters | Zhang & Walker (2008); Cheng & Yuan (2010) |
+| Person fit with missing responses; uncertainty of the item parameters | Block et al. (2025, residual distance), Zhang & Walker (2008); Cheng & Yuan (2010) |
 | Design of a simulation study on person fit | Rupp (2013) |
 | Careless responding, aberrant persons in the sample, what to do with flagged persons | Meade & Craig (2012), Hong, Steedle & Cheng (2020), Patton et al. (2019, refitting without flagged persons), Zijlstra et al. (2007, 2011), Jones et al. (2023), Niessen et al. (2016), Braeken & van Laar (2026), Qiu et al. (2024), Reise et al. (2016), Meijer & Tendeiro (2012) |
 | Influence of single cases on estimates and model comparisons (not the same as person fit) | Pek & MacCallum (2011), Sterba & Pek (2012), Lee & Wang (1996), Poon et al. (1999, ordinal items), Coffman & Millsap (2006, share of a case in the chi-square) |
@@ -1295,6 +1295,21 @@ Synthesis of sections F1 to F3 for the planned function, with the formulas and o
   - Limits: works from about 20 items in a unidimensional test (authors' experience, p. 479); multidimensional use only tentative (pp. 479, 483). Program REG-PERFIT (Matlab).
   - Example: 24 items, 5 categories, graded response model with parameters from an earlier study, n = 384; MST > 1.5 flags 35 persons (9%); three cases shown (Figures 1–3, pp. 481–483).
 - **Key sections / equations / pages:** Eqs. 1–3 (p. 473); 4–7 (p. 474); 8–10 (p. 475); 11–13 (p. 476); 14 (p. 477); 15 (p. 478). PDF page = printed page − 469.
+
+### [x] Block et al. (2025) — Residual distance for WAIS-IV profiles with missing subtests
+- **File:** `sources/person_fit_distances/block_2025_person_fit_wais_iv.pdf`
+- **Citation:** Block, J. M., Reise, S. P., Widaman, K. F., Montoya, A. K., Loring, D. W., Glass Umfleet, L., Bauer, R. M., Gullett, J. M., Wolff, B., Drane, D. L., Enriquez, K., & Bilder, R. M. (2025). Model-based person fit statistics applied to the Wechsler Adult Intelligence Scale IV. *Educational and Psychological Measurement, 85*(6), 1123–1151. https://doi.org/10.1177/00131644251339444
+- **Type & length:** Journal article (simulation and clinical application); 29 PDF pages (pp. 1123–1151; PDF page = printed page − 1122).
+- **Used in:** planned person-fit function: the closest precedent; the residual distance from `lavPredict(mdist = TRUE)`, its chi-square reference and missing data.
+- **What to find here:**
+  - Comparison model: four correlated factors, 10 WAIS-IV subtests (3, 3, 2 and 2 indicators), ML/FIML in lavaan, standardization sample N = 2,200; χ²(29) = 283.05, RMSEA .063, SRMR .026, CFI .977 (Table 1, p. 1129). Persons are then scored with all parameters fixed (pp. 1130–1131).
+  - Reference: chi-square with p_i − q degrees of freedom, p_i the number of subtests of person i (p. 1130).
+  - Simulation with 100,000 persons for each number of subtests and the missing patterns of the clinical sample: 5.05, 5.00, 5.01, 5.01 and 5.02% rejected at .05 with 10, 9, 8, 7 and 6 subtests; means and variances equal df and 2 df (Table 3, p. 1135). Normal data, known parameters.
+  - The distance could be computed for 100, 100, 98.2, 74.8 and 79.2% of these persons; mostly a factor with two indicators had no scores (p. 1134; Table 3).
+  - Standardization sample: 6.5% rejected, variance 15.89 instead of 12, put down to non-normality and a few persons with large misfit (p. 1131; Table 3). Clinical sample: 12.76, 4.00, 7.53, 7.23 and 5.51% (Table 3).
+  - It reacts to discrepancies within a factor, not between factors (pp. 1130, 1145); for the latter use the distance of the factor scores, chi-square with q df (note 2, p. 1147; Appendix, p. 1145).
+  - Limits: persons with five or fewer subtests left out (p. 1134); power not studied (p. 1144); continuous scores only. A significant value is a reason to look closer and may have clinical causes (pp. 1143–1144).
+- **Key sections / equations / pages:** Eqs. 2–5 (scores, residuals, distance, p. 1130); lavaan calls (pp. 1130–1131); Tables 3 (p. 1135) and 4 (worst profiles, p. 1142); limits (p. 1144); Shiny app (p. 1145). Printing errors (inference): Ω is said to have rank p − 1 and A to be p × q (p. 1130); with q factors it is p − q and p × (p − q), as in Yuan & Zhong (2008, p. 341).
 
 ### [x] Reise & Widaman (1999) — Person fit under IRT and covariance structure models
 - **File:** `sources/person_fit_distances/reise_1999_fit_measurement_models_individual_level.pdf`
