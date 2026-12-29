@@ -161,7 +161,7 @@ Two patterns recur everywhere:
 | `hopper_plot()` | `hopper_plot.R` | `.resid_ref_table()` (`resid_cor()`), `.hopper_plot_data()`, `plot_helpers.R`, `plot_interactive.R`, `.is_single_group()`, `.reorder_within()`; with a reference `hopper_plot_band.R`, `.hopper_reference()` | ggplot, or `girafe` widget with `interactive = TRUE` | `test-hopper_plot.R`, `test-plot_interactive.R` |
 | `resid_reference()` | `resid_reference.R` | `resid_reference_helpers.R` (`.hopper_reference()`), `.is_single_group()` | tibble | `test-resid_reference.R`, `test-resid_reference_helpers.R` |
 | `parameter_estimates()` | `parameter_estimates.R` | | data frame in the style of `lavaan::parameterEstimates()` | `test-parameter_estimates.R` |
-| `plot_cfa()` | `plot_cfa.R` | `parameter_estimates()`, `.fnum()`, `.ci()`, `.rescale()`, `compute_xy.R`, `plot_cfa_helpers.R`, `plot_cfa_attached.R`, `plot_cfa_edit.R`, `plot_cfa_export.R`, `plot_cfa_svg.R`, `plot_cfa_tabs.R`, `.generate_node_labels()`, `.vis_network()` | list of visNetwork widgets, one per group, or one for all groups (`groups = "tabs"`) | `test-plot_cfa.R` |
+| `plot_cfa()` | `plot_cfa.R` | `parameter_estimates()`, `.fnum()`, `.ci()`, `.rescale()`, `compute_xy.R`, `plot_cfa_helpers.R`, `plot_cfa_attached.R`, `plot_cfa_edit.R`, `plot_cfa_nodes.R`, `plot_cfa_export.R`, `plot_cfa_svg.R`, `plot_cfa_tabs.R`, `.generate_node_labels()`, `.vis_network()` | list of visNetwork widgets, one per group, or one for all groups (`groups = "tabs"`) | `test-plot_cfa.R` |
 
 Shared internal helpers:
 
@@ -1224,9 +1224,14 @@ simulated.
      `.js_edge_tooltips()` say what is under the pointer.
      - Curvature and angle are written to the data of the edge, in the form of `.set_curvature()` and
        `.add_parts()`. The position of the value has no option in vis.js, which always takes
-       `getPoint(0.5)`; `drawLabel()` of each edge runs with another point.
+       `getPoint(0.5)`; `drawLabel()` of each edge runs with another point. Its position is a share of
+       the visible line (`visibleOf()`): `getPoint()` runs from the center of a node, or from the base
+       of an arrowhead, so its middle is not that of the line that can be seen. `getArrowData()` of
+       every `edgeType` is wrapped to know where the arrowheads end. The value is drawn after the
+       arrowheads of its edge (`drawArrows()`), which would cover it on very short lines, unless it
+       would cover a node: vis.js draws the arrowheads after the nodes.
      - `net.lavDiagEdits` keeps the edits by variables and operator, because the tabs replace the edges:
-       `smooth`, `skew`, `label` (0 to 1 along the edge) and `angle` (radians). `net.lavDiagEdited()` applies
+       `smooth`, `skew`, `label` (0 to 1 along the visible line) and `angle` (radians). `net.lavDiagEdited()` applies
        them to the data of an edge.
      - The curves `curvedCW` and `curvedCCW` of vis.js lean to one end, because their control point is
        turned around the start of the line. `net.lavDiagVia()` puts it above the middle at the same
@@ -1235,9 +1240,15 @@ simulated.
        curve, so this is repeated before every drawing. `.edge_points()` has the same formula in R.
      - Loops get their angle from the table `.loop_angles()`, which is only in widgets with loops,
        because `.loop_angle()` cannot be called in the browser.
-   - `.js_fit_arcs()`, `.js_drag_attached()`, `.js_edge_tooltips()`, `.js_edit_edges()` and
-     `.js_svg()` use internals of vis.js 9.1.0 (`body.nodes`, `body.edges`, `body.eventListeners`,
-     `body.view`, `canvas`, `renderer`, `edgeType`, `labelModule`, `drawLabel`, `_getViaCoordinates`, `interactionHandler`). Check them when visNetwork moves to another version.
+   - `.js_edit_nodes()` (`plot_cfa_nodes.R`), a third `onRender()` call, draws the frame of the drawing
+     area, the outlines of nodes that were selected with Shift, and the grid (`net.lavDiagGrid`,
+     switched by the button of `.js_export()`). It wraps the listeners that `.js_edit_edges()` left, so
+     the order of the calls matters. For the grid, it passes on the event with the pointer at the
+     place that belongs to the snapped node; vis.js and `.js_drag_attached()` then move everything by
+     the same way. The grid and the outlines are left out while `net.lavDiagSaving` is set.
+   - `.js_fit_arcs()`, `.js_drag_attached()`, `.js_edge_tooltips()`, `.js_edit_edges()`,
+     `.js_edit_nodes()` and `.js_svg()` use internals of vis.js 9.1.0 (`body.nodes`, `body.edges`, `body.eventListeners`,
+     `body.view`, `canvas`, `renderer`, `edgeType`, `labelModule`, `drawLabel`, `_getViaCoordinates`, `getArrowData`, `interactionHandler`, `selectionHandler`). Check them when visNetwork moves to another version.
    - A list given as `layout` (`plot_cfa_export.R`) is a layout plus edits. `.check_layout_list()` checks
      its form, `.match_layout()` finds its names in the parameter table. Steps 2 to 5 run for its
      `type`; only then `.move_nodes()` moves the nodes, so that arcs and default places are those of

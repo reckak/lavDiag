@@ -1476,6 +1476,39 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
   `skew` is read.
 - **Decided by:** the maintainer; the details as stated.
 
+### 58. `plot_cfa()`: values at the middle of the visible line, frame, Shift for several nodes, grid
+
+- **Date:** 2026-12-29.
+- **Decision:**
+  - The value of a line is at the middle of what can be seen of it, from border to border including the
+    arrowheads. `label` in the list for `layout` is a share of the same length.
+  - A thin gray frame shows the drawing area, in every diagram.
+  - Shift and a click, or a rectangle drawn with Shift, selects several nodes, which then move together.
+  - With `export = TRUE`, the button "Show grid: on/off" shows a grid to which moved nodes snap. It is
+    off at first and never part of the SVG file.
+- **Why:** vis.js puts the value halfway between the center of the first variable and the base of the
+  arrowhead. The distance from the middle of the visible line is nearly constant, about half the radius
+  of the circle plus half the arrowhead, so it was most apparent on short lines. The rest makes it
+  easier to arrange a diagram by hand.
+- **Alternatives:** an argument for the grid. Not chosen by the implementer: it is a tool for editing, and
+  its use depends on the moment, not on the call; it is also of little use without the buttons
+  that save the result.
+- **Consequences:** the values of loadings and regressions move a little towards the arrowhead. A `label`
+  that was exported by an earlier development version means a slightly different place.
+- **Details of the implementation**, chosen by the implementer:
+  - Values are drawn over the arrowheads, which would cover them on very short lines, but behind the
+    variables, whose names matter more.
+  - Lines of the grid every 25 units, every fourth one darker. The default places of the layouts are not
+    all on them; a node snaps when it is moved, not when the grid is turned on.
+  - The place of the dragged node snaps, and the other selected nodes keep their distances to it.
+  - Only nodes that were selected with Shift have an outline, so a simple click looks as before.
+- **Evidence:** real mouse input in headless Chrome. In four diagrams, the values of all straight lines were
+  within 2.3 units of the middle between the two borders. Selecting, moving together (with attached
+  nodes), snapping, the change of the group and an SVG file that is the same with and without the
+  grid were checked there too. The package tests only check that the code is in the widget.
+- **Decided by:** the maintainer asked for all four, and for a grid that is not saved and has a button; the
+  details as stated.
+
 ## Modification indices
 
 ### 40. `modification_indices()`: p-values, power and a decision for the modification indices of lavaan

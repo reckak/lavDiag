@@ -58,8 +58,8 @@ regressions and covariances. Any color of R (see \code{\link[grDevices:colors]{g
 transparency is ignored, because it shows the size of the estimate. Default
 \code{c("black", "black")}.}
 
-\item{export}{Logical; add buttons that save the diagram, with all changes made with the mouse, as
-an SVG file and its layout as R code? Default \code{FALSE}. See \emph{Saving an edited diagram}.}
+\item{export}{Logical; add buttons that show a grid and save the diagram, with all changes made
+with the mouse, as an SVG file and its layout as R code? Default \code{FALSE}. See \emph{Saving an edited diagram}.}
 }
 \value{
 A list of \pkg{visNetwork} \code{htmlwidget}s:
@@ -121,6 +121,11 @@ diagram}.
 Nodes can be moved with the mouse in every layout. A variable takes its residual and its
 intercept along, but not the variables it is connected with. A residual or an intercept can
 also be moved alone and then keeps its new place next to the variable.
+
+To move several nodes together, select them while you hold the Shift key: click them one by one
+(a second click removes a node again), or draw a rectangle around them from an empty place. The
+selected nodes have a blue outline. Then drag one of them, with or without Shift. A click without
+Shift ends the selection.
 }
 
 \section{Editing the lines with the mouse}{
@@ -143,7 +148,11 @@ As with moved variables, these changes are only in the displayed diagram, and a 
 
 \section{Saving an edited diagram}{
 
-With \code{export = TRUE}, the diagram has two buttons.
+With \code{export = TRUE}, the diagram has three buttons.
+
+\emph{Show grid} turns a grid behind the diagram on and off. While it is shown, a variable that is
+moved snaps to its lines, which are 25 units apart, every fourth one darker. Selected nodes
+keep their distances when they are moved together. The grid is not saved.
 
 \emph{SVG} saves the diagram as a vector graphic, e.g. for an article. The file contains the complete
 diagram as it is shown, with all changes made with the mouse, at any zoom, but without the heading.
@@ -166,7 +175,8 @@ contains all variables. Without it, the default layout is used.
 left. A covariance starts at the variable that is named first.
 \item \code{skew}, from -0.5 (the curve leans to the start of the line) to 0.5 (to its end). The
 default 0 is a symmetric curve. Without effect on straight lines.
-\item \code{label}, the position of the value from 0 (start of the line) to 1 (end).
+\item \code{label}, the position of the value on the visible part of the line, from 0 (start) to 1
+(end). The default 0.5 is its middle.
 \item \code{angle} of the loop of a variance (\code{"x1 ~~ x1"}) in degrees: 0 is right of the variable, 90
 above it.
 }

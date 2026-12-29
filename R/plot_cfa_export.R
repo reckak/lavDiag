@@ -185,7 +185,9 @@
   })
 }
 
-#' JavaScript for the buttons that show the layout as R code and save the diagram as SVG
+#' JavaScript for the buttons: grid, diagram as SVG, layout as R code
+#'
+#' The grid itself is part of `.js_edit_nodes()`. It is off at first.
 #'
 #' The code contains the type of the layout, the positions of all variables (also those of other
 #' groups), attached nodes that are not at their default place next to the variable, and the
@@ -304,7 +306,8 @@
           'border-radius: 4px; padding: 4px 10px; cursor: pointer; ',
         bar = make('div', 'position: absolute; top: 4px; right: 4px; z-index: 10; display: flex; ' +
           'gap: 4px;'),
-        save = make('button', look, 'SVG'), open = make('button', look, 'R code'),
+        grid = make('button', look, 'Show grid: off'), save = make('button', look, 'SVG'),
+        open = make('button', look, 'R code'),
         panel = make('div', 'display: none; position: absolute; top: 36px; right: 4px; z-index: 11; ' +
           'box-sizing: border-box; width: min(680px, calc(100% - 8px)); ' +
           'height: min(380px, calc(100% - 44px)); padding: 10px; background: #fff; ' +
@@ -315,7 +318,8 @@
         row = make('div', 'display: flex; gap: 8px; align-items: center; font: 13px sans-serif;'),
         copy = make('button', look, 'Copy'), close = make('button', look, 'Close'),
         status = make('span', 'color: #333;');
-    save.type = open.type = copy.type = close.type = 'button';
+    grid.type = save.type = open.type = copy.type = close.type = 'button';
+    grid.title = 'Show a grid to which moved variables snap; it is not saved';
     save.title = 'Save the diagram as an SVG file';
     open.title = 'Show the current layout as R code';
     open.setAttribute('aria-expanded', 'false');
@@ -328,12 +332,27 @@
     panel.appendChild(text);
     panel.appendChild(row);
     if (getComputedStyle(el).position === 'static') el.style.position = 'relative';
+    bar.appendChild(grid);
     bar.appendChild(save);
     bar.appendChild(open);
     el.appendChild(bar);
     el.appendChild(panel);
     var tabs = el.querySelector('.lavdiag-tabs');
-    if (tabs) tabs.style.paddingRight = '130px';
+    if (tabs) tabs.style.paddingRight = '250px';
+
+    // In a narrow window, the heading moves to the left and is cut before the buttons
+    function placeHeading() {
+      var title = document.getElementById('title' + el.id), text = document.createRange(),
+          room = bar.offsetWidth + 12;
+      text.selectNodeContents(title);
+      var narrow = el.clientWidth < 2 * room + text.getBoundingClientRect().width;
+      title.style.textAlign = narrow ? 'left' : 'center';
+      title.style.marginRight = narrow ? room + 'px' : '';
+      title.style.overflow = narrow ? 'hidden' : '';
+      title.style.textOverflow = 'ellipsis';
+      title.style.whiteSpace = 'nowrap';
+    }
+    if (!tabs && window.ResizeObserver) new ResizeObserver(placeHeading).observe(el);
 
     function toggle(show) {
       panel.style.display = show ? 'flex' : 'none';
@@ -361,6 +380,11 @@
         report(false);
       }
     }
+    grid.addEventListener('click', function() {
+      net.lavDiagGrid = !net.lavDiagGrid;
+      grid.textContent = 'Show grid: ' + (net.lavDiagGrid ? 'on' : 'off');
+      net.redraw();
+    });
     save.addEventListener('click', function() {
       var title = document.getElementById('title' + el.id).textContent,
           tab = el.querySelector('.lavdiag-tabs button[aria-selected=true]'),

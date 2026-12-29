@@ -82,7 +82,7 @@ pc_side <- function(w, edge) {
 
 # Data of the tabs: label, title, nodes and edges of every group
 pc_tabs <- function(w) {
-  lapply(w[[1]]$jsHooks$render[[3]]$data, function(g) {
+  lapply(w[[1]]$jsHooks$render[[4]]$data, function(g) {
     for (k in c("nodes", "edges")) {
       g[[k]] <- as.data.frame(lapply(g[[k]], unclass), check.names = FALSE)
     }
@@ -503,11 +503,12 @@ test_that("tabs show the values of every group in one widget", {
   w <- pc_plot("groups", standardized = "std.all", layout = "tree", variances = "nodes",
                intercepts = TRUE, groups = "tabs")
   expect_length(w, 1)
-  # Both kinds of diagrams correct the tooltips of the edges and let the user edit them (their
-  # effect needs a browser)
+  # Both kinds of diagrams correct the tooltips of the edges and let the user edit edges and nodes
+  # (the effect needs a browser); the code for the nodes relies on that for the edges
   for (p in c(sep, w)) {
     expect_identical(p$jsHooks$render[[1]]$code, .js_edge_tooltips(), ignore_attr = TRUE)
     expect_identical(p$jsHooks$render[[2]]$code, .js_edit_edges(), ignore_attr = TRUE)
+    expect_identical(p$jsHooks$render[[3]]$code, .js_edit_nodes(), ignore_attr = TRUE)
   }
   tabs <- pc_tabs(w)
   expect_identical(vapply(tabs, `[[`, "", "label"), lavaan::lavInspect(fit, "group.label"))
