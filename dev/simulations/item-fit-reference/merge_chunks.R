@@ -7,7 +7,8 @@
 # dataset, lavaan, R and operating system) and one line per cell in progress.log.
 #
 # Nothing is written unless every cell passes the checks: all its chunks have the same R, size of
-# the misfit, version of lavaan and references, no dataset occurs twice, and none is missing
+# the misfit, version of lavaan and references, all or none of them have ML scores (SIM_ML; chunks
+# without a record have them), no dataset occurs twice, and none is missing
 # between 1 and the largest one found. Datasets missing after the largest one cannot be noticed;
 # compare the numbers in progress.log with the plan.
 # A cell file that already exists and differs from the merged one is not overwritten, unless
@@ -54,6 +55,7 @@ merge_cell <- function(cell_id) {
   same("the size of the misfit", function(x) x$cell$size)
   same("the version of lavaan", function(x) x$lavaan$version)
   same("the references", function(x) x$references)
+  same("having ML scores", fi_cell_ml)
   if (length(unique(vapply(x, function(x) x$platform$lavaan_ref, ""))) > 1L) {
     warning(cell_id, ": the chunks have the same version of lavaan but different values of ",
             "SIM_LAVAAN_REF, see chunks.csv.", call. = FALSE)
@@ -75,7 +77,9 @@ merge_cell <- function(cell_id) {
   cell   <- x[[1L]]$cell
   cell$R <- x[[1L]]$R
   cell$n <- max(reps)
-  list(cell = cell, R = x[[1L]]$R, lavaan = x[[1L]]$lavaan, datasets = datasets[order(reps)])
+  # `ml` as recorded in the chunks; older ones have no record, and their merged file has none
+  c(list(cell = cell, R = x[[1L]]$R, lavaan = x[[1L]]$lavaan), x[[1L]][intersect("ml", names(x[[1L]]))],
+    list(datasets = datasets[order(reps)]))
 }
 
 all_cells <- fi_cells()$id
@@ -113,8 +117,9 @@ for (i in ids) {
   tmp <- paste0(target[[i]], ".tmp")
   saveRDS(x, tmp)
   if (!file.rename(tmp, target[[i]])) stop("Cannot rename ", tmp, ".", call. = FALSE)
-  say(sprintf("%s: R = %d, %d datasets merged from %d chunks (%.1f s each), lavaan %s, %d not analysed",
-              i, x$R, length(x$datasets), sum(id == i), seconds(x), x$lavaan$version,
+  say(sprintf("%s: R = %d%s, %d datasets merged from %d chunks (%.1f s each), lavaan %s, %d not analysed",
+              i, x$R, if (fi_cell_ml(x)) "" else ", no ML scores", length(x$datasets), sum(id == i),
+              seconds(x), x$lavaan$version,
               sum(status_of(x) != "ok")))
   failed <- sum(vapply(x$datasets, function(d) sum(vapply(d$rescored, `[[`, 0, "failed")) > 0, NA))
   if (failed) say("  WARNING: the re-scoring of extreme scores failed in ", failed, " datasets (datasets.csv)")

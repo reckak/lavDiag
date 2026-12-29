@@ -2,9 +2,12 @@
 
 Developer material, not part of the built package (`dev/` is in `.Rbuildignore`).
 
-**Status: the study has run** (25 and 26 December 2026): 50 of the 52 cells, on two machines; which
+**Status: the study has run** (25 and 26 December 2026): 50 of its 52 cells, on two machines; which
 cells, where and with how many datasets is in "Results". No decision about the package has been
-taken; the questions are listed in `dev/decisions.md`, "Open questions".
+taken; the questions are listed in `dev/decisions.md`, "Open questions". 68 cells with other
+response formats and with two groups were added on 29 December 2026 ("Design", "Limits of
+validity"). **They have not been computed yet**; "Results" and "Limitations" describe the first 52
+cells only.
 
 ## Question
 
@@ -30,8 +33,8 @@ refitted to every simulated dataset?
   - `ceiling`: 0.8 min(eta, size);
   - `crossload` (three factors only): 0.8 eta_1 + size eta_2.
 
-  The fitted model is always the linear one without the cross-loading. 52 cells (`fi_cells()` in
-  `common.R`).
+  The fitted model is always the linear one without the cross-loading. 52 cells (rows 1 to 52 of
+  `fi_cells()` in `common.R`; for the others see "Limits of validity").
 - **Scores.** `ml`: `factor_scores()` with its defaults; `pv`: `plausible_values()` with 5 draws,
   statistics pooled over the draws (root of the mean squared RMSD, mean of Q1); `pv1`: the first
   draw only; `true`: the true latent values, observed statistics only.
@@ -60,6 +63,62 @@ refitted to every simulated dataset?
   replicates of a dataset.
 - **Datasets that are not analysed**: no convergence, an improper solution (plausible values need a
   proper one) or an absent category. `datasets.csv` counts them.
+
+### Limits of validity
+
+Rows 53 to 120 of `fi_cells()`, for the refit reference and without ML scores (`SIM_ML=0`; `pv`,
+`pv1`, `true` and the exact test remain). Everything not mentioned here is as above.
+
+**Other response formats**, one group, 56 cells. The thresholds are the same for all items and give
+these proportions for a standard normal y\*:
+
+| Type | Categories | Proportions in % |
+|---|---|---|
+| `ord2` | 2 | 50 / 50 |
+| `ord2s` | 2 | 80 / 20 |
+| `ord5` | 5 | 10 / 20 / 40 / 20 / 10 |
+| `ord5s` | 5 | 40 / 30 / 15 / 10 / 5 |
+
+Each type with 6 and 12 items, N = 300 and 1000, and the conditions `correct`, `quadratic` and
+`ceiling`; with 4 items, N = 300 and 1000, `correct` only. The sizes of the misfits are those of the
+items with three categories (0.15 and 0.50). They were not chosen again for each format, so the power
+for different formats must not be compared as if the misfit were equally visible in all of them.
+
+**Two groups**, model `one06g2`, 12 cells: 6 items, continuous or with three equally likely
+categories, total N = 600 or 1000 in two groups of equal size, `correct`, `quadratic` and `ceiling`.
+
+- **Data.** Loadings, intercepts or thresholds, and residual variances of y\* are the same in both
+  groups. The latent variable is N(0, 1) in group 1 and N(0.5, 1.2^2) in group 2. Only the last item
+  in group 1 misfits; group 2 follows the model.
+- **Fitted model.** `std.lv = TRUE` with `group.equal = c("loadings", "intercepts")`, for ordinal items
+  `c("loadings", "intercepts", "thresholds")`. Free in group 2 only: the mean and variance of the
+  latent variable and, with ordinal items, the 6 scale factors `~*~`. The residual variances of
+  continuous items are free in both groups. `"intercepts"` is needed for ordinal items too: with
+  loadings and thresholds alone, lavaan frees the 6 intercepts in group 2 and fixes the latent mean at
+  0 there. That is a weaker model, and the generated latent values (`true`) would not be on its scale.
+- **Unit of analysis**: an item in a group, 12 per dataset, each with its own statistic and p-value.
+  Residuals are averaged in bins of the cases of that group (`"auto"` uses the size of the group).
+  Holm's correction runs over the 12 units, so R = 239. Every group needs all categories of an item.
+- **Summaries.** In `summary.csv`, `power` is the rate for the misfitting item in group 1,
+  `same_item_g2` that for the same item in group 2, and `others` that for the 10 other units;
+  `reject_g1` and `reject_g2` give the level of the correct model by group. These columns exist only in
+  directories that have cells with two groups. `units.csv` has the rates of every single unit, with the
+  columns `item`, `group` and `role`.
+
+`check_limits.R` checks the code for these cells (`check_limits.log`, `check_limits_fork.log`):
+
+- the proportions, means and variances of generated data in each group, and those of data simulated
+  from a fit against the model-implied values of lavaan in each group, scale factors included;
+- a two-group model without equality constraints against one-group analyses of the data of each group:
+  with the same estimates and scores the statistics are identical;
+- `fi_with_data()` with two groups against an object made through the interface of lavaan: no
+  difference in scores, plausible values and `augment()`;
+- the refit reference and the observed statistics against plain calls, for all new types and two
+  groups: relative differences of the statistics below 1e-12;
+- results without ML scores are identical to those with them;
+- dataset 1 of cells computed on 25 and 26 December is reproduced exactly.
+
+### Order of the cases
 
 Prediction and score order the cases of these models in the same way, because every item loads on
 one factor and all loadings are positive. `summary.csv` therefore has one row, `by = "both"`,
@@ -299,6 +358,26 @@ GitHub the range over the chunks in `chunks.csv`), and the time of the runs (`pr
   `one06_ord_N300_correct`, refit reference, fork, took 3.2 minutes instead of 4.8 (64.5 instead of
   57.6 seconds per dataset and process). The results were identical. This benchmark is not tracked.
 
+**Cells of "Limits of validity"** (`timing_limits.R`, `results_timing/timing_limits.csv`): refit
+reference with the default R, fork, no ML scores, this machine with 6 workers, two datasets of each
+correct model, 29 December 2026. Mean seconds per dataset (the two differ by at most 3%):
+
+| Design | N = 300 | N = 1000 |
+|---|---|---|
+| `one04_ord2s` / `one04_ord5s` | 34 / 29 | 67 / 72 |
+| `one06_ord2` / `ord2s` / `ord5` / `ord5s` | 50 / 52 / 56 / 54 | 100 / 112 / 124 / 118 |
+| `one12_ord2` / `ord2s` / `ord5` / `ord5s` | 184 / 195 / 209 / 192 | 372 / 403 / 480 / 458 |
+| `one06g2_cont`, N = 600 and 1000 | 40 | 42 |
+| `one06g2_ord`, N = 600 and 1000 | 181 | 245 |
+| for comparison: `one12_ord` | 191 | 399 |
+
+- More categories cost little: with 12 items and N = 1000, 5 categories take 15 to 20% longer than
+  three, which take 7% longer than `ord2`.
+- `one12_ord` took 115 to 198 (N = 300) and 290 to 379 seconds (N = 1000) on GitHub, with ML scores.
+  The times above are thus close to those of the slowest jobs there.
+- All 52 datasets were analysed. Replicates were drawn again in 4 of them, 7 in all, each because of an
+  improper solution (`one04_ord2s`, `one06_ord2_N300`); no replicate lacked a category.
+
 ## How to run
 
 From the repository root. All processes load the code of the working tree (`pkgload::load_all()`),
@@ -306,6 +385,7 @@ not the installed lavDiag: do not change `R/` or `common.R` during a run.
 
 ```sh
 Rscript dev/simulations/item-fit-reference/check.R      # 5 minutes
+Rscript dev/simulations/item-fit-reference/check_limits.R      # 6 to 8 minutes
 Rscript dev/simulations/item-fit-reference/timing.R     # 15 minutes; timing_fork.csv with SIM_LAVAAN_LIB
 SIM_WORKERS=2 Rscript dev/simulations/item-fit-reference/pilot.R <part>   # parts in its header
 SIM_WORKERS=6 Rscript dev/simulations/item-fit-reference/run_study.R      # the full study
@@ -314,7 +394,8 @@ Rscript dev/simulations/item-fit-reference/summarise.R
 
 `run_study.R` takes its settings from environment variables (all in its header): `SIM_WORKERS`,
 `SIM_DATASETS`, `SIM_DATASETS_MISFIT`, `SIM_R`, `SIM_CELLS`, `SIM_REFERENCE`, `SIM_BLOCK`,
-`SIM_LAVAAN_LIB`, `SIM_MODE`, `SIM_OUT`. Cells run one after another, the datasets of a cell in parallel.
+`SIM_ML`, `SIM_LAVAAN_LIB`, `SIM_MODE`, `SIM_OUT`. Cells run one after another, the datasets of a cell in
+parallel.
 
 **Choosing the references.** `SIM_REFERENCE` is `fixed,refit` (default), `fixed` or `refit`. Every
 stored dataset holds the references computed for it. A later run computes only what is missing: with
@@ -323,6 +404,13 @@ is. It must use the same R. It computes the observed statistics again and stops 
 the stored ones, which would mean that the code or lavaan has changed. A cell may hold the refit
 reference for some of its datasets only (`fixed` and `refit` in `datasets.csv`, `n` in
 `summary.csv`).
+
+**Without ML scores.** `SIM_ML=0` leaves the ML scores out of the observed statistics and of both
+references. The results for `pv`, `pv1` and `true` are identical, because ML scores use no random
+numbers (`check_limits.R`, section 3). Every cell and chunk records the setting (`ml`; files without
+it have ML scores). `run_study.R` does not continue a cell that has the other setting,
+`merge_chunks.R` does not combine chunks with different settings, and `summary.csv` has no rows `ml`
+for cells without ML scores.
 
 **Stopping and resuming.** Stop the main process at any time (Ctrl+C). To resume, start the same
 command again: finished datasets are skipped. The file of a cell is written after every block of
@@ -352,10 +440,12 @@ SIM_OUT=results_refit_smoke SIM_WORKERS=2 SIM_DATASETS=16 SIM_DATASETS_MISFIT=16
 | `binned_stat.R` | the statistic: `item_bin_stat()` and the fast version of the study |
 | `common.R` | design, data generators, reference, analysis of one dataset |
 | `check.R`, `check.log`, `check_fork.log` | checks of the code and their output with lavaan 0.7-4 and with the fork |
+| `check_limits.R`, `check_limits.log`, `check_limits_fork.log` | the same for the other response formats, two groups and `SIM_ML=0`; dataset 1 of earlier cells |
 | `pilot.R`, `results_pilot/*.csv` | sizes of the misfit |
 | `timing.R`, `results_timing/timing.csv`, `timing_fork.csv`, `timing_part.csv` | computing times with lavaan 0.7-4, with the fork, and with lavaan 0.7-4 under the load of the fork timing |
+| `timing_limits.R`, `results_timing/timing_limits.csv` | computing times of the cells of "Limits of validity", with the fork |
 | `run_study.R` | runner; one `.rds` per cell and `progress.log` in `results/` |
-| `summarise.R` | `summary.csv` (columns in its header) and `datasets.csv` of a results directory |
+| `summarise.R` | `summary.csv` (columns in its header) and `datasets.csv` of a results directory, `units.csv` if it has cells with two groups |
 | `run_chunk.R`, `merge_chunks.R`, `chunk_plan.R` | the study in chunks, see "Running on GitHub Actions" |
 | `readme_tables.R`, `variants.csv` | tables of "Results"; means over groups of cells for every form of the statistic |
 | `compare_lavaan.R` | the same cell with two versions of lavaan: `results_cran/compare_lavaan.csv` |
@@ -676,14 +766,19 @@ started by hand.
 - 500 MB of artifacts on the Free plan. The stored cells take 4 to 18 KB per dataset, and the workflow
   stores every dataset twice, in a chunk and in the merged cell. The artifacts are kept for 14 days.
 
-**Size of the chunks.** The defaults (cells `_ord_`, refit reference, 100 datasets per job) give 60
-jobs. A job lost to the time limit saves nothing. With 4 processes a job takes about a quarter of
-the number of datasets times the seconds per dataset ("What the study took" in "Timings"). The
+**Size of the chunks.** The defaults (cells `_ord_`, refit reference, 100 datasets per job) gave 60
+jobs. They now give 74, because `_ord_` also matches the cells `one06g2_ord_*`; the first 26 ordinal
+cells are `^(one|three)[0-9]+_ord_`. A job lost to the time limit saves nothing. With 4 processes a
+job takes about a quarter of the number of datasets times the seconds per dataset ("What the study took" in "Timings"). The
 slowest design, `one12_ord_N1000`, took 290 to 379 seconds with the fork and the refit reference,
 that is 2.0 to 2.6 hours for 100 datasets. Computed from the timings, not measured: both references
 with the fork, 829 seconds or 5.8 hours for 100 datasets (use `chunk` = 50); `three09_ord_N1000`
 with lavaan 0.7-4, 2259 seconds or 15.7 hours (use `chunk` = 25). Jobs of the same cell differed by
 up to 1.8 times in speed.
+
+For the cells of "Limits of validity" the slowest design is `one12_ord5_N1000`. At the speed of this
+machine 50 datasets of it take about 1.7 hours with 4 processes, and 100 datasets of `one12_*_N300`
+or `one06g2_ord_*` 1.5 and 1.7 hours at most (computed from the timings, not measured).
 
 **Starting a run.** In the Actions tab, choose `item-fit-study.yaml` and "Run workflow", or:
 
@@ -696,7 +791,13 @@ gh workflow run item-fit-study.yaml --ref <branch> \
 file is on the default branch
 (<https://docs.github.com/en/actions/how-tos/manage-workflow-runs/manually-run-a-workflow>, read on
 2026-12-26). The input `lavaan` is a reference for the package pak, or `cran` for the CRAN release.
-The default is the commit of the fork described in "Another lavaan".
+The default is the commit of the fork described in "Another lavaan". The input `ml` is `SIM_ML`: `1`
+(default) or `0`, without ML scores, as intended for the cells of "Limits of validity":
+
+```sh
+gh workflow run item-fit-study.yaml --ref <branch> \
+  -f cells='^one06g2_' -f ml=0 -f out=results_actions_g2
+```
 
 **When a job fails.** `merge` runs only if all chunks succeeded. Use "Re-run failed jobs" on the
 page of the run, or `gh run rerun <run-id> --failed`, within 30 days. GitHub then also runs the
@@ -714,8 +815,8 @@ SIM_OUT=results_actions Rscript dev/simulations/item-fit-reference/merge_chunks.
 SIM_OUT=results_actions Rscript dev/simulations/item-fit-reference/summarise.R
 ```
 
-The merge stops if chunks of a cell differ in R, size of the misfit, version of lavaan or references,
-if a dataset occurs twice, or if one is missing before the largest one found. It cannot notice
+The merge stops if chunks of a cell differ in R, size of the misfit, version of lavaan, references or
+`SIM_ML`, if a dataset occurs twice, or if one is missing before the largest one found. It cannot notice
 missing datasets after the largest one.
 
 **Another platform.** Every chunk records its R version, operating system and source of lavaan, and

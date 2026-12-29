@@ -10,7 +10,12 @@ source(file.path("dev", "simulations", "item-fit-reference", "common.R"))
 options(width = 200)
 dirs <- c("results", "results_actions_one04", "results_actions_one12_n300",
           "results_actions_three09_n300", "results_actions_n1000")
-s <- do.call(rbind, lapply(dirs, function(d) utils::read.csv(file.path(FI_DIR, d, "summary.csv"))))
+s <- lapply(dirs, function(d) utils::read.csv(file.path(FI_DIR, d, "summary.csv")))
+cols <- unique(unlist(lapply(s, names)))    # directories with two-group cells have more columns
+s <- do.call(rbind, lapply(s, function(d) {
+  d[setdiff(cols, names(d))] <- NA
+  d[cols]
+}))
 stopifnot(!anyDuplicated(s[c("id", "reference", "scores", "by", "stat", "n_bins", "method")]))
 s$id     <- factor(s$id, fi_cells()$id)
 s$design <- paste(s$model, s$type, paste0("N", s$N), sep = "_")
@@ -45,7 +50,7 @@ for (st in c("rmsd", "q1")) {
 
 # Means over groups of cells. Crossload cells are left out: no variant has power there
 groups <- list(
-  "continuous, all designs"          = once$type == "cont",
+  "continuous, all designs"          = once$type == "cont" & fi_groups(once$model) == 1L,
   "ordinal, 6 and 12 items"          = once$type == "ord" & once$model %in% c("one06", "one12"),
   "ordinal, 4 items or 3 per factor" = once$type == "ord" & once$model %in% c("one04", "three09")
 )

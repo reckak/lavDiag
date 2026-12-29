@@ -1,0 +1,5 @@
+"cell","from","to","datasets","not_analysed","sec_per_dataset","lavaan","lavaan_ref","R_version","os"
+"three09_ord_N300_crossload",1,50,50,8,89.8,"0.7.4.3533","github::reckak/lavaan@fc0401c9755e9ab00ca7a02619779de87203cfb4","R version 4.6.2 (2026-10-29)","Linux 7.0.0-1021-aws"
+"three09_ord_N300_crossload",51,100,50,15,111.63,"0.7.4.3533","github::reckak/lavaan@fc0401c9755e9ab00ca7a02619779de87203cfb4","R version 4.6.2 (2026-10-29)","Linux 7.0.0-1024-azure"
+"three09_ord_N1000_crossload",1,50,50,1,228.6,"0.7.4.3533","github::reckak/lavaan@fc0401c9755e9ab00ca7a02619779de87203cfb4","R version 4.6.2 (2026-10-29)","Linux 7.0.0-1024-azure"
+"three09_ord_N1000_crossload",51,100,50,2,150.86,"0.7.4.3533","github::reckak/lavaan@fc0401c9755e9ab00ca7a02619779de87203cfb4","R version 4.6.2 (2026-10-29)","Linux 7.0.0-1024-azure"
