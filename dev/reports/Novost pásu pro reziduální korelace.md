@@ -37,7 +37,7 @@ Závěr pro SEM se opírá o několik nezávislých kontrol. Prošli jsme názvy
 | [Ludlow 1986](https://doi.org/10.1177/014662168601000301) | ano, ale rezidua jednotlivých odpovědí v Q-Q grafu | ne, tři simulované soubory s novým odhadem | ne | ne | Raschův model s ratingovou škálou | PT |
 | [Levy et al. 2009](https://doi.org/10.1177/0146621608329504) | ne, každá dvojice zvlášť | bayesovská (posterior predictive), 500 výběrů | p-hodnota pro každou dvojici | ne, mnohonásobné testování neřeší | 2PL IRT; Q3, reziduální kovariance aj. | PT |
 
-Za zmínku v článku stojí i Chen, de la Torre a Zhang (2013), na které se odvolává postup v CDM a TAM. Největší z-skór reziduální korelace srovnávají s Bonferroniho hranicí a SE je 1/√(N−3), tedy bez vlivu odhadu parametrů. Test byl v jejich simulaci konzervativní: správný model zamítl nejvýš v 1 % případů při hladině 5 % ([Chen et al. 2013](https://doi.org/10.1111/j.1745-3984.2012.00185.x), PT, s. 127–133). Shi, Maydeu-Olivares a DiStefano (2018) navrhují orientační hodnoty pro největší standardizované reziduum (0,10 a 0,15). Výslovně ale uvádějí, že jde o populační hodnoty, ne o hranice pro výběr ([rukopis](https://par.nsf.gov/servlets/purl/10099156), PT; hodnota 0,10 jen V).
+Za zmínku v článku stojí i Chen, de la Torre a Zhang (2013), na které se odvolává postup v CDM a TAM. Největší z-skór reziduální korelace srovnávají s Bonferroniho hranicí a SE je 1/√(N−3), tedy bez vlivu odhadu parametrů. Test byl v jejich simulaci konzervativní: správný model zamítl nejvýš v 1 % případů při hladině 5 % ([Chen et al. 2013](https://doi.org/10.1111/j.1745-3984.2012.00185.x), PT, s. 127–133). Shi, Maydeu-Olivares a DiStefano (2018) navrhují orientační hodnoty pro největší standardizované reziduum (0,10 a 0,15). Výslovně ale uvádějí, že jde o populační hodnoty, ne o hranice pro výběr ([rukopis](https://par.nsf.gov/servlets/purl/10099156), PT, s. 2 a 28–30).
 
 Nejsilnější věcný argument pro nový postup dává srovnání s Debelakem a Kollerem a s CDM. Pás v Q-Q grafu z balíčku car nepočítá se závislostí mezi dvojicemi položek a SE v CDM závisí jen na n. Výběry z N(0, QΓQ′/n) zahrnují závislost reziduí i odhad parametrů. *(Úsudek z kódu a dokumentace, autoři to takto neformulují.)*
 
@@ -45,11 +45,11 @@ Nejsilnější věcný argument pro nový postup dává srovnání s Debelakem a
 
 Byukusenge et al. (2022, s. 130) sami upozorňují, že by bylo nepříjemné, kdyby hranici překročilo jen druhé největší reziduum, a největší ne. Jejich hranice jsou pro každé pořadí zvlášť. Simultánní pás s jedním společným rozhodnutím tento problém řeší, takže je to vhodná motivace v úvodu článku.
 
-Buja a Eyuboglu (1992, s. 510 a 518) naopak připomínají, že v paralelní analýze je závěr od druhého pořadí dál jen kvazi-inferenční: po potvrzení první složky už úplná nezávislost není zajímavou nulovou hypotézou. Společný pás ani test nemají. Pro článek z toho plyne formulace, kterou je třeba dodržet: pás testuje celý model najednou a nižší pořadí nejsou samostatné testy dalších chyb. *(Přenos na reziduální korelace je úsudek.)*
+Buja a Eyuboglu (1992, s. 510) naopak připomínají, že v paralelní analýze je závěr od druhého pořadí dál jen kvazi-inferenční: po potvrzení první složky už úplná nezávislost není zajímavou nulovou hypotézou. Společný pás ani test nemají. Pro článek z toho plyne formulace, kterou je třeba dodržet: pás testuje celý model najednou a nižší pořadí nejsou samostatné testy dalších chyb. *(Přenos na reziduální korelace je úsudek.)*
 
 ### Vztah ke Guo a Tangovi
 
-Jejich statistika je největší absolutní rozdíl mezi výběrovou kovariancí (nebo korelací) a strukturou s odhadnutými parametry. Simulace přičítá opravu prvního řádu za odhad parametrů (rov. 11–15, s. 343–346). Když se za strukturu dosadí Σ(θ) modelu CFA, mají jejich simulované hodnoty stejnou kovarianci jako výběry z N(0, QΓQ′/n) s Γ bez předpokladu normality. *(Úsudek z rovnic, autoři CFA ani SEM nezmiňují.)* Reference pro první pořadí je tedy zvláštní případ známé myšlenky. Nové zůstávají další pořadí, pás a společná p-hodnota, ordinální, smíšená a neúplná data a zavedení do SEM. V článku je proto nutné Guo a Tanga citovat u popisu metody, ne jen v úvodu.
+Jejich statistika je největší absolutní rozdíl mezi výběrovou kovariancí (nebo korelací) a strukturou s odhadnutými parametry. Simulace odečítá vliv odhadu parametrů v prvním řádu (rov. 11–15, s. 343–346; samotný člen je v rov. 13, s. 344). Když se za strukturu dosadí Σ(θ) modelu CFA, mají jejich simulované hodnoty stejnou kovarianci jako výběry z N(0, QΓQ′/n) s Γ bez předpokladu normality. *(Úsudek z rovnic, autoři CFA ani SEM nezmiňují.)* Reference pro první pořadí je tedy zvláštní případ známé myšlenky. Nové zůstávají další pořadí, pás a společná p-hodnota, ordinální, smíšená a neúplná data a zavedení do SEM. V článku je proto nutné Guo a Tanga citovat u popisu metody, ne jen v úvodu.
 
 ### Kde se podklady rozcházely
 
@@ -76,7 +76,7 @@ Navržená formulace přínosu:
 
 > To our knowledge, no reference band has been proposed for the ordered absolute residual correlations of a fitted structural equation model. Extending simulated critical values for the largest residual correlation in Rasch models (Christensen et al., 2017) and hopper plots (Fife et al., 2023), we draw residual vectors from their asymptotic distribution with a distribution-robust covariance matrix, without refitting the model, and provide rank-wise medians and pointwise limits together with a simultaneous one-sided global envelope and its joint p-value.
 
-Jako motivace se hodí i sama práce Fifea et al. V úvodu rukopisu píší, že není jasné, kdy nenulovou reziduální korelaci brát jako významnou, ale pás ani test nenabízejí ([preprint](https://doi.org/10.31234/osf.io/qm7kj), s. 3, PT). Před citováním ověřte znění a stranu ve vydané verzi.
+Jako motivace se hodí i sama práce Fifea et al. V úvodu píší, že není jasné, kdy nenulovou reziduální korelaci považovat za smysluplnou („meaningful“). Zmiňují pevnou hranici i testy s korekcí p-hodnot, ale vlastní pás ani test nenabízejí ([Fife et al. 2023](https://doi.org/10.1037/met0000468), s. 1457, PT; v [preprintu](https://doi.org/10.31234/osf.io/qm7kj) s. 3).
 
 ## Recenzenti se nejspíš zeptají, co přidává obálka oproti maximu
 
