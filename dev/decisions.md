@@ -1139,7 +1139,7 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
   `p_adjust` was proposed by the agent in the conversation; the maintainer was told and did not object
   before the pull request.
 
-### 55. `hopper_plot()`, `modification_plot()` and `resid_qq()`: interactive version with ggiraph
+### 56. `hopper_plot()`, `modification_plot()` and `resid_qq()`: interactive version with ggiraph
 
 - **Date:** 2026-12-29.
 - **Decision:** two new arguments at the end of the three functions:
