@@ -34,7 +34,9 @@
 #' vis.js draws the value at `getPoint(0.5)`, halfway between the center of a variable, hidden behind
 #' it, and the base of an arrowhead. This is not the middle of what can be seen of the line, the less
 #' so the shorter it is. `drawLabel()` of every edge therefore runs with another `getPoint(0.5)`: a
-#' point on the visible line from border to border, including the arrowheads.
+#' point on the visible line from border to border, including the arrowheads. vis.js draws all values
+#' first, then the nodes, then the arrowheads, which would cover the values of very short lines. Here
+#' the value follows the arrowheads of its edge, unless it would cover a node.
 #'
 #' `net.lavDiagEdits` keeps the edits by variables and operator, not by the id of the edge, because
 #' the tabs of the groups replace the edges. `net.lavDiagEdited()` applies them to the data of an
@@ -181,6 +183,17 @@
       return (a + near.t * (line.lengths[near.index + 1] - a)) / (line.total || 1);
     }
 
+    // Would the value of an edge with its middle at a point cover a part of a node?
+    function isOnNode(edge, p) {
+      var size = edge.labelModule.getSize(), w = size.width / 2, h = size.height / 2;
+      return net.body.nodeIndices.some(function(id) {
+        var node = net.body.nodes[id], dx = Math.max(Math.abs(p.x - node.x) - w, 0),
+            dy = Math.max(Math.abs(p.y - node.y) - h, 0);
+        if (node.options.shape === 'circle') return Math.hypot(dx, dy) < node.shape.radius;
+        return dx < node.shape.width / 2 && dy < node.shape.height / 2;
+      });
+    }
+
     // Position of the value: 0 = start of the visible line, 1 = end
     function labelAt(edge) {
       var edit = edits[edge.lavDiagKey];
@@ -190,20 +203,29 @@
       Object.values(net.body.edges).forEach(function(edge) {
         useVia(edge);
         if (edge.lavDiagKey) return;
-        var item = data.edges.get(edge.id), drawLabel = edge.drawLabel;
+        var item = data.edges.get(edge.id), drawLabel = edge.drawLabel, drawArrows = edge.drawArrows,
+            waiting = null;
         if (!item) return;
         edge.lavDiagKey = keyOf(item);
         edge.drawLabel = function() {
           if (isLoop(edge)) return drawLabel.apply(edge, arguments);
-          var type = edge.edgeType, getPoint = type.getPoint,
-              place = pointAt(visibleOf(edge), labelAt(edge));
+          var place = pointAt(visibleOf(edge), labelAt(edge));
+          if (isOnNode(edge, place)) drawValue(arguments, place); else waiting = arguments;
+        };
+        edge.drawArrows = function() {
+          drawArrows.apply(edge, arguments);
+          if (waiting) drawValue(waiting, pointAt(visibleOf(edge), labelAt(edge)));
+          waiting = null;
+        };
+        function drawValue(values, place) {
+          var type = edge.edgeType, getPoint = type.getPoint;
           type.getPoint = function(t, via) { return t === 0.5 ? place : getPoint.call(type, t, via); };
           try {
-            return drawLabel.apply(edge, arguments);
+            drawLabel.apply(edge, values);
           } finally {
             delete type.getPoint;
           }
-        };
+        }
       });
     });
 

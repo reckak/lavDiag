@@ -1227,7 +1227,9 @@ simulated.
        `getPoint(0.5)`; `drawLabel()` of each edge runs with another point. Its position is a share of
        the visible line (`visibleOf()`): `getPoint()` runs from the center of a node, or from the base
        of an arrowhead, so its middle is not that of the line that can be seen. `getArrowData()` of
-       every `edgeType` is wrapped to know where the arrowheads end.
+       every `edgeType` is wrapped to know where the arrowheads end. The value is drawn after the
+       arrowheads of its edge (`drawArrows()`), which would cover it on very short lines, unless it
+       would cover a node: vis.js draws the arrowheads after the nodes.
      - `net.lavDiagEdits` keeps the edits by variables and operator, because the tabs replace the edges:
        `smooth`, `skew`, `label` (0 to 1 along the visible line) and `angle` (radians). `net.lavDiagEdited()` applies
        them to the data of an edge.

@@ -1496,12 +1496,14 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
 - **Consequences:** the values of loadings and regressions move a little towards the arrowhead. A `label`
   that was exported by an earlier development version means a slightly different place.
 - **Details of the implementation**, chosen by the implementer:
+  - Values are drawn over the arrowheads, which would cover them on very short lines, but behind the
+    variables, whose names matter more.
   - Lines of the grid every 25 units, every fourth one darker. The default places of the layouts are not
     all on them; a node snaps when it is moved, not when the grid is turned on.
   - The place of the dragged node snaps, and the other selected nodes keep their distances to it.
   - Only nodes that were selected with Shift have an outline, so a simple click looks as before.
 - **Evidence:** real mouse input in headless Chrome. In four diagrams, the values of all straight lines were
-  within 1.8 units of the middle between the two borders. Selecting, moving together (with attached
+  within 2.3 units of the middle between the two borders. Selecting, moving together (with attached
   nodes), snapping, the change of the group and an SVG file that is the same with and without the
   grid were checked there too. The package tests only check that the code is in the widget.
 - **Decided by:** the maintainer asked for all four, and for a grid that is not saved and has a button; the

@@ -107,7 +107,7 @@
   can be moved together: select them with Shift and a click, or draw a rectangle around them while
   you hold Shift.
 * The values of loadings and regressions are at the middle of the visible line. They were closer to
-  its start, which was most apparent on short lines.
+  its start, which was most apparent on short lines, where a variable could even cover them.
 * A thin frame shows where the drawing area ends.
 * Lines can be edited with the mouse too: drag a value to move it along its line, a line to change its
   curvature or to let it lean to one of its ends, and the loop of a variance to move it around the variable. A double click restores the
