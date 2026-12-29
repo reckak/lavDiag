@@ -187,10 +187,38 @@ rejection rates.
   groups hardly differed (Table 5, p. 379: .11 to .15). It depends on the items being keyed in one direction (inference), and
   very consistent attentive persons have small values too. The longest string found almost all of them (AUC .999, Figure 1,
   p. 375), so the help page should point to it.
-- Reversed answers to all items and extreme response styles are hard to find with any of the statistics compared
-  by Emons (2008, Tables 3-4, pp. 237-239).
+- Reversed answers to all of 12 items are hard to find with any of the statistics compared by Emons (2008, Table 4, p. 239:
+  .17 to .26 at the level .05, checked). An extreme response style on all 12 items was found more often: .30 to .55 with 3
+  and .46 to .73 with 5 categories; on half of the items only .12 to .32 (Table 3, p. 237, checked).
 - In real data with one instructed item as the criterion, the areas under the curve were only .51 to .66 for all statistics
   (Beck et al., 2019, p. 380; no residual distance among them).
+
+## Response styles
+
+Persons with a response style attend to the items but use the scale in their own way: they prefer the end categories, avoid them,
+or agree or disagree whatever the item says (Kline, 2023, pp. 396-397).
+
+- **A flag does not mean carelessness.** In real data (IPIP-50, N = 6250) the number of end categories a person chose
+  explained most of what could be explained of $l_z$ (summed over the scales): R² rose from .06 to .52 when it was added to twelve other variables
+  (Conijn et al., 2014, Table 3, p. 130; p. 131).
+- **Extreme answers** change the spread of the residuals, not their order. A mean-square residual close to ours was
+  therefore better at finding them than correlations between the answers and the item means (Ferrando et al., 2016, pp. 5,
+  7).
+- **Agreement** can be separated from the trait only if some items are worded negatively (Reise et al., 2016, p. 818). It
+  then shows as a difference between the residuals of the positively and the negatively worded items (Ferrando, 2010, p.
+  220).
+- **Faking and social desirability** show on the items they concern (Ferrando, 2010, p. 220). The Mahalanobis distance of
+  the answers found only .03 to .09 of such persons (Zijlstra et al., 2011, Table 1, p. 199); it is not the residual
+  distance.
+- **Exact rates of the residual distance** for six items: `dev/simulations/person-fit/README.md`, "Response styles".
+  Persons who avoid the ends are never flagged, and agreement with items worded in one direction is hardly ever found.
+- **How strong are styles?** From excerpts only, not in `sources/`: Plieninger (2017,
+  https://doi.org/10.1177/0013164416636655) estimated variances of 1.02 (extreme) and .14 (agreement) on the logit scale
+  for 50 Big Five items, whose traits had .54 to 1.20. Agreement explained 10 to 13% of the item variance in a test of
+  optimism (Maydeu-Olivares & Coffman, 2006, https://doi.org/10.1037/1082-989x.11.4.344) and had a variance of .04 to .05
+  in the BFI-2 (Martins et al., 2023, https://doi.org/10.1590/1413-82712023280401).
+- **Styles can be modelled instead**, so that the test finds what is left (Ferrando et al., 2016, p. 11): agreement by a
+  random intercept, i.e. a factor with equal loadings before recoding (Maydeu-Olivares & Coffman, 2006).
 
 ## Alternatives
 
@@ -255,6 +283,7 @@ The design that follows from this list is in `dev/simulations/person-fit/README.
 - Shares of aberrant persons from 0 to 30%, with the model estimated from the contaminated sample.
 - Several kinds of careless answers: uniform random, around the midpoint, reversed, the same category, on some or all
   items.
+- Response styles: what is flagged besides carelessness, and what is overlooked.
 - One-pass flags against fitting again without the flagged persons.
 
 Rupp (2013) reviews the designs of 2000-2010 and gives advice for ours: decide how many and which persons, how, how many and

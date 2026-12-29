@@ -1,10 +1,10 @@
 # What the design of the study rests on (README.md): how lavaan computes the distance, how long the
 # steps take, how wrong the wrong model is, how many cells there are, and which references are worth a
-# simulation. This is not the study: no rejection rate is estimated from simulated data. Sections 7 and 8
-# compute exact rates for known parameters, 7 as a sum over all answer patterns of six items.
+# simulation. This is not the study: no rejection rate is estimated from simulated data. Sections 7 to 9
+# compute exact rates, 7 and 9 as sums over all answer patterns of six items.
 #   Rscript dev/simulations/person-fit/design_checks.R > dev/simulations/person-fit/design_checks.log
-# About 2 minutes. One section only, so that several can run at the same time:
-#   Rscript dev/simulations/person-fit/design_checks.R <section 1 to 8> [<model, section 5; items, section 7>]
+# About 3 minutes. One section only, so that several can run at the same time:
+#   Rscript dev/simulations/person-fit/design_checks.R <section 1 to 9> [<model, section 5; items, sections 7 and 9>]
 # design_checks.log is put together from such runs, four to six at the same time, so its times are those
 # to expect with several worker processes.
 
@@ -55,10 +55,15 @@ pf_syntax <- function(par) {
   paste0("f", names(items), " =~ ", vapply(items, paste, "", collapse = " + "), collapse = "\n")
 }
 
-# Estimates as in the study: no standard errors, no tests; DWLS gives the estimates of WLSMV
-pf_fit <- function(y, par, ...) {
+# Estimates as in the study: no standard errors, no tests; DWLS gives the estimates of WLSMV. With `weights`,
+# the share of every row in a population, they are the estimates for this population.
+pf_fit <- function(y, par, weights = NULL, ...) {
   ordered <- colnames(y)[!vapply(par$tau, is.null, NA)]
   set <- list(model = pf_syntax(par), data = as.data.frame(y), std.lv = TRUE, se = "none", test = "none", ...)
+  if (!is.null(weights)) {
+    set$data$w <- weights / mean(weights)
+    set$sampling.weights <- "w"
+  }
   set <- c(set, if (length(ordered)) list(ordered = ordered, estimator = "DWLS") else list(meanstructure = TRUE))
   suppressWarnings(do.call(lavaan::cfa, set))
 }
@@ -192,6 +197,88 @@ pf_scaled <- function(d2_sim, scores_sim, d2, scores, df, k = 10L) {
   list(sim = standard(d2_sim, name(scores_sim)), own = standard(d2, name(scores)))
 }
 
+# Exact rates for six items -----------------------------------------------------------
+
+# Probability of every answer pattern (rows of y) at every factor value
+pf_pattern <- function(y, par, eta) {
+  Reduce(`*`, lapply(seq_len(ncol(y)), function(j) {
+    z <- outer(c(-Inf, par$tau[[j]], Inf), par$lambda[j] * eta, "-") / sqrt(par$theta[j])
+    apply(stats::pnorm(z), 2L, diff)[y[, j], ]
+  }))
+}
+
+# For every pattern the sum of `mass` over the patterns with at least this value; one column per factor value
+pf_at_least <- function(value, mass) {
+  mass <- as.matrix(mass)[order(-value), , drop = FALSE]
+  apply(mass, 2L, cumsum)[findInterval(-value, sort(-value)), , drop = FALSE]
+}
+
+# All answer patterns of one factor with six items: their probabilities if the parameters `par` hold, and their
+# p-values with every reference (without `near`, `post` and `ctad` if replicates = FALSE)
+pf_exact <- function(par, replicates = TRUE) {
+  y   <- as.matrix(expand.grid(rep(list(seq_len(length(par$tau[[1L]]) + 1L)), 6L)))
+  colnames(y) <- paste0("y", 1:6)
+  own <- pf_distance(y, par, nodes = 81L)
+  d   <- round(own$d2, 9)                                # equal distances are ties
+  s   <- own$scores[, 1L]
+  eta     <- seq(-5.975, 5.975, by = 0.05)               # no value on the border of two groups
+  prior   <- stats::dnorm(eta) / sum(stats::dnorm(eta))
+  pattern <- pf_pattern(y, par, eta)                     # patterns x factor values
+  mass    <- drop(pattern %*% prior)                     # share of the pattern in the population
+  # scaled: the two models are fitted to 20000 persons, a systematic sample of the patterns sorted by score
+  sorted <- order(s, d)
+  drawn  <- sorted[findInterval((seq_len(20000L) - 0.5) / 20000, cumsum(mass[sorted])) + 1L]
+  z <- round(pf_scaled(d[drawn], own$scores[drawn, , drop = FALSE], d, own$scores, 5,
+                       k = min(10L, length(unique(s))))$own, 9)
+  p <- list(chisq = stats::pchisq(d, 5, lower.tail = FALSE), pop = drop(pf_at_least(d, mass)),
+            scaled = drop(pf_at_least(z, mass)))
+  tail <- NULL
+  if (replicates) {
+    tail <- pf_at_least(d, pattern)                      # P(distance at least as large | factor value)
+    # near: the 2.5% of the population with the most similar scores (few patterns only: slow)
+    if (nrow(y) < 1000L) p$near <- vapply(seq_along(d), function(i) {
+      apart <- round(abs(s - s[i]), 9)
+      close <- apart <= apart[order(apart)][which(cumsum(mass[order(apart)]) >= 0.025)[1L]]
+      sum(mass[close & d >= d[i]]) / sum(mass[close])
+    }, 0)
+    p$post <- rowSums(tail * sweep(pattern, 2L, prior, "*") / mass)
+    # ctad: information of the ordinal items; shrinkage undone; draws from N(s*, 1 / (1 + information at s*))
+    info <- Reduce(`+`, lapply(1:6, function(j) {
+      z <- outer(c(-Inf, par$tau[[j]], Inf), par$lambda[j] * eta, "-") / sqrt(par$theta[j])
+      colSums(par$lambda[j]^2 / par$theta[j] * apply(stats::dnorm(z), 2L, diff)^2 /
+                pmax(apply(stats::pnorm(z), 2L, diff), 1e-300))
+    }))
+    info_at <- function(x) stats::approx(eta, info, x, rule = 2)$y
+    star    <- s * (1 + 1 / info_at(s))
+    around  <- t(vapply(star, function(x) stats::dnorm(eta, x, 1 / sqrt(1 + info_at(x))), eta))
+    p$ctad  <- rowSums(tail * around) / rowSums(around)
+  }
+  list(y = y, eta = eta, prior = prior, pattern = pattern, mass = mass, tail = tail, scores = s,
+       small = drop(pf_at_least(-z, mass)),              # share of persons with a standardized distance at most this large
+       p = p[intersect(c("chisq", "pop", "near", "scaled", "post", "ctad"), names(p))])
+}
+
+# Share of persons found by the best possible test at .05: it flags the patterns that are much more frequent among
+# them (`mass`) than among persons who follow the model. With `equal`, the rate is .05 in each of 20 groups of the
+# factor score, so that the test cannot use an unusual score. The pattern on the border counts partly.
+pf_best <- function(x, mass, equal = FALSE) {
+  sorted <- order(x$scores)
+  group  <- integer(length(sorted))
+  group[sorted] <- if (equal) floor(20 * (cumsum(x$mass[sorted]) - x$mass[sorted] / 2)) else 0
+  sum(vapply(split(seq_along(mass), group), function(i) {
+    i <- i[order(-mass[i] / x$mass[i])]
+    before <- cumsum(x$mass[i]) - x$mass[i]
+    sum(mass[i] * pmin(1, pmax(0, (0.05 * sum(x$mass[i]) - before) / x$mass[i])))
+  }, 0))
+}
+
+# Response styles: the thresholds of a person are stretched around their mean by a factor (Emons, 2008, Eq. 5) and
+# lowered by `shift`, in SDs of the latent response, so that higher categories are chosen more often
+pf_style <- function(par, stretch = 1, shift = 0) {
+  par$tau <- Map(function(tau, by) mean(tau) + stretch * (tau - mean(tau)) - by, par$tau, rep_len(shift, length(par$tau)))
+  par
+}
+
 cat(if (!length(args) || args[1L] == "1") {
   paste0("lavaan ", utils::packageVersion("lavaan"), " - ", R.version.string, "\n")
 })
@@ -274,7 +361,11 @@ if (wants("2")) {
 
 if (wants("3")) {
   cat("\n3. How wrong is the wrong model? Fitted to the population covariance matrix, continuous items\n")
-  for (model in c("one12", "three12")) for (size in c(0.2, 0.3)) {
+  # agree > 0: size is 0, but everybody has the style `agree_rev` to some degree, normal with this SD. This adds a
+  # factor with loadings of agree and -agree by turns, which the model leaves out.
+  for (model in c("one12", "three12")) for (size in c(0.2, 0.3, -0.2, -0.3)) {
+    agree <- max(-size, 0)
+    size  <- max(size, 0)
     par <- pf_population(model, "cont")
     q <- ncol(par$Phi)
     L <- matrix(0, 12L, q)
@@ -285,13 +376,14 @@ if (wants("3")) {
     for (pair in if (q == 3L) list(5:6, 9:10) else list(1:2, 5:6, 9:10)) {
       theta[pair[1L], pair[2L]] <- theta[pair[2L], pair[1L]] <- size * sqrt(prod(diag(theta)[pair]))
     }
-    S <- common + theta
+    S <- common + theta + agree^2 * tcrossprod(rep(c(1, -1), 6L))
     dimnames(S) <- rep(list(paste0("y", 1:12)), 2L)
     fit <- suppressMessages(lavaan::cfa(pf_syntax(par), sample.cov = S, sample.nobs = 1e6, std.lv = TRUE,
                                         sample.cov.rescale = FALSE, correlation = FALSE))
     x <- lavaan::fitMeasures(fit, c("chisq", "df", "cfi"))
     r <- lavaan::lavResiduals(fit)$cov
-    cat(sprintf("   %-7s size %.1f: RMSEA %.3f, CFI %.3f, largest residual correlation %.2f\n", model, size,
+    cat(sprintf("   %-7s %s: RMSEA %.3f, CFI %.3f, largest residual correlation %.2f\n", model,
+                if (agree > 0) sprintf("agreement, SD %.1f", agree) else sprintf("size %.1f", size),
                 sqrt(x[["chisq"]] / 1e6 / x[["df"]]), x[["cfi"]], max(abs(r[lower.tri(r)]))))
   }
   cat("   Percentages of the categories with thresholds shifted by -.5 / 0 / .5:\n")
@@ -348,7 +440,7 @@ if (wants("6")) {
   cat("\n6. Cells of parts 2 to 4 and computing time with one process\n")
   base   <- c("one12", "three12")
   weak   <- c("one12w", "three12w")
-  kinds  <- c("random", "half", "midpoint", "reversed", "straight_rev", "extreme")
+  kinds  <- c("random", "half", "midpoint", "reversed", "straight_rev", "extreme", "agree_rev")
   cell   <- function(model, type, N = 1000, share = 0.1, kind = "random", miss = "none") {
     expand.grid(model = model, type = type, N = N, share = share, kind = if (all(share == 0)) "" else kind, miss = miss,
                 stringsAsFactors = FALSE, KEEP.OUT.ATTRS = FALSE)
@@ -368,8 +460,8 @@ if (wants("6")) {
     "3 missing"     = rbind(cell(base, c("cont", "ord5"), c(300, 1000), 0, miss = c("mcar15", "mcar30", "mar")),
                             cell(base, c("cont", "ord5"), c(300, 1000), miss = c("mcar15", "mcar30", "mar"))),
     "4 assumptions" = rbind(violations("cont", c("t5", "skewed errors", "skewed factors", "wrong model", "ord5 as cont",
-                                                 "ord5s as cont")),
-                            violations("ord5", c("skewed factors", "wrong model"))))
+                                                 "ord5s as cont", "all extreme", "all agree_rev")),
+                            violations("ord5", c("skewed factors", "wrong model", "all extreme", "all agree_rev"))))
   cells <- do.call(rbind, Map(function(name, x) cbind(block = name, x), names(blocks), blocks))
   stopifnot(!anyDuplicated(cells[-1L]))
   cells$datasets <- ifelse(cells$N == 300, 300, 100)
@@ -382,7 +474,7 @@ if (wants("6")) {
   at  <- cbind(sub("w$", "", cells$model), as.character(cells$N))
   ord <- cells$type != "cont"
   refit <- cells$block %in% c("2a level", "2b kinds", "2c shares") & cells$N == 1000 & cells$model %in% base &
-    cells$type %in% c("cont", "ord5") & cells$kind %in% c("", "random", "half")
+    cells$type %in% c("cont", "ord5") & cells$kind %in% c("", "random", "half", "extreme", "agree_rev")
   # refit: 5 rounds; pattern: 500 replicates of every person with the missing items of the person;
   # replicates: once, and in the cells with a refit twice more, for the last rounds of its two versions
   hours <- data.frame(
@@ -398,10 +490,10 @@ if (wants("6")) {
               nrow(cells), sum(cells$datasets), sum(cells$datasets * cells$N) / 1e6, sum(hours[1:2]), sum(hours)))
 
   # Part 1: two references with 500 replicates of every person: 2000 persons in each of six groups of factor
-  # values and of every kind of carelessness (at most 7 with one factor, 8 with several). The rest takes
-  # minutes. five20 is taken as 1.3 times three24. Six items: exact; continuous items: no replicates.
+  # values and of the kinds random, half, extreme and agree_rev (several factors: also one_factor). The rest
+  # takes minutes. five20 is taken as 1.3 times three24. Six items: exact; continuous items: no replicates.
   part1   <- c(rep(setdiff(PF_MAIN, "one06"), each = 4L), base, weak, "five20", "five20")
-  persons <- 2 * (6 + ifelse(grepl("^one", part1), 7, 8))                            # in 1000
+  persons <- 2 * (6 + ifelse(grepl("^one", part1), 4, 5))                            # in 1000
   sec     <- c(repl[, "1000"], five20 = 1.3 * repl[["three24", "1000"]])[sub("w$", "", part1)]
   cat(sprintf("   part 1: %d simulated designs, %.0f hours\n", length(part1), sum(2 * persons * sec) / 3600))
 }
@@ -410,65 +502,24 @@ if (wants("7")) {
   cat("\n7. Six items, known parameters: exact share flagged at .05, a sum over all answer patterns.\n",
       "  Columns: by group of factor values; min and max at single values from -2 to 2; share found of the persons with\n",
       "  random answers, at .05 and at the limit of Holm's correction for 1000 persons (.00005)\n", sep = "")
-  # For every pattern the sum of `mass` over the patterns with at least this value; one column per factor value
-  at_least <- function(value, mass) {
-    mass <- as.matrix(mass)[order(-value), , drop = FALSE]
-    apply(mass, 2L, cumsum)[findInterval(-value, sort(-value)), , drop = FALSE]
-  }
   for (type in if (length(args) > 1L) args[2L] else names(PF_PERCENT)) {
-    par <- pf_population("one06", type)
-    y   <- as.matrix(expand.grid(rep(list(seq_len(length(par$tau[[1L]]) + 1L)), 6L)))
-    own <- pf_distance(y, par, nodes = 81L)
-    d   <- round(own$d2, 9)                              # equal distances are ties
-    s   <- own$scores[, 1L]
-    eta   <- seq(-5.975, 5.975, by = 0.05)               # no value on the border of two groups
-    prior <- stats::dnorm(eta) / sum(stats::dnorm(eta))
-    given <- lapply(1:6, function(j) {                   # categories x factor values
-      apply(stats::pnorm(outer(c(-Inf, par$tau[[j]], Inf), par$lambda[j] * eta, "-") / sqrt(par$theta[j])), 2L, diff)
-    })
-    pattern <- Reduce(`*`, lapply(1:6, function(j) given[[j]][y[, j], ]))            # patterns x factor values
-    mass    <- drop(pattern %*% prior)                   # share of the pattern in the population
-    tail    <- at_least(d, pattern)                      # P(distance at least as large | factor value)
-
-    posterior <- sweep(pattern, 2L, prior, "*") / mass
-    # ctad: information of the ordinal items; shrinkage undone; draws from N(s*, 1 / (1 + information at s*))
-    info <- Reduce(`+`, lapply(1:6, function(j) {
-      z <- outer(c(-Inf, par$tau[[j]], Inf), par$lambda[j] * eta, "-") / sqrt(par$theta[j])
-      colSums(par$lambda[j]^2 / par$theta[j] * apply(stats::dnorm(z), 2L, diff)^2 / pmax(given[[j]], 1e-300))
-    }))
-    info_at <- function(x) stats::approx(eta, info, x, rule = 2)$y
-    star    <- s * (1 + 1 / info_at(s))
-    around  <- t(vapply(star, function(x) stats::dnorm(eta, x, 1 / sqrt(1 + info_at(x))), eta))
-    # scaled: the two models are fitted to 20000 persons, a systematic sample of the patterns sorted by score
-    sorted <- order(s, d)
-    drawn  <- sorted[findInterval((seq_len(20000L) - 0.5) / 20000, cumsum(mass[sorted])) + 1L]
-    z <- round(pf_scaled(d[drawn], own$scores[drawn, , drop = FALSE], d, own$scores, 5,
-                         k = min(10L, length(unique(s))))$own, 9)
-    # near: the 2.5% of the population with the most similar scores (few patterns only: slow)
-    near <- if (nrow(y) < 1000L) vapply(seq_along(d), function(i) {
-      apart <- round(abs(s - s[i]), 9)
-      close <- apart <= apart[order(apart)][which(cumsum(mass[order(apart)]) >= 0.025)[1L]]
-      sum(mass[close & d >= d[i]]) / sum(mass[close])
-    }, 0)
-
-    p <- list(chisq = stats::pchisq(d, 5, lower.tail = FALSE), pop = drop(at_least(d, mass)), near = near,
-              scaled = drop(at_least(z, mass)), post = rowSums(tail * posterior),
-              ctad = rowSums(tail * around) / rowSums(around))
+    x <- pf_exact(pf_population("one06", type))
     # flagged: patterns x factor values. By group of factor values, at single values, and for random answers, where
     # all patterns are equally likely
-    inner  <- which(abs(eta) <= 2)
-    groups <- cut(eta, c(-Inf, -2, -1, 0, 1, 2, Inf))
+    inner  <- which(abs(x$eta) <= 2)
+    groups <- cut(x$eta, c(-Inf, -2, -1, 0, 1, 2, Inf))
     show   <- function(flagged) {
-      by <- colSums(pattern * flagged)
-      c(sum(by * prior), tapply(by * prior, groups, sum) / tapply(prior, groups, sum), range(by[inner]))
+      by <- colSums(x$pattern * flagged)
+      c(sum(by * x$prior), tapply(by * x$prior, groups, sum) / tapply(x$prior, groups, sum), range(by[inner]))
     }
-    rows <- rbind(do.call(rbind, lapply(Filter(Negate(is.null), p), function(x) {
-      c(show(matrix(x <= 0.05, nrow(y), length(eta))), mean(x <= 0.05), mean(x <= 0.05 / 1000))
-    })), true = c(show(tail <= 0.05), NA, NA))
+    rows <- rbind(do.call(rbind, lapply(x$p, function(p) {
+      c(show(matrix(p <= 0.05, nrow(x$y), length(x$eta))), mean(p <= 0.05), mean(p <= 0.05 / 1000))
+    })), true = c(show(x$tail <= 0.05), NA, NA))
     colnames(rows) <- c("overall", "< -2", "-2..-1", "-1..0", "0..1", "1..2", "> 2", "min", "max", "random", "Holm")
-    best <- order(mass)                                  # best test against random answers: the rarest patterns
-    cat(sprintf("\n   %s, %d patterns; the best possible test finds %.3f of the persons with random answers\n",
-                type, nrow(y), mean(cumsum(mass[best]) <= 0.05)))
+    random <- rep(1 / nrow(x$y), nrow(x$y))
+    cat(sprintf(paste0("\n   %s, %d patterns; the best possible test finds %.3f of the persons with random answers, ",
+                       "with the same rate at all factor scores %.3f\n"),
+                type, nrow(x$y), pf_best(x, random), pf_best(x, random, equal = TRUE)))
     print(round(rows, 3), na.print = "")
   }
 }
@@ -496,5 +547,90 @@ if (wants("8")) {
     cat(sprintf("   %d degrees of freedom, removed at p <= %.2f: flagged at .05 after round %d (at most 1%% change) %.3f, in the limit %.3f\n",
                 df, level, stopped, rates[stopped], rates[50L]))
     rm(stopped)
+  }
+}
+
+if (wants("9")) {
+  cat("\n9. Response styles. Every second item is worded negatively and recoded in the rows with `rev`\n")
+  part <- if (length(args) > 1L) args[2L] else c("sizes", "cont", "ord2", "ord3", "ord5", "ord5s")
+  turn <- c(1, -1)                                       # shift of the items by turns, after recoding
+
+  if ("sizes" %in% part) {
+    # Plieninger (2017), example with the Big Five: variance 1.02 of the extreme style, whose weights are 1 0 0 0 1 on
+    # the logit scale; .14 of agreement; .59, .54, 1.20, .65, .89 of the traits
+    end <- 0.2                                           # both end categories of ord5
+    at  <- vapply(c(-1, 1), function(sd) stats::plogis(stats::qlogis(end) + sd * sqrt(1.02)), 0)
+    cat(sprintf(paste0("   Extreme style of variance 1.02: persons 1 SD below / above the mean choose the end categories ",
+                       "in %.3f / %.3f of the answers,\n   as if their thresholds were stretched by exp(%.2f) / exp(%.2f)\n"),
+                at[1L], at[2L], log(stats::qnorm(at[1L] / 2) / stats::qnorm(end / 2)),
+                log(stats::qnorm(at[2L] / 2) / stats::qnorm(end / 2))))
+    share <- 0.14 / mean(c(0.59, 0.54, 1.20, 0.65, 0.89)) * mean(pf_population("one06", "cont")$lambda^2)
+    cat(sprintf("   Agreement of variance .14: %.3f of the variance of our items, SD %.2f\n", share, sqrt(share)))
+  }
+
+  if ("cont" %in% part) {
+    cat("   Continuous items, known parameters: the distance has a noncentral chi-square distribution. Share flagged by\n",
+        "  chi-square if the answers are shifted by c SDs; `all`: everybody, c normal with this SD\n", sep = "")
+    print(round(t(vapply(PF_MAIN, function(model) {
+      par <- pf_population(model, "cont")
+      p   <- length(par$lambda)
+      df  <- p - ncol(par$Phi)
+      power <- function(shift) {
+        ncp <- sum(vapply(split(seq_len(p), par$factor), function(k) {
+          sum(shift[k]^2 / par$theta[k]) -
+            sum(par$lambda[k] * shift[k] / par$theta[k])^2 / sum(par$lambda[k]^2 / par$theta[k])
+        }, 0))
+        stats::pchisq(stats::qchisq(0.95, df), df, ncp, lower.tail = FALSE)
+      }
+      all <- function(sd) stats::integrate(function(v) {
+        stats::dnorm(v) * vapply(v, function(x) power(sd * x * rep_len(turn, p)), 0)
+      }, -6, 6)$value
+      c(`agree, c = 1` = power(rep(1, p)), `agree_rev, c = .5` = power(0.5 * rep_len(turn, p)),
+        `agree_rev, c = 1` = power(rep_len(turn, p)), `all agree_rev, SD .2` = all(0.2), `SD .3` = all(0.3))
+    }, numeric(5L))), 3))
+  }
+
+  for (type in intersect(names(PF_PERCENT), part)) {
+    par <- pf_population("one06", type)
+    x   <- pf_exact(par)
+    who <- list(random = NULL, extreme = pf_style(par, exp(-0.8)), moderate = pf_style(par, exp(0.8)),
+                `agree, c = 1` = pf_style(par, shift = 1), `agree_rev, c = .5` = pf_style(par, shift = 0.5 * turn),
+                `agree_rev, c = 1` = pf_style(par, shift = turn),
+                `desirable, c = 1` = pf_style(par, shift = c(1, 0)))          # every second item only
+    if (type == "ord2") who <- who[-(2:3)]               # one threshold cannot be stretched
+    rows <- t(vapply(who, function(style) {
+      mass <- if (is.null(style)) rep(1 / nrow(x$y), nrow(x$y)) else drop(pf_pattern(x$y, style, x$eta) %*% x$prior)
+      c(vapply(x$p[c("chisq", "pop", "scaled", "post", "ctad")], function(p) sum(mass[p <= 0.05]), 0),
+        best = pf_best(x, mass), equal = pf_best(x, mass, equal = TRUE), `p >= .95` = sum(mass[x$small <= 0.05]),
+        score = sum(mass * x$scores))
+    }, numeric(9L)))
+    cat(sprintf("\n   %s, known parameters: share flagged; best possible test, also with the same rate at all factor scores;\n", type),
+        "  share with p >= .95 (scaled); mean factor score\n", sep = "")
+    print(round(rows, 3))
+
+    # Everybody has the style to some degree, normal with this SD. The model without a style is fitted to this population.
+    eta   <- seq(-5.95, 5.95, by = 0.1)
+    prior <- stats::dnorm(eta) / sum(stats::dnorm(eta))
+    u     <- seq(-2.8, 2.8, by = 0.4)                    # strength of the style in SDs
+    share <- stats::dnorm(u) / sum(stats::dnorm(u))
+    all   <- list(`extreme or moderate, SD .4` = function(v) pf_style(par, exp(-0.4 * v)),
+                  `agree_rev, SD .2` = function(v) pf_style(par, shift = 0.2 * v * turn),
+                  `agree_rev, SD .3` = function(v) pf_style(par, shift = 0.3 * v * turn),
+                  `agree, SD .3` = function(v) pf_style(par, shift = 0.3 * v))
+    if (type == "ord2") all <- all[-1L]
+    rows <- t(vapply(all, function(style) {
+      by_u <- vapply(u, function(v) drop(pf_pattern(x$y, style(v), eta) %*% prior), numeric(nrow(x$y)))
+      fit  <- pf_fit(x$y, par, weights = drop(by_u %*% share))
+      est  <- pf_estimates(fit, par)
+      off  <- lavaan::lavInspect(fit, "sampstat")$cov - lavaan::fitted(fit)$cov
+      p    <- pf_exact(est, replicates = FALSE)$p
+      rate <- lapply(p, function(p) colSums(by_u * (p <= 0.05)))              # by strength
+      mid  <- function(keep) sum(rate$scaled[keep] * share[keep]) / sum(share[keep])
+      c(vapply(rate, function(r) sum(r * share), 0), `< -1.5` = mid(u < -1.5), `-.5 to .5` = mid(abs(u) < 0.5),
+        `> 1.5` = mid(u > 1.5), `loadings from` = min(est$lambda), to = max(est$lambda), `max resid` = max(abs(off)))
+    }, numeric(9L)))
+    cat("   Everybody has the style to some degree, model fitted to this population: share flagged; scaled by strength (in SDs);\n",
+        "  lowest and highest loading; largest residual correlation\n", sep = "")
+    print(round(rows, 3))
   }
 }

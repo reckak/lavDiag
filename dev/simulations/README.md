@@ -290,14 +290,15 @@ beforehand. In short:
 
 - **Question:** which reference gives the p-values of the residual-based distance of single persons for ordinal and mixed
   items, so that persons with average and with extreme factor values are wrongly flagged equally often? How much power is
-  there, and what do missing answers, one statistic per factor, a correction over persons, fitting again without the
-  flagged persons, and wrong assumptions change?
-- **Design:** part 1 with known parameters, 31 designs; parts 2 to 4 with estimated parameters, 191 cells and 28,900 datasets
+  there against careless answers and against response styles, and what do missing answers, one statistic per factor, a
+  correction over persons, fitting again without the flagged persons, and wrong assumptions change?
+- **Design:** part 1 with known parameters, 31 designs; parts 2 to 4 with estimated parameters, 205 cells and 30,300 datasets
   with N = 300 or 1000.
 - **Known so far** (`person-fit/design_checks.log`; no rates from simulated data): the exact distance agrees with the Monte
   Carlo average of lavaan; with missing ordinal answers lavaan returns the distance over all items; for six items, a comparison
   with all simulated persons is right on average only: it flags .009 to .073 of the persons who follow the model in groups
-  between -2 and 2 SD of the factor, and .001 to .039 beyond.
+  between -2 and 2 SD of the factor, and .001 to .039 beyond. Response styles are flagged, too, but not all: persons who prefer
+  the end categories often, persons who avoid them never, and agreement only if some items are worded negatively.
 
 ## Adding a study
 

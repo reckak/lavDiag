@@ -5,7 +5,7 @@ Developer material, not part of the built package (`dev/` is in `.Rbuildignore`)
 **Status: design. The study has not been run and its code has not been written.** The only script here is
 `design_checks.R`. It compares the distance of lavaan with an exact calculation, measures computing times, counts
 the cells, and computes a few rates that need no simulation. Its output, `design_checks.log`, holds the numbers
-marked [log 1] to [log 8] (sections).
+marked [log 1] to [log 9] (sections).
 
 ## Questions
 
@@ -18,13 +18,15 @@ the remedy. The study has to answer:
 
 1. **Which reference gives the p-values for ordinal and mixed items**, so that a person who follows the model is
    flagged with a probability of about .05, whether their factor values are average or extreme? (main question)
-2. **How much power** does the test have, depending on the scale, the type of the items and the way in which persons
-   answer carelessly? How much is lost because of the statistic, and how much because the scale is short?
+2. **How much power** does the test have, depending on the scale, the type of the items and the way in which
+   persons depart from the model: careless answers or a response style? How much is lost because of the statistic,
+   and how much because the scale is short?
 3. **What do missing answers change?**
 4. Is one statistic for all factors enough, or is one per factor needed as well?
 5. How should the p-values be corrected over persons?
 6. Are persons tested once, or is the model fitted again without the flagged ones?
-7. What happens if items or factors are not normal, or if the model is slightly wrong?
+7. What happens if items or factors are not normal, if the model is slightly wrong, or if all people differ in
+   their response styles?
 
 Only large distances count as misfit. The name, arguments and output of the function are not part of the study.
 
@@ -78,19 +80,68 @@ Share found of the persons who **answer at random**:
 | `scaled` | .328 | .339 | .711 | .411 |
 | `post` | .312 | .354 | .715 | .440 |
 | `ctad` | .328 | .364 | .722 | .449 |
-| best possible test | .359 | .446 | .734 | .622 |
+| best possible test | .365 | .447 | .734 | .622 |
+| best possible test, same rate at all scores | .267 | .386 | .728 | .483 |
+
+The best possible test flags the patterns that are much more frequent among these persons than among others. In the
+last row it has to flag equally many persons in each of 20 groups of the factor score. This is the fairer limit for
+a test of fit, because otherwise an unusual score counts as misfit.
 
 - A comparison with all simulated persons (`pop`) is right on average (.050) but not in the single groups: persons
   with extreme factor values are flagged too rarely, most others too often.
 - With three or five categories `scaled` comes closest to .05, also beyond 2 SD. It is a new proposal without
   literature, so it needs the study most. With two categories (64 patterns) none of the references works.
 - Treating persons equally costs power: of the persons who answer at random, `scaled` finds .01 to .08 less than
-  `pop`.
+  `pop`. In part this cannot be avoided, since the best possible test loses .01 to .14, too.
 - Much of the missing power is due to the short scale: with two or three categories even the best possible test
   finds less than half.
 
 What is not known: whether this holds for longer scales, several factors, mixed items, estimated parameters,
 careless persons in the sample and missing answers. That is what the study is for.
+
+### Response styles
+
+Careless persons do not attend to the items. Persons with a response style do, but they use the scale in their own
+way (Kline, 2023, pp. 396-397): they prefer the end categories, avoid them, or agree whatever the item says. The
+rates for six items are exact again [log 9]; the kinds are defined in "Models, items and persons". Share flagged
+with `scaled`, in brackets the best possible test with the same rate at all scores:
+
+| Answers | 3 categories | 5 categories | 5 categories, skewed |
+|---|---|---|---|
+| `random`, for comparison | .339 (.386) | .711 (.728) | .411 (.483) |
+| `extreme`: prefers the ends | .154 (.200) | .514 (.581) | .334 (.385) |
+| `moderate`: avoids the ends | .004 (.338) | .000 (.425) | .000 (.543) |
+| `agree`: all items worded in one direction | .037 (.081) | .044 (.136) | .048 (.145) |
+| `agree_rev`: every second item worded negatively | .253 (.724) | .578 (.902) | .443 (.810) |
+
+- **A flagged person is not necessarily careless.** Extreme answers are flagged about half (3 categories) to four
+  fifths as often as random ones.
+- **Agreement is found only if some items are worded negatively.** Otherwise it looks like a higher factor value:
+  the scores are 1.0 to 1.2 SD too high, and even the best possible test of fit finds only .081 to .145.
+- **Persons who avoid the ends are never flagged**, because their distances are too small. The lower tail (p >=
+  .95) would find .21 to .52 of them.
+- Equal treatment costs more here: with 3 categories `scaled` finds .253 of the `agree_rev` persons, `ctad` .318
+  and `pop` .431.
+- Answers that are too favourable on some of the items (faking, social desirability) leave the same trace as
+  `agree_rev`: a shift by c on every second item is found about as often as one by c/2 up and down in turn (.077
+  and .094, .163 and .163, .150 and .138). They get no cells of their own.
+
+Styles are differences of degree among all people rather than a property of a few. If everybody has one and the
+model is fitted without it, `scaled` flags, with six items of five categories [log 9]:
+
+- **extreme style, SD .4:** .098 instead of .05, and .443 of the persons who are more than 1.5 SD above the mean of
+  the style. Nothing else points to it, since the correlations and loadings hardly change (largest residual
+  correlation .02);
+- **agreement, SD .2, every second item worded negatively:** .052. With continuous items, by formula, it is .072
+  with 6 and .095 with 24 items. This model fits worse (RMSEA .06 [log 3]), and with an SD of .3 so badly (.11 to
+  .12) that a user would notice;
+- **agreement, all items worded in one direction:** .050. It is hidden in the loadings, which become too high (.55
+  to .82 instead of .50 to .80).
+
+An SD of .4 is about what Plieninger (2017) estimated for 50 Big Five items (a variance of 1.02 on the logit
+scale), so that `extreme` persons, with a factor of exp(-.8), are 2 SD above the mean. Agreement explained 4 to 5%
+of the item variance in the BFI-2 (Martins et al., 2023) and 10 to 13% in a test of optimism (Maydeu-Olivares &
+Coffman, 2006), which means SDs of .2 to .36. These three articles are not in `sources/`; only excerpts were read.
 
 ### Fitting again
 
@@ -175,9 +226,10 @@ from 4 / 12 / 36 / 27 / 22 to 22 / 27 / 36 / 12 / 4) [log 3].
 **Fits:** ML with a mean structure for continuous items, WLSMV for ordinal and mixed ones, latent variances fixed
 at 1, without standard errors and tests, which do not change the estimates.
 
-**Careless persons** are drawn like all others; then their answers are replaced:
+**Persons who do not follow the model** are drawn like all others. Then the answers of the careless ones are
+replaced, and those with a response style get other thresholds:
 
-| Kind | Answers |
+| Careless | Answers |
 |---|---|
 | `random` | every category equally likely, independently for every item |
 | `half` | as `random`, on every second item only |
@@ -186,18 +238,26 @@ at 1, without standard errors and tests, which do not change the estimates.
 | `reversed` | reversed on every second item, as if its negative wording had been overlooked |
 | `straight` | one category for all items, every one equally likely |
 | `straight_rev` | as `straight`, but every second item is worded negatively and recoded, so that its answer is reversed |
-| `extreme` | from the model, but with the thresholds of every item pulled towards their mean by the factor exp(-.8) = .45, so that the end categories are chosen more often (three or five categories) |
+
+| Response style | Thresholds of the person |
+|---|---|
+| `extreme` | pulled towards their mean by the factor exp(-.8) = .45, so that the end categories are chosen more often (three or five categories) |
+| `moderate` | pushed away from their mean by the factor exp(.8) = 2.2, so that the end categories are avoided (three or five categories) |
+| `agree` | lowered by 1 SD of the latent response; all items are worded in one direction |
+| `agree_rev` | as `agree`, but every second item is worded negatively and recoded, so that its thresholds are raised by 1 SD |
 
 For a continuous item the category is found first, with the thresholds of `ord5`; the value is then drawn from the
-normal distribution of the item within this category (`extreme`: the pulled thresholds decide only which category
-it is). Continuous and ordinal items thus have the same careless persons, and their power can be compared.
+normal distribution of the item within this category (`extreme` and `moderate`: the changed thresholds decide only
+which category it is). `agree` and `agree_rev` shift the value itself. Continuous and ordinal items thus have the
+same persons, and their power can be compared.
 
 Uniform and midpoint answers follow Meade & Craig (2012, p. 448; the article does not give the spread of the
 latter), middle, reversed and identical ones Hong, Steedle & Cheng (2020, pp. 319-322), extreme ones Emons (2008,
-Eq. 5, p. 230). The usual share is 10%, about that found by Meade & Craig among students (10-12%, p. 452).
-`straight` is expected to be missed; the share of these persons with p >= .95 is reported too, because an unusually
-*small* distance may point to them. `extreme` shows whether the test flags a response style, which a user could
-mistake for carelessness.
+Eq. 5, p. 230), who describes `moderate` as their opposite without simulating it. A shift of thresholds was used by
+Zijlstra et al. (2011, p. 198) for faking on 6 of 12 items. Disagreement is the mirror image of agreement and needs
+no cells. The usual share is 10%, about that found by Meade & Craig among students (10-12%, p. 452), and the same
+for the styles, so that the kinds can be compared. `straight` is expected to be missed; the share with p >= .95 is
+reported for these persons and for `moderate`, because an unusually *small* distance may point to them.
 
 ## Part 1: known parameters
 
@@ -211,30 +271,33 @@ No model is fitted. This part compares the references in their pure form and dec
   population within the group; 2000 for `post` and `ctad`. With several factors the groups are those of the mean of
   the factor values, standardized. The overall rate is the mean weighted by the size of the groups in the
   population.
-- **Power:** 20,000 careless persons of every kind (2000 for `post` and `ctad`); with several factors also with one
-  statistic per factor (part 2).
+- **Power:** 20,000 persons of every kind, `agree_rev` also with a shift of .5 SD; with several factors also with
+  one statistic per factor (part 2). `post` and `ctad` get 2000 persons of the kinds that the rules need: `random`,
+  `half`, `one_factor`, `extreme` and `agree_rev`.
 - **Benchmarks for the power:** l_z, a standard statistic of item response theory, with the reference `pop`; and
-  the best possible test, the likelihood ratio of "careless in this way" against "follows the model" with known
-  parameters. By the lemma of Neyman and Pearson no test with the same overall level finds more. The gap to it
-  shows what the statistic loses; what the best test misses, no method can find on such a scale.
+  the best possible test, the likelihood ratio of "departs in this way" against "follows the model" with known
+  parameters. By the lemma of Neyman and Pearson no test with the same overall level finds more. It is computed
+  freely and with the same rate in 20 groups of the factor score (several factors: of the mean score). The gap to
+  the second version shows what the statistic loses; what this version misses, no test of fit can find on such a
+  scale.
 - **New references for every block:** the persons are divided into 20 blocks, each with its own 20,000 simulated
   persons, so that the rates do not depend on a single simulated sample.
 
 `pf_distance()` has to be extended for `five20`: factors with equal correlations are independent given one common
 factor, which keeps the grid small.
 
-## Part 2: estimated parameters, with and without careless persons
+## Part 2: estimated parameters, with and without deviating persons
 
-The model is fitted to the whole sample, careless persons included, as with real data. 300 datasets with N = 300 or
-100 with N = 1000, that is 90,000 to 100,000 persons per cell. 127 cells:
+The model is fitted to the whole sample, deviating persons included, as with real data. 300 datasets with N = 300 or
+100 with N = 1000, that is 90,000 to 100,000 persons per cell. 133 cells:
 
-| Block | Models | Items | N | Careless persons | Cells |
+| Block | Models | Items | N | Deviating persons | Cells |
 |---|---|---|---|---|---|
 | 2a level | the five with loadings .5 to .8 | `cont`, `ord5` | 300, 1000 | none | 20 |
 | | `one06`, `one12`, `three12` | `ord3` | 300, 1000 | none | 6 |
 | | `one12`, `three12` | `ord2`, `ord5s`, `mixed` | 300, 1000 | none | 12 |
 | | `one12w`, `three12w` | `cont`, `ord5` | 1000 | none | 4 |
-| 2b kinds | `one12`, `three12` | `cont`, `ord3`, `ord5` | 1000 | 10% `random`, `half`, `midpoint`, `reversed`, `straight_rev`, `extreme` | 36 |
+| 2b kinds | `one12`, `three12` | `cont`, `ord3`, `ord5` | 1000 | 10% `random`, `half`, `midpoint`, `reversed`, `straight_rev`, `extreme`, `agree_rev` | 42 |
 | | `three12` | `cont`, `ord3`, `ord5` | 1000 | 10% `one_factor` | 3 |
 | | `one12`, `three12` | `cont`, `ord3`, `ord5` | 300 | 10% `random` | 6 |
 | 2c shares | `one12`, `three12` | `cont`, `ord5` | 1000 | 5, 20, 30%, `random` and `half` | 24 |
@@ -249,11 +312,13 @@ The same datasets answer three more questions:
   Benjamini-Hochberg as in Conijn et al. (2014, p. 124) or by Holm; a correction over persons uses the smallest
   corrected p-value of every person.
 - **Correction over persons:** none, Holm, Benjamini-Hochberg.
-- **Fitting again** (36 cells: `one12`, `three12` with `cont`, `ord5` and N = 1000; no careless persons, or 5, 10,
-  20, 30% `random` or `half`). The model is fitted without the persons with p <= .01, all persons are tested again,
-  and so on, until at most 1% of them change (Patton et al., 2019, p. 313) or 10 rounds are over. A second version
-  removes the persons who are flagged at .05 after Benjamini-Hochberg. A reference with replicates is used in the
-  last round only, because of its time; the rounds before it use `pop`.
+- **Fitting again** (44 cells: `one12`, `three12` with `cont`, `ord5` and N = 1000; no deviating persons, 5, 10,
+  20, 30% `random` or `half`, or 10% `extreme` or `agree_rev`, because removal reduced the bias under random
+  answers but usually not under extreme ones in Zijlstra et al., 2011, p. 205). The model is fitted without the
+  persons with p <= .01, all persons are tested again, and so on, until at most 1% of them change (Patton et al.,
+  2019, p. 313) or 10 rounds are over. A second version removes the persons who are flagged at .05 after
+  Benjamini-Hochberg. A reference with replicates is used in the last round only, because of its time; the rounds
+  before it use `pop`.
 
 **Number of simulated persons and seeds.** For two datasets (`one12` and `three12`, `ord5`, N = 1000): 2000, 5000,
 10,000, 20,000 and 100,000 simulated persons, 100 seeds each, and 2000 persons with the distance of lavaan instead
@@ -282,10 +347,9 @@ deletion for ordinal ones, whose estimates are not consistent under `mar` (`../i
     items of the person themselves. This respects every pattern exactly, but takes the longest. For persons without
     any item of a factor `ctad` is not defined (J is singular); they get `post`.
 
-## Part 4: wrong assumptions
+## Part 4: wrong assumptions, and response styles in all people
 
-`one12` and `three12`, N = 1000, no careless persons; only the share of wrongly flagged persons is of interest. 16
-cells:
+`one12` and `three12`, N = 1000, no careless persons; only the share of flagged persons is of interest. 24 cells:
 
 | Violation | Items |
 |---|---|
@@ -294,6 +358,8 @@ cells:
 | skewed factors: normal factors, each transformed to the same skewed distribution | `cont`, `ord5` |
 | wrong model: residual correlations of .3 in three pairs of items (`one12`), or one omitted cross-loading of .3 and two residual correlations of .3 (`three12`); RMSEA .068 and .065, CFI .950 and .935 with continuous items [log 3] | `cont`, `ord5` |
 | `ord5` and `ord5s` analysed as continuous | `cont` |
+| everybody prefers or avoids the end categories to some degree: thresholds stretched by exp(-v), v normal with SD .4 | `cont`, `ord5` |
+| everybody agrees to some degree, with every second item worded negatively: shift normal with SD .2; RMSEA .063 and .062, CFI .952 and .927 with continuous items [log 3] | `cont`, `ord5` |
 
 ## Measures
 
@@ -302,13 +368,15 @@ cells:
   squared distance of the factor values from their mean, bounded by its 50, 80 and 95% quantiles. The same by
   estimated scores, which is what a user sees, but this does not enter the rules. In part 3 also by the number of
   missing answers (0, 1-2, 3 or more).
-- **Power:** share of the careless persons with p <= .05, once with the p-values as they are, once with the cut-off
-  at which 5% of the other persons of the same cell are flagged. The second one compares references at the same
-  level, as Rupp (2013, pp. 19-20) advises. For `half`, `one_factor`, `reversed` and `extreme`, where the factor
-  values still matter, also by group of factor values.
+- **Power:** share of the deviating persons with p <= .05, once with the p-values as they are, once with the
+  cut-off at which 5% of the other persons of the same cell are flagged. The second one compares references at the
+  same level, as Rupp (2013, pp. 19-20) advises. For `half`, `one_factor`, `reversed` and the styles, where the
+  factor values still matter, also by group of factor values.
 - **After a correction over persons:** share found, share of wrongly flagged persons among all flagged ones, share
   of datasets with at least one wrongly flagged person.
 - **Fitting again:** the same rates, rounds needed, bias of the loadings before and after.
+- **Styles in all people** (part 4): share flagged overall and by the strength of the style (below -1.5, within .5
+  and above 1.5 SD).
 - **Standard errors** come from the variation between datasets. As a guide: a rate of .05 among 2300 persons, the
   number above 2 in a cell of 100,000, has a standard error of .005.
 - **Datasets that are not analysed** (no convergence, improper solution, a category that nobody chose) are counted
@@ -330,10 +398,10 @@ groups, the outer ones included.
    if this is equal by the mean of their largest deviations. The first one goes on, and the second one too if it
    keeps the level in at least half of the designs.
 2. **Which reference does the function get?** For each one the number of the 30 ordinal and mixed cells of 2a in
-   which it keeps the level is counted. Among those within two cells of the best, the one with the smallest mean of
-   the largest deviations is taken; among those within .005 of it, the one with the most power at the same level,
-   averaged over 2b to 2d; then the fastest. If the best one keeps the level in fewer than 23 cells, there is no
-   proposal and the tables go to the maintainer.
+   which it keeps the level is counted. Those within two cells of the best one are candidates. The candidate with
+   the most power at the same level, averaged over the ordinal and mixed cells of 2b to 2d, is taken; among those
+   within .02 of it, the one with the smallest mean of the largest deviations; then the fastest. If the best one
+   keeps the level in fewer than 23 cells, there is no proposal and the tables go to the maintainer.
 3. **One statistic per factor** is added if the overall test and the parts together, corrected within the person by
    Benjamini-Hochberg, find on average at least .05 more of the `one_factor` persons and at most .05 less of the
    `random` and `half` ones, both in part 1 (`three12`, `three24`) and in 2b.
@@ -346,7 +414,8 @@ groups, the outer ones included.
    hardly ever give a p-value as small as Holm's correction needs: with six items and no simulation error, `pop`
    would find .000 to .145 of the random answers instead of .359 to .720 [log 7].
 5. **Fitting again** is offered as an option if one of its versions finds on average at least .05 more in the 16
-   cells with 20 or 30% careless persons, and wrongly flags at most .075 in each of the 36 cells.
+   cells with 20 or 30% careless persons, and wrongly flags at most .075 in each of the 44 cells. The help page
+   says whether it made the bias of the loadings smaller or larger, separately for careless persons and for styles.
 6. **Missing answers.** Judged on the eight cells per item type with `mcar15` or `mcar30` and no careless persons,
    where the level also has to be kept by the number of missing answers. First the distance for ordinal items: that
    of lavaan, unless the one over the answered items keeps the level in at least two cells more. Then the
@@ -356,27 +425,32 @@ groups, the outer ones included.
 7. **Wrong assumptions:** more than .075 wrongly flagged leads to a warning on the help page. More than .10 for
    items with five categories analysed as continuous, which is common, leads to a message of the function or to a
    new question: a reference for such items.
+8. **Response styles.** The help page says in any case that a flagged person is not necessarily careless, and that
+   the test does not find agreement with items worded in one direction or persons who avoid the ends of the scale.
+   It gives the share of flagged persons to expect if people differ in their styles (part 4). There is no limit for
+   this share, because persons with a strong style do not follow the model.
 
 **Rules 1 and 2 put equal treatment of persons above power. This is a choice of values, not of statistics**, and it
-decides the main question: if power came first, `pop` would probably win, since it finds up to .08 more of the
-persons who answer at random than `scaled` (table above). The proposal is to keep the order, because the function
-judges single persons: with `pop`, the chance to be flagged without a reason would depend on the factor values, and
-misfit at the extremes would be overlooked more often.
+decides the main question. A reference has to keep the level to be a candidate at all, and power decides only among
+the candidates. If power alone counted, `pop` would probably win: it finds up to .08 more of the persons who answer
+at random than `scaled`, and with 3 categories .18 more of the `agree_rev` persons (tables above). The proposal is
+to keep the order, because the function judges single persons: with `pop`, the chance to be flagged without a
+reason would depend on the factor values, and misfit at the extremes would be overlooked more often.
 
 ## Size and computing time
 
-191 cells in parts 2 to 4 with 28,900 datasets and 18.6 million persons, and 31 designs in part 1. Hours with one
-process, from times measured with five processes at once [log 5, log 6]:
+205 cells in parts 2 to 4 with 30,300 datasets and 20.0 million persons, and 31 designs in part 1. Hours with one
+process, rounded, from times measured with five processes at once [log 5, log 6]:
 
 | Part | Hours | With one reference with replicates (`post` or `ctad`) in parts 2 to 4 |
 |---|---|---|
-| 1 | 13 | 13 |
-| 2 | 14 | 133 |
+| 1 | 10 | 10 |
+| 2 | 16 | 147 |
 | 3 | 5 | 29 |
-| 4 | 0.3 | 4 |
-| Together | 32 | 179 |
+| 4 | 0.6 | 9 |
+| Together | 31 | 194 |
 
-With 6 processes on the maintainer's computer this is about 5 or 30 hours. MetaCentrum is not needed; GitHub
+With 6 processes on the maintainer's computer this is about 5 or 32 hours. MetaCentrum is not needed; GitHub
 Actions would work as for the item-fit studies.
 
 ## Order of work
@@ -391,7 +465,7 @@ Actions would work as for the item-fit studies.
 
 - the exact distance against lavaan (complete, missing, mixed, one and three factors), and that of continuous items
   against lavaan and against the formula;
-- the code of part 1 against the exact rates of [log 7], for all references;
+- the code of part 1 against the exact rates of [log 7] and [log 9], for all references;
 - shares, distributions and seeds of the generated data; the same datasets for all methods and kinds of missingness;
 - `post` drawn from the grid against `plausible_values()`, and the p-values of `scaled` with the default scores of
   lavaan instead of posterior means;
@@ -403,12 +477,16 @@ of a cell.
 
 ## What the study will not show
 
-- **Models** with cross-loadings, correlated errors, second-order factors or covariates in the fitted model. The
-  distance of lavaan covers them, the exact calculation does not.
+- **Models** with cross-loadings, correlated errors, second-order factors, covariates, or a factor for agreement in
+  the fitted model. The last one is the usual remedy if some items are worded negatively (Maydeu-Olivares &
+  Coffman, 2006). The distance of lavaan covers them, the exact calculation does not.
 - **Several groups.** The reference is simulated for every group with its own parameters, so that nothing new is
   expected; the tests of the package have to check it.
 - **Real careless answers**, which are harder to find than simulated ones (Niessen et al., 2016, p. 8), and persons
-  with two or more kinds of carelessness.
+  who combine several kinds of carelessness or styles.
+- **Why a person is flagged.** The test does not tell carelessness from a style. Ferrando & Lorenzo-Seva (2016, p.
+  475) suggest a second step, the regression of the answers on their expected values, whose slope is flat for
+  random and steep for extreme answers. Whether the function offers it is an open question (`dev/decisions.md`).
 - **Answers missing depending on the unobserved answer itself.**
 - **Which calculation the package will use.** This depends on the reference: with the distance of lavaan, 20,000
   simulated persons and 12 items take about 2 minutes, 500 replicates of 1000 persons about an hour [log 4]. The

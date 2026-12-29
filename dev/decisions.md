@@ -2052,7 +2052,8 @@ A function for the fit of single persons is planned. The literature is summarize
   items and known parameters (log, section 7) speak for another candidate: all simulated persons, after the distances are
   standardized by their mean and SD at the same factor scores. With 3 or 5 categories it flags .039 to .065 of the persons in
   groups by trait value between -2 and 2, against .009 to .073 without the standardization, but it finds .01 to .08 less of the
-  persons who answer at random. With 2 categories neither keeps the level.
+  persons who answer at random, and with 3 categories .18 less of those who agree with every item if half of the items are
+  worded negatively (log, section 9). With 2 categories neither keeps the level.
 - **One statistic for all factors, or also one per factor?** Conijn et al. (2014, p. 127) recommend both, with a
   correction within the person. For independent clusters the statistic splits exactly (Ferrando, 2009, Eq. 5, p. 113).
 - **How are the p-values corrected over persons?** The articles do not settle this for hundreds of tests.
@@ -2066,3 +2067,9 @@ A function for the fit of single persons is planned. The literature is summarize
   of another statistic with many careless persons, but flagged too many with few (Patton et al., 2019, Table 1, p. 316).
   Without any careless persons it would flag about .08 instead of .05 if everybody with p <= .05 is removed, and .055 with
   p <= .01 (calculated for normal items; log, section 8).
+- **What does the function say about the reason?** The test does not tell careless answers from a response style. With six
+  items of five categories it flags .51 of the persons who prefer the end categories and .71 of those who answer at random,
+  but nobody who avoids the ends, and agreement only if some items are worded negatively. If all people differ in their
+  preference for the ends, about .10 instead of .05 are flagged although the model fits well (exact; log, section 9).
+  Ferrando & Lorenzo-Seva (2016, p. 475) propose a second step for flagged persons: the regression of their answers on the
+  expected ones, whose slope is flat for random and steep for extreme answers. Open is whether the function offers it.
