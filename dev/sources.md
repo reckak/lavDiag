@@ -1298,7 +1298,7 @@ Synthesis of sections F1 to F3 for the planned function, with the formulas and o
 
 ### [x] Block et al. (2025) — Residual distance for WAIS-IV profiles with missing subtests
 - **File:** `sources/person_fit_distances/block_2025_person_fit_wais_iv.pdf`
-- **Citation:** Block, J. M., Reise, S. P., Widaman, K. F., Montoya, A. K., Loring, D. W., Glass Umfleet, L., Bauer, R. M., Gullett, J. M., Wolff, B., Drane, D. L., Enriquez, K., & Bilder, R. M. (2025). Model-based person fit statistics applied to the Wechsler Adult Intelligence Scale IV. *Educational and Psychological Measurement, 85*(6), 1123–1151. https://doi.org/10.1177/00131644251339444
+- **Citation:** Block, J. M., Reise, S. P., Widaman, K. F., Montoya, A. K., Loring, D. W., Umfleet, L. G., Bauer, R. M., Gullett, J. M., Wolff, B., Drane, D. L., Enriquez, K., & Bilder, R. M. (2025). Model-based person fit statistics applied to the Wechsler Adult Intelligence Scale IV. *Educational and Psychological Measurement, 85*(6), 1123–1151. https://doi.org/10.1177/00131644251339444
 - **Type & length:** Journal article (simulation and clinical application); 29 PDF pages (pp. 1123–1151; PDF page = printed page − 1122).
 - **Used in:** planned person-fit function: the closest precedent; the residual distance from `lavPredict(mdist = TRUE)`, its chi-square reference and missing data.
 - **What to find here:**
