@@ -19,6 +19,7 @@ of the index are its entries.
 | Category labels in `lavPredict(newdata = )` | For which codings of ordinal items does the re-scoring of `factor_scores()` fail with the development version of lavaan (0.7-4.3537), which matches `newdata` to the labels of the fitted data? Not a simulation: 21 fixed data sets, both versions of lavaan, before and after the change. Before, 12 data sets were not re-scored and 2 were re-scored with the scores of other response patterns; after, all 21 give the results of lavaan 0.7-4. | `newdata-labels/` (with its own `README.md`) | 38 |
 | Reference for the fit of single items | Does a test of the binned residuals of an item, with a reference simulated from the fitted model, hold its level with fixed or with refitted parameters, how much power does it have, and with which scores and which form of the statistic? Does this hold for two and five categories and for two groups with equality constraints? | `item-fit-reference/` (with its own `README.md`) | 44, 45 |
 | Error rates and power of modification indices | Do the p-values of `modification_indices()` hold their level under a correct model, without and with Holm's correction, and does its `power` match the actual rejection rate? Yes, if the estimator suits the data; plain ML with heavy-tailed data rejects far too often, also after the correction. | `modification-indices/` (with its own `README.md`) | 40 |
+| Reference band or Holm's correction for modification indices | Would a reference band by rank in `modification_plot()` detect misspecified models more often than Holm's correction? Not reliably; a step-down test of the maximum gains a little in every cell. | `modification-band/` (with its own `README.md`) | 50 |
 
 ## Share of re-scored cases
 
@@ -237,6 +238,28 @@ limitations. In short:
   - `power` is close to the actual rejection rate: .671 against .717 (normal, ML), .396 against .419
     (t(5), MLR), .475 against .521 (ordinal, WLSMV). The power from the unscaled index is .669 for the
     MLR fits.
+
+## Reference band or Holm's correction for modification indices
+
+`modification-band/README.md` describes the design, the commands, the results and the limitations. In
+short:
+
+- **Question:** would a reference band by rank, like that of `hopper_plot()`, detect misspecified models
+  more often than Holm's correction in `modification_plot()`, at the same level? If so, is it the use of
+  the dependence of the indices or the shape of the band? A step-down test of the maximum (maxT) uses the
+  same joint distribution but decides on single parameters.
+- **Design:** four models with 15 to 270 indices; normal data with ML, t(5) data with MLR, ordinal data
+  with WLSMV. Level: N = 300 and 1000, 2000 replicates per cell. Power: one omitted parameter or several
+  small ones, N = 300, 1000 replicates per cell.
+- **Main results** (`modification-band/results/level.csv`, `power.csv`, `paired.csv`):
+  - All methods hold the level with normal data (.033 to .060) and are conservative with t(5) data.
+    With 20 ordinal items and N = 300 they reject .075 to .090 of the correct models.
+  - Without the chain model, a band of the 15 largest indices changes the rejection rate by +.002 on
+    average (-.041 to +.057 per cell), one of the 5 largest by +.025, maxT by +.020 (+.006 to +.037).
+    maxT is never worse than Holm's correction.
+  - The bands gain much more in the chain model (up to +.277), where equivalent parameters have identical
+    indices. There they flag only some of these identical indices in .28 to .42 of the datasets.
+  - The bands flag 1.4 to 10 times as many parameters that were not omitted.
 
 ## Adding a study
 
