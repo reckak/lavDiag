@@ -334,6 +334,10 @@ test_that("invalid arguments are errors", {
   expect_error(plot_cfa(fit, covariances = NA), "`covariances` must be TRUE or FALSE")
   expect_error(plot_cfa(fit, intercepts = "yes"), "`intercepts` must be TRUE or FALSE")
   expect_error(plot_cfa(fit, groups = "both"), "should be one of")
+  for (bad in list("red", c("red", NA), c(1, 2), c(plus = "red", minus = "blue"))) {
+    expect_error(plot_cfa(fit, colors = bad), "`colors` must be two colors")
+  }
+  expect_error(plot_cfa(fit, colors = c("red", "reddd")), "reddd")
 })
 
 test_that("a factor without indicators and circular loadings do not break the rows", {
@@ -547,6 +551,23 @@ test_that("variances, intercepts and covariances do not change the rest", {
   # Loops do not depend on `covariances`
   loops <- pc_edges(pc_plot("cfa", covariances = FALSE, variances = "loops"))
   expect_identical(sum(loops$op == "~~"), 12L)
+})
+
+test_that("colors show the sign of loadings, weights, regressions and covariances", {
+  skip_on_cran()
+  for (name in c("mimic", "composite", "cfa")) {
+    e <- pc_edges(pc_plot(name, colors = c("steelblue4", "#FF000080"), variances = "loops",
+                          intercepts = TRUE))
+    paths <- e$from != e$to & e$op != "~1"
+    expect_true(any(e$est[paths] < 0))
+    # steelblue4 is a color name of R that browsers do not know
+    expect_identical(e$color.color,
+                     ifelse(!paths, "#000000", ifelse(e$est < 0, "#FF0000", "#36648B")))
+  }
+  named <- c(negative = "#FF0000", positive = "steelblue4")
+  expect_identical(.check_colors(named), c(positive = "#36648B", negative = "#FF0000"))
+  # The default changes nothing in the data of the diagram
+  expect_false("color.color" %in% names(pc_edges(pc_plot("cfa"))))
 })
 
 test_that("attached nodes in the tree are on the free side and do not overlap", {

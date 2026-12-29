@@ -90,7 +90,7 @@
 #'   tooltips. The model needs a mean structure.
 #'
 #' All values follow `standardized`. The arrows of variances and intercepts have a constant
-#' width.
+#' width and are always black.
 #'
 #' @section Groups:
 #' All groups of a multi-group model have the same layout, and the widths of the arrows are on a
@@ -126,6 +126,11 @@
 #' @param groups How to show the groups of a multi-group model: `"separate"` (default), one
 #'   diagram for each group, or `"tabs"`, one diagram with a tab for each group. Without effect
 #'   for single-group models. See *Groups*.
+#' @param colors Two colors for the lines of positive and of negative estimates, in this order or
+#'   with the names `positive` and `negative`. They apply to loadings, weights of composites,
+#'   regressions and covariances. Any color of R (see [grDevices::colors()]) or hexadecimal code;
+#'   transparency is ignored, because it shows the size of the estimate. Default
+#'   `c("black", "black")`.
 #'
 #' @return
 #' A list of \pkg{visNetwork} \code{htmlwidget}s:
@@ -158,6 +163,9 @@
 #' # Connected variables close to each other, instead of rows
 #' plot_cfa(fit, standardized = "std.all", layout = "auto")
 #'
+#' # Colors for positive and negative values
+#' plot_cfa(fit, standardized = "std.all", colors = c("steelblue4", "firebrick"))
+#'
 #' # Complete path diagram with residual variances and intercepts
 #' fit <- lavaan::cfa(
 #'   HS.model,
@@ -185,7 +193,8 @@ plot_cfa <- function(fit,
                      variances = "none",
                      covariances = TRUE,
                      intercepts = FALSE,
-                     groups = "separate") {
+                     groups = "separate",
+                     colors = c("black", "black")) {
 
   # -- Basic checks ------------------------------------------------------------
   if (!inherits(fit, "lavaan")) {
@@ -218,6 +227,7 @@ plot_cfa <- function(fit,
   .check_flag(covariances, "covariances")
   .check_flag(intercepts, "intercepts")
   groups <- match.arg(groups, c("separate", "tabs"))
+  colors <- .check_colors(colors)
 
   # -- Model info --------------------------------------------------------------
   info <- model_info(fit)
@@ -432,6 +442,13 @@ plot_cfa <- function(fit,
     full  <- .add_parts(nodes, edges, parts, coords, info$latent_variables, curve)
     nodes <- full$nodes
     edges <- full$edges
+  }
+
+  # Black is the color of the network (.vis_network())
+  if (any(colors != "#000000")) {
+    is_path <- edges$op %in% c("=~", "<~", "~") | (edges$op %in% "~~" & edges$from != edges$to)
+    sign <- ifelse(edges$est < 0, "negative", "positive")
+    edges$`color.color` <- ifelse(is_path & !is.na(sign), colors[sign], "#000000")
   }
 
   # -- Nest per-group and prepare panel labels ---------------------------------

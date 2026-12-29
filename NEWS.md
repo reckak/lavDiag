@@ -88,6 +88,8 @@
   tab for each group. Positions, zoom and pan stay when the group changes, and a node that is
   moved in one group moves in all others too. The default `"separate"` returns one diagram per
   group, as before.
+* New argument `colors`: two colors for the lines of positive and of negative loadings, regressions
+  and covariances, e.g. `c("steelblue4", "firebrick")`. Both are black by default.
 * The circles of all latent variables have the same size, a little larger than before. The size no
   longer depends on the label; a wide label gets a smaller font instead.
 * A variable that is moved with the mouse takes its residual and its intercept along.

@@ -1331,6 +1331,23 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
 - **Decided by:** the maintainer asked for the function and agreed to the proposal discussed before it;
   the details as stated.
 
+### 54. `plot_cfa()`: `colors` for positive and negative values
+
+- **Date:** 2026-12-29.
+- **Decision:** a new last argument `colors = c("black", "black")`: the color of the lines of positive
+  and of negative estimates. One pair holds for loadings, weights of composites, regressions and
+  covariances.
+- **Why:** the sign was visible only in the value.
+- **Alternatives:** a pair for each type of path. The maintainer was told that there is one pair and
+  can still ask for more.
+- **Details of the implementation**, chosen by the implementer: variances and intercepts stay black,
+  since the maintainer named only the paths and covariances. The names `positive` and `negative` are
+  accepted in any order. Colors are converted to hexadecimal codes, because browsers do not know
+  names such as `steelblue4`. Transparency is dropped; the opacity shows the size of the estimate.
+- **Evidence:** `test-plot_cfa.R` compares the colors with the signs of the estimates. With the
+  default, the data of the diagram do not change.
+- **Decided by:** the maintainer (argument, default, one color per sign); the details as stated.
+
 ## Modification indices
 
 ### 40. `modification_indices()`: p-values, power and a decision for the modification indices of lavaan

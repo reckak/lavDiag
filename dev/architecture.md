@@ -1144,7 +1144,8 @@ simulated.
    the widget keeps its earlier settings. An arc between a `turned` composite and a factor takes the
    free side of the factor, so that it does not cross the loadings.
 4. `covariances = FALSE` drops the covariances only after step 3, so the positions, and the widths
-   from `.rescale()`, do not depend on it.
+   from `.rescale()`, do not depend on it. The column `color.color` (`colors`, by the sign of the
+   estimate) is added after step 5, and only if one of the two colors is not black.
 5. `.diagram_parts()` (`plot_cfa_attached.R`) lists the variances and intercepts to be drawn as
    "parts": `loop`, `residual` or `intercept`, one row per group. `<~` does not make a variable
    endogenous: a composite is an exact weighted sum, and its `~~` is a variance unless it is also the

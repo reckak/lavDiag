@@ -14,7 +14,8 @@ plot_cfa(
   variances = "none",
   covariances = TRUE,
   intercepts = FALSE,
-  groups = "separate"
+  groups = "separate",
+  colors = c("black", "black")
 )
 }
 \arguments{
@@ -49,6 +50,12 @@ one number for all covariances, or a named vector with \code{factors} and/or \co
 \item{groups}{How to show the groups of a multi-group model: \code{"separate"} (default), one
 diagram for each group, or \code{"tabs"}, one diagram with a tab for each group. Without effect
 for single-group models. See \emph{Groups}.}
+
+\item{colors}{Two colors for the lines of positive and of negative estimates, in this order or
+with the names \code{positive} and \code{negative}. They apply to loadings, weights of composites,
+regressions and covariances. Any color of R (see \code{\link[grDevices:colors]{grDevices::colors()}}) or hexadecimal code;
+transparency is ignored, because it shows the size of the estimate. Default
+\code{c("black", "black")}.}
 }
 \value{
 A list of \pkg{visNetwork} \code{htmlwidget}s:
@@ -161,7 +168,7 @@ tooltips. The model needs a mean structure.
 }
 
 All values follow \code{standardized}. The arrows of variances and intercepts have a constant
-width.
+width and are always black.
 }
 
 \section{Groups}{
@@ -197,6 +204,9 @@ plot_cfa(fit, standardized = "std.all", direction = "right",
 
 # Connected variables close to each other, instead of rows
 plot_cfa(fit, standardized = "std.all", layout = "auto")
+
+# Colors for positive and negative values
+plot_cfa(fit, standardized = "std.all", colors = c("steelblue4", "firebrick"))
 
 # Complete path diagram with residual variances and intercepts
 fit <- lavaan::cfa(

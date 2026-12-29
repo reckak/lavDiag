@@ -68,6 +68,30 @@
   out
 }
 
+#' Check `colors` of plot_cfa()
+#'
+#' @return Hexadecimal codes with the names `positive` and `negative`.
+#' @noRd
+#' @keywords internal
+.check_colors <- function(colors) {
+  sides <- c("positive", "negative")
+  if (!is.character(colors) || length(colors) != 2L || anyNA(colors) ||
+      (!is.null(names(colors)) && !setequal(names(colors), sides))) {
+    rlang::abort(paste0(
+      "`colors` must be two colors, for positive and for negative values, without names or with ",
+      "the names \"positive\" and \"negative\"."
+    ))
+  }
+  if (is.null(names(colors))) names(colors) <- sides
+  # The browser does not know all color names of R
+  vapply(colors[sides], function(color) {
+    rgb <- tryCatch(grDevices::col2rgb(color), error = function(e) {
+      rlang::abort(paste0("`colors` contains \"", color, "\", which is not a color in R."))
+    })
+    grDevices::rgb(rgb[1], rgb[2], rgb[3], maxColorValue = 255)
+  }, character(1))
+}
+
 #' Check a TRUE/FALSE argument
 #' @noRd
 #' @keywords internal
