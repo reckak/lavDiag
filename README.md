@@ -70,6 +70,10 @@ models, returning tidy `tibble` outputs ready for plotting or downstream analysi
 * 🔹 **Model summaries and estimates**
   `model_info()` and `parameter_estimates()` — consistent schema for metadata and estimates.
 
+* 🔹 **Comparison of models**
+  `compare_fit()`: global fit indices and the largest residual correlations of several models in one
+  table, with the differences from a reference model and chi-square difference tests for nested models.
+
 * 🔹 **CFA visualization**
 
   * `plot_cfa()` — clean diagrams using `visNetwork`
