@@ -50,12 +50,15 @@
 * `resid_qq()` now also shows the panels of a multi-group model in the order of the groups in the
   model. Nothing else in this plot changes.
 
-### `plot_cfa()`: layouts, curved covariances, variances, intercepts and tabs for groups
+### `plot_cfa()`: tree as the default, curved covariances, variances, intercepts and tabs for groups
 
-* New argument `layout`. `"tree"` draws the usual path diagram: items in one row in the order of the
+* **The default diagram of `plot_cfa()` looks different now.** It is the usual tree of a CFA, with the
+  factors in one row above their items. `layout = "auto"` gives the former arrangement. Models
+  without latent variables keep it by default.
+* New argument `layout`. The default `"tree"` draws the usual path diagram: items in one row in the order of the
   model, factors above them, factors of a higher order and observed predictors in further rows.
   `"circle"` puts the variables on a circle, and a data frame with `id`, `x` and `y` sets the
-  coordinates. The default `"auto"` uses the same algorithm as before.
+  coordinates. `"auto"` uses the same algorithm as before.
 * New argument `direction` for the tree: the items are below the factors (`"down"`), above them
   (`"up"`), or to the right or left of them.
 * New argument `curvature` for the arcs of the covariances, separately for those between latent
@@ -78,8 +81,9 @@
   numbers of the session.
 * The common layout of a multi-group model now takes the paths of all groups into account, not only
   those of the first group.
-* With the default arguments, only the positions of the nodes and the size of the circles change, apart
-  from the bug fixes below (arrows of regressions, variables that a group does not have, tooltips).
+* With `layout = "auto"`, only the positions of the nodes and the size of the circles differ from version
+  0.1.0, apart from the bug fixes below (arrows of regressions, variables that a group does not have,
+  tooltips).
 * New dependency: `htmlwidgets`, which visNetwork requires anyway.
 
 ### Reference band for residual correlations: `resid_reference()`, `hopper_plot()`
@@ -287,8 +291,8 @@
 ### Bug fixes
 
 * `plot_cfa()`: the arrows of regressions pointed from the outcome to the predictor. For `y ~ x` the
-  arrow now points from `x` to `y`. **This changes the default diagram of every model with
-  regressions.** The values, labels and tooltips were right and stay the same.
+  arrow now points from `x` to `y`. **This changes the diagram of every model with regressions, in
+  every layout.** The values, labels and tooltips were right and stay the same.
 * `plot_cfa()`: if the groups of a model have different variables (`group: 1`, `group: 2` in the model
   syntax), the diagram of a group also showed the variables that only other groups have, as nodes
   without connections. They are no longer drawn there.

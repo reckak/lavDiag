@@ -8,7 +8,7 @@ plot_cfa(
   fit,
   standardized = "none",
   include_r2 = TRUE,
-  layout = "auto",
+  layout = "tree",
   direction = "down",
   curvature = NULL,
   variances = "none",
@@ -28,8 +28,9 @@ If \code{TRUE}, equivalent to \code{"std.all"}; default is \code{"none"}.}
 dependent variables in node tooltips (computed from raw estimates via
 \code{\link[lavaan]{parameterEstimates}(rsquare = TRUE)}). Default \code{TRUE}.}
 
-\item{layout}{Positions of the variables: \code{"auto"} (default), \code{"tree"}, \code{"circle"}, or a data
-frame with the columns \code{id}, \code{x} and \code{y}. See \emph{Layouts}.}
+\item{layout}{Positions of the variables: \code{"tree"} (default), \code{"circle"}, \code{"auto"}, or a data
+frame with the columns \code{id}, \code{x} and \code{y}. If it is not given and the model has no latent
+variables, \code{"auto"} is used. See \emph{Layouts}.}
 
 \item{direction}{Direction from the factors to the items in the tree: \code{"down"} (default),
 \code{"up"}, \code{"right"} or \code{"left"}. Ignored with a warning in the other layouts.}
@@ -85,15 +86,16 @@ internal helpers (e.g., \code{.fnum()}, \code{.ci()}) for compact formatting.
 \section{Layouts}{
 
 \itemize{
-\item \code{"auto"} places connected variables close to each other (\code{igraph::layout_nicely()}). The
-random start of the algorithm is fixed, so repeated calls give the same picture;
-\code{set.seed()} has no effect on it, and the random numbers of the session are not changed.
-\item \code{"tree"} puts the items in one row and the factors in the rows next to it, factors of a
+\item \code{"tree"} (default) puts the items in one row and the factors in the rows next to it, factors of a
 higher order further away. Items follow the order of the model and stand next to the first
 factor that they measure; a factor stands at the middle of all its indicators, or as close
 to it as the other factors allow. Observed variables that measure no factor, such as
-predictors, have their own row beyond the factors. The model must have latent variables.
+predictors, have their own row beyond the factors. The model must have latent variables; for
+a model without them, such as a path model, the default is \code{"auto"}.
 \item \code{"circle"} puts the variables on a circle, each factor followed by its items.
+\item \code{"auto"} places connected variables close to each other (\code{igraph::layout_nicely()}). The
+random start of the algorithm is fixed, so repeated calls give the same picture;
+\code{set.seed()} has no effect on it, and the random numbers of the session are not changed.
 \item A data frame with the columns \code{id} (names of all variables of the model), \code{x} and \code{y} sets
 the coordinates. The y axis points down: a larger \code{y} is further down. Other columns are
 ignored.
@@ -169,8 +171,11 @@ fit <- lavaan::cfa(
 plot_cfa(fit, standardized = "std.all")
 
 # Factors on the left, items on the right, flatter arcs between the factors
-plot_cfa(fit, standardized = "std.all", layout = "tree", direction = "right",
+plot_cfa(fit, standardized = "std.all", direction = "right",
          curvature = c(factors = 0.2))
+
+# Connected variables close to each other, instead of rows
+plot_cfa(fit, standardized = "std.all", layout = "auto")
 
 # Complete path diagram with residual variances and intercepts
 fit <- lavaan::cfa(
@@ -178,7 +183,7 @@ fit <- lavaan::cfa(
   data = lavaan::HolzingerSwineford1939,
   meanstructure = TRUE
 )
-plot_cfa(fit, layout = "tree", variances = "nodes", intercepts = TRUE)
+plot_cfa(fit, variances = "nodes", intercepts = TRUE)
 
 # Two groups in one diagram, with a tab for each group
 fit <- lavaan::cfa(
@@ -186,7 +191,7 @@ fit <- lavaan::cfa(
   data = lavaan::HolzingerSwineford1939,
   group = "school"
 )
-plot_cfa(fit, standardized = "std.all", layout = "tree", groups = "tabs")
+plot_cfa(fit, standardized = "std.all", groups = "tabs")
 }
 
 }

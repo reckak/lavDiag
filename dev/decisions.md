@@ -1143,6 +1143,7 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
 
 ### 46. `plot_cfa()`: `layout`, `direction` and `curvature`
 
+- **Superseded in part by 51** (the default of `layout` is `"tree"`; the rest is still valid).
 - **Date:** 2026-12-29.
 - **Decision:** three new arguments after the existing ones, so that calls by position keep working:
   - `layout = "auto"` (default), `"tree"`, `"circle"`, or a data frame with `id`, `x`, `y`;
@@ -1256,6 +1257,20 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
   at least 5 units between text and border.
 - **Evidence:** `test-plot_cfa.R` (the same size for all labels, a smaller font for wide ones). The
   diameters were measured in a browser for names from `g` to `WWW`, not by the package tests.
+- **Decided by:** the maintainer.
+
+### 51. `plot_cfa()`: `layout = "tree"` is the default
+
+- **Date:** 2026-12-29.
+- **Decision:** the default of `layout` is `"tree"` instead of `"auto"`. This replaces the default in
+  entry 46. If `layout` is not given and the model has no latent variables, `"auto"` is used without a
+  message, so that `plot_cfa(fit)` keeps working for path models. `layout = "tree"` given for such a
+  model is still an error. `direction` given together with the fallback is ignored with a warning.
+- **Why:** the tree is the most common diagram for a CFA.
+- **Alternatives:** keeping `"auto"`, so that the default diagram keeps its look (entry 46).
+- **Consequences:** the default diagram of every model with latent variables looks different from version
+  0.1.0. `layout = "auto"` gives the former arrangement.
+- **Evidence:** none beyond common practice. `test-plot_cfa.R` checks the default and the fallback.
 - **Decided by:** the maintainer.
 
 ## Modification indices

@@ -1060,7 +1060,8 @@ simulated.
    all edges and attached nodes come from `.estimate_title()`, which leaves out what a parameter does
    not have (SE, test); hidden edges have no tooltip. Arrows go from `from` to `to`, so `from` is the
    left side of `=~` and `~~` but the right side of `~` (the predictor).
-2. `.compute_layout()` (`compute_xy.R`) returns one table for all panels, computed from the edges of
+2. The default of `layout` is `"tree"`. If the user does not give it and the model has no latent
+   variables, `plot_cfa()` uses `"auto"`. `.compute_layout()` (`compute_xy.R`) returns one table for all panels, computed from the edges of
    all groups (`.union_edges()`; the same as those of the first group if the groups have the same
    structure). Columns: `id`, `x`, `y`, `level` (row of the tree, 0 = items; `NA` in the other
    layouts) and `side_x`, `side_y`, the unit vector to the free side of the variable: away from the
@@ -1076,8 +1077,8 @@ simulated.
    - `"circle"`: `.layout_circle()`. A data frame is checked by `.check_layout_table()`.
 3. `.set_curvature()` (`plot_cfa_helpers.R`) sets the arcs from the layout and `curvature`. It replaces
    the column `smooth` of the edges by `smooth.enabled`, `smooth.type` and `smooth.roundness`, which
-   vis.js reads per edge. With the default arguments it returns the edges unchanged, so the widget
-   keeps its earlier settings.
+   vis.js reads per edge. Outside the tree and without `curvature` it returns the edges unchanged, so
+   the widget keeps its earlier settings.
 4. `covariances = FALSE` drops the covariances only after step 3, so the positions, and the widths
    from `.rescale()`, do not depend on it.
 5. `.diagram_parts()` (`plot_cfa_attached.R`) lists the variances and intercepts to be drawn as

@@ -26,15 +26,16 @@
 #' internal helpers (e.g., \code{.fnum()}, \code{.ci()}) for compact formatting.
 #'
 #' @section Layouts:
-#' * `"auto"` places connected variables close to each other (`igraph::layout_nicely()`). The
-#'   random start of the algorithm is fixed, so repeated calls give the same picture;
-#'   `set.seed()` has no effect on it, and the random numbers of the session are not changed.
-#' * `"tree"` puts the items in one row and the factors in the rows next to it, factors of a
+#' * `"tree"` (default) puts the items in one row and the factors in the rows next to it, factors of a
 #'   higher order further away. Items follow the order of the model and stand next to the first
 #'   factor that they measure; a factor stands at the middle of all its indicators, or as close
 #'   to it as the other factors allow. Observed variables that measure no factor, such as
-#'   predictors, have their own row beyond the factors. The model must have latent variables.
+#'   predictors, have their own row beyond the factors. The model must have latent variables; for
+#'   a model without them, such as a path model, the default is `"auto"`.
 #' * `"circle"` puts the variables on a circle, each factor followed by its items.
+#' * `"auto"` places connected variables close to each other (`igraph::layout_nicely()`). The
+#'   random start of the algorithm is fixed, so repeated calls give the same picture;
+#'   `set.seed()` has no effect on it, and the random numbers of the session are not changed.
 #' * A data frame with the columns `id` (names of all variables of the model), `x` and `y` sets
 #'   the coordinates. The y axis points down: a larger `y` is further down. Other columns are
 #'   ignored.
@@ -93,8 +94,9 @@
 #' @param include_r2 Logical; if \code{TRUE}, include \eqn{R^2} values for
 #'   dependent variables in node tooltips (computed from raw estimates via
 #'   \code{\link[lavaan]{parameterEstimates}(rsquare = TRUE)}). Default \code{TRUE}.
-#' @param layout Positions of the variables: `"auto"` (default), `"tree"`, `"circle"`, or a data
-#'   frame with the columns `id`, `x` and `y`. See *Layouts*.
+#' @param layout Positions of the variables: `"tree"` (default), `"circle"`, `"auto"`, or a data
+#'   frame with the columns `id`, `x` and `y`. If it is not given and the model has no latent
+#'   variables, `"auto"` is used. See *Layouts*.
 #' @param direction Direction from the factors to the items in the tree: `"down"` (default),
 #'   `"up"`, `"right"` or `"left"`. Ignored with a warning in the other layouts.
 #' @param curvature Curvature of the covariances, from 0 (straight line) to 1: `NULL` (default),
@@ -133,8 +135,11 @@
 #' plot_cfa(fit, standardized = "std.all")
 #'
 #' # Factors on the left, items on the right, flatter arcs between the factors
-#' plot_cfa(fit, standardized = "std.all", layout = "tree", direction = "right",
+#' plot_cfa(fit, standardized = "std.all", direction = "right",
 #'          curvature = c(factors = 0.2))
+#'
+#' # Connected variables close to each other, instead of rows
+#' plot_cfa(fit, standardized = "std.all", layout = "auto")
 #'
 #' # Complete path diagram with residual variances and intercepts
 #' fit <- lavaan::cfa(
@@ -142,7 +147,7 @@
 #'   data = lavaan::HolzingerSwineford1939,
 #'   meanstructure = TRUE
 #' )
-#' plot_cfa(fit, layout = "tree", variances = "nodes", intercepts = TRUE)
+#' plot_cfa(fit, variances = "nodes", intercepts = TRUE)
 #'
 #' # Two groups in one diagram, with a tab for each group
 #' fit <- lavaan::cfa(
@@ -150,14 +155,14 @@
 #'   data = lavaan::HolzingerSwineford1939,
 #'   group = "school"
 #' )
-#' plot_cfa(fit, standardized = "std.all", layout = "tree", groups = "tabs")
+#' plot_cfa(fit, standardized = "std.all", groups = "tabs")
 #' }
 #'
 #' @export
 plot_cfa <- function(fit,
                      standardized = "none",
                      include_r2 = TRUE,
-                     layout = "auto",
+                     layout = "tree",
                      direction = "down",
                      curvature = NULL,
                      variances = "none",
@@ -178,19 +183,17 @@ plot_cfa <- function(fit,
   }
 
   # Arguments of the layout
+  layout_given <- !missing(layout)
   if (!is.data.frame(layout) &&
       (!is.character(layout) || length(layout) != 1L ||
-       !layout %in% c("auto", "tree", "circle"))) {
+       !layout %in% c("tree", "circle", "auto"))) {
     rlang::abort(paste0(
-      "`layout` must be \"auto\", \"tree\", \"circle\", or a data frame with the columns ",
+      "`layout` must be \"tree\", \"circle\", \"auto\", or a data frame with the columns ",
       "id, x and y."
     ))
   }
   direction_given <- !missing(direction)
   direction <- match.arg(direction, c("down", "up", "right", "left"))
-  if (direction_given && !identical(layout, "tree")) {
-    rlang::warn("`direction` is ignored, because it applies only to `layout = \"tree\"`.")
-  }
   curvature <- .check_curvature(curvature)
 
   # What is drawn besides the paths
@@ -206,10 +209,16 @@ plot_cfa <- function(fit,
     layout <- .check_layout_table(layout, c(info$latent_variables, info$observed_variables))
   }
   if (identical(layout, "tree") && length(info$latent_variables) == 0L) {
-    rlang::abort(paste0(
-      "`layout = \"tree\"` needs a model with latent variables. ",
-      "Use `layout = \"auto\"` for this model."
-    ))
+    if (layout_given) {
+      rlang::abort(paste0(
+        "`layout = \"tree\"` needs a model with latent variables. ",
+        "Use `layout = \"auto\"` for this model."
+      ))
+    }
+    layout <- "auto"
+  }
+  if (direction_given && !identical(layout, "tree")) {
+    rlang::warn("`direction` is ignored, because it applies only to `layout = \"tree\"`.")
   }
 
   # -- Meanstructure check (intercepts availability) ---------------------------

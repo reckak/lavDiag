@@ -85,13 +85,13 @@ test_that("repeated calls give the same positions and leave the random numbers a
   fit <- pc_fit("small")
   set.seed(1)
   before <- .Random.seed
-  a <- plot_cfa(fit)
+  a <- plot_cfa(fit, layout = "auto")
   expect_identical(.Random.seed, before)
   runif(1)
-  b <- plot_cfa(fit)
+  b <- plot_cfa(fit, layout = "auto")
   expect_identical(pc_nodes(a), pc_nodes(b))
   expect_true(all(is.finite(c(pc_nodes(a)$x, pc_nodes(a)$y))))
-  # The default keeps the plain setting of the edges
+  # Without `curvature`, this layout keeps the plain setting of the edges
   expect_true("smooth" %in% names(a[[1]]$x$edges))
 
   # No seed is left behind in a session without one
@@ -102,8 +102,11 @@ test_that("repeated calls give the same positions and leave the random numbers a
   expect_false(exists(".Random.seed", envir = globalenv(), inherits = FALSE))
 })
 
-test_that("the tree has items in model order below the middle of their factor", {
-  n <- pc_nodes(pc_plot("cfa", layout = "tree"))
+test_that("the default tree has items in model order below the middle of their factor", {
+  n <- pc_nodes(pc_plot("cfa"))
+  expect_equal(pc_plot("cfa"), pc_plot("cfa", layout = "tree"))
+  # Without latent variables, the default is another layout
+  expect_equal(pc_plot("path"), pc_plot("path", layout = "auto"))
   expect_identical(n$id[!n$latent][order(n$x[!n$latent])], pc_items)
   expect_length(unique(n[pc_items, "y"]), 1)
   expect_length(unique(n[c("visual", "textual", "speed"), "y"]), 1)
@@ -232,7 +235,8 @@ test_that("invalid arguments are errors", {
   fit <- pc_fit("small")
   expect_error(plot_cfa(fit, layout = "star"), "`layout` must be")
   expect_error(plot_cfa(fit, layout = "tree", direction = "sideways"), "should be one of")
-  expect_warning(plot_cfa(fit, direction = "up"), "`direction` is ignored")
+  expect_warning(plot_cfa(fit, layout = "circle", direction = "up"), "`direction` is ignored")
+  expect_warning(plot_cfa(pc_fit("path"), direction = "up"), "`direction` is ignored")
   for (bad in list(1.2, -0.1, NA_real_)) {
     expect_error(plot_cfa(fit, curvature = bad), "between 0")
   }
@@ -411,7 +415,7 @@ test_that("fixed parameters have a value and a tooltip without missing numbers",
 
 test_that("variances, intercepts and covariances do not change the rest", {
   skip_on_cran()
-  own  <- pc_nodes(pc_plot("cfa"))[c("id", "x", "y")]
+  own  <- pc_nodes(pc_plot("cfa", layout = "auto"))[c("id", "x", "y")]
   own$y <- own$y + 10
   same <- c("from", "to", "op", "est", "width", "color.opacity", "label")
   for (layout in list("auto", own)) {
