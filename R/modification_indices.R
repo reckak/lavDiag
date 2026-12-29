@@ -140,6 +140,7 @@
 #' Modeling, 16*(4), 561-582. \doi{10.1080/10705510903203433}
 #'
 #' @seealso [modification_plot()] for a plot of the largest indices or changes,
+#'   [plot_cfa_mi()] for the path diagram with the indices as additional lines,
 #'   [lavaan::modindices()], [lavaan::lavTestScore()] for tests of several
 #'   parameters at once and of equality constraints, [resid_cor()] for the residual
 #'   correlations.

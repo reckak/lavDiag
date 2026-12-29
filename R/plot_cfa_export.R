@@ -4,7 +4,9 @@
 #   nodes  data frame: id, x, y
 #   edges  data frame: edge, and any of curvature, skew, label, angle
 # Parameters have their names in lavaan syntax: "x1 ~~ x2", "f =~ x1", "y ~ x", "x1 ~1". In `nodes`,
-# "x1 ~~ x1" is the residual and "x1 ~1" the intercept of x1.
+# "x1 ~~ x1" is the residual and "x1 ~1" the intercept of x1. In plot_cfa_mi(), `edges` can also name
+# lines of the modification indices. A parameter that is in the model, e.g. with a fixed value, can
+# have two lines: "f =~ x2" is then the line of the model and "f =~ x2 [MI]" that of its index.
 
 #' Check a list given as `layout` of plot_cfa()
 #'
@@ -76,25 +78,41 @@
 #' @param layout List from `.check_layout_list()`.
 #' @param ids Names of all variables of the model.
 #' @param pe Table of `parameter_estimates()`.
+#' @param mi Table of `modification_indices()`, or `NULL` in `plot_cfa()`.
 #' @return List with `variables` (`id`, `x`, `y`), `attached` (`id`, `op` with `"~~"` or `"~1"`,
 #'   `x`, `y`) and `edits` (`from`, `op`, `to` as in the edges of the diagram, `curvature`, `skew`,
-#'   `label`, `angle` in radians).
+#'   `label`, `angle` in radians, and `layer`: `"mi"` for a line of a modification index, else `NA`).
 #' @noRd
 #' @keywords internal
-.match_layout <- function(layout, ids, pe) {
+.match_layout <- function(layout, ids, pe, mi = NULL) {
   squash <- function(x) gsub("[[:space:]]+", "", x)
   known <- pe[pe$op %in% c("=~", "<~", "~", "~~", "~1"), c("lhs", "op", "rhs")]
   known <- as.data.frame(dplyr::distinct(known))
   known$rhs[known$op == "~1"] <- ""
+  known$layer <- rep(NA_character_, nrow(known))
+  if (!is.null(mi)) {
+    mi <- dplyr::distinct(mi[.mi_is_line(mi), c("lhs", "op", "rhs")])
+    known <- rbind(known, data.frame(mi, layer = rep("mi", nrow(mi))))
+  }
 
   nodes <- layout$nodes
   edges <- layout$edges
   key   <- squash(paste0(known$lhs, known$op, known$rhs))
   # A covariance can be written in both orders
   back  <- ifelse(known$op == "~~", squash(paste0(known$rhs, known$op, known$lhs)), NA)
-  row   <- match(squash(edges$name), key)
-  turned <- is.na(row)
-  row[turned] <- match(squash(edges$name), back)[turned]
+  name  <- squash(edges$name)
+  row   <- rep(NA_integer_, length(name))
+  turned <- rep(TRUE, length(name))
+  # The parameters of the model come first
+  for (layer in unique(known$layer)) {
+    here <- known$layer %in% layer
+    if (!is.na(layer)) name <- sub("[MI]", "", name, fixed = TRUE)
+    for (direction in list(ifelse(here, key, NA), ifelse(here, back, NA))) {
+      found <- is.na(row) & name %in% direction
+      row[found]    <- match(name[found], direction)
+      turned[found] <- !name[found] %in% ifelse(here, key, NA)
+    }
+  }
 
   variable <- match(squash(nodes$name), squash(ids))
   own      <- known$op == "~1" | (known$op == "~~" & known$lhs == known$rhs)
@@ -119,6 +137,7 @@
   edges$lhs <- known$lhs[row]
   edges$op  <- known$op[row]
   edges$rhs <- known$rhs[row]
+  edges$layer <- known$layer[row]
   # Against the direction of the line, the other side is the positive one
   edges$curvature <- ifelse(turned, -edges$curvature, edges$curvature)
   edges$skew      <- ifelse(turned, -edges$skew, edges$skew)
@@ -128,7 +147,8 @@
   edits <- tibble::tibble(
     from = ifelse(against, edges$rhs, edges$lhs), op = edges$op,
     to = ifelse(against | edges$op == "~1", edges$lhs, edges$rhs),
-    curvature = edges$curvature, skew = edges$skew, label = edges$label, angle = edges$angle * pi / 180
+    curvature = edges$curvature, skew = edges$skew, label = edges$label, angle = edges$angle * pi / 180,
+    layer = edges$layer
   )
   # A variance is a loop, or a line from the residual to the variable
   variance  <- edits$op == "~~" & edits$from == edits$to
@@ -193,7 +213,11 @@
 #' groups), attached nodes that are not at their default place next to the variable, and the
 #' edges that were edited. The third argument in JavaScript has `type`, `placed`, the names of the
 #' attached nodes whose place came from the argument `layout`, and `label`, the label of the group for
-#' the name of the SVG file (empty with one group; with tabs, it is that of the shown group).
+#' the name of the SVG file (empty with one group; with tabs, it is that of the shown group). In
+#' `plot_cfa_mi()` it also has `both`, the names of the lines of modification indices whose parameter
+#' is in the model too. They get the mark `[MI]` in the code, see `.match_layout()`.
+#'
+#' With the controls of `.js_mi()`, the buttons are at the end of their row and cover nothing.
 #'
 #' The text is selected and copied with the button "Copy". Where the browser does not allow a page
 #' to write to the clipboard, the user copies the selected text.
@@ -253,6 +277,7 @@
       });
       Object.keys(edits).forEach(function(key) {
         var edit = edits[key], ends = JSON.parse(key), from = ends[0], op = ends[1], to = ends[2],
+            isIndex = ends[3] === 'mi',
             row = {
               edge: op === '~1' ? to + ' ~1' : op === 'residual' ? to + ' ~~ ' + to :
                 op === '~' || op === '<~' ? to + ' ' + op + ' ' + from : from + ' ' + op + ' ' + to,
@@ -263,7 +288,9 @@
               angle: edit.angle === undefined ? undefined :
                 (Math.round(edit.angle * 180 / Math.PI) % 360 + 360) % 360
             },
-            same = edges.find(function(other) { return other.edge === row.edge; });
+            same;
+        if (isIndex && data.both.indexOf(row.edge) >= 0) row.edge += ' [MI]';
+        same = edges.find(function(other) { return other.edge === row.edge; });
         // The loop and the residual of a variable that is exogenous in one group only
         if (same) {
           if (same.curvature === undefined) {
@@ -291,7 +318,8 @@
           return column(name, edges.map(function(edge) { return number(edge[name]); }));
         }))));
       }
-      return '# Use it with: plot_cfa(..., layout = my_layout)\\n' +
+      return '# Use it with: ' + (data.both ? 'plot_cfa_mi' : 'plot_cfa') +
+        '(..., layout = my_layout)\\n' +
         'my_layout <- list(\\n' + parts.join(',\\n') + '\\n)\\n';
     }
 
@@ -337,8 +365,14 @@
     bar.appendChild(open);
     el.appendChild(bar);
     el.appendChild(panel);
-    var tabs = el.querySelector('.lavdiag-tabs');
-    if (tabs) tabs.style.paddingRight = '250px';
+    var tabs = el.querySelector('.lavdiag-tabs'), controls = el.querySelector('.lavdiag-mi');
+    if (controls) {
+      bar.style.position = 'static';
+      bar.style.marginLeft = 'auto';
+      controls.appendChild(bar);
+    } else if (tabs) {
+      tabs.style.paddingRight = '250px';
+    }
 
     // In a narrow window, the heading moves to the left and is cut before the buttons
     function placeHeading() {
@@ -352,13 +386,18 @@
       title.style.textOverflow = 'ellipsis';
       title.style.whiteSpace = 'nowrap';
     }
-    if (!tabs && window.ResizeObserver) new ResizeObserver(placeHeading).observe(el);
+    if (!tabs && !controls && window.ResizeObserver) new ResizeObserver(placeHeading).observe(el);
 
     function toggle(show) {
       panel.style.display = show ? 'flex' : 'none';
       open.setAttribute('aria-expanded', String(show));
       status.textContent = '';
       if (show) {
+        if (controls) {
+          var top = bar.offsetTop + bar.offsetHeight + 4;
+          panel.style.top = top + 'px';
+          panel.style.height = 'min(380px, calc(100% - ' + (top + 8) + 'px))';
+        }
         text.value = code();
         text.focus();
         text.select();

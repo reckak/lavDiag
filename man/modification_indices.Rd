@@ -197,6 +197,7 @@ Modeling, 16}(4), 561-582. \doi{10.1080/10705510903203433}
 }
 \seealso{
 \code{\link[=modification_plot]{modification_plot()}} for a plot of the largest indices or changes,
+\code{\link[=plot_cfa_mi]{plot_cfa_mi()}} for the path diagram with the indices as additional lines,
 \code{\link[lavaan:modindices]{lavaan::modindices()}}, \code{\link[lavaan:lavTestScore]{lavaan::lavTestScore()}} for tests of several
 parameters at once and of equality constraints, \code{\link[=resid_cor]{resid_cor()}} for the residual
 correlations.

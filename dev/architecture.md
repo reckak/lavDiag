@@ -111,12 +111,16 @@ fitted lavaan model (fit)
 |           +-- .mi_plot_draw(), .mi_plot_caption()
 |           +-- .plot_ranked() and the other helpers in plot_helpers.R
 |           +-- plot_interactive.R    points; interactive = TRUE: tooltips and widget
+|     +-- plot_cfa_mi(fit) .................... path diagram with the indices as further lines
+|           +-- .mi_layer()           lines, widths and values of both statistics, caption
+|           +-- .plot_cfa(mi = )      the diagram of plot_cfa(), see below
 |
 +-- resid_corrplot(fit) ........................ corrplot of residual matrices (base graphics);
 |                                                lavResiduals() without standard errors
 |
 +-- parameter_estimates(fit) ................... lavaan::parameterEstimates()/standardizedSolution()
       +-- plot_cfa(fit) ....................... visNetwork path diagram per group
+            +-- .plot_cfa()           nodes, edges, layout and widgets, also for plot_cfa_mi()
 ```
 
 Two patterns recur everywhere:
@@ -162,6 +166,7 @@ Two patterns recur everywhere:
 | `resid_reference()` | `resid_reference.R` | `resid_reference_helpers.R` (`.hopper_reference()`), `.is_single_group()` | tibble | `test-resid_reference.R`, `test-resid_reference_helpers.R` |
 | `parameter_estimates()` | `parameter_estimates.R` | | data frame in the style of `lavaan::parameterEstimates()` | `test-parameter_estimates.R` |
 | `plot_cfa()` | `plot_cfa.R` | `parameter_estimates()`, `.fnum()`, `.ci()`, `.rescale()`, `compute_xy.R`, `plot_cfa_helpers.R`, `plot_cfa_attached.R`, `plot_cfa_edit.R`, `plot_cfa_nodes.R`, `plot_cfa_export.R`, `plot_cfa_svg.R`, `plot_cfa_tabs.R`, `.generate_node_labels()`, `.vis_network()` | list of visNetwork widgets, one per group, or one for all groups (`groups = "tabs"`) | `test-plot_cfa.R` |
+| `plot_cfa_mi()` | `plot_cfa_mi.R` | `modification_indices()`, `.mi_check_rows()`, `.plot_cfa()`, `plot_cfa_mi_helpers.R`, `.mi_tooltip()`, `.tooltip_glossary()`, `.plot_significant()`, `.plot_points_caption()` | as `plot_cfa()` | `test-plot_cfa_mi.R` |
 
 Shared internal helpers:
 
@@ -179,7 +184,8 @@ Shared internal helpers:
 - `.pv_check_model()`, `.pv_group_params()` and `.pv_group_draws()`
   (`plausible_values_helpers.R`): checks, parameters and sampler of `plausible_values()`, also
   used by `item_fit()`.
-- `plot_helpers.R`, for `hopper_plot()` and `modification_plot()`: `.plot_ranked()` (points ordered
+- `plot_helpers.R`, for `hopper_plot()` and `modification_plot()`, in part also for `plot_cfa_mi()`
+  (`.sign_colours`, `.plot_significant()`, `.plot_points_caption()`): `.plot_ranked()` (points ordered
   by size, with scales, legends, zero on the y axis and panels), `.plot_ranked_line()`,
   `.plot_significant()` (which points are filled), `.plot_points_caption()`, and
   `.plot_short_names()` with `.short_names()` and `.use_short_names()` (`abbreviate`). See "Plots of
@@ -1187,7 +1193,12 @@ simulated.
 
 ## Path diagrams (`plot_cfa()`)
 
-1. `plot_cfa()` builds the nodes and edges of all groups from `parameter_estimates()`. Each group has
+`plot_cfa()` only passes its arguments on to `.plot_cfa()`, and says whether the user gave `layout` and
+`direction` (`missing()` does not see this through a second function if the argument has a default).
+`plot_cfa_mi()` calls `.plot_cfa()` too, with the additional lines in `mi`; see "Modification indices
+in the diagram" below.
+
+1. `.plot_cfa()` builds the nodes and edges of all groups from `parameter_estimates()`. Each group has
    only the variables of its own model (`.group_variables()`, from the parameter table). It adds hidden
    edges between neighboring items of a factor. They only influence the layout `"auto"`. The tooltips of
    all edges and attached nodes come from `.estimate_title()`, which leaves out what a parameter does
@@ -1312,6 +1323,42 @@ simulated.
      of them.
    - Before a change, `myclick()` of visNetwork ends the highlighting of a clicked node. The highlighting
      keeps changed colors and labels in the data, which would otherwise mix with the new group.
+
+### Modification indices in the diagram (`plot_cfa_mi()`)
+
+`plot_cfa_mi()` calls `modification_indices()` once. `.mi_layer()` (`plot_cfa_mi_helpers.R`) turns the
+table into the argument `mi` of `.plot_cfa()`: `table`, `lines` (one row per line) and `data` for the
+browser. With `mi = NULL`, `.plot_cfa()` does what `plot_cfa()` did before (`dev/decisions.md`, entry 60).
+
+- **Which rows are lines.** `lhs` and `rhs` are two variables (`=~`, `~`, `~~`), and the tested index is
+  above the machine precision, as in `.mi_epc_se()`. Other significant rows are named in the caption.
+  Variables that a group does not have get no lines.
+- **Order.** `.mi_edges()` runs after steps 1 to 5 above and before the nodes are moved to the places of
+  a given layout; `.mi_add_edges()` adds the result after the colors of the model. Nothing of the model
+  depends on it. Edges are drawn in the order of the data: pale lines, the model, significant lines.
+- **Columns.** `layer` is `"model"`, `"mi"`, or `NA` for the hidden helper edges. The lines have
+  `mi_width`, `epc_width`, `mi_label`, `epc_label` and `significant`; `width`, `label` and `hidden` are
+  those of the first view. Outside the tree, `smooth` of the model's edges is replaced by the three
+  columns of `.set_curvature()` with the values that `.vis_network()` sets for all edges, because the
+  lines need them.
+- **Ends and arcs.** Covariances end at the residual nodes, as in `.add_parts()`. `.set_curvature()` sets
+  the arcs. In trees to the right or left, `.mi_clear_boxes()` makes them higher: the tree has made no
+  room for them. `.mi_bends()` then gives every further line between the same two nodes a curvature
+  that is at least 0.15 away from the others. Curvatures are compared as seen from the same node,
+  because an arc from the other end with the same value lies on the other side. The model's lines
+  are never changed; the curve `diagonalCross` of vis.js counts as an arc of its height
+  (`.edge_bends()`).
+- **Values** of loadings and regressions are at 0.7 of the line (`label_at`, read by
+  `.js_edit_edges()`): the values of the model's loadings are all at half the height of the tree.
+- **Controls.** `.js_mi()` is an `onRender()` call after `.js_tabs()` and before `.js_svg()`. Its function
+  `net.lavDiagShown()` derives `hidden`, `width` and `label` of an edge from the state of the buttons;
+  `.js_tabs()` applies it to the edges of a new group. `.js_fit_arcs()` gets the lines of all states
+  through `net.lavDiagGroups`, so a refit in any view leaves room for all of them. Buttons and caption
+  make the graph lower, so the canvas is resized and the view fitted once more after all
+  `onRender()` calls. `.js_export()` puts its buttons at the end of the row of the controls.
+- **Edits.** The keys of `net.lavDiagEdits` have a fourth part `"mi"` for these lines. In the R code a line
+  has the plain name of its parameter; only if the parameter is in the model too, it gets the mark
+  `[MI]`. `.match_layout()` looks for a name in the model first, then among the indices.
 
 ## Parallelism
 

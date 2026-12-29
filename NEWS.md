@@ -45,6 +45,19 @@
   critical value, no intervals and no significance, with the warning of
   `modification_indices()`.
 
+### Path diagram with modification indices: `plot_cfa_mi()`
+
+* New function `plot_cfa_mi()`. It draws the diagram of `plot_cfa()` and adds the modification
+  indices of the model as further lines, with the numbers of `modification_indices()`. The color
+  shows the sign of the expected parameter change, the width its index or its standardized size.
+* Buttons above the diagram switch between the model, the indices and both, and between the index and
+  the standardized expected change. Positions, zoom and changes made with the mouse stay.
+* Indices that are significant after the correction for multiple testing are opaque and have their
+  value on the line. The others are pale, and a button hides them. Tooltips show the p-values, the
+  change with its confidence interval, the power and the decision.
+* It accepts all arguments of `plot_cfa()`, whose interface and results do not change. A layout that was
+  saved with `export = TRUE` works in both functions.
+
 ### `hopper_plot()`: significant pairs, zero on the y axis, order of the groups
 
 * **The plot of `hopper_plot()` looks different from the one in version 0.1.0**, also with the

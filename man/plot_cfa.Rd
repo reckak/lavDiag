@@ -291,5 +291,6 @@ plot_cfa(fit, standardized = "std.all", groups = "tabs")
 
 }
 \seealso{
-\code{\link{model_info}}, \code{\link{parameter_estimates}},
+\code{\link{plot_cfa_mi}} for the diagram with modification indices,
+\code{\link{model_info}}, \code{\link{parameter_estimates}}
 }

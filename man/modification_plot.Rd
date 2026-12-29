@@ -210,10 +210,12 @@ Modeling, 16}(4), 561-582. \doi{10.1080/10705510903203433}
 }
 \seealso{
 \code{\link[=modification_indices]{modification_indices()}} for the numbers as a table, with power and a decision;
-\code{\link[=hopper_plot]{hopper_plot()}} for the largest residual correlations.
+\code{\link[=plot_cfa_mi]{plot_cfa_mi()}} for the indices in the path diagram of the model; \code{\link[=hopper_plot]{hopper_plot()}} for the
+largest residual correlations.
 
 Other lavDiag-visualization:
 \code{\link[=hopper_plot]{hopper_plot()}},
-\code{\link[=item_plot]{item_plot()}}
+\code{\link[=item_plot]{item_plot()}},
+\code{\link[=plot_cfa_mi]{plot_cfa_mi()}}
 }
 \concept{lavDiag-visualization}

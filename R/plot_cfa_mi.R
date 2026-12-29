@@ -1,0 +1,166 @@
+#' Path diagram with modification indices
+#'
+#' Draws the diagram of [plot_cfa()] and adds the modification indices of the model as further
+#' lines. Buttons above the diagram switch between the model, the indices and both. All numbers of the
+#' added lines are those of [modification_indices()] for the same arguments.
+#'
+#' @section What the added lines show:
+#' Every added line is a parameter that the model fixes, usually to zero, and that could be freed: a
+#' loading or a regression (one arrowhead) or a covariance (dashed, two arrowheads).
+#'
+#' * **Color:** the sign of the expected parameter change (EPC), blue-green for positive and red for
+#'   negative changes, as in [modification_plot()]. The colors of the lines of the model are set by
+#'   the argument `colors` of [plot_cfa()].
+#' * **Width and value**, with the button *MI*: the modification index, that is, how strong the evidence
+#'   is that the parameter differs from its fixed value. It is the scaled index if lavaan returns one.
+#' * **Width and value**, with the button *Std. EPC*: the expected change of the parameter,
+#'   standardized by all variables (`sepc_all`). A parameter without this value has no line here.
+#' * **Tooltip:** the index, the p-values, the EPC with its standard error and confidence interval, the
+#'   standardized EPC, `delta`, the power and the decision. The text below the diagram explains the
+#'   abbreviations.
+#'
+#' The widths of all groups are on one scale, separate from that of the model. The added lines change
+#' neither the places of the variables nor the lines of the model. Several lines between the same
+#' two variables, such as `y ~ x`, `x ~ y` and `y ~~ x`, are bent apart.
+#'
+#' Fixed variances, intercepts, thresholds and response scales cannot be drawn as a line between two
+#' variables. If one of them is significant, the text below the diagram names it. An index
+#' that is zero by construction, such as that of a covariance of exogenous covariates, has no line.
+#'
+#' @section Significance:
+#' Lines that are significant after the correction for multiple testing (`p_adjusted` below
+#' `1 - level`) are opaque and have their value on them. All others are pale, and their value is
+#' only in the tooltip. The correction covers the whole table of [modification_indices()], also the
+#' parameters that are not drawn. In multi-group models each group is corrected separately.
+#'
+#' For the estimators ULS and DWLS without robust standard errors or a scaled test, the index does not
+#' have a chi-square distribution. [modification_indices()] then warns. All added lines look the same,
+#' have no values on them, and there is no button for the ones that are not significant.
+#'
+#' @section How to use the controls:
+#' * *Show*: *Model* shows the diagram of [plot_cfa()], *MI* only the added lines, *Model + MI* both.
+#' * *Width and value*: the modification index or the standardized EPC.
+#' * *Nonsignificant: shown* hides the pale lines, *Nonsignificant: hidden* shows them again.
+#'
+#' The buttons also work with the keyboard (Tab, then Enter or the space bar). They change neither the
+#' places of the variables, the zoom, the shown group nor what was edited with the mouse. The added
+#' lines can be edited like those of the model.
+#'
+#' With `export = TRUE`, the button *SVG* saves what is shown, without the text below. The *R code*
+#' contains the edited lines of both kinds. If a parameter is in the model with a fixed value, it can
+#' have two lines: `"f =~ x2"` then names the line of the model and `"f =~ x2 [MI]"` that of the index.
+#' The value of an added loading or regression is at 0.7 of the line by default, not at 0.5. A saved
+#' layout can be used in both functions; [plot_cfa()] ignores the added lines with a warning.
+#'
+#' A model with many items has hundreds of added lines. Hide the ones that are not significant, choose
+#' operators with `op`, or zoom in. The variables of a path model are close to each other in the
+#' default layout; `layout = "circle"` gives the lines more room.
+#'
+#' @section Caution:
+#' * **Modification indices are exploratory.** They show where the data disagree with the model, not
+#'   why. A change of the model needs a substantive reason and a check on new data.
+#' * **Equivalent changes have the same index**, so the data cannot choose between them. In models with
+#'   regressions, these are often the lines between the same two variables.
+#' * **After every change all indices are different.** Change one parameter at a time.
+#' * **A large index is not a large change.** The index grows with the sample size; look at the
+#'   standardized EPC too.
+#' * **Standardized changes of loadings and of covariances are different measures**, one of a
+#'   standardized loading and one of a (residual) correlation, although they share one scale of widths.
+#'
+#' See [modification_indices()] for details.
+#'
+#' @param fit A fitted `lavaan` object with one or several groups. Multilevel models, models with
+#'   composites and `blavaan` models are not supported.
+#' @param y What the added lines show at first: `"mi"` (default) for the modification index or `"epc"`
+#'   for the standardized EPC. The buttons in the diagram change it.
+#' @param level Number between 0 and 1. `1 - level` is the significance level of the opaque lines, and
+#'   `level` is the confidence level of the EPC in the tooltips of the added lines. The confidence
+#'   intervals in the tooltips of the model stay at 95%.
+#' @param delta The smallest misspecification that matters, as a standardized parameter. It is only
+#'   used for the power and the decision in the tooltips. Either a vector with operators as names or
+#'   one number without a name for all operators.
+#' @param ... Arguments of [plot_cfa()], with their names: `standardized`, `include_r2`, `layout`,
+#'   `direction`, `curvature`, `variances`, `covariances`, `intercepts`, `groups`, `colors` and
+#'   `export`. They have the same defaults and the same meaning as there. `curvature` also applies to the
+#'   covariances among the added lines. `covariances = FALSE` leaves out only those of the model; use
+#'   `op` to choose the added lines.
+#' @inheritParams modification_indices
+#'
+#' @return A list of \pkg{visNetwork} `htmlwidget`s, as from [plot_cfa()]: one per group, or a single
+#'   one for single-group models and with `groups = "tabs"`. A model without a line to add, for example
+#'   a saturated one, is an error.
+#'
+#' @seealso [plot_cfa()] for the diagram without the indices and for the arguments in `...`;
+#'   [modification_indices()] for the numbers as a table; [modification_plot()] for the largest ones,
+#'   in order.
+#' @family lavDiag-visualization
+#'
+#' @examples
+#' \donttest{
+#' HS.model <- '
+#'   visual  =~ x1 + x2 + x3
+#'   textual =~ x4 + x5 + x6
+#'   speed   =~ x7 + x8 + x9
+#' '
+#' fit <- lavaan::cfa(
+#'   HS.model,
+#'   data = lavaan::HolzingerSwineford1939,
+#'   estimator = "MLR", meanstructure = TRUE
+#' )
+#' plot_cfa_mi(fit)
+#'
+#' # Standardized changes first, with standardized estimates of the model
+#' plot_cfa_mi(fit, y = "epc", standardized = "std.all")
+#'
+#' # Cross-loadings only: the correction covers these parameters only
+#' plot_cfa_mi(fit, op = "=~")
+#'
+#' # Covariances between the residuals, which are drawn as circles
+#' plot_cfa_mi(fit, op = "~~", variances = "nodes")
+#'
+#' # Two groups in one diagram, with buttons that save it
+#' fit_mg <- lavaan::cfa(
+#'   HS.model,
+#'   data = lavaan::HolzingerSwineford1939,
+#'   estimator = "MLR", group = "school"
+#' )
+#' plot_cfa_mi(fit_mg, groups = "tabs", export = TRUE)
+#' }
+#'
+#' @export
+plot_cfa_mi <- function(fit, y = c("mi", "epc"), op = NULL, p_adjust = "holm", level = 0.95,
+                        delta = c("=~" = 0.4, "~" = 0.1, "~~" = 0.1), ...) {
+  if (inherits(fit, "blavaan")) {
+    rlang::abort("`fit` is a blavaan model; modification indices need a model fitted with lavaan.")
+  }
+  .assert_lavaan_fit(fit)
+  y <- match.arg(y)
+  .mi_check_dots(names(list(...)), ...length())
+
+  tab <- modification_indices(fit, op = op, p_adjust = p_adjust, level = level, delta = delta)
+  .mi_check_rows(tab, op)
+  # The abbreviations that modification_indices() accepted
+  p_adjust <- match.arg(p_adjust, stats::p.adjust.methods)
+  .plot_cfa(fit, ..., mi = .mi_layer(tab, y, p_adjust, level))
+}
+
+#' Check the names of the arguments that plot_cfa_mi() passes on
+#'
+#' Without a name, an argument would become the first one of `plot_cfa()` that is not given.
+#' @param names,n Names (or `NULL`) and number of the arguments in `...`.
+#' @keywords internal
+#' @noRd
+.mi_check_dots <- function(names, n) {
+  if (n == 0L) return(invisible(NULL))
+  known <- setdiff(names(formals(plot_cfa)), "fit")
+  if (is.null(names) || !all(nzchar(names))) {
+    rlang::abort("The arguments in `...` must have names, those of the arguments of plot_cfa().")
+  }
+  unknown <- setdiff(names, known)
+  if (length(unknown) > 0L) {
+    rlang::abort(paste0(
+      "Unknown argument: ", toString(paste0("`", unknown, "`")), ". `...` takes the arguments of ",
+      "plot_cfa(): ", toString(known), "."
+    ))
+  }
+}

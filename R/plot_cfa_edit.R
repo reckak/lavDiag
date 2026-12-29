@@ -39,8 +39,10 @@
 #' the value follows the arrowheads of its edge, unless it would cover a node.
 #'
 #' `net.lavDiagEdits` keeps the edits by variables and operator, not by the id of the edge, because
-#' the tabs of the groups replace the edges. `net.lavDiagEdited()` applies them to the data of an
-#' edge. It needs `net.lavDiagEdgeAt()` and `net.lavDiagNodeAt()` of `.js_edge_tooltips()`.
+#' the tabs of the groups replace the edges. The lines of the modification indices (`.js_mi()`) have
+#' keys of their own, because a fixed parameter can have a line of the model and one of its index.
+#' `net.lavDiagEdited()` applies the edits to the data of an edge. It needs `net.lavDiagEdgeAt()` and
+#' `net.lavDiagNodeAt()` of `.js_edge_tooltips()`.
 #'
 #' The third argument in JavaScript has `angles`, the result of `.loop_angles()` or null without
 #' loops, and `edits`, those of a list given as `layout` (`.edits_data()`) or null. They are applied
@@ -64,7 +66,10 @@
       var node = data.nodes.get(id);
       return node && node.attached_to || id;
     }
-    function keyOf(item) { return JSON.stringify([owner(item.from), item.op, owner(item.to)]); }
+    function keyOf(item) {
+      return JSON.stringify([owner(item.from), item.op, owner(item.to)]
+        .concat(item.layer === 'mi' ? 'mi' : []));
+    }
     function edgeOf(key) {
       return key && net.body.edgeIndices.map(function(id) { return net.body.edges[id]; })
         .find(function(edge) { return edge.lavDiagKey === key && edge.connected; });
@@ -123,7 +128,7 @@
       if (given.skew !== undefined) edit.skew = given.skew;
       if (given.label !== undefined) edit.label = given.label;
       if (given.angle !== undefined) edit.angle = given.angle;
-      edits[JSON.stringify([given.from, given.op, given.to])] = edit;
+      edits[JSON.stringify([given.from, given.op, given.to].concat(given.layer || []))] = edit;
     });
     if (start.edits) data.edges.update(data.edges.get().map(net.lavDiagEdited));
 
@@ -194,10 +199,11 @@
       });
     }
 
-    // Position of the value: 0 = start of the visible line, 1 = end
+    // Position of the value: 0 = start of the visible line, 1 = end. The default is the middle, or
+    // the column `label_at` of the edges (.mi_edges())
     function labelAt(edge) {
       var edit = edits[edge.lavDiagKey];
-      return edit && edit.label !== undefined ? edit.label : 0.5;
+      return edit && edit.label !== undefined ? edit.label : edge.lavDiagLabelAt;
     }
     net.on('beforeDrawing', function() {
       Object.values(net.body.edges).forEach(function(edge) {
@@ -207,6 +213,7 @@
             waiting = null;
         if (!item) return;
         edge.lavDiagKey = keyOf(item);
+        edge.lavDiagLabelAt = item.label_at || 0.5;
         edge.drawLabel = function() {
           if (isLoop(edge)) return drawLabel.apply(edge, arguments);
           var place = pointAt(visibleOf(edge), labelAt(edge));
