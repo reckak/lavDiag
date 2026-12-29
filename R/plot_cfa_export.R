@@ -183,12 +183,13 @@
   })
 }
 
-#' JavaScript for the button that shows the layout as R code
+#' JavaScript for the buttons that show the layout as R code and save the diagram as SVG
 #'
 #' The code contains the type of the layout, the positions of all variables (also those of other
 #' groups), attached nodes that are not at their default place next to the variable, and the
-#' edges that were edited. The third argument in JavaScript has `type` and `placed`, the names of the
-#' attached nodes whose place came from the argument `layout`.
+#' edges that were edited. The third argument in JavaScript has `type`, `placed`, the names of the
+#' attached nodes whose place came from the argument `layout`, and `label`, the label of the group for
+#' the name of the SVG file (empty with one group; with tabs, it is that of the shown group).
 #'
 #' The text is selected and copied with the button "Copy". Where the browser does not allow a page
 #' to write to the clipboard, the user copies the selected text.
@@ -286,7 +287,7 @@
         'my_layout <- list(\\n' + parts.join(',\\n') + '\\n)\\n';
     }
 
-    // Button and panel
+    // Buttons and panel
     function make(tag, style, text) {
       var out = document.createElement(tag);
       out.style.cssText = style;
@@ -295,7 +296,9 @@
     }
     var look = 'font: 13px sans-serif; color: #333; background: #f2f2f2; border: 1px solid #999; ' +
           'border-radius: 4px; padding: 4px 10px; cursor: pointer; ',
-        open = make('button', look + 'position: absolute; top: 4px; right: 4px; z-index: 10;', 'R code'),
+        bar = make('div', 'position: absolute; top: 4px; right: 4px; z-index: 10; display: flex; ' +
+          'gap: 4px;'),
+        save = make('button', look, 'SVG'), open = make('button', look, 'R code'),
         panel = make('div', 'display: none; position: absolute; top: 36px; right: 4px; z-index: 11; ' +
           'box-sizing: border-box; width: min(680px, calc(100% - 8px)); ' +
           'height: min(380px, calc(100% - 44px)); padding: 10px; background: #fff; ' +
@@ -306,7 +309,8 @@
         row = make('div', 'display: flex; gap: 8px; align-items: center; font: 13px sans-serif;'),
         copy = make('button', look, 'Copy'), close = make('button', look, 'Close'),
         status = make('span', 'color: #333;');
-    open.type = copy.type = close.type = 'button';
+    save.type = open.type = copy.type = close.type = 'button';
+    save.title = 'Save the diagram as an SVG file';
     open.title = 'Show the current layout as R code';
     open.setAttribute('aria-expanded', 'false');
     panel.setAttribute('role', 'dialog');
@@ -318,10 +322,12 @@
     panel.appendChild(text);
     panel.appendChild(row);
     if (getComputedStyle(el).position === 'static') el.style.position = 'relative';
-    el.appendChild(open);
+    bar.appendChild(save);
+    bar.appendChild(open);
+    el.appendChild(bar);
     el.appendChild(panel);
     var tabs = el.querySelector('.lavdiag-tabs');
-    if (tabs) tabs.style.paddingRight = '80px';
+    if (tabs) tabs.style.paddingRight = '130px';
 
     function toggle(show) {
       panel.style.display = show ? 'flex' : 'none';
@@ -349,6 +355,19 @@
         report(false);
       }
     }
+    save.addEventListener('click', function() {
+      var title = document.getElementById('title' + el.id).textContent,
+          tab = el.querySelector('.lavdiag-tabs button[aria-selected=true]'),
+          group = (tab ? tab.textContent : data.label).replace(/[^\\p{L}\\p{N}._-]+/gu, '_'),
+          link = document.createElement('a'),
+          url = URL.createObjectURL(new Blob([net.lavDiagSVG(title)], {type: 'image/svg+xml'}));
+      link.href = url;
+      link.download = 'plot_cfa' + (group ? '_' + group : '') + '.svg';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      setTimeout(function() { URL.revokeObjectURL(url); }, 10000);
+    });
     open.addEventListener('click', function() { toggle(panel.style.display === 'none'); });
     close.addEventListener('click', function() { toggle(false); });
     panel.addEventListener('keydown', function(event) {

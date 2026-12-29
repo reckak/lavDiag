@@ -235,6 +235,8 @@
 
     // Highlighting
     net.on('afterDrawing', function(ctx) {
+      // Not in the SVG
+      if (net.lavDiagSaving) return;
       var scale = net.getScale(), active = drag || hover;
       [selected, active && active.key].forEach(function(key, i, keys) {
         var edge = edgeOf(key);

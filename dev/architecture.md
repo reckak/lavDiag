@@ -161,7 +161,7 @@ Two patterns recur everywhere:
 | `hopper_plot()` | `hopper_plot.R` | `.resid_ref_table()` (`resid_cor()`), `.hopper_plot_data()`, `plot_helpers.R`, `plot_interactive.R`, `.is_single_group()`, `.reorder_within()`; with a reference `hopper_plot_band.R`, `.hopper_reference()` | ggplot, or `girafe` widget with `interactive = TRUE` | `test-hopper_plot.R`, `test-plot_interactive.R` |
 | `resid_reference()` | `resid_reference.R` | `resid_reference_helpers.R` (`.hopper_reference()`), `.is_single_group()` | tibble | `test-resid_reference.R`, `test-resid_reference_helpers.R` |
 | `parameter_estimates()` | `parameter_estimates.R` | | data frame in the style of `lavaan::parameterEstimates()` | `test-parameter_estimates.R` |
-| `plot_cfa()` | `plot_cfa.R` | `parameter_estimates()`, `.fnum()`, `.ci()`, `.rescale()`, `compute_xy.R`, `plot_cfa_helpers.R`, `plot_cfa_attached.R`, `plot_cfa_edit.R`, `plot_cfa_export.R`, `plot_cfa_tabs.R`, `.generate_node_labels()`, `.vis_network()` | list of visNetwork widgets, one per group, or one for all groups (`groups = "tabs"`) | `test-plot_cfa.R` |
+| `plot_cfa()` | `plot_cfa.R` | `parameter_estimates()`, `.fnum()`, `.ci()`, `.rescale()`, `compute_xy.R`, `plot_cfa_helpers.R`, `plot_cfa_attached.R`, `plot_cfa_edit.R`, `plot_cfa_export.R`, `plot_cfa_svg.R`, `plot_cfa_tabs.R`, `.generate_node_labels()`, `.vis_network()` | list of visNetwork widgets, one per group, or one for all groups (`groups = "tabs"`) | `test-plot_cfa.R` |
 
 Shared internal helpers:
 
@@ -1230,9 +1230,9 @@ simulated.
        them to the data of an edge.
      - Loops get their angle from the table `.loop_angles()`, which is only in widgets with loops,
        because `.loop_angle()` cannot be called in the browser.
-   - `.js_fit_arcs()`, `.js_drag_attached()`, `.js_edge_tooltips()` and `.js_edit_edges()` use internals
-     of vis.js 9.1.0 (`body.nodes`, `body.edges`, `body.eventListeners`, `edgeType`, `labelModule`,
-     `drawLabel`, `interactionHandler`). Check them when visNetwork moves to another version.
+   - `.js_fit_arcs()`, `.js_drag_attached()`, `.js_edge_tooltips()`, `.js_edit_edges()` and
+     `.js_svg()` use internals of vis.js 9.1.0 (`body.nodes`, `body.edges`, `body.eventListeners`,
+     `body.view`, `canvas`, `renderer`, `edgeType`, `labelModule`, `drawLabel`, `interactionHandler`). Check them when visNetwork moves to another version.
    - A list given as `layout` (`plot_cfa_export.R`) is a layout plus edits. `.check_layout_list()` checks
      its form, `.match_layout()` finds its names in the parameter table. Steps 2 to 5 run for its
      `type`; only then `.move_nodes()` moves the nodes, so that arcs and default places are those of
@@ -1243,6 +1243,12 @@ simulated.
      from `net.lavDiagEdits` and the current positions: all variables, and attached nodes only if they
      are not at their default place. The names are those of lavaan syntax; `.match_layout()` and
      `code()` in `.js_export()` must agree on them and on the sign of the curvature.
+   - The call before it, `.js_svg()` (`plot_cfa_svg.R`), adds `net.lavDiagSVG()`, which returns the
+     diagram as SVG. It replaces `canvas.getContext()` for one call of `renderer._redraw()` by an
+     object that has the methods of a canvas context and writes SVG elements. The scale is 1 during
+     this call, and `canvas.DOMtoCanvas()` is replaced too, because vis.js leaves out nodes outside
+     the visible part. `net.lavDiagSaving` turns off the highlighting of `.js_edit_edges()`. A new
+     shape or style of nodes or edges can need methods that the object does not have.
 7. With `groups = "tabs"`, `.vis_tabs()` (`plot_cfa_tabs.R`) makes one widget instead. It contains the
    nodes of all groups; those that the shown group does not have are hidden. The nodes and edges of
    every group are the data of an `htmlwidgets::onRender()` call (`.js_tabs()`):

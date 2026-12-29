@@ -1430,6 +1430,30 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
   (`nodes`, `edges`) and an argument for the button; `type`, `angle` and the details as stated by the
   implementer.
 
+### 56. `plot_cfa()`: button that saves the diagram as SVG
+
+- **Date:** 2026-12-29.
+- **Decision:** `export = TRUE` also adds the button "SVG". It saves the complete diagram as it is shown,
+  without the heading; with tabs, the shown group.
+- **Why:** neither vis.js nor visNetwork has a vector output. `visNetwork::visExport()` writes PNG, JPEG
+  and PDF files, and its PDF contains a picture made of pixels.
+- **Alternatives:**
+  - a JavaScript library such as canvas2svg. Not chosen: third-party code in the package, with its
+    license, for about 20 methods that vis.js uses;
+  - drawing the SVG in R. Not chosen: R does not know what was changed with the mouse, and the
+    diagram would be drawn by two different programs;
+  - a separate argument. Not chosen by the implementer: both buttons save an edited diagram.
+- **Consequences:** saving without a click, as with `ggplot2::ggsave()`, is not possible.
+- **Details of the implementation**, chosen by the implementer: the file has a transparent background
+  (labels, boxes and circles are white), the heading only as the title of the document, and the name
+  `plot_cfa.svg` or `plot_cfa_<group>.svg`.
+- **Evidence:** five diagrams were saved in headless Chrome (tree, loops, `"auto"`, tabs, composites on a
+  circle) and compared with the canvas pixel by pixel at the scale 1: the mean difference was at most
+  0.04 of 255. The scripts are not in the repository. Other programs than Chrome were not tried. The
+  package tests only check that the code is in the widget.
+- **Decided by:** the maintainer asked for the function and agreed to a converter without a library and
+  to a button that an argument turns on; the details as stated.
+
 ## Modification indices
 
 ### 40. `modification_indices()`: p-values, power and a decision for the modification indices of lavaan
