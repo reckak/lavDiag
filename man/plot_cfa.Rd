@@ -4,7 +4,14 @@
 \alias{plot_cfa}
 \title{Interactive CFA/SEM diagram via visNetwork}
 \usage{
-plot_cfa(fit, standardized = "none", include_r2 = TRUE)
+plot_cfa(
+  fit,
+  standardized = "none",
+  include_r2 = TRUE,
+  layout = "auto",
+  direction = "down",
+  curvature = NULL
+)
 }
 \arguments{
 \item{fit}{A fitted \code{lavaan} or \code{blavaan} model object.}
@@ -16,6 +23,16 @@ If \code{TRUE}, equivalent to \code{"std.all"}; default is \code{"none"}.}
 \item{include_r2}{Logical; if \code{TRUE}, include \eqn{R^2} values for
 dependent variables in node tooltips (computed from raw estimates via
 \code{\link[lavaan]{parameterEstimates}(rsquare = TRUE)}). Default \code{TRUE}.}
+
+\item{layout}{Positions of the variables: \code{"auto"} (default), \code{"tree"}, \code{"circle"}, or a data
+frame with the columns \code{id}, \code{x} and \code{y}. See \emph{Layouts}.}
+
+\item{direction}{Direction from the factors to the items in the tree: \code{"down"} (default),
+\code{"up"}, \code{"right"} or \code{"left"}. Ignored with a warning in the other layouts.}
+
+\item{curvature}{Curvature of the covariances, from 0 (straight line) to 1: \code{NULL} (default),
+one number for all covariances, or a named vector with \code{factors} and/or \code{residuals}, e.g.
+\code{c(factors = 0.5, residuals = 0.2)}. See \emph{Curvature}.}
 }
 \value{
 A list of \pkg{visNetwork} \code{htmlwidget}s:
@@ -47,6 +64,41 @@ The function relies on stable summaries from
 \code{\link{model_info}()} and \code{\link{parameter_estimates}()}, and uses
 internal helpers (e.g., \code{.fnum()}, \code{.ci()}) for compact formatting.
 }
+\section{Layouts}{
+
+\itemize{
+\item \code{"auto"} places connected variables close to each other (\code{igraph::layout_nicely()}). The
+random start of the algorithm is fixed, so repeated calls give the same picture;
+\code{set.seed()} has no effect on it, and the random numbers of the session are not changed.
+\item \code{"tree"} puts the items in one row and the factors in the rows next to it, factors of a
+higher order further away. Items follow the order of the model and stand next to the first
+factor that they measure; a factor stands at the middle of all its indicators, or as close
+to it as the other factors allow. Observed variables that measure no factor, such as
+predictors, have their own row beyond the factors. The model must have latent variables.
+\item \code{"circle"} puts the variables on a circle, each factor followed by its items.
+\item A data frame with the columns \code{id} (names of all variables of the model), \code{x} and \code{y} sets
+the coordinates. The y axis points down: a larger \code{y} is further down. Other columns are
+ignored.
+}
+
+All groups of a multi-group model have the same layout. Nodes can be moved with the mouse in
+every layout.
+}
+
+\section{Curvature}{
+
+In the tree, covariances and regressions between variables of the same row are arcs with the
+curvature 0.35, on the side of the row that is free of loadings. All other lines are straight.
+In the other layouts, covariances are slightly curved if \code{curvature} is \code{NULL}.
+
+\code{curvature} sets the arcs of the covariances: \code{factors} those between two latent variables,
+\code{residuals} all others (including those of observed predictors). A component that is not
+given keeps its default. Covariances between variables of different rows of the tree, and all
+covariances in the other layouts, are bent away from the center of the graph. Loadings and
+regressions are never changed. With 0, a line in the tree can run behind the variables
+between its ends.
+}
+
 \examples{
 \donttest{
 HS.model <- '
@@ -59,6 +111,10 @@ fit <- lavaan::cfa(
   data = lavaan::HolzingerSwineford1939
 )
 plot_cfa(fit, standardized = "std.all")
+
+# Factors on the left, items on the right, flatter arcs between the factors
+plot_cfa(fit, standardized = "std.all", layout = "tree", direction = "right",
+         curvature = c(factors = 0.2))
 }
 
 }

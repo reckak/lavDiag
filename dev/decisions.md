@@ -1139,6 +1139,40 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
   `p_adjust` was proposed by the agent in the conversation; the maintainer was told and did not object
   before the pull request.
 
+## Path diagrams
+
+### 44. `plot_cfa()`: `layout`, `direction` and `curvature`
+
+- **Date:** 2026-12-29.
+- **Decision:** three new arguments after the existing ones, so that calls by position keep working:
+  - `layout = "auto"` (default), `"tree"`, `"circle"`, or a data frame with `id`, `x`, `y`;
+  - `direction = "down"` (default), `"up"`, `"right"`, `"left"`, for the tree only. Given with another
+    layout, it is ignored with a warning;
+  - `curvature = NULL`, one number from 0 to 1, or `c(factors = , residuals = )`. It governs
+    covariances only, never loadings or regressions. In the tree, covariances and regressions within a
+    row have the curvature 0.35 by default.
+
+  `"auto"` keeps the algorithm `igraph::layout_nicely()` with a fixed seed. All groups share one layout,
+  computed from the paths of all groups.
+- **Why:** the coordinates were random, although a comment in the code said the opposite: two calls gave
+  two different pictures. The usual tree diagram was not available. A straight line between two
+  variables of the same row would run through the variables between them.
+- **Alternatives:**
+  - making `"tree"` the default. Not chosen, so that the default diagram keeps its look;
+  - leaving the seed to the user (`set.seed()`). Not chosen: the same call should give the same picture.
+- **Consequences:** with the default arguments the nodes, edges, labels, tooltips and widths are the same
+  as before and only the positions differ. `set.seed()` has no effect on them any more.
+- **Details of the implementation**, chosen by the implementer:
+  - Factors stand as close to the middle of their indicators as a minimum distance allows (least
+    squares). Observed predictors stand over the variables that they are regressed with.
+  - Distances between the rows and within them. In `"right"` and `"left"`, boxes are further apart if a
+    row contains arcs, because the arcs would run behind the wide boxes otherwise.
+  - With arcs, the view is fitted to the nodes and the arcs. vis.js takes only the nodes into account
+    and cut off arcs and their labels.
+- **Evidence:** `test-plot_cfa.R` (positions, sides of the arcs, repeated calls, random numbers of the
+  session). The side of the arcs was checked in a browser for all four directions.
+- **Decided by:** the maintainer.
+
 ## Modification indices
 
 ### 40. `modification_indices()`: p-values, power and a decision for the modification indices of lavaan

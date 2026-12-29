@@ -23,6 +23,35 @@
 #' \code{\link{model_info}()} and \code{\link{parameter_estimates}()}, and uses
 #' internal helpers (e.g., \code{.fnum()}, \code{.ci()}) for compact formatting.
 #'
+#' @section Layouts:
+#' * `"auto"` places connected variables close to each other (`igraph::layout_nicely()`). The
+#'   random start of the algorithm is fixed, so repeated calls give the same picture;
+#'   `set.seed()` has no effect on it, and the random numbers of the session are not changed.
+#' * `"tree"` puts the items in one row and the factors in the rows next to it, factors of a
+#'   higher order further away. Items follow the order of the model and stand next to the first
+#'   factor that they measure; a factor stands at the middle of all its indicators, or as close
+#'   to it as the other factors allow. Observed variables that measure no factor, such as
+#'   predictors, have their own row beyond the factors. The model must have latent variables.
+#' * `"circle"` puts the variables on a circle, each factor followed by its items.
+#' * A data frame with the columns `id` (names of all variables of the model), `x` and `y` sets
+#'   the coordinates. The y axis points down: a larger `y` is further down. Other columns are
+#'   ignored.
+#'
+#' All groups of a multi-group model have the same layout. Nodes can be moved with the mouse in
+#' every layout.
+#'
+#' @section Curvature:
+#' In the tree, covariances and regressions between variables of the same row are arcs with the
+#' curvature 0.35, on the side of the row that is free of loadings. All other lines are straight.
+#' In the other layouts, covariances are slightly curved if `curvature` is `NULL`.
+#'
+#' `curvature` sets the arcs of the covariances: `factors` those between two latent variables,
+#' `residuals` all others (including those of observed predictors). A component that is not
+#' given keeps its default. Covariances between variables of different rows of the tree, and all
+#' covariances in the other layouts, are bent away from the center of the graph. Loadings and
+#' regressions are never changed. With 0, a line in the tree can run behind the variables
+#' between its ends.
+#'
 #' @param fit A fitted \code{lavaan} or \code{blavaan} model object.
 #' @param standardized Either a logical scalar or one of
 #'   \code{c("none", "std.all", "std.lv")}.
@@ -30,6 +59,13 @@
 #' @param include_r2 Logical; if \code{TRUE}, include \eqn{R^2} values for
 #'   dependent variables in node tooltips (computed from raw estimates via
 #'   \code{\link[lavaan]{parameterEstimates}(rsquare = TRUE)}). Default \code{TRUE}.
+#' @param layout Positions of the variables: `"auto"` (default), `"tree"`, `"circle"`, or a data
+#'   frame with the columns `id`, `x` and `y`. See *Layouts*.
+#' @param direction Direction from the factors to the items in the tree: `"down"` (default),
+#'   `"up"`, `"right"` or `"left"`. Ignored with a warning in the other layouts.
+#' @param curvature Curvature of the covariances, from 0 (straight line) to 1: `NULL` (default),
+#'   one number for all covariances, or a named vector with `factors` and/or `residuals`, e.g.
+#'   `c(factors = 0.5, residuals = 0.2)`. See *Curvature*.
 #'
 #' @return
 #' A list of \pkg{visNetwork} \code{htmlwidget}s:
@@ -53,12 +89,19 @@
 #'   data = lavaan::HolzingerSwineford1939
 #' )
 #' plot_cfa(fit, standardized = "std.all")
+#'
+#' # Factors on the left, items on the right, flatter arcs between the factors
+#' plot_cfa(fit, standardized = "std.all", layout = "tree", direction = "right",
+#'          curvature = c(factors = 0.2))
 #' }
 #'
 #' @export
 plot_cfa <- function(fit,
                      standardized = "none",
-                     include_r2 = TRUE) {
+                     include_r2 = TRUE,
+                     layout = "auto",
+                     direction = "down",
+                     curvature = NULL) {
 
   # -- Basic checks ------------------------------------------------------------
   if (!inherits(fit, "lavaan")) {
@@ -72,8 +115,34 @@ plot_cfa <- function(fit,
     std_type <- match.arg(standardized, c("none", "std.all", "std.lv"))
   }
 
+  # Arguments of the layout
+  if (!is.data.frame(layout) &&
+      (!is.character(layout) || length(layout) != 1L ||
+       !layout %in% c("auto", "tree", "circle"))) {
+    rlang::abort(paste0(
+      "`layout` must be \"auto\", \"tree\", \"circle\", or a data frame with the columns ",
+      "id, x and y."
+    ))
+  }
+  direction_given <- !missing(direction)
+  direction <- match.arg(direction, c("down", "up", "right", "left"))
+  if (direction_given && !identical(layout, "tree")) {
+    rlang::warn("`direction` is ignored, because it applies only to `layout = \"tree\"`.")
+  }
+  curvature <- .check_curvature(curvature)
+
   # -- Model info --------------------------------------------------------------
   info <- model_info(fit)
+
+  if (is.data.frame(layout)) {
+    layout <- .check_layout_table(layout, c(info$latent_variables, info$observed_variables))
+  }
+  if (identical(layout, "tree") && length(info$latent_variables) == 0L) {
+    rlang::abort(paste0(
+      "`layout = \"tree\"` needs a model with latent variables. ",
+      "Use `layout = \"auto\"` for this model."
+    ))
+  }
 
   # -- Meanstructure check (intercepts availability) ---------------------------
   meanstr <- tryCatch(lavaan::lavInspect(fit, "meanstructure"),
@@ -234,6 +303,17 @@ plot_cfa <- function(fit,
 
   edges <- dplyr::bind_rows(edges, hidden)
 
+  # -- Layout: one for all panels, from the edges of all groups -----------------
+  coords <- .compute_layout(
+    observed  = info$observed_variables,
+    latent    = info$latent_variables,
+    edges     = .union_edges(edges),
+    layout    = layout,
+    direction = direction
+  )
+  edges <- .set_curvature(edges, coords, info$latent_variables, curvature,
+                          tree = identical(layout, "tree"))
+
   # -- Nest per-group and prepare panel labels ---------------------------------
   nested_nodes <- nodes |>
     dplyr::group_by(.data$group) |>
@@ -262,24 +342,15 @@ plot_cfa <- function(fit,
     ) |>
     dplyr::ungroup()
 
-  # --- Compute coordinates in R (once on the first panel) ----------------------
-  # vezmeme uzly/hrany z první skupiny (stejná sada id pro všechny skupiny)
-  first_nodes <- nested$nodes[[1]]
-  first_edges <- nested$edges[[1]]
-
-  coord_nodes <- .compute_xy(first_nodes, first_edges)  # returns id,x,y
-
-  # Reuse coordinates across all panels by joining on id
+  # -- Attach the common coordinates --------------------------------------------
   nested <- nested |>
     dplyr::mutate(
       nodes = purrr::map(
         .data$nodes,
-        ~ dplyr::left_join(.x, coord_nodes, by = "id")
+        ~ dplyr::left_join(.x, coords[c("id", "x", "y")], by = "id")
       )
     )
-
 
   # -- Build and return all panels --------------------------------------------
   purrr::pmap(nested[c("nodes","edges","main")], .vis_network)
 }
-nodes = purrr::map

@@ -145,7 +145,7 @@ Two patterns recur everywhere:
 | `hopper_plot()` | `hopper_plot.R` | `.resid_ref_table()` (`resid_cor()`), `.hopper_plot_data()`, `plot_helpers.R`, `.is_single_group()`, `.reorder_within()`; with a reference `hopper_plot_band.R`, `.hopper_reference()` | ggplot | `test-hopper_plot.R` |
 | `resid_reference()` | `resid_reference.R` | `resid_reference_helpers.R` (`.hopper_reference()`), `.is_single_group()` | tibble | `test-resid_reference.R`, `test-resid_reference_helpers.R` |
 | `parameter_estimates()` | `parameter_estimates.R` | | data frame in the style of `lavaan::parameterEstimates()` | `test-parameter_estimates.R` |
-| `plot_cfa()` | `plot_cfa.R` | `parameter_estimates()`, `.fnum()`, `.ci()`, `.rescale()`, `.compute_xy()`, `.generate_node_labels()`, `.vis_network()` | list of visNetwork widgets, one per group | none |
+| `plot_cfa()` | `plot_cfa.R` | `parameter_estimates()`, `.fnum()`, `.ci()`, `.rescale()`, `compute_xy.R`, `plot_cfa_helpers.R`, `.generate_node_labels()`, `.vis_network()` | list of visNetwork widgets, one per group | `test-plot_cfa.R` |
 
 Shared internal helpers:
 
@@ -1051,6 +1051,31 @@ Limitations: conservative for heavy-tailed continuous data, most of all with 30
 indicators; low power against a single local misfit, lower than that of the
 `hopper_plot()` test in most settings; multi-group models and N below 200 were not
 simulated.
+
+## Path diagrams (`plot_cfa()`)
+
+1. `plot_cfa()` builds the nodes and edges of all groups from `parameter_estimates()`, plus hidden
+   edges between neighboring items of a factor. They only influence the layout `"auto"`.
+2. `.compute_layout()` (`compute_xy.R`) returns one table for all panels, computed from the edges of
+   all groups (`.union_edges()`; the same as those of the first group if the groups have the same
+   structure). Columns: `id`, `x`, `y`, `level` (row of the tree, 0 = items; `NA` in the other
+   layouts) and `side_x`, `side_y`, the unit vector to the free side of the variable: away from the
+   loadings in the tree, away from the center of the graph elsewhere. Only `x` and `y` go to the
+   widget. The y axis of vis.js points down.
+   - `"auto"`: `.compute_xy()`, i.e. `igraph::layout_nicely()` with a fixed seed inside
+     `withr::with_seed()`, which restores the random numbers of the user.
+   - `"tree"`: `.layout_tree()`. `.tree_levels()` gives the rows (longest path along `=~`; observed
+     variables without a loading on top). Within a row, `.spread()` moves the variables as little as
+     possible (least squares) from the middle of their indicators to the minimum distance. The tree
+     is computed as positions along and across the rows; `direction` only maps them to x and y. In
+     `"right"` and `"left"` the boxes of a row are closer, unless arcs within the row need room.
+   - `"circle"`: `.layout_circle()`. A data frame is checked by `.check_layout_table()`.
+3. `.set_curvature()` (`plot_cfa_helpers.R`) sets the arcs from the layout and `curvature`. It replaces
+   the column `smooth` of the edges by `smooth.enabled`, `smooth.type` and `smooth.roundness`, which
+   vis.js reads per edge. With the default arguments it returns the edges unchanged, so the widget
+   keeps its earlier settings.
+4. `.vis_network()` draws one panel. If the edges have the columns of step 3, `.js_fit_arcs()` extends
+   `fit()` of the network: vis.js fits the view to the nodes and would cut off arcs outside them.
 
 ## Parallelism
 

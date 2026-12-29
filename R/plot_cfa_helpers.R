@@ -1,0 +1,153 @@
+#' Check a table of coordinates for plot_cfa()
+#'
+#' @param layout Data frame given as `layout`.
+#' @param ids Names of all variables of the model.
+#' @return Tibble with `id`, `x`, `y`.
+#' @noRd
+#' @keywords internal
+.check_layout_table <- function(layout, ids) {
+  absent <- setdiff(c("id", "x", "y"), names(layout))
+  if (length(absent) > 0L) {
+    rlang::abort(paste0(
+      "`layout` must have the columns id, x and y. Missing: ", toString(absent), "."
+    ))
+  }
+  id <- as.character(layout[["id"]])
+  problems <- list(
+    "variables of the model without coordinates" = setdiff(ids, id),
+    "more than one row for"                      = unique(id[duplicated(id)]),
+    "not in the model"                           = setdiff(id, ids)
+  )
+  problems <- problems[lengths(problems) > 0L]
+  if (length(problems) > 0L) {
+    rlang::abort(paste0(
+      "The column id of `layout` must contain every variable of the model once: ",
+      paste0(names(problems), ": ", vapply(problems, toString, ""), collapse = "; "), "."
+    ))
+  }
+  for (v in c("x", "y")) {
+    if (!is.numeric(layout[[v]]) || !all(is.finite(layout[[v]]))) {
+      rlang::abort(paste0(
+        "The column ", v, " of `layout` must contain finite numbers without missing values."
+      ))
+    }
+  }
+  tibble::tibble(id = id, x = as.numeric(layout[["x"]]), y = as.numeric(layout[["y"]]))
+}
+
+#' Check `curvature` of plot_cfa()
+#'
+#' @return Numeric vector with the names `factors` and `residuals`; `NA` = not supplied.
+#' @noRd
+#' @keywords internal
+.check_curvature <- function(curvature) {
+  out <- c(factors = NA_real_, residuals = NA_real_)
+  if (is.null(curvature)) return(out)
+
+  nms <- names(curvature)
+  if (!is.numeric(curvature) || length(curvature) == 0L ||
+      (is.null(nms) && length(curvature) != 1L)) {
+    rlang::abort(paste0(
+      "`curvature` must be NULL, one number, or a numeric vector with the names ",
+      "\"factors\" and/or \"residuals\"."
+    ))
+  }
+  if (anyNA(curvature) || any(curvature < 0 | curvature > 1)) {
+    rlang::abort("`curvature` must be between 0 (straight line) and 1, without missing values.")
+  }
+  if (is.null(nms)) {
+    out[] <- curvature
+    return(out)
+  }
+  if (!all(nms %in% names(out)) || anyDuplicated(nms) > 0L) {
+    rlang::abort(paste0(
+      "The names of `curvature` must be \"factors\" and/or \"residuals\", each at most once."
+    ))
+  }
+  out[nms] <- curvature
+  out
+}
+
+#' Set the curvature of the edges
+#'
+#' Replaces the column `smooth` by the settings that vis.js needs for arcs with a side and a
+#' size: `smooth.enabled`, `smooth.type`, `smooth.roundness`. Without anything to change (no
+#' `curvature` outside the tree) the edges are returned as they are.
+#'
+#' @param edges Edges of one or more groups.
+#' @param coords Layout from `.compute_layout()`.
+#' @param latent Names of the latent variables.
+#' @param curvature Vector from `.check_curvature()`.
+#' @param tree Is the layout the tree?
+#' @noRd
+#' @keywords internal
+.set_curvature <- function(edges, coords, latent, curvature, tree) {
+  if (!tree && all(is.na(curvature))) return(edges)
+
+  from <- coords[match(edges$from, coords$id), ]
+  to   <- coords[match(edges$to, coords$id), ]
+
+  is_cov    <- edges$op %in% "~~"
+  component <- ifelse(edges$from %in% latent & edges$to %in% latent, "factors", "residuals")
+  roundness <- ifelse(is_cov, curvature[component], NA_real_)
+
+  # Tree: a straight line within a row would run through the nodes between its ends
+  same_row <- tree & edges$op %in% c("~~", "~") & from$level == to$level
+  roundness[is.na(roundness) & same_row] <- 0.35
+
+  # Side of the arc: the free side of the row, otherwise away from the center of the graph
+  side_x <- ifelse(same_row, from$side_x, (from$x + to$x) / 2 - mean(coords$x))
+  side_y <- ifelse(same_row, from$side_y, (from$y + to$y) / 2 - mean(coords$y))
+  # "curvedCW" bulges to the left as seen from `from` to `to`, i.e. to (dy, -dx) with the
+  # y axis of vis.js, which points down
+  cw <- (to$y - from$y) * side_x - (to$x - from$x) * side_y >= 0
+
+  arc <- !is.na(roundness)
+  # Covariances without a value keep the setting of .vis_network() outside the tree
+  as_before <- !tree & is_cov & !arc
+
+  edges$smooth <- NULL
+  edges$smooth.enabled   <- (arc & roundness > 0) | as_before
+  edges$smooth.type      <- ifelse(as_before, "diagonalCross", ifelse(cw, "curvedCW", "curvedCCW"))
+  edges$smooth.roundness <- ifelse(as_before, 0.5, ifelse(arc, roundness, 0))
+  edges
+}
+
+#' JavaScript that makes the view include the arcs
+#'
+#' vis.js fits the view to the nodes only, so arcs outside the outer nodes would be cut off.
+#' The function is an event handler for the first drawing (`this` is the network). It extends
+#' `fit()`, because visNetwork calls `fit()` again when the size of the widget changes.
+#' @noRd
+#' @keywords internal
+.js_fit_arcs <- function() {
+  "function() {
+    var net = this, fit = net.fit;
+    net.fit = function(options) {
+      fit.apply(net, arguments);
+      if (options && options.nodes) return;
+      var canvas = net.canvas.frame.canvas;
+      if (!canvas.clientWidth || !canvas.clientHeight) return;
+      var x = [], y = [];
+      Object.values(net.body.nodes).forEach(function(node) {
+        var box = node.shape.boundingBox;
+        x.push(box.left, box.right);
+        y.push(box.top, box.bottom);
+      });
+      Object.values(net.body.edges).forEach(function(edge) {
+        if (edge.options.hidden || !edge.connected || !edge.edgeType.fromPoint) return;
+        var top = edge.edgeType.getPoint(0.5);
+        x.push(top.x - 25, top.x + 25);
+        y.push(top.y - 15, top.y + 15);
+      });
+      var x0 = Math.min.apply(null, x), x1 = Math.max.apply(null, x),
+          y0 = Math.min.apply(null, y), y1 = Math.max.apply(null, y);
+      net.moveTo({
+        position: {x: (x0 + x1) / 2, y: (y0 + y1) / 2},
+        scale: Math.min(net.getScale(), canvas.clientWidth / (1.1 * (x1 - x0)),
+                        canvas.clientHeight / (1.1 * (y1 - y0)))
+      });
+    };
+    net.fit();
+  }"
+}

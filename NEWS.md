@@ -50,6 +50,23 @@
 * `resid_qq()` now also shows the panels of a multi-group model in the order of the groups in the
   model. Nothing else in this plot changes.
 
+### `plot_cfa()`: layouts, directions and curved covariances
+
+* New argument `layout`. `"tree"` draws the usual path diagram: items in one row in the order of the
+  model, factors above them, factors of a higher order and observed predictors in further rows.
+  `"circle"` puts the variables on a circle, and a data frame with `id`, `x` and `y` sets the
+  coordinates. The default `"auto"` uses the same algorithm as before.
+* New argument `direction` for the tree: the items are below the factors (`"down"`), above them
+  (`"up"`), or to the right or left of them.
+* New argument `curvature` for the arcs of the covariances, separately for those between latent
+  variables (`factors`) and all others (`residuals`).
+* **The coordinates are now reproducible.** They were random and differed between two calls with the
+  same model. `set.seed()` therefore no longer changes them, and `plot_cfa()` no longer uses random
+  numbers of the session.
+* The common layout of a multi-group model now takes the paths of all groups into account, not only
+  those of the first group.
+* With the default arguments, only the positions of the nodes change.
+
 ### Reference band for residual correlations: `resid_reference()`, `hopper_plot()`
 
 * New function `resid_reference()`. It compares the `n_max` largest absolute
