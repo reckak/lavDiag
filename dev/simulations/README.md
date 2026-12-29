@@ -17,7 +17,7 @@ of the index are its entries.
 | Computing time of the residual functions | How much time do calls and errors save if lavaan computes only what lavDiag reads? With 30 indicators, `resid_cor()` takes about 40% less, calls with a reference 9-21% less, their errors 45-84% less. | `reference-timing/` (with its own `README.md`) | 34 |
 | Versions of lavaan | Which is the oldest version of lavaan with which lavDiag works? Not a simulation: the test suite and 175 calls of the exported functions with lavaan 0.6-19 to 0.7-4. All tests pass with 0.7-4 only; one test fails with 0.7-3, 110 of 270 with 0.7-2 and 127 or 128 with 0.6. | `lavaan-versions/` (with its own `README.md`) | 36 |
 | Category labels in `lavPredict(newdata = )` | For which codings of ordinal items does the re-scoring of `factor_scores()` fail with the development version of lavaan (0.7-4.3537), which matches `newdata` to the labels of the fitted data? Not a simulation: 21 fixed data sets, both versions of lavaan, before and after the change. Before, 12 data sets were not re-scored and 2 were re-scored with the scores of other response patterns; after, all 21 give the results of lavaan 0.7-4. | `newdata-labels/` (with its own `README.md`) | 38 |
-| Reference for the fit of single items | Does a test of the binned residuals of an item, with a reference simulated from the fitted model, hold its level with fixed or with refitted parameters, how much power does it have, and with which scores and which form of the statistic? | `item-fit-reference/` (with its own `README.md`) | none yet |
+| Reference for the fit of single items | Does a test of the binned residuals of an item, with a reference simulated from the fitted model, hold its level with fixed or with refitted parameters, how much power does it have, and with which scores and which form of the statistic? Does this hold for two and five categories and for two groups with equality constraints? | `item-fit-reference/` (with its own `README.md`) | 44 |
 | Error rates and power of modification indices | Do the p-values of `modification_indices()` hold their level under a correct model, without and with Holm's correction, and does its `power` match the actual rejection rate? Yes, if the estimator suits the data; plain ML with heavy-tailed data rejects far too often, also after the correction. | `modification-indices/` (with its own `README.md`) | 40 |
 
 ## Share of re-scored cases
@@ -183,8 +183,10 @@ the stored runs. In short:
   items or three categories; N = 300 and 1000; a correct model or one item that is quadratic, has a
   ceiling, or has an omitted cross-loading. ML scores, plausible values and the true values; RMSD
   and Q1 (sum of squared standardized mean residuals) in 16 forms; references with fixed parameters
-  and with the model refitted. 50 cells, 100 to 300 datasets with a correct model and 50 to 150
-  with a misfitting item.
+  and with the model refitted. 52 cells, 100 to 300 datasets with a correct model and 50 to 150
+  with a misfitting item. In addition, with the refit reference only: items with two (50/50, 80/20)
+  or five categories (symmetric, skewed), and two groups with equal loadings and intercepts or
+  thresholds and a misfit in one group, 68 cells.
 - **Main results** (nominal level 0.05, 10 bins; `results*/summary.csv`):
   - Fixed parameters are conservative: .003 to .011 of the items of correct models are rejected
     with 5 plausible values, .013 to .024 with ML scores.
@@ -195,9 +197,22 @@ the stored runs. In short:
     per factor.
   - Q1 reaches the power of a test with the exact null distribution, the RMSD does not (means of .46
     against .48, and of .36 against .52, with 6 ordinal items).
-  - An omitted cross-loading is not detected.
+  - An omitted cross-loading is not detected, with continuous or ordinal items.
+  - The level also holds for two and five categories with 4, 6 and 12 items (Q1 .041 to .061). Five
+    symmetric categories give more power than three. With two categories there is almost none unless the
+    scale is long: Q1 finds the misfit in .03 to .13 (50/50) and .02 to .05 (80/20) of the datasets with
+    6 items, also at N = 1000; with 12 items at N = 1000 in .64 and .78 (50/50) and .12 and .28 (80/20).
+  - Q1 has more power than the RMSD in most cells with five categories, and with two (50/50) and 12
+    items. With 80/20 the RMSD has more power for the item with a ceiling.
+  - Two groups: the configural model needs no simulation of its own, because it gives the same
+    statistics as separate one-group analyses (`check_limits.R`, `check_limits_fork.log`). With
+    equality constraints the level holds in both groups, but an item that misfits in group 1 only is
+    also rejected in group 2, in up to .36 of the datasets (Q1). The shared parameters fit neither
+    group, so this is no false positive, but a rejection does not say in which group the item deviates.
   - With ML scores of ordinal items, p-values can depend on the machine and the version of lavaan
     (`compare_platform.csv`, `results_cran/compare_lavaan.csv`).
+- **Decision:** Q1 is the test, the RMSD the size of the misfit (`dev/decisions.md`, entry 44). The
+  reference, the scores, the number of bins and the correction are still open there.
 - **Workflow:** `.github/workflows/item-fit-study.yaml` runs the study on GitHub, started by hand.
 
 ## Error rates and power of modification indices

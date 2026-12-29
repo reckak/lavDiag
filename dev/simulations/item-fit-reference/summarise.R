@@ -36,7 +36,10 @@
 #                 not depend on the reference and uses all datasets analysed.
 #   others_exact  the same for the other items
 #   nonfinite     share of the values of this statistic in the observed datasets that are not
-#                 finite (q1 when Var(y | scores) is 0 for a whole bin); they enter no rate
+#                 finite (q1 when Var(y | scores) is 0 for a whole bin). A value that is not a
+#                 number has no p-value and enters no rate; holm_any leaves out a dataset with a
+#                 missing p-value unless another item is rejected. An infinite value has a p-value
+#                 and enters the rates like any other value
 #   nonfinite_ref the same in the replicates, over all statistics; there such a value counts
 #                 as at least as large as the observed one
 # Only if a cell of the directory has two groups (NA for its other cells), at the end:

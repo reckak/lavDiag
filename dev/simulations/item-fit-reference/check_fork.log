@@ -50,7 +50,7 @@ lavaan 0.7.4.3533 (SIM_LAVAAN_LIB) - R version 4.6.2 (2026-10-29 ucrt)
    fi_fixed_object(): no error
    fi_with_data() + factor_scores(): no error
    fi_with_data() + plausible_values(): no error
-   fi_scores_ord(), failed re-scoring noticed: data without the category 0; complete data coded 0, 1, 2: 1
+   fi_scores_ord(), failed re-scoring noticed: data without the category 0; complete data coded 0, 1, 2: 0
    complete data coded 1, 2, 3: 0 with 37 cases re-scored; the same, failure provoked: 1 with 0 
    50 replicates of 300 cases with P(category) = 0.00135: 109 datasets drawn again, expected 100;
    categories in every kept dataset: TRUE 

@@ -1,0 +1,33 @@
+"id","lavaan","R","datasets","analysed","not_analysed","with_warnings","fixed","refit","fixed_redrawn","refit_redrawn","rescored_share","rescore_failed_obs","rescore_failed_fixed","rescore_failed_refit","sec_per_dataset","sec_ml_scores","sec_pv_draws","sec_refit_fit","sec_refit_ml_scores","sec_refit_pv_draws","patterns_scored"
+"one04_ord2_N300_correct","0.7.4.3533",99,300,293,"improper solution: 7",0,0,293,0,"improper solution: 1266",NA,NA,NA,NA,19.02,NA,NA,6.08,NA,10.45,NA
+"one04_ord2_N1000_correct","0.7.4.3533",99,300,300,"",0,0,300,0,"improper solution: 25",NA,NA,NA,NA,44.56,NA,NA,8.39,NA,32.39,NA
+"one04_ord2s_N300_correct","0.7.4.3533",99,300,292,"improper solution: 8",0,0,292,0,"not converged: 4; improper solution: 3239",NA,NA,NA,NA,19.59,NA,NA,6.64,NA,10.46,NA
+"one04_ord2s_N1000_correct","0.7.4.3533",99,300,300,"",0,0,300,0,"improper solution: 99",NA,NA,NA,NA,52.28,NA,NA,10.17,NA,37.76,NA
+"one04_ord5_N300_correct","0.7.4.3533",99,300,300,"",0,0,300,0,"improper solution: 32",NA,NA,NA,NA,20.43,NA,NA,6.27,NA,11.22,NA
+"one04_ord5_N1000_correct","0.7.4.3533",99,300,300,"",0,0,300,0,"",NA,NA,NA,NA,52.18,NA,NA,9.41,NA,37.72,NA
+"one04_ord5s_N300_correct","0.7.4.3533",99,300,300,"",0,0,300,5,"improper solution: 117",NA,NA,NA,NA,24.75,NA,NA,7.76,NA,13.53,NA
+"one04_ord5s_N1000_correct","0.7.4.3533",99,300,300,"",0,0,300,0,"",NA,NA,NA,NA,39.49,NA,NA,7.16,NA,28.19,NA
+"one06_ord2_N300_correct","0.7.4.3533",119,300,300,"",0,0,300,0,"improper solution: 66",NA,NA,NA,NA,40.89,NA,NA,13.01,NA,23.02,NA
+"one06_ord2_N300_quadratic","0.7.4.3533",119,150,150,"",0,0,150,0,"improper solution: 16",NA,NA,NA,NA,39.91,NA,NA,12.52,NA,22.54,NA
+"one06_ord2_N300_ceiling","0.7.4.3533",119,150,150,"",0,0,150,0,"improper solution: 3",NA,NA,NA,NA,47.38,NA,NA,15.12,NA,26.55,NA
+"one06_ord2_N1000_correct","0.7.4.3533",119,300,300,"",0,0,300,0,"",NA,NA,NA,NA,68.07,NA,NA,12.09,NA,50.84,NA
+"one06_ord2_N1000_quadratic","0.7.4.3533",119,150,150,"",0,0,150,0,"",NA,NA,NA,NA,67.17,NA,NA,11.76,NA,50.44,NA
+"one06_ord2_N1000_ceiling","0.7.4.3533",119,150,150,"",0,0,150,0,"",NA,NA,NA,NA,67.59,NA,NA,11.86,NA,50.7,NA
+"one06_ord2s_N300_correct","0.7.4.3533",119,300,300,"",0,0,300,0,"improper solution: 443",NA,NA,NA,NA,29.11,NA,NA,8.86,NA,16.77,NA
+"one06_ord2s_N300_quadratic","0.7.4.3533",119,150,147,"improper solution: 3",0,0,147,0,"improper solution: 673",NA,NA,NA,NA,25.82,NA,NA,7.89,NA,14.81,NA
+"one06_ord2s_N300_ceiling","0.7.4.3533",119,150,150,"",0,0,150,0,"improper solution: 261",NA,NA,NA,NA,33.82,NA,NA,10.49,NA,19.31,NA
+"one06_ord2s_N1000_correct","0.7.4.3533",119,300,300,"",0,0,300,0,"",NA,NA,NA,NA,77.03,NA,NA,14.03,NA,57.3,NA
+"one06_ord2s_N1000_quadratic","0.7.4.3533",119,150,150,"",0,0,150,0,"improper solution: 13",NA,NA,NA,NA,89.97,NA,NA,16.63,NA,66.74,NA
+"one06_ord2s_N1000_ceiling","0.7.4.3533",119,150,150,"",0,0,150,0,"",NA,NA,NA,NA,54.86,NA,NA,9.67,NA,41.04,NA
+"one06_ord5_N300_correct","0.7.4.3533",119,300,300,"",0,0,300,0,"",NA,NA,NA,NA,46.82,NA,NA,14.59,NA,26.18,NA
+"one06_ord5_N300_quadratic","0.7.4.3533",119,150,150,"",0,0,150,0,"",NA,NA,NA,NA,39.36,NA,NA,11.99,NA,22.2,NA
+"one06_ord5_N300_ceiling","0.7.4.3533",119,150,150,"",0,0,150,54,"",NA,NA,NA,NA,45.27,NA,NA,13.49,NA,25.92,NA
+"one06_ord5_N1000_correct","0.7.4.3533",119,300,300,"",0,0,300,0,"",NA,NA,NA,NA,68.09,NA,NA,12.07,NA,49.8,NA
+"one06_ord5_N1000_quadratic","0.7.4.3533",119,150,150,"",0,0,150,0,"",NA,NA,NA,NA,101.84,NA,NA,18.79,NA,74.18,NA
+"one06_ord5_N1000_ceiling","0.7.4.3533",119,150,150,"",0,0,150,0,"",NA,NA,NA,NA,102.34,NA,NA,18.66,NA,74.75,NA
+"one06_ord5s_N300_correct","0.7.4.3533",119,300,300,"",0,0,300,9,"",NA,NA,NA,NA,32.27,NA,NA,9.72,NA,18.16,NA
+"one06_ord5s_N300_quadratic","0.7.4.3533",119,150,150,"",0,0,150,6,"",NA,NA,NA,NA,44.01,NA,NA,13.72,NA,24.45,NA
+"one06_ord5s_N300_ceiling","0.7.4.3533",119,150,140,"missing category: 10",0,0,140,3664,"",NA,NA,NA,NA,47.92,NA,NA,15.12,NA,26.42,NA
+"one06_ord5s_N1000_correct","0.7.4.3533",119,300,300,"",0,0,300,0,"",NA,NA,NA,NA,72.72,NA,NA,12.99,NA,52.89,NA
+"one06_ord5s_N1000_quadratic","0.7.4.3533",119,150,150,"",0,0,150,0,"",NA,NA,NA,NA,71.78,NA,NA,12.77,NA,52.31,NA
+"one06_ord5s_N1000_ceiling","0.7.4.3533",119,150,150,"",0,0,150,77,"",NA,NA,NA,NA,76.28,NA,NA,13.59,NA,55.59,NA
