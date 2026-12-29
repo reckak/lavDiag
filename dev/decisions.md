@@ -1141,7 +1141,7 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
 
 ## Path diagrams
 
-### 44. `plot_cfa()`: `layout`, `direction` and `curvature`
+### 46. `plot_cfa()`: `layout`, `direction` and `curvature`
 
 - **Date:** 2026-12-29.
 - **Decision:** three new arguments after the existing ones, so that calls by position keep working:
@@ -1161,7 +1161,7 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
   - making `"tree"` the default. Not chosen, so that the default diagram keeps its look;
   - leaving the seed to the user (`set.seed()`). Not chosen: the same call should give the same picture.
 - **Consequences:** with the default arguments the nodes, edges, labels, tooltips and widths are the same
-  as before and only the positions differ, apart from the direction of regressions (entry 46).
+  as before and only the positions differ, apart from the direction of regressions (entry 48).
   `set.seed()` has no effect on the positions any more.
 - **Details of the implementation**, chosen by the implementer:
   - Factors stand as close to the middle of their indicators as a minimum distance allows (least
@@ -1174,7 +1174,7 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
   session). The side of the arcs was checked in a browser for all four directions.
 - **Decided by:** the maintainer.
 
-### 45. `plot_cfa()`: `variances`, `covariances` and `intercepts`
+### 47. `plot_cfa()`: `variances`, `covariances` and `intercepts`
 
 - **Date:** 2026-12-29.
 - **Decision:** three new arguments at the end, whose defaults add nothing to the diagram:
@@ -1203,7 +1203,7 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
   real mouse input in a browser, not by the package tests.
 - **Decided by:** the maintainer.
 
-### 46. `plot_cfa()`: arrows of regressions point to the outcome
+### 48. `plot_cfa()`: arrows of regressions point to the outcome
 
 - **Date:** 2026-12-29.
 - **Decision:** for `y ~ x` the arrow goes from the predictor `x` to the outcome `y`, in every layout.
@@ -1216,7 +1216,7 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
 - **Evidence:** `test-plot_cfa.R`, "arrows of regressions point from the predictor to the outcome".
 - **Decided by:** the maintainer.
 
-### 47. `plot_cfa()`: `groups = "tabs"`, variables that a group does not have
+### 49. `plot_cfa()`: `groups = "tabs"`, variables that a group does not have
 
 - **Date:** 2026-12-29.
 - **Decision:**
