@@ -1,5 +1,19 @@
 # lavDiag (development version)
 
+### Tests of equality constraints: `constraint_tests()`
+
+* New function `constraint_tests()`. It tests every set of parameters that a model holds equal, for
+  example the loadings and intercepts of a multi-group model with `group.equal`, or parameters with
+  the same label. `modification_indices()` does not list these parameters.
+* Each set has one score test, also with three or more groups, so the result does not depend on
+  pairs of groups with the first one. The p-values are corrected for multiple testing (Holm by default).
+  Fits with robust standard errors or a scaled test use the scaled statistic.
+* The column `epv` contains the values that the parameters are expected to have if only this set
+  were released, by group or by parameter.
+* Sets whose release gives a model that is not identified have no test, with a warning. The same
+  holds if `lavaan::lavTestScore()` is numerically inaccurate, which can happen with variables
+  on very different scales. A fit with an estimate at a bound is an error.
+
 ### Fit of single items: `item_fit()`
 
 * New function `item_fit()`. It tests for every item, and in multi-group models for every
