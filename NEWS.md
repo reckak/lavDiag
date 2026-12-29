@@ -106,8 +106,10 @@
 * A variable that is moved with the mouse takes its residual and its intercept along.
 * Lines can be edited with the mouse too: drag a value to move it along its line, a line to change its
   curvature, and the loop of a variance to move it around the variable. A double click restores the
-  line. The diagram looks the same as before until something is dragged. The changes are not
-  returned to R.
+  line. The diagram looks the same as before until something is dragged.
+* New argument `export`. `TRUE` adds a button that shows the layout, with all changes made with the
+  mouse, as R code. `layout` accepts the list in this code, so an edited diagram can be reproduced in
+  a script. The list can also be written by hand, e.g. to change the curvature of a single line.
 * **The coordinates are now reproducible.** They were random and differed between two calls with the
   same model. `set.seed()` therefore no longer changes them, and `plot_cfa()` no longer uses random
   numbers of the session.
