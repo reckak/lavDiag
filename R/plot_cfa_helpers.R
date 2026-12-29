@@ -106,12 +106,17 @@
   roundness <- ifelse(is_cov, curvature[component], NA_real_)
 
   # Tree: a straight line within a row would run through the nodes between its ends
-  same_row <- tree & edges$op %in% c("~~", "~") & from$level == to$level
+  same_row <- tree & edges$op %in% c("~~", "~", "<~") & from$level == to$level
   roundness[is.na(roundness) & same_row] <- 0.35
 
   # Side of the arc: the free side of the row, otherwise away from the center of the graph
-  side_x <- ifelse(same_row, from$side_x, (start$x + end$x) / 2 - mean(coords$x))
-  side_y <- ifelse(same_row, from$side_y, (start$y + end$y) / 2 - mean(coords$y))
+  # A composite without items has the other free side than the factors in its row, whose
+  # loadings an arc must not cross
+  row    <- from
+  use_to <- same_row & from$turned
+  row[use_to, ] <- to[use_to, ]
+  side_x <- ifelse(same_row, row$side_x, (start$x + end$x) / 2 - mean(coords$x))
+  side_y <- ifelse(same_row, row$side_y, (start$y + end$y) / 2 - mean(coords$y))
   # "curvedCW" bulges to the left as seen from `from` to `to`, i.e. to (dy, -dx) with the
   # y axis of vis.js, which points down
   cw <- (end$y - start$y) * side_x - (end$x - start$x) * side_y >= 0
@@ -236,6 +241,28 @@
   as.integer(pmin(40, floor((.factor_diameter / 2 - 5) / corner)))
 }
 
+#' Estimates with all columns that the diagram uses
+#'
+#' lavaan leaves out the columns of standard errors, tests and intervals with `se = "none"`, and
+#' returns logical columns if all their values are missing.
+#' @param pe Table of `parameter_estimates()`.
+#' @return `pe` with numeric columns, `NA` where lavaan gives no value.
+#' @noRd
+#' @keywords internal
+.complete_estimates <- function(pe) {
+  for (column in c("se", "z", "pvalue", "ci.lower", "ci.upper")) {
+    pe[[column]] <- if (column %in% names(pe)) as.numeric(pe[[column]]) else NA_real_
+  }
+  pe
+}
+
+#' Estimate with its confidence interval, or alone where there is no interval
+#' @noRd
+#' @keywords internal
+.est_ci <- function(est, lower, upper) {
+  dplyr::coalesce(.ci(est, lower, upper), .fnum(est))
+}
+
 #' Tooltip of a parameter
 #'
 #' Shows the estimate, and the confidence interval, the standard error and the test only where
@@ -246,11 +273,10 @@
 #' @noRd
 #' @keywords internal
 .estimate_title <- function(d, name) {
-  ci <- .ci(d$est, d$ci.lower, d$ci.upper)
   has_se   <- !is.na(d$se) & d$se > 0
   has_test <- !is.na(d$z) & !is.na(d$pvalue)
   title <- paste0(
-    "<i>", name, "</i> = ", ifelse(is.na(ci), .fnum(d$est), ci),
+    "<i>", name, "</i> = ", .est_ci(d$est, d$ci.lower, d$ci.upper),
     ifelse(has_se, paste0("<br><i>SE</i> = ", .fnum(d$se, digits = 3)), ""),
     ifelse(has_test, paste0("<br><i>z</i> = ", .fnum(d$z), ", <i>p </i>",
                             .fnum(d$pvalue, pvalue = TRUE)), "")

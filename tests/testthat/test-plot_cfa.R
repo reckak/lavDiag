@@ -32,7 +32,18 @@ pc_fit <- function(name) {
                             .hs_cont(), group = "school", meanstructure = TRUE),
       # A variance fixed to 0 (single indicator)
       zero = .fit_hs_cont("v =~ x1\n x1 ~~ 0*x1\n f =~ x4 + x5 + x6", meanstructure = TRUE),
-      path = lavaan::sem("x1 ~ x2 + x3", .hs_cont(), meanstructure = TRUE)
+      path = lavaan::sem("x1 ~ x2 + x3", .hs_cont(), meanstructure = TRUE),
+      # A composite that predicts a factor, and two composites without a factor
+      composite = .fit_hs_cont("f <~ x1 + x2 + x3
+                                g =~ x4 + x5 + x6
+                                g ~ f", meanstructure = TRUE),
+      composites = .fit_hs_cont("a <~ x1 + x2 + x3
+                                 b <~ x4 + x5 + x6
+                                 b ~ a"),
+      # No columns for standard errors, tests and intervals
+      no_se = .fit_hs_cont("visual =~ x1 + x2 + x3", se = "none", meanstructure = TRUE),
+      # Not identified: standard errors only for the fixed parameters
+      no_vcov = suppressWarnings(.fit_hs_cont("f <~ x1 + x2 + x3\n f =~ x4 + x5 + x6"))
     )
   }
   pc_cache[[name]]
@@ -212,6 +223,79 @@ test_that("arrows of regressions point from the predictor to the outcome", {
   est <- lavaan::parameterEstimates(pc_fit("sem"))
   expect_equal(pc_edges(w)["ageyr ~ speed", "est"],
                est$est[est$lhs == "speed" & est$op == "~" & est$rhs == "ageyr"])
+})
+
+test_that("arrows point from the indicators of a composite to the composite", {
+  fit <- pc_fit("composite")
+  for (std in c("none", "std.all")) {
+    ref <- if (std == "none") {
+      lavaan::parameterEstimates(fit)
+    } else {
+      dplyr::rename(lavaan::standardizedSolution(fit), est = "est.std")
+    }
+    ref <- ref[ref$op == "<~", ]
+    e <- pc_edges(pc_plot("composite", standardized = std))
+    e <- e[paste(ref$rhs, "<~ f"), ]
+    expect_equal(e$est, ref$est)
+    expect_identical(unique(e$arrows), "to")
+    expect_match(e$title[2], paste0("Coef</i> = ", .ci(ref$est, ref$ci.lower, ref$ci.upper)[2]),
+                 fixed = TRUE)
+    expect_match(e$title[2], paste0("SE</i> = ", .fnum(ref$se[2], digits = 3)), fixed = TRUE)
+  }
+})
+
+test_that("composites have their indicators next to them in every layout", {
+  skip_on_cran()
+  # Tree: the indicators above the composite, which stands at their middle
+  for (name in c("composite", "no_vcov", "composites")) {
+    n <- pc_nodes(suppressWarnings(pc_plot(name)))
+    f <- if (name == "composites") "a" else "f"
+    expect_equal(n[f, "x"], mean(n[c("x1", "x2", "x3"), "x"]))
+    expect_lt(max(n[c("x1", "x2", "x3"), "y"]), n[f, "y"])
+  }
+  # The factor stays above its items, and two composites have room for their indicators
+  n <- pc_nodes(pc_plot("composite"))
+  expect_equal(n["g", "x"], mean(n[c("x4", "x5", "x6"), "x"]))
+  n <- pc_nodes(suppressWarnings(pc_plot("composites")))
+  expect_equal(n["b", "x"], mean(n[c("x4", "x5", "x6"), "x"]))
+  expect_equal(diff(n[paste0("x", 1:6), "x"]), rep(150, 5))
+  # Arcs run on the side without other arrows: below two composites, but above a factor
+  expect_equal(pc_side(suppressWarnings(pc_plot("composites")), "a ~ b"), c(0, 1))
+  expect_equal(pc_side(pc_plot("composite"), "f ~ g"), c(0, -1))
+
+  # Circle: composite, its indicators, factor, its items
+  n <- pc_nodes(pc_plot("composite", layout = "circle"))
+  clockwise <- n$id[order(atan2(n$x, -n$y) %% (2 * pi))]
+  expect_identical(clockwise, c("f", "x1", "x2", "x3", "g", "x4", "x5", "x6"))
+  # Other layouts have the arrows too
+  arrows <- paste0("x", 1:3, " <~ f")
+  expect_true(all(arrows %in% rownames(pc_edges(pc_plot("composite", layout = "auto")))))
+})
+
+test_that("a composite and its indicators have variances, not residuals", {
+  skip_on_cran()
+  w <- pc_plot("composite", variances = "nodes")
+  e <- pc_edges(w)
+  loop <- e[e$op == "~~" & e$from == e$to, ]
+  expect_setequal(loop$from, c("f", "x1", "x2", "x3"))
+  expect_setequal(e$to[e$op == "residual"], c("g", "x4", "x5", "x6"))
+  # Below the composite, away from the arrows of its indicators
+  expect_equal(sin(loop$selfReference.angle[loop$from == "f"]), -1)
+  # The variance is that of the weighted sum
+  weights <- e[paste0("x", 1:3, " <~ f"), "est"]
+  s <- lavaan::lavInspect(pc_fit("composite"), "sampstat")$cov[paste0("x", 1:3), paste0("x", 1:3)]
+  expect_equal(loop$est[loop$from == "f"], drop(weights %*% s %*% weights), tolerance = 1e-5)
+})
+
+test_that("the tabs contain the arrows of composites", {
+  skip_on_cran()
+  fit <- .fit_hs_cont("f <~ x1 + x2 + x3\n g =~ x4 + x5 + x6\n g ~ f", group = "school")
+  tabs <- pc_tabs(suppressWarnings(plot_cfa(fit, groups = "tabs")))
+  ref  <- lavaan::parameterEstimates(fit)
+  for (g in 1:2) {
+    e <- tabs[[g]]$edges
+    expect_equal(e$est[e$op %in% "<~"], ref$est[ref$op == "<~" & ref$group == g])
+  }
 })
 
 test_that("a table sets the coordinates", {
@@ -411,6 +495,29 @@ test_that("fixed parameters have a value and a tooltip without missing numbers",
   expect_identical(e["visual =~ x1", "title"], "<i>Coef</i> = 1.00 [1.00, 1.00]")
   expect_match(e$title[covariates], paste("Coef</i> =", e$label[covariates]), fixed = TRUE)
   expect_false(any(is.na(e$title) | grepl("NA", e$title)))
+})
+
+test_that("models without standard errors are drawn with their estimates", {
+  for (name in c("no_se", "no_vcov")) {
+    for (std in c("none", "std.all")) {
+      fit <- pc_fit(name)
+      ref <- suppressWarnings(parameter_estimates(fit, standardized = std))
+      w <- suppressWarnings(plot_cfa(fit, standardized = std, variances = "loops"))
+      n <- pc_nodes(w)
+      e <- pc_edges(w)
+      x2 <- ref[ref$op == "=~", ][2, ]
+      # A free loading has only its estimate, also when other parameters have more
+      expect_identical(e[paste(x2$lhs, "=~", x2$rhs), "title"],
+                       paste0("<i>Coef</i> = ", .fnum(x2$est)))
+      # The estimate of the variance is in the tooltip of the variable
+      v <- ref$est[ref$op == "~~" & ref$lhs == x2$rhs & ref$rhs == x2$rhs]
+      expect_match(n[x2$rhs, "title"], paste0("Var</i> = ", .fnum(v), "<br>"), fixed = TRUE)
+      expect_false(anyNA(e$title) || any(grepl("NA", c(e$title, n$title))))
+    }
+  }
+  w <- pc_plot("no_se", variances = "nodes", intercepts = TRUE)
+  expect_match(pc_nodes(w)["x1", "title"], "Int</i> = 4.94", fixed = TRUE)
+  expect_identical(pc_edges(w)[["title"]][pc_edges(w)$op == "~1"][1], "<i>Int</i> = 4.94")
 })
 
 test_that("variances, intercepts and covariances do not change the rest", {

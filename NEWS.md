@@ -302,6 +302,16 @@
   had touched it. The value under the pointer, otherwise the nearest line, now decides. Parameters
   without a standard error or test had no tooltip at all, for example loadings fixed to 1 and
   covariances of exogenous covariates; it now shows what lavaan gives for them.
+* `plot_cfa()`: the indicators of a composite (formative factor, `f <~ x1 + x2 + x3`) were drawn
+  without a connection to it. Arrows with the value and a tooltip now point from the indicators to
+  the composite, in every layout. The widths of all arrows are on a common scale, so those of the
+  other arrows of such a model can change too. In the tree, the composite stands below the middle of
+  its indicators unless it also has items (`=~`); on the circle, its indicators follow it.
+* `plot_cfa()` stopped with an error if lavaan gave no standard errors: for models fitted with
+  `se = "none"`, and with standardized estimates for models that are not identified. The diagram
+  now shows the estimates, and the tooltips leave out the standard error, the confidence interval
+  and the test. The tooltips of the variables then also show the variances and intercepts, which
+  were left out where a confidence interval was missing.
 * `factor_scores()`: the re-scoring of cases without a finite ML score
   (`correct_extremes = TRUE`, the default) did not work with the development
   version of lavaan (0.7-4.3537, which becomes the release after 0.7-4) unless

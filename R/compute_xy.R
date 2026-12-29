@@ -4,6 +4,8 @@
 #   level           row of the tree (0 = items), NA in the other layouts
 #   side_x, side_y  unit vector that points away from the loadings in the tree, and away
 #                   from the center of the graph in the other layouts
+#   turned          TRUE for composites in the tree that have no `=~`: their free side is that
+#                   of the items, because the arrows of their indicators come from above
 
 #' Coordinates of the variables for one of the layouts of plot_cfa()
 #'
@@ -28,7 +30,8 @@
   } else {
     .compute_xy(tibble::tibble(id = sort(c(latent, observed))), edges)
   }
-  xy$level <- NA_integer_
+  xy$level  <- NA_integer_
+  xy$turned <- FALSE
 
   # Unit vectors away from the center; a node in the center gets "up"
   dx  <- xy$x - mean(xy$x)
@@ -98,14 +101,23 @@
 }
 
 #' Tree: items in one row, factors above them, observed predictors on top
+#'
+#' The indicators of a composite (`<~`) are placed like predictors of it. A composite without
+#' `=~` has nothing below it; it gets as much space as its indicators need above it.
 #' @noRd
 #' @keywords internal
 .layout_tree <- function(observed, latent, edges, direction, parts = NULL) {
   horizontal <- direction %in% c("down", "up")
   loadings <- edges[edges$op %in% "=~", ]
-  paths    <- edges[edges$op %in% c("~", "~~"), ]
+  paths    <- edges[edges$op %in% c("~", "<~", "~~"), ]
   level    <- .tree_levels(observed, latent, loadings)
   top      <- max(level)
+
+  # Composites that have no `=~`, and their indicators in the top row
+  weights  <- paths[paths$op == "<~" & !paths$to %in% loadings$from, ]
+  turned   <- names(level) %in% weights$to
+  weights  <- weights[weights$from %in% names(level)[level == top], ]
+  n_above  <- c(table(factor(weights$to[!duplicated(weights$from)], levels = names(level))))
 
   # Coordinates along the rows. Boxes are wide and low, so a row that runs from left to right
   # needs more space per box than one that runs from top to bottom.
@@ -136,19 +148,31 @@
       next
     }
     # Factors: the mean over all their indicators. Observed predictors: the mean over the
-    # variables that they predict or that predict them.
+    # variables that they predict or that predict them, and over their composites.
     if (ids[1] %in% latent) {
       near <- lapply(ids, function(i) loadings$to[loadings$from == i])
     } else {
-      reg  <- paths[paths$op == "~", ]
+      reg  <- paths[paths$op != "~~", ]
       near <- lapply(ids, function(i) c(reg$from[reg$to == i], reg$to[reg$from == i]))
     }
     wanted <- vapply(near, function(v) mean(pos[v], na.rm = TRUE), numeric(1))
     # Nothing to be placed next to: at the end of the row
     free <- is.na(wanted)
     wanted[free] <- if (all(free)) 0 else max(wanted[!free]) + 150
-    ids <- ids[order(round(wanted, 6))]
-    pos[ids] <- .spread(sort(wanted), row_spacing(ids))
+    by_place <- order(round(wanted, 6))
+    ids    <- ids[by_place]
+    wanted <- sort(wanted)
+    space  <- rep(row_spacing(ids), length(ids) - 1L)
+    if (any(n_above[ids] > 0L)) {
+      wide  <- pmax(1, n_above[ids]) * row_spacing(names(level)[level == top])
+      space <- pmax(space, (wide[-1] + wide[-length(wide)]) / 2)
+      # At the end of the row, without pushing the others away
+      last <- sum(!free)
+      if (last > 0L && any(free)) {
+        wanted[-seq_len(last)] <- wanted[last] + cumsum(space[seq.int(last, length(space))])
+      }
+    }
+    pos[ids] <- .spread(wanted, space)
   }
 
   # Distance of the rows: wide rows need more, for loadings that are not too flat and for
@@ -160,15 +184,17 @@
 
   # `depth` grows from the factors to the items
   sgn  <- if (direction %in% c("down", "right")) 1 else -1
-  # Items have their free side away from the factors, all others away from the items
-  side <- ifelse(level == 0L, sgn, -sgn)
+  # Items have their free side away from the factors, all others away from the items, except
+  # composites with nothing below them
+  side <- ifelse(level == 0L | turned, sgn, -sgn)
   tibble::tibble(
     id     = names(level),
     x      = unname(if (horizontal) pos else sgn * depth),
     y      = unname(if (horizontal) sgn * depth else pos),
     level  = unname(level),
     side_x = unname(if (horizontal) 0 * side else side),
-    side_y = unname(if (horizontal) side else 0 * side)
+    side_y = unname(if (horizontal) side else 0 * side),
+    turned = turned
   )
 }
 
@@ -200,20 +226,27 @@
 #' subtracting the smallest allowed positions the constraint is monotonicity, so the
 #' solution is an isotonic regression.
 #' @param wanted Sorted numeric vector.
+#' @param spacing Minimum distances between the neighbors, one less than `wanted` has values.
 #' @noRd
 #' @keywords internal
 .spread <- function(wanted, spacing) {
-  smallest <- (seq_along(wanted) - 1) * spacing
+  smallest <- cumsum(c(0, spacing))
   stats::isoreg(wanted - smallest)$yf + smallest
 }
 
 #' Circle: every factor is followed by the items of which it is the first factor
 #'
-#' Clockwise from the top. Variables that measure no factor come last.
+#' Clockwise from the top. The indicators of a composite (`<~`) follow it in the same way, unless
+#' they are also items of a factor. All other variables come last.
 #' @noRd
 #' @keywords internal
 .layout_circle <- function(observed, latent, edges) {
-  first <- .first_loadings(edges[edges$op %in% "=~", ], latent)
+  loadings <- edges[edges$op %in% "=~", c("from", "to")]
+  weights  <- edges[edges$op %in% "<~", ]
+  weights  <- weights[!weights$from %in% loadings$to, ]
+  first <- .first_loadings(
+    dplyr::bind_rows(loadings, tibble::tibble(from = weights$to, to = weights$from)), latent
+  )
   first <- first[first$to %in% observed, ]
   ids   <- unlist(lapply(latent, function(f) c(f, first$to[first$from == f])))
   ids   <- c(ids, setdiff(observed, ids))
