@@ -39,6 +39,11 @@ models, returning tidy `tibble` outputs ready for plotting or downstream analysi
   with metrics like R², RMSE, and MAE, fitted to factor scores or to plausible values
   (`scores = "pv"`, pooled over the draws).
 
+* 🔹 **Fit of single items**
+  `item_fit()` — a test for every item of whether its responses follow the item curve of the model,
+  with p-values from simulated datasets to which the model is fitted again, and the RMSD as the size
+  of the misfit.
+
 * 🔹 **Residual diagnostics**
 
   * `resid_cor()` — extract residual correlations
@@ -105,6 +110,9 @@ aug <- augment(fit)
 it <- item_data(fit)
 item_plot(it)
 
+# Test the fit of single items (simulates datasets and fits the model to each of them)
+item_fit(fit, seed = 1)
+
 # Residual correlation plot
 resid_corrplot(fit, type = "cor.bentler")
 
@@ -117,7 +125,7 @@ resid_reference(fit, seed = 1)
 
 ## Parallelization
 
-`item_data()` and `prepare()` use [`future`](https://cran.r-project.org/package=future)
+`item_data()`, `item_fit()` and `prepare()` use [`future`](https://cran.r-project.org/package=future)
 and [`furrr`](https://cran.r-project.org/package=furrr) backends; choose the backend with their
 `plan` and `workers` arguments or with `future::plan()`. `factor_scores()` uses the parallel
 scoring built into `lavaan::lavPredict()` and has a `workers` argument. No function starts more
