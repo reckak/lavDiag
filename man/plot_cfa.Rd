@@ -72,12 +72,14 @@ returned.
 }
 \details{
 The diagram visualizes all latent and observed variables and connects them
-according to the fitted model. Arrows point from factors to their indicators
+according to the fitted model. Arrows point from factors to their indicators,
+from the indicators of a composite (formative factor, \code{<~}) to the composite,
 and from predictors to outcomes. Edge thickness and opacity are scaled by the
 squared standardized estimate. Tooltips on edges display parameter estimates,
 confidence intervals, and significance tests. Tooltips on nodes summarize
 residual variances, intercepts, thresholds (if categorical), and optionally
-\eqn{R^2} values.
+\eqn{R^2} values. Confidence intervals, standard errors and tests are left out where
+lavaan gives none, for example with \code{se = "none"} or in a model that is not identified.
 
 The function relies on stable summaries from
 \code{\link{model_info}()} and \code{\link{parameter_estimates}()}, and uses
@@ -90,9 +92,11 @@ internal helpers (e.g., \code{.fnum()}, \code{.ci()}) for compact formatting.
 higher order further away. Items follow the order of the model and stand next to the first
 factor that they measure; a factor stands at the middle of all its indicators, or as close
 to it as the other factors allow. Observed variables that measure no factor, such as
-predictors, have their own row beyond the factors. The model must have latent variables; for
-a model without them, such as a path model, the default is \code{"auto"}.
-\item \code{"circle"} puts the variables on a circle, each factor followed by its items.
+predictors and the indicators of composites, have their own row beyond the factors. The
+model must have latent variables; for a model without them, such as a path model, the default
+is \code{"auto"}.
+\item \code{"circle"} puts the variables on a circle, each factor followed by its items and each
+composite by its indicators.
 \item \code{"auto"} places connected variables close to each other (\code{igraph::layout_nicely()}). The
 random start of the algorithm is fixed, so repeated calls give the same picture;
 \code{set.seed()} has no effect on it, and the random numbers of the session are not changed.

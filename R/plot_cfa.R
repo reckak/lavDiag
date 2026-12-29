@@ -14,12 +14,14 @@
 #'
 #' @details
 #' The diagram visualizes all latent and observed variables and connects them
-#' according to the fitted model. Arrows point from factors to their indicators
+#' according to the fitted model. Arrows point from factors to their indicators,
+#' from the indicators of a composite (formative factor, \code{<~}) to the composite,
 #' and from predictors to outcomes. Edge thickness and opacity are scaled by the
 #' squared standardized estimate. Tooltips on edges display parameter estimates,
 #' confidence intervals, and significance tests. Tooltips on nodes summarize
 #' residual variances, intercepts, thresholds (if categorical), and optionally
-#' \eqn{R^2} values.
+#' \eqn{R^2} values. Confidence intervals, standard errors and tests are left out where
+#' lavaan gives none, for example with \code{se = "none"} or in a model that is not identified.
 #'
 #' The function relies on stable summaries from
 #' \code{\link{model_info}()} and \code{\link{parameter_estimates}()}, and uses
@@ -30,9 +32,11 @@
 #'   higher order further away. Items follow the order of the model and stand next to the first
 #'   factor that they measure; a factor stands at the middle of all its indicators, or as close
 #'   to it as the other factors allow. Observed variables that measure no factor, such as
-#'   predictors, have their own row beyond the factors. The model must have latent variables; for
-#'   a model without them, such as a path model, the default is `"auto"`.
-#' * `"circle"` puts the variables on a circle, each factor followed by its items.
+#'   predictors and the indicators of composites, have their own row beyond the factors. The
+#'   model must have latent variables; for a model without them, such as a path model, the default
+#'   is `"auto"`.
+#' * `"circle"` puts the variables on a circle, each factor followed by its items and each
+#'   composite by its indicators.
 #' * `"auto"` places connected variables close to each other (`igraph::layout_nicely()`). The
 #'   random start of the algorithm is fixed, so repeated calls give the same picture;
 #'   `set.seed()` has no effect on it, and the random numbers of the session are not changed.
@@ -231,7 +235,7 @@ plot_cfa <- function(fit,
   }
 
   # -- Estimates: only one type (raw or standardized) --------------------------
-  pe <- parameter_estimates(fit, standardized = std_type)
+  pe <- .complete_estimates(parameter_estimates(fit, standardized = std_type))
 
   # -- R2 (compute from raw PE regardless of chosen display type) --------------
   r2 <- NULL
@@ -280,7 +284,7 @@ plot_cfa <- function(fit,
   sigma <- pe |>
     dplyr::filter(.data$op == "~~", .data$lhs == .data$rhs) |>
     dplyr::mutate(sigma = stringr::str_c(
-      "<i>(Resid.) Var</i> = ", .ci(.data$est, .data$ci.lower, .data$ci.upper)
+      "<i>(Resid.) Var</i> = ", .est_ci(.data$est, .data$ci.lower, .data$ci.upper)
     )) |>
     dplyr::select("group", id = "lhs", "sigma")
 
@@ -290,7 +294,7 @@ plot_cfa <- function(fit,
     nu <- pe |>
       dplyr::filter(.data$op == "~1") |>
       dplyr::mutate(nu = stringr::str_c(
-        "<i>Int</i> = ", .ci(.data$est, .data$ci.lower, .data$ci.upper)
+        "<i>Int</i> = ", .est_ci(.data$est, .data$ci.lower, .data$ci.upper)
       )) |>
       dplyr::select("group", id = "lhs", "nu")
   }
@@ -337,9 +341,10 @@ plot_cfa <- function(fit,
 
   # -- Edges -------------------------------------------------------------------
   edges <- pe |>
-    # Arrows go from `from` to `to`: factor to indicator, and predictor (right of `~`) to outcome
-    dplyr::transmute(from = ifelse(.data$op == "~", .data$rhs, .data$lhs),
-                     to   = ifelse(.data$op == "~", .data$lhs, .data$rhs),
+    # Arrows go from `from` to `to`: factor to indicator, predictor (right of `~`) to outcome,
+    # and indicator (right of `<~`) to composite
+    dplyr::transmute(from = ifelse(.data$op %in% c("~", "<~"), .data$rhs, .data$lhs),
+                     to   = ifelse(.data$op %in% c("~", "<~"), .data$lhs, .data$rhs),
                      group = .data$group,
                      op    = .data$op,
                      est   = .data$est,
@@ -348,9 +353,9 @@ plot_cfa <- function(fit,
                      se = .data$se,
                      z  = .data$z,
                      pvalue = .data$pvalue) |>
-    dplyr::filter(.data$from != .data$to, .data$op %in% c("=~", "~", "~~")) |>
+    dplyr::filter(.data$from != .data$to, .data$op %in% c("=~", "<~", "~", "~~")) |>
     dplyr::mutate(
-      arrows = ifelse(.data$op %in% c("=~", "~"), "to", "to;from"),
+      arrows = ifelse(.data$op == "~~", "to;from", "to"),
       hidden = FALSE,
       smooth = dplyr::if_else(.data$op == "~~", TRUE, FALSE),
       width  = .rescale(.data$est^2, endpoints = c(1, 5)),
@@ -361,7 +366,7 @@ plot_cfa <- function(fit,
         fmt <- format(z, nsmall = 2, trim = TRUE)
         stringr::str_replace(fmt, "-", "\u2013")
       },
-      length = dplyr::if_else(.data$op == "=~", 150L, 50L)
+      length = dplyr::if_else(.data$op %in% c("=~", "<~"), 150L, 50L)
     ) |>
     tibble::as_tibble()
   edges$title <- .estimate_title(edges, "Coef")

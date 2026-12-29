@@ -1273,6 +1273,34 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
 - **Evidence:** none beyond common practice. `test-plot_cfa.R` checks the default and the fallback.
 - **Decided by:** the maintainer.
 
+### 52. `plot_cfa()`: composites (`<~`) and models without standard errors
+
+- **Date:** 2026-12-29.
+- **Decision:**
+  - For `f <~ x1 + x2` the arrows go from the indicators to the composite `f`. Value, tooltip, width and
+    opacity are like those of the other paths, on the same common scale.
+  - If lavaan gives no standard errors, the diagram shows the estimates. The tooltips leave out the
+    standard error, the interval and the test, also for the variances and intercepts of the variables.
+- **Why:** both were bugs. The indicators of a composite had no connection to it, and `plot_cfa()`
+  stopped with `se = "none"`.
+- **Alternatives:** adding the missing columns in `parameter_estimates()`. Not chosen by the implementer,
+  because it would change the output of an exported function.
+- **Consequences:** the diagrams of models without `<~` and with standard errors do not change.
+- **Details of the implementation**, chosen by the implementer:
+  - In the tree, the indicators of a composite are in the row of the observed predictors, above it. A
+    composite without `=~` stands below their middle, at the end of the row of the factors. Its
+    variance and intercept are drawn below it.
+  - On the circle, the indicators follow their composite. The hidden edges between neighboring items
+    (layout `"auto"`) are not added for them: lavaan 0.7-4 has covariances between the indicators,
+    which hold them together.
+  - A composite that is not the outcome of a regression has a variance (a loop), not a residual, since
+    it is an exact weighted sum of its indicators.
+- **Evidence:** `test-plot_cfa.R` compares the weights with lavaan and the variance of a composite with
+  that of the weighted sum. The nodes, edges and titles of 13 models without `<~`, each with 7
+  combinations of arguments, were identical before and after the change (compared by a script that
+  is not in the repository). The diagrams were looked at in a browser.
+- **Decided by:** the maintainer asked for both fixes; the details as stated.
+
 ## Modification indices
 
 ### 40. `modification_indices()`: p-values, power and a decision for the modification indices of lavaan
