@@ -72,7 +72,8 @@
   numbers of the session.
 * The common layout of a multi-group model now takes the paths of all groups into account, not only
   those of the first group.
-* With the default arguments, only the positions of the nodes change.
+* With the default arguments, only the positions of the nodes change, and the direction of the
+  arrows of regressions (see "Bug fixes").
 
 ### Reference band for residual correlations: `resid_reference()`, `hopper_plot()`
 
@@ -278,6 +279,9 @@
 
 ### Bug fixes
 
+* `plot_cfa()`: the arrows of regressions pointed from the outcome to the predictor. For `y ~ x` the
+  arrow now points from `x` to `y`. **This changes the default diagram of every model with
+  regressions.** The values, labels and tooltips were right and stay the same.
 * `factor_scores()`: the re-scoring of cases without a finite ML score
   (`correct_extremes = TRUE`, the default) did not work with the development
   version of lavaan (0.7-4.3537, which becomes the release after 0.7-4) unless

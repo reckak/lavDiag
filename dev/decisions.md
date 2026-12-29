@@ -1161,7 +1161,8 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
   - making `"tree"` the default. Not chosen, so that the default diagram keeps its look;
   - leaving the seed to the user (`set.seed()`). Not chosen: the same call should give the same picture.
 - **Consequences:** with the default arguments the nodes, edges, labels, tooltips and widths are the same
-  as before and only the positions differ. `set.seed()` has no effect on them any more.
+  as before and only the positions differ, apart from the direction of regressions (entry 46).
+  `set.seed()` has no effect on the positions any more.
 - **Details of the implementation**, chosen by the implementer:
   - Factors stand as close to the middle of their indicators as a minimum distance allows (least
     squares). Observed predictors stand over the variables that they are regressed with.
@@ -1176,7 +1177,7 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
 ### 45. `plot_cfa()`: `variances`, `covariances` and `intercepts`
 
 - **Date:** 2026-12-29.
-- **Decision:** three new arguments at the end, whose defaults keep the diagram as it was:
+- **Decision:** three new arguments at the end, whose defaults add nothing to the diagram:
   - `variances = "none"`, `"loops"` or `"nodes"`. With `"nodes"`, only endogenous variables (right of `=~`
     or left of `~`) get a residual node, with the value in it and an arrow without a label. Exogenous
     variables keep a loop. Residual covariances connect the residual nodes;
@@ -1200,6 +1201,19 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
 - **Evidence:** `test-plot_cfa.R` compares the values with `lavaan::parameterEstimates()` and
   `lavaan::standardizedSolution()` and checks which nodes the edges connect. Dragging was tested with
   real mouse input in a browser, not by the package tests.
+- **Decided by:** the maintainer.
+
+### 46. `plot_cfa()`: arrows of regressions point to the outcome
+
+- **Date:** 2026-12-29.
+- **Decision:** for `y ~ x` the arrow goes from the predictor `x` to the outcome `y`, in every layout.
+  Label, tooltip, width and opacity stay the same.
+- **Why:** the arrow pointed from the outcome to the predictor, the opposite of the usual path diagram
+  and of the model. The code took the left side of every operator as the start of the arrow, which is
+  right for `=~` only. The tree made the error easy to see.
+- **Alternatives:** none considered; it was a bug.
+- **Consequences:** the default diagram of every model with regressions changes. The positions do not.
+- **Evidence:** `test-plot_cfa.R`, "arrows of regressions point from the predictor to the outcome".
 - **Decided by:** the maintainer.
 
 ## Modification indices

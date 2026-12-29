@@ -139,7 +139,8 @@ test_that("curvature changes only the covariances of its component", {
   }
   default <- tree(NULL)
   # Covariance of the observed predictors, and a regression within the row of the factors
-  arcs <- c(intersect(c("grade ~~ ageyr", "ageyr ~~ grade"), names(default)), "textual ~ visual")
+  # (textual on visual; the names of the edges are "from op to")
+  arcs <- c(intersect(c("grade ~~ ageyr", "ageyr ~~ grade"), names(default)), "visual ~ textual")
   expect_equal(unname(default[arcs]), c(0.35, 0.35))
   expect_true(all(default[setdiff(names(default), arcs)] == 0))
   expect_equal(unname(tree(0.6)[arcs]), c(0.6, 0.35))
@@ -162,6 +163,25 @@ test_that("curvature changes only the covariances of its component", {
   }
   expect_identical(e["x1 ~~ x3", "smooth.type"], "diagonalCross")
   expect_false(any(e$smooth.enabled[e$op == "=~"]))
+})
+
+test_that("arrows of regressions point from the predictor to the outcome", {
+  arrows <- function(w) {
+    e <- pc_edges(w)
+    e <- e[e$op == "~", ]
+    expect_identical(unique(e$arrows), "to")
+    rownames(e)[order(rownames(e))]
+  }
+  # Factor on factor and on an observed variable; observed on observed variables
+  expect_identical(arrows(plot_cfa(pc_fit("sem"))), c("ageyr ~ speed", "visual ~ speed"))
+  expect_identical(arrows(plot_cfa(pc_fit("path"))), c("x2 ~ x1", "x3 ~ x1"))
+  # The arc in the tree stays on the side without loadings, here above the factors
+  w <- plot_cfa(pc_fit("sem"), layout = "tree")
+  expect_equal(pc_side(w, "visual ~ speed"), c(0, -1))
+  # The value belongs to the right pair of variables
+  est <- lavaan::parameterEstimates(pc_fit("sem"))
+  expect_equal(pc_edges(w)["ageyr ~ speed", "est"],
+               est$est[est$lhs == "speed" & est$op == "~" & est$rhs == "ageyr"])
 })
 
 test_that("a table sets the coordinates", {

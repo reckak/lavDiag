@@ -1055,7 +1055,9 @@ simulated.
 ## Path diagrams (`plot_cfa()`)
 
 1. `plot_cfa()` builds the nodes and edges of all groups from `parameter_estimates()`, plus hidden
-   edges between neighboring items of a factor. They only influence the layout `"auto"`.
+   edges between neighboring items of a factor. They only influence the layout `"auto"`. Arrows go
+   from `from` to `to`, so `from` is the left side of `=~` and `~~` but the right side of `~` (the
+   predictor).
 2. `.compute_layout()` (`compute_xy.R`) returns one table for all panels, computed from the edges of
    all groups (`.union_edges()`; the same as those of the first group if the groups have the same
    structure). Columns: `id`, `x`, `y`, `level` (row of the tree, 0 = items; `NA` in the other

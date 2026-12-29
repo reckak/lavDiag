@@ -64,7 +64,8 @@ single-group models, a single widget is returned.
 }
 \details{
 The diagram visualizes all latent and observed variables and connects them
-according to the fitted model. Edge thickness and opacity are scaled by the
+according to the fitted model. Arrows point from factors to their indicators
+and from predictors to outcomes. Edge thickness and opacity are scaled by the
 squared standardized estimate. Tooltips on edges display parameter estimates,
 confidence intervals, and significance tests. Tooltips on nodes summarize
 residual variances, intercepts, thresholds (if categorical), and optionally

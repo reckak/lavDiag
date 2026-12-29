@@ -13,7 +13,8 @@
 #'
 #' @details
 #' The diagram visualizes all latent and observed variables and connects them
-#' according to the fitted model. Edge thickness and opacity are scaled by the
+#' according to the fitted model. Arrows point from factors to their indicators
+#' and from predictors to outcomes. Edge thickness and opacity are scaled by the
 #' squared standardized estimate. Tooltips on edges display parameter estimates,
 #' confidence intervals, and significance tests. Tooltips on nodes summarize
 #' residual variances, intercepts, thresholds (if categorical), and optionally
@@ -294,8 +295,9 @@ plot_cfa <- function(fit,
 
   # -- Edges -------------------------------------------------------------------
   edges <- pe |>
-    dplyr::transmute(from = .data$lhs,
-                     to   = .data$rhs,
+    # Arrows go from `from` to `to`: factor to indicator, and predictor (right of `~`) to outcome
+    dplyr::transmute(from = ifelse(.data$op == "~", .data$rhs, .data$lhs),
+                     to   = ifelse(.data$op == "~", .data$lhs, .data$rhs),
                      group = .data$group,
                      op    = .data$op,
                      est   = .data$est,
