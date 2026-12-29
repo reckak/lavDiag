@@ -270,6 +270,115 @@ seeds. Power with RMSD / Q1 in 10 bins (`results_pilot/pilot_<part>.csv`; chosen
   75% (ordinal) of the solutions are proper with 0.15, but 71% and 59% with 0.20
   (`results_pilot/pilot_improper.csv`, 150 datasets each).
 
+## Pilot: the item against the other items
+
+With plausible values the tested item enters its own scores through the model under test. This pilot
+measures what the statistic finds if the item is compared with what the **other** items predict
+(`rest`). Such a score cannot simply be put into the item's curve: given the other items it does not
+depend on the item, so that y - E[y | score] has a systematic trend even for a correct model
+(`check_rest.log`, section 2: mean residual of up to 0.11 in a bin, 91 standard errors). The residual
+used here is the predictive one. With the parameters of the usual fit to all items,
+
+- m = E[y_j | the other items], v = Var(y_j | the other items), r = y_j - m; the other items are all
+  other items of the model, also those of other factors;
+- the cases are ordered by m, and r and v enter the same RMSD and Q1 in bins (`binned_stat.R`).
+
+**Continuous items.** With the model-implied means mu and covariance matrix S, and P = S^-1:
+v = 1 / P_jj and r_j = [P (y - mu)]_j / P_jj. **Ordinal items** (scores 1 to K):
+P(y_j = c | y_-j) is the integral of P(y_j = c | eta) over p(eta | y_-j), which is proportional to
+phi(eta; alpha, Phi) times the product of P(y_k | eta) over k != j, with
+P(y_k <= c | eta) = pnorm((tau_c - lambda_k' eta) / sqrt(theta_kk)). It is computed as a sum over
+equally spaced nodes: 121 for one factor, 21 for each of three factors (`rest_stat.R`).
+
+**Design.** Cells 1 to 52, 300 datasets with the correct model and 150 with a misfit in every cell, the
+same datasets as in the study, lavaan from the fork. `pv` (5 plausible values) and `true` are the
+statistics of the study. Only the test with the exact null distribution was computed: the critical
+value of an item is the 95% quantile of its statistic over the datasets with the correct model, so its
+level is 5% by construction. **No reference was simulated**: whether a bootstrap keeps the level of
+`rest` is not known. `pilot_rest.R`, 37 minutes with 10 processes.
+
+**Checks** (`check_rest.log`, `results_pilot/pilot_rest.log`):
+
+- m and v of ordinal items against 1e7 and 2e7 cases simulated from a fit and grouped by the responses
+  to the other items (4 items: all 27 patterns; three factors: the 8 most frequent for 3 items):
+  means differ by at most 0.006 and at most 2.5 standard errors, variances by at most 0.007.
+  Continuous items against a regression in 1e6 cases: at most 0.011.
+- Correct model with the true parameters, 1e5 or 1e6 cases: the mean of r is within 2.5 standard errors
+  of 0 for every item, and within 3.2 in every one of 10 bins.
+- The statistics equal those of `item_bin_stat()` on r, v and m (relative difference up to 1e-15).
+- Three factors: 21 instead of 41 or more nodes per factor change m and v by up to 1.4e-06 and the
+  statistics by up to 4e-06 (relative); 15 nodes change single statistics by up to 42%.
+- `pv` and `true` are identical to the stored results of the study in all datasets computed on this
+  machine (32 cells). For the 18 ordinal cells from GitHub they differ by up to 1.2e-06 (relative); in
+  two datasets a Q1 is infinite on one machine and finite on the other.
+
+Power for the misfitting item, 10 bins (`results_pilot/pilot_rest.csv`; also 5, 20 and `"auto"` bins).
+Standard errors are at most .04. The differences are paired, on the same datasets. Their first
+standard error takes the critical values as known, the second includes their error (bootstrap over the
+datasets with the misfit and with the correct model). The two cells of a design share their critical
+values.
+
+| Design | Misfit | n | Q1: rest | pv | true | rest - pv (SE; SE with critical values) | RMSD: rest | pv | true |
+|---|---|---|---|---|---|---|---|---|---|
+| one04_cont_N300 | quadratic | 150 | .11 | .23 | .21 | -.12 (.04; .06) | .12 | .19 | .29 |
+| one04_cont_N300 | ceiling | 150 | .19 | .15 | .17 | .04 (.04; .05) | .17 | .17 | .31 |
+| one04_cont_N1000 | quadratic | 150 | .39 | .71 | .89 | -.32 (.05; .08) | .40 | .75 | .90 |
+| one04_cont_N1000 | ceiling | 150 | .39 | .62 | .88 | -.23 (.05; .09) | .35 | .65 | .88 |
+| one04_ord_N300 | quadratic | 150 | .17 | .11 | .47 | .06 (.04; .06) | .11 | .19 | .49 |
+| one04_ord_N300 | ceiling | 150 | .11 | .08 | .45 | .03 (.03; .04) | .13 | .23 | .79 |
+| one04_ord_N1000 | quadratic | 150 | .34 | .19 | .99 | .15 (.05; .09) | .21 | .21 | 1.00 |
+| one04_ord_N1000 | ceiling | 150 | .59 | .41 | 1.00 | .19 (.05; .09) | .47 | .54 | 1.00 |
+| one06_cont_N300 | quadratic | 150 | .22 | .40 | .35 | -.18 (.05; .06) | .21 | .38 | .39 |
+| one06_cont_N300 | ceiling | 150 | .19 | .33 | .35 | -.15 (.04; .06) | .16 | .31 | .35 |
+| one06_cont_N1000 | quadratic | 150 | .68 | .77 | .90 | -.09 (.04; .08) | .71 | .82 | .91 |
+| one06_cont_N1000 | ceiling | 150 | .59 | .69 | .89 | -.10 (.05; .09) | .57 | .81 | .91 |
+| one06_ord_N300 | quadratic | 150 | .37 | .25 | .58 | .12 (.05; .08) | .23 | .29 | .63 |
+| one06_ord_N300 | ceiling | 150 | .34 | .19 | .57 | .15 (.04; .07) | .28 | .37 | .83 |
+| one06_ord_N1000 | quadratic | 150 | .74 | .67 | 1.00 | .07 (.05; .06) | .61 | .57 | 1.00 |
+| one06_ord_N1000 | ceiling | 150 | .89 | .82 | 1.00 | .07 (.03; .06) | .86 | .85 | 1.00 |
+| one12_cont_N300 | quadratic | 150 | .21 | .45 | .37 | -.24 (.04; .05) | .22 | .45 | .39 |
+| one12_cont_N300 | ceiling | 150 | .30 | .40 | .33 | -.10 (.04; .06) | .33 | .51 | .37 |
+| one12_cont_N1000 | quadratic | 150 | .78 | .94 | .92 | -.16 (.03; .05) | .79 | .93 | .93 |
+| one12_cont_N1000 | ceiling | 150 | .85 | .96 | .93 | -.11 (.03; .04) | .82 | .96 | .95 |
+| one12_ord_N300 | quadratic | 150 | .47 | .57 | .69 | -.09 (.04; .05) | .35 | .46 | .65 |
+| one12_ord_N300 | ceiling | 150 | .63 | .65 | .77 | -.02 (.05; .06) | .67 | .80 | .91 |
+| one12_ord_N1000 | quadratic | 150 | .97 | .99 | 1.00 | -.03 (.01; .02) | .91 | .97 | 1.00 |
+| one12_ord_N1000 | ceiling | 150 | 1.00 | 1.00 | 1.00 | .00 (.00; .00) | .99 | 1.00 | 1.00 |
+| three09_cont_N300 | quadratic | 149 | .14 | .23 | .18 | -.09 (.04; .06) | .15 | .16 | .29 |
+| three09_cont_N300 | ceiling | 150 | .13 | .11 | .12 | .03 (.04; .05) | .11 | .09 | .20 |
+| three09_cont_N300 | crossload | 143 | .06 | .07 | .38 | -.01 (.03; .04) | .04 | .00 | .10 |
+| three09_cont_N1000 | quadratic | 150 | .28 | .67 | .80 | -.39 (.05; .09) | .27 | .63 | .90 |
+| three09_cont_N1000 | ceiling | 150 | .19 | .43 | .73 | -.24 (.05; .08) | .13 | .39 | .85 |
+| three09_cont_N1000 | crossload | 148 | .05 | .07 | .65 | -.02 (.03; .03) | .02 | .00 | .41 |
+| three09_ord_N300 | quadratic | 147 | .14 | .06 | .10 | .08 (.03; .04) | .12 | .10 | .24 |
+| three09_ord_N300 | ceiling | 142 | .09 | .06 | .03 | .04 (.03; .04) | .05 | .20 | .59 |
+| three09_ord_N300 | crossload | 119 | .03 | .08 | .21 | -.05 (.03; .04) | .02 | .00 | .11 |
+| three09_ord_N1000 | quadratic | 150 | .18 | .09 | .96 | .09 (.04; .05) | .13 | .21 | .98 |
+| three09_ord_N1000 | ceiling | 150 | .31 | .10 | .97 | .21 (.04; .07) | .25 | .43 | 1.00 |
+| three09_ord_N1000 | crossload | 141 | .12 | .05 | .74 | .07 (.04; .04) | .08 | .00 | .50 |
+
+- **Q1, continuous items:** `rest` finds less than `pv` in 14 of the 16 cells with a quadratic or
+  ceiling item by more than two paired standard errors (in 9 by more than two of the larger ones). The
+  largest difference is -.39 (`three09_cont_N1000_quadratic`).
+- **Q1, ordinal items with 4 or 6 items or 3 per factor:** `rest` finds more than `pv` in all 12 such
+  cells, by .03 to .21; by more than two paired standard errors in 7, by more than two of the larger
+  ones in one (`three09_ord_N1000_ceiling`). It stays far below `true`: .34 and .59 against .99 and 1.00
+  with 4 items at N = 1000.
+- **Q1, 12 ordinal items:** `rest` is below or equal to `pv` in all 4 cells, by more than two paired
+  standard errors in the two quadratic ones.
+- **RMSD:** `rest` has no such advantage with ordinal items. It exceeds `pv` by more than two standard
+  errors in none of the cells with a quadratic or ceiling item, and is below it by more than that in 8
+  of the 16 ordinal ones. With 4 ordinal items the mean power is .30 for Q1 with `rest`, .20 for Q1 with `pv` and .29 for the RMSD with
+  `pv`; with 3 per factor .18, .08 and .24.
+- **Omitted cross-loading:** `rest` rejects the item in .03 to .12 of the datasets (Q1), `pv` in .05 to
+  .08, `true` in .21 to .74. The highest rate of `rest`, .12, is in `three09_ord_N1000_crossload`.
+- **The other items**, which follow the model, exceed their critical value more often with `rest` when
+  one of few ordinal items misfits: in .14 and .16 of the cases with 4 items at N = 1000 (`pv`: .08 and
+  .10) and in .08 and .09 with 3 per factor at N = 1000 (`pv`: .06); in the other cells in .04 to .09
+  (Q1; columns `others_*`). The misfitting item is one of the items that predict them.
+- In a few datasets with three factors, Q1 of `pv` is not a number (Var(y | scores) = 0 in a bin). The
+  differences leave these out. The statistics of `rest` are always finite.
+
 ## Timings
 
 `results_timing/timing.csv`, medians in seconds of three repetitions (one for N = 4000), one R
@@ -441,7 +550,9 @@ SIM_OUT=results_refit_smoke SIM_WORKERS=2 SIM_DATASETS=16 SIM_DATASETS_MISFIT=16
 | `common.R` | design, data generators, reference, analysis of one dataset |
 | `check.R`, `check.log`, `check_fork.log` | checks of the code and their output with lavaan 0.7-4 and with the fork |
 | `check_limits.R`, `check_limits.log`, `check_limits_fork.log` | the same for the other response formats, two groups and `SIM_ML=0`; dataset 1 of earlier cells |
-| `pilot.R`, `results_pilot/*.csv` | sizes of the misfit |
+| `pilot.R`, `results_pilot/pilot_*.csv` except `pilot_rest.csv` | sizes of the misfit |
+| `rest_stat.R`, `pilot_rest.R`, `results_pilot/pilot_rest.csv`, `pilot_rest.log` | the item against the other items: statistic, pilot, power, tables by cell and comparison with the study |
+| `check_rest.R`, `check_rest.log` | checks of `rest_stat.R` |
 | `timing.R`, `results_timing/timing.csv`, `timing_fork.csv`, `timing_part.csv` | computing times with lavaan 0.7-4, with the fork, and with lavaan 0.7-4 under the load of the fork timing |
 | `timing_limits.R`, `results_timing/timing_limits.csv` | computing times of the cells of "Limits of validity", with the fork |
 | `run_study.R` | runner; one `.rds` per cell and `progress.log` in `results/` |
