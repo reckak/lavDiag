@@ -1173,6 +1173,35 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
   session). The side of the arcs was checked in a browser for all four directions.
 - **Decided by:** the maintainer.
 
+### 45. `plot_cfa()`: `variances`, `covariances` and `intercepts`
+
+- **Date:** 2026-12-29.
+- **Decision:** three new arguments at the end, whose defaults keep the diagram as it was:
+  - `variances = "none"`, `"loops"` or `"nodes"`. With `"nodes"`, only endogenous variables (right of `=~`
+    or left of `~`) get a residual node, with the value in it and an arrow without a label. Exogenous
+    variables keep a loop. Residual covariances connect the residual nodes;
+  - `covariances = TRUE`. `FALSE` changes neither positions nor widths of the rest;
+  - `intercepts = FALSE`. `TRUE` gives each variable its own triangle. Intercepts fixed to 0 in the
+    parameter table are not drawn.
+
+  A variable that is dragged takes its residual and its triangle along, not the other variables. An
+  attached node that is dragged alone keeps its new relative position.
+- **Why:** variances and intercepts were only in the tooltips, so no complete path diagram was possible.
+  A label on the arrow of a residual would look like a regression coefficient. An exogenous variable has
+  a variance, not a residual.
+- **Alternatives:** one common triangle for all intercepts, as in some path diagrams. Not chosen, because
+  its arrows would cross the whole diagram.
+- **Details of the implementation**, chosen by the implementer:
+  - New edges have a constant width. They do not enter the common scale, so the widths of the
+    existing edges stay the same.
+  - The mean of an observed covariate that lavaan takes from the data (`exo` in the parameter table) is
+    drawn, although it is not a free parameter.
+  - Places of the attached nodes: around the free side of the variable, away from lines and other nodes.
+- **Evidence:** `test-plot_cfa.R` compares the values with `lavaan::parameterEstimates()` and
+  `lavaan::standardizedSolution()` and checks which nodes the edges connect. Dragging was tested with
+  real mouse input in a browser, not by the package tests.
+- **Decided by:** the maintainer.
+
 ## Modification indices
 
 ### 40. `modification_indices()`: p-values, power and a decision for the modification indices of lavaan

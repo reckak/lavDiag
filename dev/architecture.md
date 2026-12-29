@@ -145,7 +145,7 @@ Two patterns recur everywhere:
 | `hopper_plot()` | `hopper_plot.R` | `.resid_ref_table()` (`resid_cor()`), `.hopper_plot_data()`, `plot_helpers.R`, `.is_single_group()`, `.reorder_within()`; with a reference `hopper_plot_band.R`, `.hopper_reference()` | ggplot | `test-hopper_plot.R` |
 | `resid_reference()` | `resid_reference.R` | `resid_reference_helpers.R` (`.hopper_reference()`), `.is_single_group()` | tibble | `test-resid_reference.R`, `test-resid_reference_helpers.R` |
 | `parameter_estimates()` | `parameter_estimates.R` | | data frame in the style of `lavaan::parameterEstimates()` | `test-parameter_estimates.R` |
-| `plot_cfa()` | `plot_cfa.R` | `parameter_estimates()`, `.fnum()`, `.ci()`, `.rescale()`, `compute_xy.R`, `plot_cfa_helpers.R`, `.generate_node_labels()`, `.vis_network()` | list of visNetwork widgets, one per group | `test-plot_cfa.R` |
+| `plot_cfa()` | `plot_cfa.R` | `parameter_estimates()`, `.fnum()`, `.ci()`, `.rescale()`, `compute_xy.R`, `plot_cfa_helpers.R`, `plot_cfa_attached.R`, `.generate_node_labels()`, `.vis_network()` | list of visNetwork widgets, one per group | `test-plot_cfa.R` |
 
 Shared internal helpers:
 
@@ -1074,8 +1074,31 @@ simulated.
    the column `smooth` of the edges by `smooth.enabled`, `smooth.type` and `smooth.roundness`, which
    vis.js reads per edge. With the default arguments it returns the edges unchanged, so the widget
    keeps its earlier settings.
-4. `.vis_network()` draws one panel. If the edges have the columns of step 3, `.js_fit_arcs()` extends
-   `fit()` of the network: vis.js fits the view to the nodes and would cut off arcs outside them.
+4. `covariances = FALSE` drops the covariances only after step 3, so the positions, and the widths
+   from `.rescale()`, do not depend on it.
+5. `.diagram_parts()` (`plot_cfa_attached.R`) lists the variances and intercepts to be drawn as
+   "parts": `loop`, `residual` or `intercept`, one row per group. Intercepts fixed to 0 are found in
+   the parameter table (`.zero_intercepts()`). The tree makes room for the parts in step 2; the other
+   layouts do not depend on them. `.add_parts()` adds them to the nodes and edges:
+   - `.place_parts()` searches the places within 90 degrees around the free side of the variable, away
+     from edges, labels and other nodes, the same in all groups. It runs twice if there are
+     covariances of residuals: they are obstacles too, but only once the residuals have their places.
+   - Residual covariances get the ids of the residual nodes as ends. Their curvature is set again for
+     the new ends; component and row are still those of the variables.
+   - `.loop_angle()` avoids angles at which vis.js draws the arrowheads of a loop in the wrong place.
+   - New edges have the `op` `"~~"` (loops, `from` equals `to`), `"residual"` or `"~1"` and a constant
+     width. They are added after `.rescale()`.
+   - Attached nodes have ids that no variable has (`.part_ids()`) and the column `attached_to` with the
+     name of their variable.
+6. `.vis_network()` draws one panel.
+   - With the columns of step 3 or with loops, `.js_fit_arcs()` extends `fit()` of the network: vis.js
+     fits the view to the nodes and would cut off arcs and loops outside them.
+   - With attached nodes, `.js_drag_attached()` moves them together with their variable. The handlers
+     read `attached_to` and the positions at the start of every drag and keep nothing in between, so the
+     nodes of the network may change between two drags. The tests cannot check this; it needs real
+     mouse input in a browser.
+   - Both use internals of vis.js 9.1.0 (`body.nodes`, `body.edges`, `edgeType`). Check them when
+     visNetwork moves to another version.
 
 ## Parallelism
 

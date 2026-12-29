@@ -19,6 +19,15 @@ pc_fit <- function(name) {
                             textual =~ x4 + x5 + x6
                             textual ~ visual + ageyr
                             visual  ~ grade", meanstructure = TRUE),
+      # Exogenous: visual, ageyr. Residual covariance x1 ~~ x7; x2 ~~ ageyr has one residual.
+      sem = .fit_hs_cont("visual =~ x1 + x2 + x3
+                          speed  =~ x7 + x8 + x9
+                          speed ~ visual + ageyr
+                          x1 ~~ x7
+                          x2 ~~ ageyr", meanstructure = TRUE),
+      groups = .fit_hs_cont(group = "school", group.equal = c("loadings", "intercepts")),
+      # A variance fixed to 0 (single indicator)
+      zero = .fit_hs_cont("v =~ x1\n x1 ~~ 0*x1\n f =~ x4 + x5 + x6", meanstructure = TRUE),
       path = lavaan::sem("x1 ~ x2 + x3", .hs_cont(), meanstructure = TRUE)
     )
   }
@@ -217,4 +226,166 @@ test_that("the groups share one layout from the paths of all groups", {
   expect_identical(p[[1]], p[[2]])
   y <- stats::setNames(p[[1]]$y, p[[1]]$id)
   expect_identical(y[["x4"]], y[["x1"]])
+})
+
+# Rows of a table of lavaan, named by variable
+pc_lavaan <- function(tab, op, group = 1L) {
+  if (is.null(tab$group)) tab$group <- 1L
+  tab <- tab[tab$op == op & tab$group == group & (op != "~~" | tab$lhs == tab$rhs), ]
+  stats::setNames(if (is.null(tab$est.std)) tab$est else tab$est.std, tab$lhs)
+}
+
+test_that("residual variances are nodes, variances of exogenous variables are loops", {
+  fit <- pc_fit("sem")
+  endogenous <- c("x1", "x2", "x3", "x7", "x8", "x9", "speed")
+  exogenous  <- c("visual", "ageyr")
+  for (std in c("none", "std.all")) {
+    ref <- pc_lavaan(
+      if (std == "none") lavaan::parameterEstimates(fit) else lavaan::standardizedSolution(fit),
+      "~~"
+    )
+    w <- plot_cfa(fit, standardized = std, layout = "tree", variances = "nodes")
+    e <- pc_edges(w)
+    n <- pc_nodes(w)
+    res <- e[e$op == "residual", ]
+    expect_setequal(res$to, endogenous)
+    expect_equal(res$est, unname(ref[res$to]))
+    expect_true(all(is.na(res$label)))
+    # The value is in the node
+    expect_equal(as.numeric(sub("\u2013", "-", n[res$from, "label"])), unname(round(ref[res$to], 2)))
+    expect_identical(n[res$from, "attached_to"], res$to)
+
+    loop <- e[e$op == "~~" & e$from == e$to, ]
+    expect_setequal(loop$from, exogenous)
+    expect_equal(loop$est, unname(ref[loop$from]))
+
+    all_loops <- pc_edges(plot_cfa(fit, standardized = std, variances = "loops"))
+    all_loops <- all_loops[all_loops$from == all_loops$to, ]
+    expect_equal(all_loops$est, unname(ref[all_loops$from]))
+    expect_setequal(all_loops$from, c(endogenous, exogenous))
+  }
+})
+
+test_that("covariances connect the residuals and keep their side", {
+  skip_on_cran()
+  w <- plot_cfa(pc_fit("sem"), layout = "tree", variances = "nodes", intercepts = TRUE)
+  e <- pc_edges(w)
+  n <- pc_nodes(w)
+  cov <- e[e$op == "~~" & e$from != e$to, ]
+  owner <- function(id) ifelse(is.na(n[id, "attached_to"]), id, n[id, "attached_to"])
+  ends <- lapply(seq_len(nrow(cov)), function(i) {
+    ids <- unlist(cov[i, c("from", "to")], use.names = FALSE)
+    ids[order(owner(ids))]
+  })
+  names(ends) <- vapply(ends, function(x) paste(owner(x), collapse = " "), "")
+  residual <- function(v) n$id[n$attached_to %in% v & n$shape == "circle"]
+  expect_identical(ends[["x1 x7"]], c(residual("x1"), residual("x7")))
+  expect_identical(ends[["ageyr x2"]], c("ageyr", residual("x2")))
+  # Below the row of the items, with the curvature of residuals
+  i <- rownames(cov)[cov$from == residual("x1")]
+  expect_gt(pc_side(w, i)[2], 0)
+  expect_equal(cov[i, "smooth.roundness"], 0.35)
+})
+
+test_that("intercepts are triangles, without those that are fixed to 0", {
+  skip_on_cran()
+  fit <- pc_fit("groups")
+  w <- plot_cfa(fit, standardized = "std.all", intercepts = TRUE)
+  for (g in 1:2) {
+    ref <- pc_lavaan(lavaan::standardizedSolution(fit), "~1", group = g)
+    e <- pc_edges(w[g])
+    e <- e[e$op %in% "~1", ]
+    expect_equal(e$est, unname(ref[e$to]))
+    # Means of the factors: fixed to 0 in the first group, free in the second
+    expect_setequal(e$to, c(pc_items, if (g == 2) c("visual", "textual", "speed")))
+    expect_identical(unique(pc_nodes(w[g])[e$from, "shape"]), "triangle")
+  }
+  # Ordinal items have no free intercepts, a covariate has a mean from the data
+  ord <- plot_cfa(.fit_ord(), intercepts = TRUE)
+  expect_false("triangle" %in% pc_nodes(ord)$shape)
+  expect_true("ageyr" %in% pc_edges(plot_cfa(pc_fit("mimic"), intercepts = TRUE))$to)
+  # Without a mean structure
+  expect_warning(none <- plot_cfa(.fit_hs_cont(), intercepts = TRUE), "meanstructure")
+  expect_false("triangle" %in% pc_nodes(none)$shape)
+})
+
+test_that("fixed parameters have a value and a tooltip without missing numbers", {
+  skip_on_cran()
+  w <- plot_cfa(pc_fit("zero"), variances = "nodes", intercepts = TRUE)
+  n <- pc_nodes(w)
+  x1 <- n[n$attached_to %in% "x1" & n$shape == "circle", ]
+  expect_identical(x1$label, "0.00")
+  expect_match(x1$title, "Resid. Var</i> = 0.00", fixed = TRUE)
+  e <- pc_edges(w)
+  added <- c(n$title[!is.na(n$attached_to)], e$title[e$from == e$to])
+  expect_false(any(is.na(added) | grepl("NA", added)))
+})
+
+test_that("variances, intercepts and covariances do not change the rest", {
+  skip_on_cran()
+  fit  <- pc_fit("cfa")
+  own  <- pc_nodes(plot_cfa(fit))[c("id", "x", "y")]
+  own$y <- own$y + 10
+  same <- c("from", "to", "op", "est", "width", "color.opacity", "label")
+  for (layout in list("auto", "circle", own)) {
+    w0 <- plot_cfa(fit, layout = layout)
+    n0 <- pc_nodes(w0)
+    e0 <- pc_edges(w0)
+    w  <- plot_cfa(fit, layout = layout, variances = "nodes", intercepts = TRUE)
+    n  <- pc_nodes(w)
+    expect_identical(n[n0$id, c("x", "y")], n0[c("x", "y")])
+    expect_identical(sort(pc_edges(w)[rownames(e0)[e0$op == "=~"], "width"]),
+                     sort(e0$width[e0$op == "=~"]))
+  }
+  for (layout in c("auto", "tree")) {
+    with    <- plot_cfa(fit, layout = layout)
+    without <- plot_cfa(fit, layout = layout, covariances = FALSE)
+    expect_identical(pc_nodes(without), pc_nodes(with))
+    e <- pc_edges(with)
+    expect_identical(pc_edges(without)[same], e[e$op != "~~", same])
+  }
+  # Loops do not depend on `covariances`
+  loops <- pc_edges(plot_cfa(fit, covariances = FALSE, variances = "loops"))
+  expect_identical(sum(loops$op == "~~"), 12L)
+})
+
+test_that("attached nodes in the tree are on the free side and do not overlap", {
+  skip_on_cran()
+  for (d in c("down", "left")) {
+    n <- pc_nodes(plot_cfa(pc_fit("cfa"), layout = "tree", direction = d,
+                           variances = "nodes", intercepts = TRUE))
+    a <- n[!is.na(n$attached_to), ]
+    out <- if (d == "down") a$y - n[a$attached_to, "y"] else n[a$attached_to, "x"] - a$x
+    expect_gt(min(out), 40)
+    expect_gt(min(stats::dist(a[c("x", "y")])), 45)
+  }
+})
+
+test_that("only attached nodes need the handlers for dragging, and their ids are unique", {
+  fit <- pc_fit("small")
+  expect_null(plot_cfa(fit, variances = "none")[[1]]$x$events)
+  expect_named(plot_cfa(fit, variances = "nodes")[[1]]$x$events,
+               c("dragStart", "dragging", "dragEnd"), ignore.order = TRUE)
+  # An interaction term of lavaan has a colon in its name
+  vars <- c("a", "residual:a", ".intercept:a")
+  ids  <- .part_ids(c("residual", "intercept"), c("a", "a"), vars)
+  expect_identical(anyDuplicated(c(vars, ids)), 0L)
+})
+
+test_that("loops point to the free side", {
+  skip_on_cran()
+  e <- pc_edges(plot_cfa(pc_fit("small"), layout = "tree", variances = "loops"))
+  # The factor is above the items; vis.js measures the angle counterclockwise from the right
+  expect_equal(sin(e["F2 ~~ F2", "selfReference.angle"]), 1)
+  expect_equal(sin(e["c1 ~~ c1", "selfReference.angle"]), -1)
+  # A loop next to residual nodes of other factors
+  e <- pc_edges(plot_cfa(pc_fit("second"), layout = "tree", variances = "nodes"))
+  expect_equal(sin(e["g ~~ g", "selfReference.angle"]), 1)
+})
+
+test_that("invalid values of variances, covariances and intercepts are errors", {
+  fit <- pc_fit("small")
+  expect_error(plot_cfa(fit, variances = "circles"), "should be one of")
+  expect_error(plot_cfa(fit, covariances = NA), "`covariances` must be TRUE or FALSE")
+  expect_error(plot_cfa(fit, intercepts = "yes"), "`intercepts` must be TRUE or FALSE")
 })

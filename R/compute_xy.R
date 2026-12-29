@@ -13,11 +13,13 @@
 #' @param layout `"auto"`, `"tree"`, `"circle"`, or a data frame checked by
 #'   `.check_layout_table()`.
 #' @param direction Direction from the factors to the items, for the tree only.
+#' @param parts Variances and intercepts to be drawn (`.diagram_parts()`), or `NULL`. Only the
+#'   tree makes room for them; the other layouts do not depend on them.
 #' @noRd
 #' @keywords internal
-.compute_layout <- function(observed, latent, edges, layout, direction = "down") {
+.compute_layout <- function(observed, latent, edges, layout, direction = "down", parts = NULL) {
   if (identical(layout, "tree")) {
-    return(.layout_tree(observed, latent, edges, direction))
+    return(.layout_tree(observed, latent, edges, direction, parts))
   }
   xy <- if (is.data.frame(layout)) {
     layout
@@ -98,7 +100,7 @@
 #' Tree: items in one row, factors above them, observed predictors on top
 #' @noRd
 #' @keywords internal
-.layout_tree <- function(observed, latent, edges, direction) {
+.layout_tree <- function(observed, latent, edges, direction, parts = NULL) {
   horizontal <- direction %in% c("down", "up")
   loadings <- edges[edges$op %in% "=~", ]
   paths    <- edges[edges$op %in% c("~", "~~"), ]
@@ -108,11 +110,18 @@
   # Coordinates along the rows. Boxes are wide and low, so a row that runs from left to right
   # needs more space per box than one that runs from top to bottom.
   row_spacing <- function(ids) {
-    if (horizontal || ids[1] %in% latent) return(150)
+    steps <- abs(match(paths$from, ids) - match(paths$to, ids))
+    has   <- function(part) ids %in% parts$id[parts$part == part]
+    if (horizontal) {
+      # Arcs pass below or above the loops of the variables between their ends
+      return(if (any(has("loop")) && any(steps > 1L, na.rm = TRUE)) 180 else 150)
+    }
+    if (ids[1] %in% latent) return(150)
     # Arcs within the row need room: between neighbors for the label, and otherwise so that
     # they pass beside the boxes between their ends (default roundness of .set_curvature())
-    steps <- abs(match(paths$from, ids) - match(paths$to, ids))
-    80 + 40 * min(2, max(0, steps, na.rm = TRUE))
+    s <- 80 + 40 * min(2, max(0, steps, na.rm = TRUE))
+    # A variance and an intercept next to each other
+    if (any((has("residual") | has("loop")) & has("intercept"))) max(s, 150) else s
   }
 
   pos <- stats::setNames(rep(NA_real_, length(level)), names(level))
@@ -145,6 +154,8 @@
   # Distance of the rows: wide rows need more, for loadings that are not too flat and for
   # arcs that end below the next row
   gap   <- max(320, diff(range(pos)) / 4)
+  # Room for nodes attached to factors, from which the arcs of the factors start
+  if (any(parts$id %in% latent & parts$part != "loop")) gap <- gap + 110
   depth <- -level * gap
 
   # `depth` grows from the factors to the items

@@ -31,9 +31,15 @@
     ) |>
     visNetwork::visOptions(highlightNearest = list(enabled = TRUE, degree = 0))
 
-  # The columns of .set_curvature(): keep arcs inside the view
-  if ("smooth.roundness" %in% names(edges)) {
+  # Columns of .set_curvature() and .add_parts(): keep arcs and loops inside the view
+  if (any(c("smooth.roundness", "selfReference.size") %in% names(edges))) {
     g <- g |> visNetwork::visEvents(type = "once", afterDrawing = .js_fit_arcs())
+  }
+  if ("attached_to" %in% names(nodes)) {
+    js <- .js_drag_attached()
+    g <- g |> visNetwork::visEvents(
+      dragStart = js$dragStart, dragging = js$dragging, dragEnd = js$dragEnd
+    )
   }
 
   if (!has_xy) {

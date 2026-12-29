@@ -1,0 +1,444 @@
+# Variances and intercepts in plot_cfa(): loops, and nodes that are attached to a variable.
+# "Parts" are the estimates to be drawn, one row per group and estimate:
+#   part  "loop"      variance as a loop
+#         "residual"  residual variance as a node
+#         "intercept" intercept as a triangular node
+#   id    the variable
+
+#' Variances and intercepts to be drawn
+#'
+#' @param pe Table of `parameter_estimates()` with the column `group`.
+#' @param variances `"none"`, `"loops"` or `"nodes"`.
+#' @param zero Data frame with `group` and `lhs`: intercepts fixed to 0
+#'   (`.zero_intercepts()`), or `NULL` to draw no intercepts.
+#' @return Tibble with `group`, `id`, `part`, `name` (for the tooltip) and the columns of the
+#'   estimates.
+#' @noRd
+#' @keywords internal
+.diagram_parts <- function(pe, variances, zero) {
+  key <- function(group, id) paste(group, id, sep = "\r")
+  out <- pe[0, ]
+  out$part <- character()
+  out$name <- character()
+
+  if (variances != "none") {
+    v <- pe[pe$op == "~~" & pe$lhs == pe$rhs, ]
+    # Endogenous in its group: an indicator, or the outcome of a regression
+    endogenous <- c(
+      key(pe$group, pe$rhs)[pe$op == "=~"],
+      key(pe$group, pe$lhs)[pe$op == "~"]
+    )
+    is_residual <- key(v$group, v$lhs) %in% endogenous
+    v$part <- ifelse(is_residual & variances == "nodes", "residual", "loop")
+    v$name <- ifelse(is_residual, "Resid. Var", "Var")
+    out <- v
+  }
+  if (!is.null(zero)) {
+    i <- pe[pe$op == "~1", ]
+    i <- i[!key(i$group, i$lhs) %in% key(zero$group, zero$lhs), ]
+    i$part <- rep("intercept", nrow(i))
+    i$name <- rep("Int", nrow(i))
+    out <- dplyr::bind_rows(out, i)
+  }
+  tibble::as_tibble(out) |>
+    dplyr::select("group", id = "lhs", "part", "name",
+                  "est", "ci.lower", "ci.upper", "se", "z", "pvalue")
+}
+
+#' Intercepts and means that the model fixes to 0
+#'
+#' Read from the parameter table: a free or constrained parameter can be estimated near 0, and
+#' the mean of an exogenous covariate comes from the data (`exo`), although it is not free.
+#' @noRd
+#' @keywords internal
+.zero_intercepts <- function(fit) {
+  pt <- lavaan::parTable(fit)
+  exo <- if (is.null(pt$exo)) 0L else pt$exo
+  zero <- pt$op == "~1" & pt$free == 0L & exo == 0L & pt$est == 0
+  data.frame(group = pt$group[zero], lhs = pt$lhs[zero])
+}
+
+#' Places of the variances and intercepts around their variables
+#'
+#' Every variable has at most two places: one for its variance and one for its intercept. The
+#' places are the same in all groups. They are searched within 90 degrees around the free side
+#' of the variable (`side_x`, `side_y` of the layout), so that they stay clear of the edges, of
+#' the other variables and of each other; without obstacles they are symmetric.
+#'
+#' @param parts Tibble from `.diagram_parts()`.
+#' @param coords Layout from `.compute_layout()`.
+#' @param latent Names of the latent variables.
+#' @param lines Points on the edges that are drawn (`.edge_points()`).
+#' @param fixed Result of an earlier call, whose places for the variances are kept: the
+#'   covariances of residuals can only be in `lines` when the residuals have their places.
+#' @return Tibble with `id`, `part`, `x`, `y` and `angle` (radians, counterclockwise from the
+#'   right, as vis.js measures the angle of loops).
+#' @noRd
+#' @keywords internal
+.place_parts <- function(parts, coords, latent, lines, fixed = NULL) {
+  kinds <- lapply(split(parts$part, factor(parts$id, levels = coords$id)), unique)
+  coords <- as.list(coords)
+  labels <- as.list(lines[lines$t == 0.5, c("x", "y")])
+  lines  <- as.list(lines[c("x", "y")])
+
+  # Approximate sizes of the variables, and of the parts: distance of the middle from the
+  # border of the variable, and radius with some space
+  half_x <- ifelse(coords$id %in% latent, 38, 50)
+  half_y <- ifelse(coords$id %in% latent, 38, 20)
+  far    <- c(residual = 75, loop = 15, intercept = 75)
+  radius <- c(residual = 27, loop = 34, intercept = 25)
+
+  degrees <- seq(-90, 90, by = 10)
+  placed  <- list()
+  taken   <- list(x = numeric(), y = numeric(), radius = numeric())
+  for (k in which(lengths(kinds) > 0L)) {
+    kind <- kinds[[k]]
+    # A variable can be exogenous in one group and endogenous in another
+    first <- if ("residual" %in% kind) "residual" else if ("loop" %in% kind) "loop"
+
+    # Directions of the candidates: 0 degrees is the free side; along the row of the tree, the
+    # angle grows from left to right or from top to bottom
+    s <- c(coords$side_x[k], coords$side_y[k])
+    t <- if (is.na(coords$level[k])) c(-s[2], s[1]) else abs(rev(s))
+    a <- degrees * pi / 180
+    dir_x <- cos(a) * s[1] + sin(a) * t[1]
+    dir_y <- cos(a) * s[2] + sin(a) * t[2]
+    border <- if (coords$id[k] %in% latent) {
+      rep(half_x[k], length(a))
+    } else {
+      pmin(half_x[k] / abs(dir_x), half_y[k] / abs(dir_y))
+    }
+
+    candidates <- function(part) {
+      # The value of an intercept is in the middle of its arrow. It needs more space if the
+      # arrow is flat.
+      out <- far[[part]] + if (part == "intercept") 20 * abs(dir_x) else 0
+      x <- coords$x[k] + dir_x * (border + out)
+      y <- coords$y[k] + dir_y * (border + out)
+      label_x <- coords$x[k] + dir_x * (border + out / 2)
+      label_y <- coords$y[k] + dir_y * (border + out / 2)
+      cost <- vapply(seq_along(a), function(i) {
+        d_lines <- sqrt((lines$x - x[i])^2 + (lines$y - y[i])^2)
+        d_nodes <- sqrt(pmax(abs(coords$x - x[i]) - half_x, 0)^2 +
+                          pmax(abs(coords$y - y[i]) - half_y, 0)^2)[-k]
+        d_parts <- sqrt((taken$x - x[i])^2 + (taken$y - y[i])^2) - taken$radius
+        d_label <- if (part != "loop") {
+          sqrt((labels$x - label_x[i])^2 + (labels$y - label_y[i])^2)
+        }
+        max(0, radius[[part]] - d_lines) + 0.5 * max(0, 32 - d_label) +
+          2 * sum(pmax(0, radius[[part]] - c(d_nodes, d_parts)))
+      }, numeric(1))
+      list(x = x, y = y, cost = cost + 0.15 * abs(degrees))
+    }
+    add <- function(part, cand, i) {
+      loop <- part == "loop"
+      placed[[length(placed) + 1L]] <<- tibble::tibble(
+        id = coords$id[k], part = part, choice = i, angle = atan2(-dir_y[i], dir_x[i]),
+        x = if (loop) coords$x[k] else cand$x[i], y = if (loop) coords$y[k] else cand$y[i]
+      )
+      taken <<- list(x = c(taken$x, cand$x[i]), y = c(taken$y, cand$y[i]),
+                     radius = c(taken$radius, radius[[part]]))
+      if (loop) return(invisible())
+      # The node and its arrow are obstacles for the parts of the next variables
+      w <- c(0.8, 0.6, 1)
+      arrow <- list(x = coords$x[k] + w * (cand$x[i] - coords$x[k]),
+                    y = coords$y[k] + w * (cand$y[i] - coords$y[k]))
+      lines  <<- list(x = c(lines$x, arrow$x), y = c(lines$y, arrow$y))
+      labels <<- list(x = c(labels$x, arrow$x[-1]), y = c(labels$y, arrow$y[-1]))
+    }
+
+    # Variance: only the earlier place, if there is one
+    keep <- fixed$choice[fixed$id == coords$id[k] & fixed$part %in% first]
+    if (is.null(first) || !"intercept" %in% kind) {
+      part <- if (is.null(first)) "intercept" else first
+      cand <- candidates(part)
+      add(part, cand, if (length(keep)) keep else which.min(cand$cost))
+    } else {
+      # Both: the variance first, then the intercept, far enough from each other
+      one  <- candidates(first)
+      two  <- candidates("intercept")
+      if (length(keep)) one$cost[-keep] <- Inf
+      need <- if (first == "loop") 55 else 40
+      cost <- outer(one$cost, two$cost, "+") +
+        2 * pmax(0, need - outer(degrees, degrees, function(i, j) j - i)) +
+        0.1 * abs(outer(degrees, degrees, "+"))
+      best <- arrayInd(which.min(cost), dim(cost))
+      add(first, one, best[1])
+      add("intercept", two, best[2])
+    }
+  }
+  out <- dplyr::bind_rows(placed)
+
+  # Exogenous in one group only: the loop takes the place of the residual
+  both <- names(kinds)[vapply(kinds, function(k) all(c("loop", "residual") %in% k), NA)]
+  loops <- out[out$part == "residual" & out$id %in% both, ]
+  loops$part <- rep("loop", nrow(loops))
+  dplyr::bind_rows(out, loops)[c("id", "part", "x", "y", "angle", "choice")]
+}
+
+#' Points on edges
+#'
+#' Arcs are computed like the quadratic curves `curvedCW` and `curvedCCW` of vis.js.
+#' @param edges Edges after `.set_curvature()`.
+#' @param a,b Coordinates (`x`, `y`) of their ends, one row per edge.
+#' @return Tibble with `x`, `y` and `t`, the position on the edge from 0 to 1.
+#' @noRd
+#' @keywords internal
+.edge_points <- function(edges, a, b) {
+  bend <- if (!"smooth.enabled" %in% names(edges)) {
+    rep(0, nrow(edges))
+  } else {
+    is_arc <- edges$smooth.enabled & edges$smooth.type != "diagonalCross"
+    ifelse(is_arc, edges$smooth.roundness, 0) * ifelse(edges$smooth.type == "curvedCW", 1, -1)
+  }
+  # Control point of the curve; in the middle of the line without bend
+  size  <- (0.5 + abs(bend) / 2) * sqrt((b$x - a$x)^2 + (b$y - a$y)^2)
+  angle <- atan2(a$y - b$y, b$x - a$x) + (0.5 + bend / 2) * pi
+  via_x <- a$x + size * sin(angle)
+  via_y <- a$y + size * cos(angle)
+  t <- seq(0, 1, by = 0.025)
+  curve <- function(p0, p1, p2) {
+    as.vector(outer(p0, (1 - t)^2) + outer(p1, 2 * t * (1 - t)) + outer(p2, t^2))
+  }
+  tibble::tibble(x = curve(a$x, via_x, b$x), y = curve(a$y, via_y, b$y),
+                 t = rep(t, each = nrow(edges)))
+}
+
+#' Ids for attached nodes that no variable has
+#'
+#' @param parts Names of the parts, e.g. `"residual"`.
+#' @param ids Names of the variables they belong to.
+#' @param variables Names of all variables of the model.
+#' @noRd
+#' @keywords internal
+.part_ids <- function(parts, ids, variables) {
+  out <- paste0(parts, ":", ids)
+  # The same prefix for all, so that they stay different from each other
+  while (any(out %in% variables)) out <- paste0(".", out)
+  out
+}
+
+#' Add variances and intercepts to the nodes and edges
+#'
+#' @param nodes,edges Nodes with coordinates, and edges after `.set_curvature()`.
+#' @param parts Tibble from `.diagram_parts()`.
+#' @param curve Function that sets the curvature of edges for given coordinates of their ends.
+#' @inheritParams .place_parts
+#' @return List with `nodes` and `edges`. Attached nodes have the name of their variable in
+#'   `attached_to`.
+#' @noRd
+#' @keywords internal
+.add_parts <- function(nodes, edges, parts, coords, latent, curve) {
+  parts$node  <- .part_ids(parts$part, parts$id, coords$id)
+  parts$label <- .fnum(parts$est)
+  parts$title <- .part_title(parts)
+
+  key   <- function(group, id) paste(group, id, sep = "\r")
+  start <- coords[match(edges$from, coords$id), c("x", "y")]
+  end   <- coords[match(edges$to, coords$id), c("x", "y")]
+
+  # Covariances connect the residuals of their variables, where there are any
+  residual <- parts[parts$part == "residual", c("group", "id", "node")]
+  is_cov <- edges$op %in% "~~"
+  from   <- ifelse(is_cov, match(key(edges$group, edges$from), key(residual$group, residual$id)), NA)
+  to     <- ifelse(is_cov, match(key(edges$group, edges$to), key(residual$group, residual$id)), NA)
+  moved  <- !is.na(from) | !is.na(to)
+
+  # Edges are obstacles, with several groups only once
+  once   <- !edges$hidden & !duplicated(edges[c("from", "to", "op")])
+  points <- function(rows) .edge_points(edges[rows, ], start[rows, ], end[rows, ])
+  places <- .place_parts(parts, coords, latent, points(once & !moved))
+  if (any(moved)) {
+    residual <- dplyr::left_join(residual, places[places$part == "residual", ], by = "id")
+    start[!is.na(from), ] <- residual[from[!is.na(from)], c("x", "y")]
+    end[!is.na(to), ]     <- residual[to[!is.na(to)], c("x", "y")]
+    edges  <- curve(edges, start, end)
+    places <- .place_parts(parts, coords, latent, points(once), fixed = places)
+    edges$from <- dplyr::coalesce(residual$node[from], edges$from)
+    edges$to   <- dplyr::coalesce(residual$node[to], edges$to)
+  }
+
+  parts <- dplyr::left_join(parts, places, by = c("id", "part"))
+
+  loop   <- parts$part == "loop"
+  is_int <- parts$part == "intercept"
+  new_edges <- parts |>
+    dplyr::transmute(
+      from = ifelse(loop, .data$id, .data$node),
+      to   = .data$id,
+      group = .data$group,
+      op   = unname(c(loop = "~~", residual = "residual", intercept = "~1")[.data$part]),
+      est = .data$est, ci.lower = .data$ci.lower, ci.upper = .data$ci.upper,
+      se = .data$se, z = .data$z, pvalue = .data$pvalue,
+      arrows = ifelse(loop, "to;from", "to"),
+      hidden = FALSE,
+      smooth = FALSE,
+      width  = 1.5,
+      `color.opacity` = 0.7,
+      dashes = FALSE,
+      # The value of a residual variance is in its node
+      label  = ifelse(.data$part == "residual", NA_character_, .data$label),
+      title  = .data$title
+    )
+  if (any(loop)) {
+    new_edges$selfReference.size  <- ifelse(loop, 28, NA)
+    new_edges$selfReference.angle <- NA_real_
+    # Many loops have the same angle
+    turns <- dplyr::distinct(tibble::tibble(angle = parts$angle[loop],
+                                            latent = parts$id[loop] %in% latent))
+    turned <- mapply(.loop_angle, turns$angle, turns$latent)
+    new_edges$selfReference.angle[loop] <- turned[
+      match(paste(parts$angle[loop], parts$id[loop] %in% latent), paste(turns$angle, turns$latent))
+    ]
+    new_edges$selfReference.renderBehindTheNode <- ifelse(loop, TRUE, NA)
+  }
+  if ("smooth.enabled" %in% names(edges)) {
+    new_edges$smooth <- NULL
+    new_edges$smooth.enabled   <- FALSE
+    new_edges$smooth.type      <- "curvedCW"
+    new_edges$smooth.roundness <- 0
+  }
+
+  new_nodes <- parts[!loop, ] |>
+    dplyr::transmute(
+      group = .data$group,
+      id = .data$node,
+      latent = FALSE,
+      label = ifelse(is_int[!loop], "", .data$label),
+      shape = ifelse(is_int[!loop], "triangle", "circle"),
+      size  = ifelse(is_int[!loop], 16, NA),
+      `font.size` = 16L,
+      `color.background` = "white",
+      `color.border`     = "black",
+      title = .data$title,
+      x = .data$x,
+      y = .data$y,
+      attached_to = parts$id[!loop]
+    )
+  if (nrow(new_nodes) > 0L) nodes <- dplyr::bind_rows(nodes, new_nodes)
+  list(nodes = nodes, edges = dplyr::bind_rows(edges, new_edges))
+}
+
+#' Angle of a loop at which vis.js finds the ends of its arrows
+#'
+#' vis.js searches the points where the loop meets the border of the node by bisection, on an
+#' interval that depends on the angle and covers the circle more than three times. For some
+#' angles and sizes of nodes it finds the wrong end, or none, and an arrowhead is drawn inside
+#' the node. The loop is the same after full turns, but the interval is not. The function
+#' repeats the search of vis.js (9.1.0, `_findBorderPositionCircle()`) for nodes of usual sizes
+#' and returns the angle plus the number of full turns that works for most of them.
+#' @param angle Angle in radians.
+#' @param latent Is the node a circle (or a box)?
+#' @param size Radius of the loop.
+#' @noRd
+#' @keywords internal
+.loop_angle <- function(angle, latent, size = 28) {
+  nodes <- if (latent) {
+    data.frame(w = seq(46, 110, by = 0.25), h = NA)
+  } else {
+    expand.grid(w = seq(60, 180, by = 1), h = c(36, 40, 44))
+  }
+  border <- function(a) {
+    if (latent) return(nodes$w / 2)
+    pmin(abs(nodes$w / 2 / cos(a)), abs(nodes$h / 2 / sin(a))) + 1.5
+  }
+  # Middle of the loop; y points up here
+  x <- cos(angle) * border(angle)
+  y <- sin(angle) * border(angle)
+  # How far a point of the loop is inside the node
+  depth <- function(t) {
+    px <- x + size * cos(2 * pi * t)
+    py <- y + size * sin(2 * pi * t)
+    border(atan2(py, px)) - sqrt(px^2 + py^2)
+  }
+  # direction 1: the end where the loop leaves the node, -1: where it enters it
+  works <- function(start, direction) {
+    low  <- rep(start, nrow(nodes))
+    high <- low + pi
+    end  <- low
+    done <- rep(FALSE, nrow(nodes))
+    for (i in 1:10) {
+      end  <- ifelse(done, end, (low + high) / 2)
+      d    <- depth(end)
+      done <- done | abs(d) < 0.05
+      up   <- (d > 0) == (direction > 0)
+      low  <- ifelse(up, end, low)
+      high <- ifelse(up, high, end)
+    }
+    abs(depth(end)) < 2 & direction * (depth(end - 0.02) - depth(end + 0.02)) > 0
+  }
+  best <- c(angle = angle, share = -1)
+  for (a in angle + 2 * pi * (0:15)) {
+    share <- mean(works(a, 1) & works(a, -1))
+    if (share > best[["share"]]) best <- c(angle = a, share = share)
+    if (share == 1) break
+  }
+  best[["angle"]]
+}
+
+#' Tooltip of a variance or intercept
+#'
+#' Like the tooltips of the other edges, but without the lines that a fixed parameter has no
+#' values for (no standard error, no test).
+#' @noRd
+#' @keywords internal
+.part_title <- function(parts) {
+  ci <- .ci(parts$est, parts$ci.lower, parts$ci.upper)
+  has_se   <- !is.na(parts$se) & parts$se > 0
+  has_test <- !is.na(parts$z) & !is.na(parts$pvalue)
+  paste0(
+    "<i>", parts$name, "</i> = ", ifelse(is.na(ci), .fnum(parts$est), ci),
+    ifelse(has_se, paste0("<br><i>SE</i> = ", .fnum(parts$se, digits = 3)), ""),
+    ifelse(has_test, paste0("<br><i>z</i> = ", .fnum(parts$z), ", <i>p </i>",
+                            .fnum(parts$pvalue, pvalue = TRUE)), "")
+  )
+}
+
+#' JavaScript that moves attached nodes together with their variable
+#'
+#' Handlers for `dragStart`, `dragging` and `dragEnd` (`this` is the network). The column
+#' `attached_to` of the nodes says what belongs together; it is read at every start of a drag,
+#' together with the current positions, so a node that was moved alone keeps its new place, and
+#' the nodes of the network may change between two drags. Nodes that are selected themselves are
+#' moved by vis.js.
+#'
+#' vis.js sends `dragging` before it moves the nodes. The new position is therefore computed
+#' from the way of the pointer (in the coordinates of the graph, so at any zoom), and `dragEnd`
+#' takes it from the final position of the variable. Positions are read from `body.nodes`,
+#' because `getPositions()` rounds them and repeated drags would add up the rounding errors.
+#' @noRd
+#' @keywords internal
+.js_drag_attached <- function() {
+  list(
+    dragStart = "function(event) {
+    var net = this, nodes = net.body.nodes, moved = event.nodes, follow = [];
+    if (moved.length) {
+      net.body.data.nodes.forEach(function(node) {
+        var from = nodes[node.id], to = nodes[node.attached_to];
+        if (!from || !to || moved.indexOf(node.attached_to) < 0) return;
+        if (moved.indexOf(node.id) >= 0) return;
+        follow.push({id: node.id, to: node.attached_to, x: from.x, y: from.y,
+                     dx: from.x - to.x, dy: from.y - to.y});
+      });
+    }
+    net.lavDiagDrag = {start: event.pointer.canvas, follow: follow};
+  }",
+    dragging = "function(event) {
+    var net = this, drag = net.lavDiagDrag;
+    if (!drag) return;
+    drag.follow.forEach(function(node) {
+      net.moveNode(node.id, node.x + event.pointer.canvas.x - drag.start.x,
+                   node.y + event.pointer.canvas.y - drag.start.y);
+    });
+  }",
+    dragEnd = "function(event) {
+    var net = this, drag = net.lavDiagDrag;
+    if (!drag) return;
+    net.lavDiagDrag = null;
+    drag.follow.forEach(function(node) {
+      var to = net.body.nodes[node.to];
+      if (to) net.moveNode(node.id, to.x + node.dx, to.y + node.dy);
+    });
+  }"
+  )
+}

@@ -37,8 +37,11 @@
 #'   the coordinates. The y axis points down: a larger `y` is further down. Other columns are
 #'   ignored.
 #'
-#' All groups of a multi-group model have the same layout. Nodes can be moved with the mouse in
-#' every layout.
+#' All groups of a multi-group model have the same layout.
+#'
+#' Nodes can be moved with the mouse in every layout. A variable takes its residual and its
+#' intercept along, but not the variables it is connected with. A residual or an intercept can
+#' also be moved alone and then keeps its new place next to the variable.
 #'
 #' @section Curvature:
 #' In the tree, covariances and regressions between variables of the same row are arcs with the
@@ -51,6 +54,25 @@
 #' covariances in the other layouts, are bent away from the center of the graph. Loadings and
 #' regressions are never changed. With 0, a line in the tree can run behind the variables
 #' between its ends.
+#'
+#' @section Variances, covariances and intercepts:
+#' The tooltips of the variables always show their (residual) variances and intercepts. Three
+#' arguments control what is drawn:
+#' * `variances = "loops"` draws each variance as a double-headed arrow from the variable to
+#'   itself. `variances = "nodes"` draws residual variances as circles that contain the value,
+#'   with an arrow to the variable. Only endogenous variables have a residual: indicators of a
+#'   factor and outcomes of a regression. The variances of all other variables stay loops.
+#'   Residual covariances then connect the circles; an end without a circle stays at the
+#'   variable.
+#' * `covariances = FALSE` leaves out the covariances between different variables. The positions
+#'   and widths of everything else stay the same.
+#' * `intercepts = TRUE` draws intercepts and means as triangles; the value is on the arrow.
+#'   Intercepts that the model fixes to 0, such as the means of factors in most models and the
+#'   intercepts of ordinal items, are not drawn. The thresholds of ordinal items are only in the
+#'   tooltips. The model needs a mean structure.
+#'
+#' All values follow `standardized`. The arrows of variances and intercepts have a constant
+#' width.
 #'
 #' @param fit A fitted \code{lavaan} or \code{blavaan} model object.
 #' @param standardized Either a logical scalar or one of
@@ -66,6 +88,10 @@
 #' @param curvature Curvature of the covariances, from 0 (straight line) to 1: `NULL` (default),
 #'   one number for all covariances, or a named vector with `factors` and/or `residuals`, e.g.
 #'   `c(factors = 0.5, residuals = 0.2)`. See *Curvature*.
+#' @param variances How to draw (residual) variances: `"none"` (default, only in the tooltips),
+#'   `"loops"` or `"nodes"`. See *Variances, covariances and intercepts*.
+#' @param covariances Logical; draw the covariances between different variables? Default `TRUE`.
+#' @param intercepts Logical; draw the intercepts? Default `FALSE`.
 #'
 #' @return
 #' A list of \pkg{visNetwork} \code{htmlwidget}s:
@@ -93,6 +119,14 @@
 #' # Factors on the left, items on the right, flatter arcs between the factors
 #' plot_cfa(fit, standardized = "std.all", layout = "tree", direction = "right",
 #'          curvature = c(factors = 0.2))
+#'
+#' # Complete path diagram with residual variances and intercepts
+#' fit <- lavaan::cfa(
+#'   HS.model,
+#'   data = lavaan::HolzingerSwineford1939,
+#'   meanstructure = TRUE
+#' )
+#' plot_cfa(fit, layout = "tree", variances = "nodes", intercepts = TRUE)
 #' }
 #'
 #' @export
@@ -101,7 +135,10 @@ plot_cfa <- function(fit,
                      include_r2 = TRUE,
                      layout = "auto",
                      direction = "down",
-                     curvature = NULL) {
+                     curvature = NULL,
+                     variances = "none",
+                     covariances = TRUE,
+                     intercepts = FALSE) {
 
   # -- Basic checks ------------------------------------------------------------
   if (!inherits(fit, "lavaan")) {
@@ -130,6 +167,11 @@ plot_cfa <- function(fit,
     rlang::warn("`direction` is ignored, because it applies only to `layout = \"tree\"`.")
   }
   curvature <- .check_curvature(curvature)
+
+  # What is drawn besides the paths
+  variances <- match.arg(variances, c("none", "loops", "nodes"))
+  .check_flag(covariances, "covariances")
+  .check_flag(intercepts, "intercepts")
 
   # -- Model info --------------------------------------------------------------
   info <- model_info(fit)
@@ -303,16 +345,38 @@ plot_cfa <- function(fit,
 
   edges <- dplyr::bind_rows(edges, hidden)
 
+  # -- Variances and intercepts to be drawn --------------------------------------
+  parts <- .diagram_parts(
+    pe,
+    variances = variances,
+    zero      = if (intercepts && has_intercepts) .zero_intercepts(fit)
+  )
+
   # -- Layout: one for all panels, from the edges of all groups -----------------
   coords <- .compute_layout(
     observed  = info$observed_variables,
     latent    = info$latent_variables,
     edges     = .union_edges(edges),
     layout    = layout,
-    direction = direction
+    direction = direction,
+    parts     = parts
   )
-  edges <- .set_curvature(edges, coords, info$latent_variables, curvature,
-                          tree = identical(layout, "tree"))
+  nodes <- dplyr::left_join(nodes, coords[c("id", "x", "y")], by = "id")
+
+  curve <- function(edges, start = NULL, end = NULL) {
+    .set_curvature(edges, coords, info$latent_variables, curvature,
+                   tree = identical(layout, "tree"), start = start, end = end)
+  }
+  edges <- curve(edges)
+
+  # Dropped only here, so that the positions and widths do not depend on it
+  if (!covariances) edges <- edges[!edges$op %in% "~~", ]
+
+  if (nrow(parts) > 0L) {
+    full  <- .add_parts(nodes, edges, parts, coords, info$latent_variables, curve)
+    nodes <- full$nodes
+    edges <- full$edges
+  }
 
   # -- Nest per-group and prepare panel labels ---------------------------------
   nested_nodes <- nodes |>
@@ -341,15 +405,6 @@ plot_cfa <- function(fit,
       }
     ) |>
     dplyr::ungroup()
-
-  # -- Attach the common coordinates --------------------------------------------
-  nested <- nested |>
-    dplyr::mutate(
-      nodes = purrr::map(
-        .data$nodes,
-        ~ dplyr::left_join(.x, coords[c("id", "x", "y")], by = "id")
-      )
-    )
 
   # -- Build and return all panels --------------------------------------------
   purrr::pmap(nested[c("nodes","edges","main")], .vis_network)

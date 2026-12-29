@@ -68,6 +68,15 @@
   out
 }
 
+#' Check a TRUE/FALSE argument
+#' @noRd
+#' @keywords internal
+.check_flag <- function(x, name) {
+  if (!is.logical(x) || length(x) != 1L || is.na(x)) {
+    rlang::abort(paste0("`", name, "` must be TRUE or FALSE."))
+  }
+}
+
 #' Set the curvature of the edges
 #'
 #' Replaces the column `smooth` by the settings that vis.js needs for arcs with a side and a
@@ -79,13 +88,18 @@
 #' @param latent Names of the latent variables.
 #' @param curvature Vector from `.check_curvature()`.
 #' @param tree Is the layout the tree?
+#' @param start,end Coordinates (`x`, `y`) at which the edges start and end, if these are not
+#'   the variables `from` and `to` but nodes attached to them.
 #' @noRd
 #' @keywords internal
-.set_curvature <- function(edges, coords, latent, curvature, tree) {
+.set_curvature <- function(edges, coords, latent, curvature, tree, start = NULL, end = NULL) {
   if (!tree && all(is.na(curvature))) return(edges)
 
   from <- coords[match(edges$from, coords$id), ]
   to   <- coords[match(edges$to, coords$id), ]
+
+  if (is.null(start)) start <- from
+  if (is.null(end)) end <- to
 
   is_cov    <- edges$op %in% "~~"
   component <- ifelse(edges$from %in% latent & edges$to %in% latent, "factors", "residuals")
@@ -96,11 +110,11 @@
   roundness[is.na(roundness) & same_row] <- 0.35
 
   # Side of the arc: the free side of the row, otherwise away from the center of the graph
-  side_x <- ifelse(same_row, from$side_x, (from$x + to$x) / 2 - mean(coords$x))
-  side_y <- ifelse(same_row, from$side_y, (from$y + to$y) / 2 - mean(coords$y))
+  side_x <- ifelse(same_row, from$side_x, (start$x + end$x) / 2 - mean(coords$x))
+  side_y <- ifelse(same_row, from$side_y, (start$y + end$y) / 2 - mean(coords$y))
   # "curvedCW" bulges to the left as seen from `from` to `to`, i.e. to (dy, -dx) with the
   # y axis of vis.js, which points down
-  cw <- (to$y - from$y) * side_x - (to$x - from$x) * side_y >= 0
+  cw <- (end$y - start$y) * side_x - (end$x - start$x) * side_y >= 0
 
   arc <- !is.na(roundness)
   # Covariances without a value keep the setting of .vis_network() outside the tree
@@ -113,7 +127,7 @@
   edges
 }
 
-#' JavaScript that makes the view include the arcs
+#' JavaScript that makes the view include arcs and loops
 #'
 #' vis.js fits the view to the nodes only, so arcs outside the outer nodes would be cut off.
 #' The function is an event handler for the first drawing (`this` is the network). It extends
@@ -135,7 +149,14 @@
         y.push(box.top, box.bottom);
       });
       Object.values(net.body.edges).forEach(function(edge) {
-        if (edge.options.hidden || !edge.connected || !edge.edgeType.fromPoint) return;
+        if (edge.options.hidden || !edge.connected) return;
+        if (edge.from === edge.to) {
+          var loop = edge.edgeType._getCircleData(), r = loop[2];
+          x.push(loop[0] - r - 20, loop[0] + r + 20);
+          y.push(loop[1] - r - 10, loop[1] + r + 10);
+          return;
+        }
+        if (!edge.edgeType.fromPoint) return;
         var top = edge.edgeType.getPoint(0.5);
         x.push(top.x - 25, top.x + 25);
         y.push(top.y - 15, top.y + 15);

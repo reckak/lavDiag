@@ -10,7 +10,10 @@ plot_cfa(
   include_r2 = TRUE,
   layout = "auto",
   direction = "down",
-  curvature = NULL
+  curvature = NULL,
+  variances = "none",
+  covariances = TRUE,
+  intercepts = FALSE
 )
 }
 \arguments{
@@ -33,6 +36,13 @@ frame with the columns \code{id}, \code{x} and \code{y}. See \emph{Layouts}.}
 \item{curvature}{Curvature of the covariances, from 0 (straight line) to 1: \code{NULL} (default),
 one number for all covariances, or a named vector with \code{factors} and/or \code{residuals}, e.g.
 \code{c(factors = 0.5, residuals = 0.2)}. See \emph{Curvature}.}
+
+\item{variances}{How to draw (residual) variances: \code{"none"} (default, only in the tooltips),
+\code{"loops"} or \code{"nodes"}. See \emph{Variances, covariances and intercepts}.}
+
+\item{covariances}{Logical; draw the covariances between different variables? Default \code{TRUE}.}
+
+\item{intercepts}{Logical; draw the intercepts? Default \code{FALSE}.}
 }
 \value{
 A list of \pkg{visNetwork} \code{htmlwidget}s:
@@ -81,8 +91,11 @@ the coordinates. The y axis points down: a larger \code{y} is further down. Othe
 ignored.
 }
 
-All groups of a multi-group model have the same layout. Nodes can be moved with the mouse in
-every layout.
+All groups of a multi-group model have the same layout.
+
+Nodes can be moved with the mouse in every layout. A variable takes its residual and its
+intercept along, but not the variables it is connected with. A residual or an intercept can
+also be moved alone and then keeps its new place next to the variable.
 }
 
 \section{Curvature}{
@@ -97,6 +110,29 @@ given keeps its default. Covariances between variables of different rows of the 
 covariances in the other layouts, are bent away from the center of the graph. Loadings and
 regressions are never changed. With 0, a line in the tree can run behind the variables
 between its ends.
+}
+
+\section{Variances, covariances and intercepts}{
+
+The tooltips of the variables always show their (residual) variances and intercepts. Three
+arguments control what is drawn:
+\itemize{
+\item \code{variances = "loops"} draws each variance as a double-headed arrow from the variable to
+itself. \code{variances = "nodes"} draws residual variances as circles that contain the value,
+with an arrow to the variable. Only endogenous variables have a residual: indicators of a
+factor and outcomes of a regression. The variances of all other variables stay loops.
+Residual covariances then connect the circles; an end without a circle stays at the
+variable.
+\item \code{covariances = FALSE} leaves out the covariances between different variables. The positions
+and widths of everything else stay the same.
+\item \code{intercepts = TRUE} draws intercepts and means as triangles; the value is on the arrow.
+Intercepts that the model fixes to 0, such as the means of factors in most models and the
+intercepts of ordinal items, are not drawn. The thresholds of ordinal items are only in the
+tooltips. The model needs a mean structure.
+}
+
+All values follow \code{standardized}. The arrows of variances and intercepts have a constant
+width.
 }
 
 \examples{
@@ -115,6 +151,14 @@ plot_cfa(fit, standardized = "std.all")
 # Factors on the left, items on the right, flatter arcs between the factors
 plot_cfa(fit, standardized = "std.all", layout = "tree", direction = "right",
          curvature = c(factors = 0.2))
+
+# Complete path diagram with residual variances and intercepts
+fit <- lavaan::cfa(
+  HS.model,
+  data = lavaan::HolzingerSwineford1939,
+  meanstructure = TRUE
+)
+plot_cfa(fit, layout = "tree", variances = "nodes", intercepts = TRUE)
 }
 
 }
