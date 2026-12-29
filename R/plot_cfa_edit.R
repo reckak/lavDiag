@@ -29,8 +29,12 @@
 #' The function replaces the event listeners of this one network and calls the original ones for
 #' everything that does not belong to an edge. The curvature is written to the data of the edge in
 #' the form of `.set_curvature()`. The curves `curvedCW` and `curvedCCW` of vis.js are not symmetric;
-#' `net.lavDiagVia()` replaces their control point in every edge, also without edits. vis.js draws the value always at the middle of the edge;
-#' `drawLabel()` of every edge therefore runs with another `getPoint(0.5)`.
+#' `net.lavDiagVia()` replaces their control point in every edge, also without edits.
+#'
+#' vis.js draws the value at `getPoint(0.5)`, halfway between the center of a variable, hidden behind
+#' it, and the base of an arrowhead. This is not the middle of what can be seen of the line, the less
+#' so the shorter it is. `drawLabel()` of every edge therefore runs with another `getPoint(0.5)`: a
+#' point on the visible line from border to border, including the arrowheads.
 #'
 #' `net.lavDiagEdits` keeps the edits by variables and operator, not by the id of the edge, because
 #' the tabs of the groups replace the edges. `net.lavDiagEdited()` applies them to the data of an
@@ -90,9 +94,16 @@
       return {x: from.x + along * dx + height * dy, y: from.y + along * dy - height * dx};
     };
     function useVia(edge) {
-      var type = edge.edgeType, original = type._getViaCoordinates;
-      if (!original || type.lavDiagVia) return;
-      type.lavDiagVia = true;
+      var type = edge.edgeType, original = type._getViaCoordinates, arrow = type.getArrowData;
+      if (type.lavDiagTips) return;
+      // Where the arrowheads end, for visibleOf()
+      type.lavDiagTips = {};
+      type.getArrowData = function(ctx, position) {
+        var out = arrow.apply(type, arguments);
+        type.lavDiagTips[position] = out.point;
+        return out;
+      };
+      if (!original) return;
       type._getViaCoordinates = function() {
         var smooth = type.options.smooth, edit = edits[edge.lavDiagKey];
         if (smooth.type !== 'curvedCW' && smooth.type !== 'curvedCCW') return original.call(type);
@@ -130,7 +141,47 @@
       redraw();
     }
 
-    // Position of the value: 0 = start of the edge, 1 = end
+    // The visible line as a list of points, from the border of one variable to that of the other.
+    // getPoint() starts at the center of a variable or at the base of an arrowhead.
+    function isInside(node, p) {
+      var dx = p.x - node.x, dy = p.y - node.y;
+      return Math.hypot(dx, dy) < node.distanceToBorder(undefined, Math.atan2(dy, dx));
+    }
+    function visibleOf(edge) {
+      var type = edge.edgeType, tips = type.lavDiagTips || {}, steps = 20, points = [], lengths = [0];
+      function borderAt(node, end) {
+        var hidden = end, shown = 0.5;
+        if (!isInside(node, type.getPoint(end))) return end;
+        for (var i = 0; i < 20; i++) {
+          var t = (hidden + shown) / 2;
+          if (isInside(node, type.getPoint(t))) hidden = t; else shown = t;
+        }
+        return shown;
+      }
+      var first = borderAt(edge.from, 0), last = borderAt(edge.to, 1);
+      if (tips.from && first === 0) points.push(tips.from);
+      for (var i = 0; i <= steps; i++) points.push(type.getPoint(first + (last - first) * i / steps));
+      if (tips.to && last === 1) points.push(tips.to);
+      for (i = 1; i < points.length; i++) {
+        lengths.push(lengths[i - 1] +
+                     Math.hypot(points[i].x - points[i - 1].x, points[i].y - points[i - 1].y));
+      }
+      return {points: points, lengths: lengths, total: lengths[lengths.length - 1]};
+    }
+    // Point at a share of the length of the visible line, and the share that is closest to a point
+    function pointAt(line, share) {
+      var i = 1, length = share * line.total;
+      while (i < line.points.length - 1 && line.lengths[i] < length) i++;
+      var a = line.points[i - 1], b = line.points[i],
+          t = (length - line.lengths[i - 1]) / (line.lengths[i] - line.lengths[i - 1] || 1);
+      return {x: a.x + t * (b.x - a.x), y: a.y + t * (b.y - a.y)};
+    }
+    function shareAt(line, point) {
+      var near = closestTo(line.points, point), a = line.lengths[near.index];
+      return (a + near.t * (line.lengths[near.index + 1] - a)) / (line.total || 1);
+    }
+
+    // Position of the value: 0 = start of the visible line, 1 = end
     function labelAt(edge) {
       var edit = edits[edge.lavDiagKey];
       return edit && edit.label !== undefined ? edit.label : 0.5;
@@ -143,9 +194,10 @@
         if (!item) return;
         edge.lavDiagKey = keyOf(item);
         edge.drawLabel = function() {
-          var type = edge.edgeType, getPoint = type.getPoint, at = labelAt(edge);
-          if (at === 0.5 || isLoop(edge)) return drawLabel.apply(edge, arguments);
-          type.getPoint = function(t, via) { return getPoint.call(type, t === 0.5 ? at : t, via); };
+          if (isLoop(edge)) return drawLabel.apply(edge, arguments);
+          var type = edge.edgeType, getPoint = type.getPoint,
+              place = pointAt(visibleOf(edge), labelAt(edge));
+          type.getPoint = function(t, via) { return t === 0.5 ? place : getPoint.call(type, t, via); };
           try {
             return drawLabel.apply(edge, arguments);
           } finally {
@@ -167,18 +219,24 @@
       var box = {left: p.x - margin, right: p.x + margin, top: p.y - margin, bottom: p.y + margin};
       return edge.from.isOverlappingWith(box) || edge.to.isOverlappingWith(box);
     }
-    function closestAt(edge, point) {
-      var points = pointsOf(edge), best = 0, distance = Infinity;
+    // Closest point of a list of points joined by lines: `t` from point `index` to the next one
+    function closestTo(points, point) {
+      var best = {index: 0, t: 0}, distance = Infinity;
       for (var i = 1; i < points.length; i++) {
         var a = points[i - 1], dx = points[i].x - a.x, dy = points[i].y - a.y,
             t = clamp(((point.x - a.x) * dx + (point.y - a.y) * dy) / (dx * dx + dy * dy || 1), 0, 1),
             d = Math.hypot(a.x + t * dx - point.x, a.y + t * dy - point.y);
         if (d < distance) {
           distance = d;
-          best = (i - 1 + t) / (points.length - 1);
+          best = {index: i - 1, t: t};
         }
       }
       return best;
+    }
+    // Position in getPoint() that is closest to a point
+    function closestAt(edge, point) {
+      var points = pointsOf(edge), best = closestTo(points, point);
+      return (best.index + best.t) / (points.length - 1);
     }
 
     // Position relative to the straight line between the variables: `along` from 0 to 1, and the
@@ -222,7 +280,8 @@
         return true;
       });
       if (found) return found;
-      var m = type.getPoint(0.5), dx = b.x - a.x, dy = b.y - a.y, size = Math.hypot(dx, dy) || 1,
+      var m = pointAt(visibleOf(edge), labelAt(edge)), dx = b.x - a.x, dy = b.y - a.y,
+          size = Math.hypot(dx, dy) || 1,
           sign = relative(edge, m).side < 0 ? -1 : 1, nx = sign * dy / size, ny = -sign * dx / size,
           out = radius + 4;
       if (box) out += Math.abs(nx) * box.width / 2 + Math.abs(ny) * box.height / 2;
@@ -318,11 +377,7 @@
       if (isLoop(edge)) {
         drag.offset = edge.options.selfReference.angle - loopAngle(edge, point);
       } else if (target.part === 'label') {
-        drag.offset = labelAt(edge) - closestAt(edge, point);
-        var free = pointsOf(edge, 100).map(function(p, i) { return isCovered(edge, p, 0) ? -1 : i / 100; })
-          .filter(function(t) { return t >= 0; });
-        drag.low  = Math.max(0.05, free.length ? free[0] : 0);
-        drag.high = Math.min(0.95, free.length ? free[free.length - 1] : 1);
+        drag.offset = labelAt(edge) - shareAt(visibleOf(edge), point);
       } else {
         // The grabbed point of the line follows the pointer; near the ends, it could hardly move
         var edit = edits[edge.lavDiagKey], p;
@@ -342,8 +397,8 @@
             angles = start.angles[edge.from.options.shape === 'circle' ? 'circle' : 'box'];
         change(edge, {angle: angles[(step % 72 + 72) % 72]});
       } else if (drag.part === 'label') {
-        var at = clamp(closestAt(edge, point) + drag.offset, drag.low, drag.high),
-            p = edge.edgeType.getPoint(at), m = edge.edgeType.getPoint(0.5);
+        var line = visibleOf(edge), at = clamp(shareAt(line, point) + drag.offset, 0.05, 0.95),
+            p = pointAt(line, at), m = pointAt(line, 0.5);
         change(edge, {label: Math.hypot(p.x - m.x, p.y - m.y) < near ? 0.5 : round(at)});
       } else {
         // Across the line: its curvature. Along the line: its skew, with a stop at the symmetric curve.

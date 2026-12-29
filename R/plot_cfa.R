@@ -50,6 +50,11 @@
 #' intercept along, but not the variables it is connected with. A residual or an intercept can
 #' also be moved alone and then keeps its new place next to the variable.
 #'
+#' To move several nodes together, select them while you hold the Shift key: click them one by one
+#' (a second click removes a node again), or draw a rectangle around them from an empty place. The
+#' selected nodes have a blue outline. Then drag one of them, with or without Shift. A click without
+#' Shift ends the selection.
+#'
 #' @section Editing the lines with the mouse:
 #' What can be dragged is highlighted under the pointer:
 #' * The value of a line moves along the line.
@@ -65,7 +70,11 @@
 #' `plot_cfa()` starts again, unless you save them.
 #'
 #' @section Saving an edited diagram:
-#' With `export = TRUE`, the diagram has two buttons.
+#' With `export = TRUE`, the diagram has three buttons.
+#'
+#' *Show grid* turns a grid behind the diagram on and off. While it is shown, a variable that is
+#' moved snaps to its lines, which are 25 units apart, every fourth one darker. Selected nodes
+#' keep their distances when they are moved together. The grid is not saved.
 #'
 #' *SVG* saves the diagram as a vector graphic, e.g. for an article. The file contains the complete
 #' diagram as it is shown, with all changes made with the mouse, at any zoom, but without the heading.
@@ -86,7 +95,8 @@
 #'       left. A covariance starts at the variable that is named first.
 #'     * `skew`, from -0.5 (the curve leans to the start of the line) to 0.5 (to its end). The
 #'       default 0 is a symmetric curve. Without effect on straight lines.
-#'     * `label`, the position of the value from 0 (start of the line) to 1 (end).
+#'     * `label`, the position of the value on the visible part of the line, from 0 (start) to 1
+#'       (end). The default 0.5 is its middle.
 #'     * `angle` of the loop of a variance (`"x1 ~~ x1"`) in degrees: 0 is right of the variable, 90
 #'       above it.
 #'
@@ -163,8 +173,8 @@
 #'   regressions and covariances. Any color of R (see [grDevices::colors()]) or hexadecimal code;
 #'   transparency is ignored, because it shows the size of the estimate. Default
 #'   `c("black", "black")`.
-#' @param export Logical; add buttons that save the diagram, with all changes made with the mouse, as
-#'   an SVG file and its layout as R code? Default `FALSE`. See *Saving an edited diagram*.
+#' @param export Logical; add buttons that show a grid and save the diagram, with all changes made
+#'   with the mouse, as an SVG file and its layout as R code? Default `FALSE`. See *Saving an edited diagram*.
 #'
 #' @return
 #' A list of \pkg{visNetwork} \code{htmlwidget}s:

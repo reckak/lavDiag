@@ -54,5 +54,6 @@
   angles <- if ("selfReference.size" %in% names(edges)) .loop_angles()
   g |>
     htmlwidgets::onRender(.js_edge_tooltips()) |>
-    htmlwidgets::onRender(.js_edit_edges(), data = list(angles = angles, edits = edits))
+    htmlwidgets::onRender(.js_edit_edges(), data = list(angles = angles, edits = edits)) |>
+    htmlwidgets::onRender(.js_edit_nodes())
 }

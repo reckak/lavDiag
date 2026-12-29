@@ -103,12 +103,18 @@
   and covariances, e.g. `c("steelblue4", "firebrick")`. Both are black by default.
 * The circles of all latent variables have the same size, a little larger than before. The size no
   longer depends on the label; a wide label gets a smaller font instead.
-* A variable that is moved with the mouse takes its residual and its intercept along.
+* A variable that is moved with the mouse takes its residual and its intercept along. Several nodes
+  can be moved together: select them with Shift and a click, or draw a rectangle around them while
+  you hold Shift.
+* The values of loadings and regressions are at the middle of the visible line. They were closer to
+  its start, which was most apparent on short lines.
+* A thin frame shows where the drawing area ends.
 * Lines can be edited with the mouse too: drag a value to move it along its line, a line to change its
   curvature or to let it lean to one of its ends, and the loop of a variance to move it around the variable. A double click restores the
   line. The diagram looks the same as before until something is dragged.
-* New argument `export`. `TRUE` adds two buttons, which save the diagram with all changes made with the
-  mouse:
+* New argument `export`. `TRUE` adds three buttons for editing the diagram and saving it with all
+  changes made with the mouse:
+  * *Show grid* turns a grid on and off to which moved variables snap. The grid is not saved.
   * *SVG* saves it as a vector graphic, which visNetwork cannot do.
   * *R code* shows its layout as R code. `layout` accepts the list in this code, so an edited diagram
     can be reproduced in a script. The list can also be written by hand, e.g. to change the curvature
