@@ -1,0 +1,78 @@
+lavaan 0.7.4.3533 (SIM_LAVAAN_LIB) - R version 4.6.2 (2026-10-29 ucrt)
+
+1. Cells, generated data, and data simulated from a fit
+   cells 1 to 52 as before: TRUE - cells in all: 120 - ids unique: TRUE 
+   R by the number of units: 99, 119, 179, 239 - two groups: 239 
+   Generated data, 1e6 cases per group: largest difference of cumulative category proportions
+   (continuous: means, variances) from the intended ones, by group; latent mean and SD:
+   one06_ord2        group 1: 0.0004; latent 0.000, 1.000; categories of y1: 50/50 %
+   one06_ord2s       group 1: 0.0007; latent 0.000, 1.000; categories of y1: 80/20 %
+   one06_ord5        group 1: 0.0008; latent 0.000, 1.000; categories of y1: 10/20/40/20/10 %
+   one06_ord5s       group 1: 0.0008; latent 0.000, 1.000; categories of y1: 40/30/15/10/5 %
+   one06g2_cont      group 1: 0.0034; latent 0.000, 1.000
+   one06g2_cont      group 2: 0.0024; latent 0.499, 1.200
+   one06g2_ord       group 1: 0.0006; latent 0.000, 1.000; categories of y1: 33.3/33.4/33.3 %
+   one06g2_ord       group 2: 0.0006; latent 0.499, 1.200; categories of y1: 25.9/30.9/43.2 %
+   Two groups, same random numbers: a misfit changes only the target item in group 1: TRUE 
+   Data simulated from a fit, 1e6 cases per group, against the model-implied values of lavaan by
+   group: cumulative proportions and polychoric correlations (2e5 cases), or means and covariances;
+   last column: the proportions or means of group 2 compared with those of group 1 (control)
+   one06_ord2        group 1: 0.0007, 0.0053
+   one06_ord2s       group 1: 0.0006, 0.0068
+   one06_ord5        group 1: 0.0006, 0.0041
+   one06_ord5s       group 1: 0.0008, 0.0036
+   one06g2_cont      group 1: 0.0017, 0.0037
+   one06g2_cont      group 2: 0.0018, 0.0035; 0.4702
+   one06g2_ord       group 1: 0.0006, 0.0052
+   one06g2_ord       group 2: 0.0010, 0.0050; 0.1626
+   Free parameters of the two-group models in group 2 that group 1 does not have, with estimates
+   (N = 1000), and those that are equal in both groups:
+   one06g2_cont_N1000: f1~~f1 = 1.22, f1~1 = 0.56
+      equal: 6 ~1, 6 =~; free and not equal: y1~~y1, y2~~y2, y3~~y3, y4~~y4, y5~~y5, y6~~y6
+   one06g2_ord_N1000: f1~~f1 = 1.65, y1~*~y1 = 0.83, y2~*~y2 = 0.78, y3~*~y3 = 0.87, y4~*~y4 = 1.02, y5~*~y5 = 0.91, y6~*~y6 = 0.8, f1~1 = 0.53
+      equal: 12 |, 6 =~; free and not equal: 
+
+2. Two groups without equality constraints against one-group analyses of the data of each group
+   The scores are not random: true latent values, and ML scores of each model. All 32 variants.
+   The models are estimated separately, so estimates agree only up to the optimizer. Largest
+   absolute difference of the estimates, largest relative difference of the statistics; and the
+   same statistics when the one-group analysis gets the estimates of the two-group model:
+   cont group 1: estimates 8.1e-07; true 6.6e-06, ml 1.0e-05; same estimates: true 0.0e+00, ml 0.0e+00
+   cont group 2: estimates 6.1e-07; true 3.3e-06, ml 2.8e-06; same estimates: true 0.0e+00, ml 0.0e+00
+   ord  group 1: estimates 2.0e-08; true 3.1e-07, ml 3.0e-07; same estimates: true 0.0e+00, ml 0.0e+00
+   ord  group 2: estimates 9.7e-09; true 8.4e-08, ml 6.5e-08; same estimates: true 0.0e+00, ml 0.0e+00
+
+3. Without ML scores (SIM_ML=0) against the same with them, both references, R = 19
+   While the run without them goes on, factor_scores() is replaced by an error.
+   one06_cont_N300_correct      pv, pv1 and true identical (obs, p, crit, counts): TRUE, TRUE, TRUE, TRUE; nothing stored for ml: TRUE
+   one06_ord_N300_correct       pv, pv1 and true identical (obs, p, crit, counts): TRUE, TRUE, TRUE, TRUE; nothing stored for ml: TRUE
+   one06_ord5s_N300_quadratic   pv, pv1 and true identical (obs, p, crit, counts): TRUE, TRUE, TRUE, TRUE; nothing stored for ml: TRUE
+   one06g2_cont_N600_quadratic  pv, pv1 and true identical (obs, p, crit, counts): TRUE, TRUE, TRUE, TRUE; nothing stored for ml: TRUE
+   one06g2_ord_N600_correct     pv, pv1 and true identical (obs, p, crit, counts): TRUE, TRUE, TRUE, TRUE; nothing stored for ml: TRUE
+
+4. Dataset 1 of cells computed earlier, both references, R as stored
+   results/one04_cont_N300_correct: not checked here, computed with lavaan 0.7.4
+   results/three09_cont_N300_quadratic: not checked here, computed with lavaan 0.7.4
+   results/one06_ord_N300_correct, R = 119, references fixed and refit: identical status TRUE, obs TRUE, p TRUE, crit TRUE, n_nonfinite TRUE, n_redrawn TRUE, refit_redrawn TRUE, rescored TRUE, n_patterns TRUE
+   results_cran/one06_ord_N300_correct: not checked here, computed with lavaan 0.7.4
+
+5. Two groups: fi_with_data() against an object made through the interface of lavaan (replicate
+   data), and the order of the cases when two replicates are stacked (observed value = prediction +
+   residual; prediction from the score and the parameters of the case's group). Absolute differences:
+   one06g2_cont_N600 fi_with_data(): scores 0.0e+00, plausible values 0.0e+00, augment() 0.0e+00; stacked: ml 4.4e-16, pv 4.4e-16
+   one06g2_ord_N600  fi_with_data(): scores 0.0e+00, plausible values 0.0e+00, augment() 0.0e+00; stacked: ml 3.7e-15, pv 4.7e-15
+
+6. Refit reference and observed statistics against plain calls: lavaan::cfa(), plausible_values(),
+   factor_scores() and one augment() per draw, item_bin_stat() for each item and group, pooled by
+   hand. All 32 variants, 3 replicates. Relative differences:
+   one06_ord2_N300   replicates: ml 3.1e-15, pv 7.4e-14, pv1 1.6e-13; observed: 8.7e-15 (6 units)
+   one06_ord2s_N300  replicates: ml 6.0e-15, pv 2.4e-13, pv1 2.0e-15; observed: 9.8e-15 (6 units)
+   one06_ord5_N300   replicates: ml 1.2e-15, pv 1.1e-15, pv1 1.3e-15; observed: 2.2e-15 (6 units)
+   one06_ord5s_N300  replicates: ml 2.0e-15, pv 1.1e-14, pv1 7.8e-16; observed: 8.0e-15 (6 units)
+   one06g2_cont_N600 replicates: ml 7.8e-16, pv 1.6e-15, pv1 1.1e-15; observed: 1.3e-15 (12 units)
+   one06g2_ord_N600  replicates: ml 1.7e-14, pv 8.7e-15, pv1 1.1e-14; observed: 2.5e-14 (12 units)
+
+7. Two groups, a category that is absent in one group only
+   before: TRUE - noticed in the replicate: TRUE - status of the dataset: missing category 
+
+All checks passed.

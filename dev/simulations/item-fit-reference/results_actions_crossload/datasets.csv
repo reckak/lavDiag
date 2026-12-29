@@ -1,0 +1,3 @@
+"id","lavaan","R","datasets","analysed","not_analysed","with_warnings","fixed","refit","fixed_redrawn","refit_redrawn","rescored_share","rescore_failed_obs","rescore_failed_fixed","rescore_failed_refit","sec_per_dataset","sec_ml_scores","sec_pv_draws","sec_refit_fit","sec_refit_ml_scores","sec_refit_pv_draws","patterns_scored"
+"three09_ord_N300_crossload","0.7.4.3533",179,100,77,"improper solution: 23",0,0,77,0,"improper solution: 4105",0.5037,0,NA,0,99.72,NA,NA,31.76,10.06,42.48,NA
+"three09_ord_N1000_crossload","0.7.4.3533",179,100,97,"improper solution: 3",0,0,97,0,"improper solution: 2383",0.5042,0,NA,0,190.13,NA,NA,34.08,17.86,118.59,NA

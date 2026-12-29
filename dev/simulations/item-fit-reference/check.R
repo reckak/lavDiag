@@ -1,6 +1,7 @@
 # Checks of the code of the study (results in check.log, summary in README.md).
 #   Rscript dev/simulations/item-fit-reference/check.R > dev/simulations/item-fit-reference/check.log
-# About 5 minutes, sequential.
+# About 5 minutes, sequential. It covers the cells 1 to 52, whose code paths the cells added later
+# share; what is new with those is checked by check_limits.R.
 
 source(file.path("dev", "simulations", "item-fit-reference", "common.R"))
 fi_load()
@@ -14,7 +15,7 @@ tab_diff <- function(a, b) {
   num <- names(a)[vapply(a, is.numeric, NA)]
   max_diff(as.matrix(as.data.frame(a)[num]), as.matrix(as.data.frame(b)[num]))
 }
-cells <- fi_cells()
+cells <- utils::head(fi_cells(), 52L)
 cells$size <- c(quadratic = 0.3, ceiling = 0.8, crossload = 0.2)[cells$cond]   # any size will do
 cell_of <- function(design, cond = "correct") cells[cells$design == design & cells$cond == cond, ]
 
