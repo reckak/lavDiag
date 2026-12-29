@@ -64,7 +64,15 @@
 #' `plot_cfa()` starts again, unless you save them.
 #'
 #' @section Saving an edited diagram:
-#' With `export = TRUE`, the button *R code* shows the current layout as R code. Copy it to your
+#' With `export = TRUE`, the diagram has two buttons.
+#'
+#' *SVG* saves the diagram as a vector graphic, e.g. for an article. The file contains the complete
+#' diagram as it is shown, with all changes made with the mouse, at any zoom, but without the heading.
+#' With tabs, it is the group that is shown. Text stays text, so it can be edited, e.g. in Inkscape;
+#' it is set in Arial or a similar font. If the viewer of your editor does not save files, open the
+#' diagram in a web browser.
+#'
+#' *R code* shows the current layout as R code. Copy it to your
 #' script and draw the diagram with `layout = my_layout`. Keep the other arguments of the call. The
 #' code is a list with these elements, all of them optional:
 #' * `type`: the layout to start from, `"tree"`, `"circle"`, `"auto"`, or `"table"` if `nodes`
@@ -152,8 +160,8 @@
 #'   regressions and covariances. Any color of R (see [grDevices::colors()]) or hexadecimal code;
 #'   transparency is ignored, because it shows the size of the estimate. Default
 #'   `c("black", "black")`.
-#' @param export Logical; add a button that shows the layout, with all changes made with the mouse,
-#'   as R code? Default `FALSE`. See *Saving an edited diagram*.
+#' @param export Logical; add buttons that save the diagram, with all changes made with the mouse, as
+#'   an SVG file and its layout as R code? Default `FALSE`. See *Saving an edited diagram*.
 #'
 #' @return
 #' A list of \pkg{visNetwork} \code{htmlwidget}s:
@@ -189,7 +197,8 @@
 #' # Colors for positive and negative values
 #' plot_cfa(fit, standardized = "std.all", colors = c("steelblue4", "firebrick"))
 #'
-#' # Move variables and lines with the mouse, then save the layout with the button "R code"
+#' # Move variables and lines with the mouse, then save the diagram with the button "SVG", or its
+#' # layout with the button "R code"
 #' plot_cfa(fit, export = TRUE)
 #'
 #' # The saved code, here shortened to what was changed
@@ -548,7 +557,13 @@ plot_cfa <- function(fit,
       placed = I(paste(given$attached$id, given$attached$op,
                        ifelse(given$attached$op == "~~", given$attached$id, "")) |> trimws())
     )
-    widgets <- lapply(widgets, htmlwidgets::onRender, jsCode = .js_export(), data = data)
+    # With tabs, the browser knows which group is shown
+    labels <- if (length(widgets) > 1L) as.character(info$group_labels[nested$group]) else ""
+    widgets <- Map(function(widget, label) {
+      widget |>
+        htmlwidgets::onRender(.js_svg()) |>
+        htmlwidgets::onRender(.js_export(), data = c(data, label = label))
+    }, widgets, labels, USE.NAMES = FALSE)
   }
   widgets
 }

@@ -395,16 +395,22 @@ test_that("a list can be incomplete, and unknown names are left out with a warni
                "more than one row for: F2=~c1")
 })
 
-test_that("export adds the button to every diagram", {
+test_that("export adds the buttons to every diagram", {
   skip_on_cran()
   hook <- function(w) w$jsHooks$render[[length(w$jsHooks$render)]]
   expect_false(identical(c(hook(pc_plot("small")[[1]])$code), .js_export()))
-  # What the code of the button needs from R: the layout, and places that are not the default
+  # What the code of the buttons needs from R: the layout, places that are not the default, and the
+  # group for the name of the file (with tabs, the browser knows it)
   layout <- list(type = "circle", nodes = data.frame(id = c("x1 ~1", "x2 ~~ x2"), x = 1, y = 2))
   for (groups in c("separate", "tabs")) {
-    for (w in plot_cfa(pc_fit("groups"), layout = layout, groups = groups, variances = "nodes",
-                       intercepts = TRUE, export = TRUE)) {
+    widgets <- plot_cfa(pc_fit("groups"), layout = layout, groups = groups, variances = "nodes",
+                        intercepts = TRUE, export = TRUE)
+    expect_identical(vapply(widgets, function(w) hook(w)$data$label, ""),
+                     if (groups == "tabs") "" else lavaan::lavInspect(pc_fit("groups"), "group.label"))
+    for (w in widgets) {
       expect_identical(c(hook(w)$code), .js_export())
+      # It needs the function of this code, which must run before it
+      expect_identical(c(w$jsHooks$render[[length(w$jsHooks$render) - 1L]]$code), .js_svg())
       expect_identical(hook(w)$data$type, "circle")
       expect_identical(c(hook(w)$data$placed), c("x1 ~1", "x2 ~~ x2"))
     }
