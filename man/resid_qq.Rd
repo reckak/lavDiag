@@ -12,7 +12,9 @@ resid_qq(
   level = 0.95,
   n_draws = 10000,
   seed = NULL,
-  information = c("expected", "observed")
+  information = c("expected", "observed"),
+  interactive = FALSE,
+  labels = NULL
 )
 }
 \arguments{
@@ -46,10 +48,26 @@ matrix that \code{reference = "robust"} uses for ML fits. With missing values,
 \code{"expected"} assumes that they are missing completely at random, and the function
 warns. No effect for the least-squares estimators (e.g. WLSMV); \code{"observed"} is an
 error with \code{reference = "normal"}. Not used with \code{reference = "none"}.}
+
+\item{interactive}{\code{FALSE} (default) for a \code{ggplot2} object, \code{TRUE} for an HTML widget
+with tooltips, which needs the package ggiraph. See \emph{Interactive version}.}
+
+\item{labels}{Labels of the variables for the tooltips: \code{NULL} (default) for none, a data
+frame whose columns have the attribute \code{"label"} (as in data imported with haven or
+labeled with labelled), usually the data of the model, or a character vector with the
+names of the variables as names. The vector can also contain latent variables. They have
+to be given here because lavaan does not keep the labels of the data. Variables without
+a label are shown by name only. Not used with \code{interactive = FALSE}.}
 }
 \value{
 A \code{ggplot2} object. With a reference, its data are the plotted points with the
 median and the limits of the band.
+
+With \code{interactive = TRUE}, an HTML widget of class \code{girafe}. Every point has a tooltip,
+also those without a label in the plot. It shows the residual correlation, its standard
+error, z-statistic and p-values from \code{\link[=resid_cor]{resid_cor()}} (corrected by Holm's method) and the
+theoretical quantile. With a reference it also shows the median and, for the points that
+are compared, the limits of the band.
 }
 \description{
 Plots the ordered z-statistics of all residual correlations (Bentler type, see
@@ -280,6 +298,23 @@ model fitted to a covariance matrix with \code{information = "observed"} therefo
 reference in this plot. Everything else is an error, not a silent approximation.
 }
 
+\section{Interactive version}{
+
+With \code{interactive = TRUE} the plot is an HTML widget, made with the package ggiraph. A
+tooltip appears when the mouse pointer is at a point. It shows the full names of the variables, their
+labels (argument \code{labels}), in multi-group models the group, and the rounded statistics
+of the point. The buttons below the plot zoom it and save it as a picture. The plot shrinks if
+the window is too low for it, so that all of it can be seen without scrolling.
+\itemize{
+\item The tooltips need HTML output: the Viewer of RStudio, a web browser or an HTML
+report. Use \code{interactive = FALSE} for static formats such as PDF and Word.
+\item The result is not a \code{ggplot2} object, so nothing can be added to it with \code{+}. Set the
+theme with \code{\link[ggplot2:theme_set]{ggplot2::theme_set()}} before the call.
+\item \code{\link[htmlwidgets:saveWidget]{htmlwidgets::saveWidget()}} saves the widget as an HTML file. A self-contained file has
+several megabytes, because ggiraph includes the fonts.
+}
+}
+
 \examples{
 # Single-group example
 HS.model <- '
@@ -303,6 +338,15 @@ resid_qq(fit_mg, n = 7, title = "Residual z Q-Q by group",
          reference = "robust", n_draws = 2000, seed = 1)
 }
 
+\dontshow{if (requireNamespace("ggiraph", quietly = TRUE)) withAutoprint(\{ # examplesIf}
+# Interactive version: names, labels and statistics in a tooltip
+items <- c(x1 = "Visual perception", x2 = "Cubes", x3 = "Lozenges",
+           x4 = "Paragraph comprehension", x5 = "Sentence completion",
+           x6 = "Word meaning", x7 = "Speeded addition",
+           x8 = "Speeded counting of dots",
+           x9 = "Speeded discrimination straight and curved capitals")
+resid_qq(fit, interactive = TRUE, labels = items)
+\dontshow{\}) # examplesIf}
 }
 \references{
 Kline, R. B. (2023). \emph{Principles and practice of structural equation modeling}

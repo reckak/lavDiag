@@ -1139,6 +1139,55 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
   `p_adjust` was proposed by the agent in the conversation; the maintainer was told and did not object
   before the pull request.
 
+### 57. `hopper_plot()`, `modification_plot()` and `resid_qq()`: interactive version with ggiraph
+
+- **Date:** 2026-12-29.
+- **Decision:** two new arguments at the end of the three functions:
+  - `interactive = FALSE`. `TRUE` returns an HTML widget (class `girafe`) of the same plot, in which a
+    tooltip shows the names of the variables, their labels, the group and the rounded statistics of the
+    point;
+  - `labels = NULL`: a data frame, whose columns have the attribute `label` (haven, labelled), or a named
+    character vector, which can also name latent variables.
+
+  The widget is made by ggiraph, which is in Suggests only.
+- **Why:** the plots have room for short names only, and the statistics behind a point had to be looked up
+  in the table. ggiraph draws the ggplot itself, so both versions look the same and share the code.
+  lavaan does not keep the labels of the columns in the fitted model, so they have to be given.
+- **Alternatives:**
+  - `plotly::ggplotly()`. Rejected: it converts the plot. It has no converter for `geom_text_repel()`,
+    which draws the labels in `resid_qq()`, and leaves out such a layer with a warning; captions, which
+    explain the points and the band, are not carried over.
+  - `plotly::plot_ly()`. Rejected: a second implementation of three plots.
+  - labels found automatically through `fit@call$data`. Rejected: this depends on whether the object still
+    exists and has not been changed since.
+  - a separate exported function that converts a plot. Rejected in favour of the argument.
+- **Consequences:**
+  - Nothing can be added to the result with `+`. The theme has to be set before the call.
+  - ggiraph 0.9.9 needs ggplot2 4.0.0 or later. This concerns only users of `interactive = TRUE`.
+  - A self-contained HTML file has almost 9 MB, because ggiraph includes the Liberation fonts.
+- **Details of the implementation**, chosen by the implementer:
+  - `labels` without a label for any variable of the model gives a warning. With `interactive = FALSE`
+    it is neither used nor checked.
+  - Median and limit in the tooltips of `hopper_plot()` are under a heading that names the rank, because
+    they do not belong to the pair.
+  - `sepc_lv` and `sepc_nox` are not shown, and `sepc_all` is not shown for variances and response scales,
+    where it is not a standardized change (entry 40).
+  - Residual correlations and standardized EPCs have three decimals, z-statistics, indices and power two.
+    The EPC, its standard error and its interval have three significant digits, because their size
+    depends on the scale of the variables.
+  - Hovering makes the outline thicker and keeps the colours, because an open point has a meaning. A
+    tooltip appears within 20 pixels of a point, as the points of `resid_qq()` are small.
+  - The toolbar has a row of its own below the plot, because a floating one covers points or labels of
+    `resid_qq()`.
+  - The plot is at most as wide as the height of the window allows, so that its bottom, with the caption
+    and the toolbar, is not cut off (reported by the maintainer). It keeps its aspect ratio.
+- **Evidence:** `test-plot_interactive.R` compares the tooltips with `resid_cor()` and
+  `modification_indices()` for the same point. plotly: `R/layers2traces.R` and `R/ggplotly.R` of version
+  4.12.1 (read on GitHub, 2026-12-29) mention neither `repel` nor `caption`, and
+  `geom2trace.default()` warns and returns an empty layer; it was not run.
+- **Decided by:** the maintainer: the package, the source of the labels and the argument. The rest: the
+  implementer.
+
 ## Path diagrams
 
 ### 46. `plot_cfa()`: `layout`, `direction` and `curvature`

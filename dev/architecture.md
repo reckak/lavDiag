@@ -83,12 +83,14 @@ fitted lavaan model (fit)
 |     |     |   |                           the first half of .hopper_reference() below
 |     |     |   +-- .resid_qq_envelope()    draws, centring, tails, two-sided .global_envelope()
 |     |     +-- .resid_qq_plot_band(), .resid_qq_caption()
+|     |     +-- plot_interactive.R    points; interactive = TRUE: tooltips and widget
 |     +-- hopper_plot(fit) .................... largest absolute residual correlations
 |     |     +-- .hopper_plot_data()   rows and order from resid_cor() or .hopper_reference();
 |     |     |                         p-values from resid_cor() in both cases
 |     |     +-- .hopper_plot_band()   reference = "robust" or "normal": band and median
 |     |     +-- .hopper_plot_caption()
 |     |     +-- .plot_ranked() and the other helpers in plot_helpers.R
+|     |     +-- plot_interactive.R    points; interactive = TRUE: tooltips and widget
 |     +-- resid_reference(fit) ................ the numbers of either band as a table
 |           +-- .resid_qq_reference() plot = "qq": see resid_qq() above
 |           +-- .hopper_reference()   plot = "hopper", the default; shared with hopper_plot()
@@ -108,6 +110,7 @@ fitted lavaan model (fit)
 |           +-- .mi_plot_data()       rows, order and heights; interval on the scale of the plot
 |           +-- .mi_plot_draw(), .mi_plot_caption()
 |           +-- .plot_ranked() and the other helpers in plot_helpers.R
+|           +-- plot_interactive.R    points; interactive = TRUE: tooltips and widget
 |
 +-- resid_corrplot(fit) ........................ corrplot of residual matrices (base graphics);
 |                                                lavResiduals() without standard errors
@@ -152,10 +155,10 @@ Two patterns recur everywhere:
 | `item_fit()` | `item_fit.R` | `item_fit_helpers.R`, `plausible_values_helpers.R`, `.ordinal_predict()`, `.set_future_plan()`, `.p_adjust_by_group()` | tibble; attribute `lavdiag_item_fit_meta` | `test-item_fit.R` |
 | `resid_cor()` | `resid_cor.R` | `.resid_type()`, `.resid_cor_table()`, `.resid_cor_p_values()` | tibble | `test-resid_cor.R` |
 | `modification_indices()` | `modification_indices.R` | `.mi_epc_se()`, `.mi_power()`, `.mi_decision()`, `.p_adjust_by_group()`, `.mi_check_*()` | tibble | `test-modification_indices.R` |
-| `modification_plot()` | `modification_plot.R` | `modification_indices()`, `.mi_plot_data()`, `.mi_plot_draw()`, `.mi_plot_caption()`, `plot_helpers.R`, `.reorder_within()`, `.resid_ref_is_whole()` | ggplot | `test-modification_plot.R` |
+| `modification_plot()` | `modification_plot.R` | `modification_indices()`, `.mi_plot_data()`, `.mi_plot_draw()`, `.mi_plot_caption()`, `plot_helpers.R`, `plot_interactive.R`, `.reorder_within()`, `.resid_ref_is_whole()` | ggplot, or `girafe` widget with `interactive = TRUE` | `test-modification_plot.R`, `test-plot_interactive.R` |
 | `resid_corrplot()` | `resid_corrplot.R` | `.resid_type()` | invisible `NULL`, or `recordedplot`(s) with `record = TRUE` | `test-resid_corrplot.R` |
-| `resid_qq()` | `resid_qq.R` | `resid_cor()`, `.is_single_group()`; with a reference `resid_qq_helpers.R` and the parts of `resid_reference_helpers.R` | ggplot | `test-resid_qq.R`, `test-resid_qq_helpers.R` |
-| `hopper_plot()` | `hopper_plot.R` | `.resid_ref_table()` (`resid_cor()`), `.hopper_plot_data()`, `plot_helpers.R`, `.is_single_group()`, `.reorder_within()`; with a reference `hopper_plot_band.R`, `.hopper_reference()` | ggplot | `test-hopper_plot.R` |
+| `resid_qq()` | `resid_qq.R` | `resid_cor()`, `.is_single_group()`; `plot_interactive.R`; with a reference `resid_qq_helpers.R` and the parts of `resid_reference_helpers.R` | ggplot, or `girafe` widget with `interactive = TRUE` | `test-resid_qq.R`, `test-resid_qq_helpers.R`, `test-plot_interactive.R` |
+| `hopper_plot()` | `hopper_plot.R` | `.resid_ref_table()` (`resid_cor()`), `.hopper_plot_data()`, `plot_helpers.R`, `plot_interactive.R`, `.is_single_group()`, `.reorder_within()`; with a reference `hopper_plot_band.R`, `.hopper_reference()` | ggplot, or `girafe` widget with `interactive = TRUE` | `test-hopper_plot.R`, `test-plot_interactive.R` |
 | `resid_reference()` | `resid_reference.R` | `resid_reference_helpers.R` (`.hopper_reference()`), `.is_single_group()` | tibble | `test-resid_reference.R`, `test-resid_reference_helpers.R` |
 | `parameter_estimates()` | `parameter_estimates.R` | | data frame in the style of `lavaan::parameterEstimates()` | `test-parameter_estimates.R` |
 | `plot_cfa()` | `plot_cfa.R` | `parameter_estimates()`, `.fnum()`, `.ci()`, `.rescale()`, `compute_xy.R`, `plot_cfa_helpers.R`, `plot_cfa_attached.R`, `plot_cfa_edit.R`, `plot_cfa_export.R`, `plot_cfa_svg.R`, `plot_cfa_tabs.R`, `.generate_node_labels()`, `.vis_network()` | list of visNetwork widgets, one per group, or one for all groups (`groups = "tabs"`) | `test-plot_cfa.R` |
@@ -180,7 +183,10 @@ Shared internal helpers:
   by size, with scales, legends, zero on the y axis and panels), `.plot_ranked_line()`,
   `.plot_significant()` (which points are filled), `.plot_points_caption()`, and
   `.plot_short_names()` with `.short_names()` and `.use_short_names()` (`abbreviate`). See "Plots of
-  ordered points" below.
+  ordered points" below. `.p_adjust_name()` (name of a correction) also serves the tooltips.
+- `plot_interactive.R`, for `hopper_plot()`, `modification_plot()` and `resid_qq()`: arguments
+  `interactive` and `labels`, text of the tooltips, layer of the points, widget. The only code that
+  calls ggiraph, which is in Suggests. See "Interactive plots" below.
 - `%||%` (`null_coalescing.R`), `.is_single_group()`, `.fnum()`, `.ci()`,
   `.rescale()`, `.reorder_within()`, `.cast_like()`.
 - `.ordinal_params()` and `.ordinal_predict()` (`ordinal_helpers.R`): the
@@ -807,7 +813,8 @@ CRAN that has this function (0.6-3 and later; checked in the sources up to 0.7-4
 `p_value` is `2 * pnorm(-abs(z))`, and `p_adjusted` corrects it with `stats::p.adjust()`, by
 the method `p_adjust` (default `"holm"`) and within each group (`.p_adjust_by_group()`).
 Without `z`, both columns are absent. `.resid_cor_table()` itself returns no p-values. `hopper_plot()`
-fills its points by them; `resid_qq()` and the references do not use them. Pairs whose residual is zero by construction have z-statistics of
+fills its points by them, and the tooltips of the interactive plots show them; the static `resid_qq()`
+and the references do not use them. Pairs whose residual is zero by construction have z-statistics of
 practically zero (lavaan divides by 1 there), so p-values of practically 1, and count in the
 correction.
 - lavaan checks `type` in `lav_residuals()` against a list that is the same in every
@@ -906,6 +913,37 @@ builds a table with one row per point (`.hopper_plot_data()`, `.mi_plot_data()`)
   model (`lavaan::lavNames()`, observed and latent) in one call of `base::abbreviate()`. The short form of
   a name is therefore the same in all panels, for all other arguments and in both functions, and no two
   names share one.
+
+### Interactive plots
+
+`hopper_plot()`, `modification_plot()` and `resid_qq()` have the arguments `interactive` and `labels`
+(`dev/decisions.md`, entry 57). The code is in `plot_interactive.R`. The plot is the same ggplot in both
+versions; only the layer of the points and the class of the result differ.
+
+1. `.plot_check_interactive()` runs with the checks of the arguments. It returns the labels
+   (`.plot_item_labels()`: attribute `label` of the columns of a data frame, or a named character vector;
+   variables of the model only) and stops if ggiraph is missing. Without `interactive` it does nothing
+   else, and `labels` is not checked.
+2. With `interactive = TRUE` the data of the points get a column `tooltip` with HTML.
+   - `.resid_tooltip()` (`hopper_plot()`, `resid_qq()`) takes the statistics from the table of
+     `resid_cor()` and matches the rows by group and pair (`.resid_ref_match()`), as the points are in
+     another order. Two values come from the caller: `cor` in `hopper_plot()`, which is zero without
+     sampling variance if there is a reference, and `z` in `resid_qq()` with a reference.
+   - `.mi_tooltip()` uses the columns of `modification_indices()`, which `.mi_plot_data()` keeps. It
+     leaves out `sepc_all` of variances and response scales.
+   - `.plot_tooltip()` joins the lines and leaves out those that are `NA`. Names, labels and values are
+     escaped once (`.escape_html()`). ggiraph encodes the text for the SVG attribute and decodes it in the
+     browser before it sets it as HTML, so nothing else must be encoded.
+3. `.plot_points()` draws `ggplot2::geom_point()`, or `ggiraph::geom_point_interactive()` if the data
+   have the column `tooltip`. `data_id` is the number of the row, so that a pair that occurs in two groups
+   is not highlighted in both.
+4. `.plot_widget()` calls `ggiraph::girafe()`. Hovering changes the width of the outline only, because
+   colour and filling have a meaning. The size depends on the number of panels, or on the options of
+   the chunk while knitr runs. ggiraph draws the plot at once, and ggrepel then uses random numbers;
+   the state of the generator is restored. ggiraph makes a widget as wide as the page and derives its
+   height from the ratio, so a `max-width` that depends on the height of the window (`100vh`), set by
+   `htmlwidgets::onRender()`, keeps all of it visible. Its 55 pixels are the toolbar and the padding of
+   the page, which the sizing policy sets to 10 pixels.
 
 ## Reference for the largest residual correlations
 
@@ -1103,7 +1141,9 @@ single group.
 The plot draws one ribbon per value of `tail` in each panel, so that nothing connects the
 two tails. A tail with a single point (up to ten points in the group) gets a bar. With and without a
 band, `resid_qq()` makes `group` a factor in the order of the model before it draws, so that all layers
-have the same order of panels; the tables stay as they are.
+have the same order of panels; the tables stay as they are. `resid_qq()` creates the table of
+residuals (`.resid_ref_table()`) and passes it to `.resid_qq_reference()`, because the tooltips of the
+interactive version need it too (see "Interactive plots").
 
 Limitations: conservative for heavy-tailed continuous data, most of all with 30
 indicators; low power against a single local misfit, lower than that of the

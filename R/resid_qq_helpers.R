@@ -441,6 +441,8 @@
 #'   displayed z-statistics. `"observed"` is an error with `reference = "normal"`.
 #' @param fun Name of the exported function that the user called, for the call that an
 #'   error recommends.
+#' @param table Result of `.resid_ref_table()`. [resid_qq()] passes it to use the table for the
+#'   tooltips without a second call of `lavaan::lavResiduals()`.
 #' @return Tibble with one row per displayed point, groups in the order of the fit
 #'   and z increasing within a group. All values are on the scale of the plotted
 #'   z-statistics. Columns: `group` (`"1"` for a single group), `pair`, `z`, `expected`
@@ -456,12 +458,12 @@
                                 n_draws     = 10000,
                                 seed        = NULL,
                                 information = c("expected", "observed"),
-                                fun         = "resid_qq") {
+                                fun         = "resid_qq",
+                                table       = .resid_ref_table(fit)) {
   reference   <- match.arg(reference)
   information <- match.arg(information)
   .resid_ref_check_args(level, n_draws, seed)
 
-  table   <- .resid_ref_table(fit)
   prepare <- function(reference, information, compare = TRUE) {
     .resid_qq_prepare(fit, reference, information, resid = table(), compare = compare)
   }
@@ -490,7 +492,7 @@
 #' up to ten points) gets a bar, because no ribbon can be drawn from one position; a
 #' group with a single point has no line.
 #' @param ref Tibble from `.resid_qq_reference()`. With several groups, `group` is a factor whose
-#'   levels give the order of the panels.
+#'   levels give the order of the panels. With a column `tooltip` the points are interactive.
 #' @param n Number of labels per group.
 #' @param multi_group `TRUE` for one panel per group.
 #' @return A `ggplot2` object without caption and title.
@@ -521,7 +523,7 @@
       ggplot2::aes(y = .data$median),
       data = ref[size(ref$group) > 1L, ], linetype = "dashed", colour = "grey30"
     ) +
-    ggplot2::geom_point() +
+    .plot_points(ref) +
     ggplot2::labs(x = "Theoretical", y = "Observed")
   if (multi_group) p <- p + ggplot2::facet_wrap(~group)
 

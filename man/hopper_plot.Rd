@@ -17,7 +17,9 @@ hopper_plot(
   seed = NULL,
   information = c("expected", "observed"),
   p_adjust = "holm",
-  abbreviate = FALSE
+  abbreviate = FALSE,
+  interactive = FALSE,
+  labels = NULL
 )
 }
 \arguments{
@@ -72,10 +74,25 @@ not change the band.}
 shortened to about 8 characters, or a single whole number, at least 1, for another length.
 Different names stay different, so some can be longer. \code{\link[=modification_plot]{modification_plot()}} uses the same
 short forms for the same model and length. \code{\link[=resid_cor]{resid_cor()}} has the full names.}
+
+\item{interactive}{\code{FALSE} (default) for a \code{ggplot2} object, \code{TRUE} for an HTML widget
+with tooltips, which needs the package ggiraph. See \emph{Interactive version}.}
+
+\item{labels}{Labels of the variables for the tooltips: \code{NULL} (default) for none, a data
+frame whose columns have the attribute \code{"label"} (as in data imported with haven or
+labeled with labelled), usually the data of the model, or a character vector with the
+names of the variables as names. The vector can also contain latent variables. They have
+to be given here because lavaan does not keep the labels of the data. Variables without
+a label are shown by name only. Not used with \code{interactive = FALSE}.}
 }
 \value{
 A \code{ggplot2} object. A caption describes the points and the band; remove it with
 \code{+ ggplot2::labs(caption = NULL)}.
+
+With \code{interactive = TRUE}, an HTML widget of class \code{girafe}. Its tooltips show the
+residual correlation with its sign, standard error, z-statistic and p-values from
+\code{\link[=resid_cor]{resid_cor()}}. With a reference band they also show the median and the limit, which
+belong to the rank of the point and not to the pair.
 }
 \description{
 Draws a "hopper" plot of the \code{n_max} largest absolute residual correlations
@@ -140,6 +157,23 @@ In a panel with a single residual, the band is drawn as a bar and the median as 
 dashed segment. The band carries Monte Carlo error: set \code{seed} for a reproducible plot.
 }
 
+\section{Interactive version}{
+
+With \code{interactive = TRUE} the plot is an HTML widget, made with the package ggiraph. A
+tooltip appears when the mouse pointer is at a point. It shows the full names of the variables, their
+labels (argument \code{labels}), in multi-group models the group, and the rounded statistics
+of the point. The buttons below the plot zoom it and save it as a picture. The plot shrinks if
+the window is too low for it, so that all of it can be seen without scrolling.
+\itemize{
+\item The tooltips need HTML output: the Viewer of RStudio, a web browser or an HTML
+report. Use \code{interactive = FALSE} for static formats such as PDF and Word.
+\item The result is not a \code{ggplot2} object, so nothing can be added to it with \code{+}. Set the
+theme with \code{\link[ggplot2:theme_set]{ggplot2::theme_set()}} before the call.
+\item \code{\link[htmlwidgets:saveWidget]{htmlwidgets::saveWidget()}} saves the widget as an HTML file. A self-contained file has
+several megabytes, because ggiraph includes the fonts.
+}
+}
+
 \section{How to read the reference}{
 
 This is a test of exact fit, the hypothesis that the model holds exactly in
@@ -182,6 +216,15 @@ hopper_plot(fit, n_max = 10)
 # guide line at 0.10. n_draws = 2000 keeps the example fast; the default is 10000
 hopper_plot(fit, reference = "robust", cutoff = 0.10, n_draws = 2000, seed = 1)
 
+\dontshow{if (requireNamespace("ggiraph", quietly = TRUE)) withAutoprint(\{ # examplesIf}
+# Interactive version: names, labels and statistics in a tooltip
+items <- c(x1 = "Visual perception", x2 = "Cubes", x3 = "Lozenges",
+           x4 = "Paragraph comprehension", x5 = "Sentence completion",
+           x6 = "Word meaning", x7 = "Speeded addition",
+           x8 = "Speeded counting of dots",
+           x9 = "Speeded discrimination straight and curved capitals")
+hopper_plot(fit, interactive = TRUE, labels = items)
+\dontshow{\}) # examplesIf}
 }
 \references{
 Fife, D. A., Brunwasser, S., & Merkle, E. C. (n.d.). \emph{Seeing the impossible:
