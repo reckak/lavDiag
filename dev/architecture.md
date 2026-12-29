@@ -155,10 +155,10 @@ Two patterns recur everywhere:
 | `item_fit()` | `item_fit.R` | `item_fit_helpers.R`, `plausible_values_helpers.R`, `.ordinal_predict()`, `.set_future_plan()`, `.p_adjust_by_group()` | tibble; attribute `lavdiag_item_fit_meta` | `test-item_fit.R` |
 | `resid_cor()` | `resid_cor.R` | `.resid_type()`, `.resid_cor_table()`, `.resid_cor_p_values()` | tibble | `test-resid_cor.R` |
 | `modification_indices()` | `modification_indices.R` | `.mi_epc_se()`, `.mi_power()`, `.mi_decision()`, `.p_adjust_by_group()`, `.mi_check_*()` | tibble | `test-modification_indices.R` |
-| `modification_plot()` | `modification_plot.R` | `modification_indices()`, `.mi_plot_data()`, `.mi_plot_draw()`, `.mi_plot_caption()`, `plot_helpers.R`, `plot_interactive.R`, `.reorder_within()`, `.resid_ref_is_whole()` | ggplot, or `girafe` widget with `interactive = TRUE` | `test-modification_plot.R`, `test-plot_interactive.R` |
+| `modification_plot()` | `modification_plot.R` | `modification_indices()`, `.mi_plot_data()`, `.mi_plot_draw()`, `.mi_plot_caption()`, `plot_helpers.R`, `plot_interactive.R`, `plot_caption.R`, `.reorder_within()`, `.resid_ref_is_whole()` | ggplot, or `girafe` widget with `interactive = TRUE` | `test-modification_plot.R`, `test-plot_interactive.R` |
 | `resid_corrplot()` | `resid_corrplot.R` | `.resid_type()` | invisible `NULL`, or `recordedplot`(s) with `record = TRUE` | `test-resid_corrplot.R` |
-| `resid_qq()` | `resid_qq.R` | `resid_cor()`, `.is_single_group()`; `plot_interactive.R`; with a reference `resid_qq_helpers.R` and the parts of `resid_reference_helpers.R` | ggplot, or `girafe` widget with `interactive = TRUE` | `test-resid_qq.R`, `test-resid_qq_helpers.R`, `test-plot_interactive.R` |
-| `hopper_plot()` | `hopper_plot.R` | `.resid_ref_table()` (`resid_cor()`), `.hopper_plot_data()`, `plot_helpers.R`, `plot_interactive.R`, `.is_single_group()`, `.reorder_within()`; with a reference `hopper_plot_band.R`, `.hopper_reference()` | ggplot, or `girafe` widget with `interactive = TRUE` | `test-hopper_plot.R`, `test-plot_interactive.R` |
+| `resid_qq()` | `resid_qq.R` | `resid_cor()`, `.is_single_group()`; `plot_interactive.R`, `plot_caption.R`; with a reference `resid_qq_helpers.R` and the parts of `resid_reference_helpers.R` | ggplot, or `girafe` widget with `interactive = TRUE` | `test-resid_qq.R`, `test-resid_qq_helpers.R`, `test-plot_interactive.R` |
+| `hopper_plot()` | `hopper_plot.R` | `.resid_ref_table()` (`resid_cor()`), `.hopper_plot_data()`, `plot_helpers.R`, `plot_interactive.R`, `plot_caption.R`, `.is_single_group()`, `.reorder_within()`; with a reference `hopper_plot_band.R`, `.hopper_reference()` | ggplot, or `girafe` widget with `interactive = TRUE` | `test-hopper_plot.R`, `test-plot_interactive.R` |
 | `resid_reference()` | `resid_reference.R` | `resid_reference_helpers.R` (`.hopper_reference()`), `.is_single_group()` | tibble | `test-resid_reference.R`, `test-resid_reference_helpers.R` |
 | `parameter_estimates()` | `parameter_estimates.R` | | data frame in the style of `lavaan::parameterEstimates()` | `test-parameter_estimates.R` |
 | `plot_cfa()` | `plot_cfa.R` | `parameter_estimates()`, `.fnum()`, `.ci()`, `.rescale()`, `compute_xy.R`, `plot_cfa_helpers.R`, `plot_cfa_attached.R`, `plot_cfa_edit.R`, `plot_cfa_export.R`, `plot_cfa_svg.R`, `plot_cfa_tabs.R`, `.generate_node_labels()`, `.vis_network()` | list of visNetwork widgets, one per group, or one for all groups (`groups = "tabs"`) | `test-plot_cfa.R` |
@@ -187,6 +187,9 @@ Shared internal helpers:
 - `plot_interactive.R`, for `hopper_plot()`, `modification_plot()` and `resid_qq()`: arguments
   `interactive` and `labels`, text of the tooltips, layer of the points, widget. The only code that
   calls ggiraph, which is in Suggests. See "Interactive plots" below.
+- `plot_caption.R`, for the same three functions: `.plot_add_caption()` and the theme element that draws
+  italics and, in the interactive version, the explanation of the abbreviations. See "Text below the
+  plots" below.
 - `%||%` (`null_coalescing.R`), `.is_single_group()`, `.fnum()`, `.ci()`,
   `.rescale()`, `.reorder_within()`, `.cast_like()`.
 - `.ordinal_params()` and `.ordinal_predict()` (`ordinal_helpers.R`): the
@@ -917,8 +920,8 @@ builds a table with one row per point (`.hopper_plot_data()`, `.mi_plot_data()`)
 ### Interactive plots
 
 `hopper_plot()`, `modification_plot()` and `resid_qq()` have the arguments `interactive` and `labels`
-(`dev/decisions.md`, entry 57). The code is in `plot_interactive.R`. The plot is the same ggplot in both
-versions; only the layer of the points and the class of the result differ.
+(`dev/decisions.md`, entries 58 and 59). The code is in `plot_interactive.R`. The plot is the same ggplot in
+both versions; only the layer of the points, the text below the plot and the class of the result differ.
 
 1. `.plot_check_interactive()` runs with the checks of the arguments. It returns the labels
    (`.plot_item_labels()`: attribute `label` of the columns of a data frame, or a named character vector;
@@ -931,9 +934,14 @@ versions; only the layer of the points and the class of the result differ.
      sampling variance if there is a reference, and `z` in `resid_qq()` with a reference.
    - `.mi_tooltip()` uses the columns of `modification_indices()`, which `.mi_plot_data()` keeps. It
      leaves out `sepc_all` of variances and response scales.
-   - `.plot_tooltip()` joins the lines and leaves out those that are `NA`. Names, labels and values are
-     escaped once (`.escape_html()`). ggiraph encodes the text for the SVG attribute and decodes it in the
-     browser before it sets it as HTML, so nothing else must be encoded.
+   - `.tooltip_line()` joins several statistics of one line, each a symbol and a value, and leaves out
+     missing ones. The symbols in `.symbol_italic` become italic; no-break spaces keep a symbol and its
+     value in one line.
+   - `.plot_tooltip()` joins the lines and leaves out those that are `NA`. Its result has the attribute
+     `symbols`, the symbols that occur, from which `.tooltip_glossary()` makes the explanation below the
+     plot. The two therefore cannot disagree. Names, labels and values are escaped once
+     (`.escape_html()`). ggiraph encodes the text for the SVG attribute and decodes it in the browser
+     before it sets it as HTML, so nothing else must be encoded.
 3. `.plot_points()` draws `ggplot2::geom_point()`, or `ggiraph::geom_point_interactive()` if the data
    have the column `tooltip`. `data_id` is the number of the row, so that a pair that occurs in two groups
    is not highlighted in both.
@@ -944,6 +952,33 @@ versions; only the layer of the points and the class of the result differ.
    height from the ratio, so a `max-width` that depends on the height of the window (`100vh`), set by
    `htmlwidgets::onRender()`, keeps all of it visible. Its 55 pixels are the toolbar and the padding of
    the page, which the sizing policy sets to 10 pixels.
+
+### Text below the plots
+
+`.plot_add_caption()` (`plot_caption.R`) adds the caption to the three plots, static and interactive.
+`p$labels$caption` is an ordinary string. The theme element `plot.caption` gets the additional class
+`lavdiag_caption`, for which the package has a method of `ggplot2::element_grob()`.
+
+- **Order of the classes.** `"element_text"`, `"lavdiag_caption"`, `"ggplot2::element_text"`, ... ggplot2
+  4.0 merges a user's `element_text()` only into an element whose first class it inherits from, and it
+  has a method of `element_grob()` for `"ggplot2::element_text"`, but not for `"element_text"`. With our
+  class first, `theme(plot.caption = element_text(size = 12))` is an error; behind
+  `"ggplot2::element_text"`, our method is never called. If the element is replaced (also by
+  `theme_bw()`), or if ggplot2 has a method for the first class (versions before 4.0), the caption is
+  drawn as ordinary text.
+- **Static plots.** ggplot2 makes the grob; only its text is replaced by the parts of each line
+  (`makeContent.lavdiag_caption_text()`). Position and height are therefore those of ggplot2. Without a
+  p before a relation sign (`.caption_italic`), and for anything but a single string, nothing is
+  replaced.
+- **Interactive plots.** The glossary is an attribute of the element. `.caption_columns()` wraps both
+  columns for a width, with text sizes measured on the current device, and gives the caption the share
+  of the width that makes the row lowest. A line break of the caption after a comma, inside of a
+  sentence, counts as a space there. `heightDetails.lavdiag_caption_columns()` calls it when grid
+  computes the layout of the plot: the viewport is then that of the whole plot, so the width of the row
+  is known (minus the margins of the plot). `makeContent.lavdiag_caption_columns()` calls it again with
+  the width of the row when it is drawn.
+- **Theme of the session.** If `ggplot2::theme_get()` has `element_blank()` or an element of another
+  package as `plot.caption`, the caption is left to it, without italics and glossary.
 
 ## Reference for the largest residual correlations
 

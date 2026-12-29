@@ -63,19 +63,21 @@
 
 #' HTML of the tooltips
 #'
-#' The names, labels and values are escaped here, once. ggiraph encodes the result for the
-#' attribute of the SVG element itself and decodes it in the browser.
+#' The names, labels and values are escaped here and in `.tooltip_line()`, once. ggiraph encodes the
+#' result for the attribute of the SVG element itself and decodes it in the browser.
 #' @param heading Character vector, one element per point; the first line, in bold.
 #' @param variables List of character vectors as long as `heading`: the variables of each point.
 #'   `NA` for none.
 #' @param labels Result of `.plot_item_labels()`.
 #' @param group Group of each point, or `NULL` for a single group.
-#' @param lines List of further lines, each one a vector from `.tooltip_line()` or `NULL`. `NA`
-#'   leaves out the line of a point.
-#' @return Character vector as long as `heading`.
+#' @param lines List of further lines, each one a vector of HTML, e.g. from `.tooltip_line()`, or
+#'   `NULL`. `NA` leaves out the line of a point.
+#' @return Character vector as long as `heading`. The attribute `symbols` has the symbols that occur,
+#'   for `.tooltip_glossary()`.
 #' @keywords internal
 #' @noRd
 .plot_tooltip <- function(heading, variables, labels, group, lines) {
+  symbols <- unique(unlist(lapply(lines, attr, "symbols")))
   # One line for a variable that occurs twice, as in a variance
   used <- vector("list", length(variables))
   for (i in seq_along(variables)) {
@@ -89,19 +91,81 @@
     list(if (!is.null(group)) .escape_html(paste0("Group: ", group))),
     lines
   )
-  lines <- lines[!vapply(lines, is.null, NA)]
-  lines <- matrix(unlist(lines), nrow = length(heading))
-  enc2utf8(apply(lines, 1L, function(x) paste(x[!is.na(x)], collapse = "<br>")))
+  html <- enc2utf8(.paste_rows(lines, "<br>"))
+  attr(html, "symbols") <- symbols
+  html
 }
 
-#' One line of a tooltip for all points
-#' @param name Text before the colon, one for all points.
-#' @param value Character vector with the formatted values.
-#' @return Escaped HTML; `NA` where `value` is.
+#' Paste vectors element by element and leave out missing values
+#' @param x List of character vectors of the same length; `NULL` is left out.
+#' @param collapse Separator.
+#' @return Character vector; `NA` where all values are missing.
 #' @keywords internal
 #' @noRd
-.tooltip_line <- function(name, value) {
-  ifelse(is.na(value), NA_character_, .escape_html(paste0(name, ": ", value)))
+.paste_rows <- function(x, collapse) {
+  x <- x[!vapply(x, is.null, NA)]
+  if (!length(x)) return(NULL)
+  apply(matrix(unlist(x), ncol = length(x)), 1L, function(row) {
+    row <- row[!is.na(row)]
+    if (length(row)) paste(row, collapse = collapse) else NA_character_
+  })
+}
+
+#' One line of a tooltip with several statistics, for all points
+#'
+#' Every symbol stays together with its value when the browser wraps the line (no-break spaces).
+#' @param ... Character vectors with the formatted values, named by their symbols. `NULL` and `NA`
+#'   are left out. A value that starts with `<` or `[` has no equals sign.
+#' @return Character vector of HTML with italic symbols (`.symbol_italic`), `NA` where no value is
+#'   left, with the attribute `symbols`: the symbols with a value. `NULL` if all values are `NULL`.
+#' @keywords internal
+#' @noRd
+.tooltip_line <- function(...) {
+  values <- list(...)
+  values <- values[!vapply(values, function(x) is.null(x) || all(is.na(x)), NA)]
+  if (!length(values)) return(NULL)
+  html <- Map(function(symbol, value) {
+    sign   <- ifelse(grepl("^[<[]", value), " ", " = ")
+    symbol <- gsub(paste0("(", .symbol_italic, ")"), "<i>\\1</i>", .escape_html(symbol),
+                   perl = TRUE)
+    ifelse(is.na(value), NA_character_,
+           gsub(" ", "\u00a0", paste0(symbol, sign, .escape_html(value)), fixed = TRUE))
+  }, names(values), values)
+  structure(.paste_rows(html, ", "), symbols = names(values))
+}
+
+#' Explanation of the symbols in the tooltips, for the text below the plot
+#' @param tooltip Result of `.plot_tooltip()`.
+#' @param p_adjust Method of the correction of the p-values.
+#' @return Single string; a no-break space keeps a symbol and the equals sign together.
+#' @keywords internal
+#' @noRd
+.tooltip_glossary <- function(tooltip, p_adjust) {
+  symbols <- attr(tooltip, "symbols")
+  about <- c(
+    "res. r"     = "residual correlation",
+    "MI"         = "modification index",
+    "scaled MI"  = "scaled index, used for p",
+    "EPC"        = "expected parameter change",
+    "SE"         = "standard error",
+    "95% CI"     = "confidence interval",
+    "z"          = "z-statistic",
+    "expected z" = "quantile of the standard normal distribution",
+    "p"          = "p-value without correction",
+    "adj. p"     = if (p_adjust != "none") {
+      paste("p after the", .p_adjust_name(p_adjust), "correction")
+    },
+    "std. EPC"   = "standardized",
+    "delta"      = "smallest change that matters",
+    "Mdn"        = "median"
+  )
+  names(symbols) <- sub("^[0-9.]+% CI$", "95% CI", symbols)   # the level is that of the plot
+  about  <- about[names(about) %in% names(symbols)]
+  shown  <- c("95% CI" = "CI", "std. EPC" = "std.")
+  name   <- ifelse(names(about) %in% names(shown), shown[names(about)], names(about))
+  items  <- paste0(gsub(" ", "\u00a0", name, fixed = TRUE), "\u00a0= ", about)
+  if ("Decision" %in% symbols) items <- c(items, "decision based on p and power")
+  paste0("Tooltips: ", paste(items, collapse = "; "))
 }
 
 #' Format p-values for a tooltip
@@ -133,22 +197,6 @@
   sub("^-", "\u2013", vapply(x, one, "", USE.NAMES = FALSE))
 }
 
-#' Lines with the p-values of a point
-#' @param p_value,p_adjusted Numeric vectors, or `NULL` if there are no tests.
-#' @param p_adjust One of `stats::p.adjust.methods`; no corrected p-value for `"none"`.
-#' @return List for the argument `lines` of `.plot_tooltip()`.
-#' @keywords internal
-#' @noRd
-.tooltip_p_lines <- function(p_value, p_adjusted, p_adjust) {
-  if (is.null(p_value)) return(NULL)
-  list(
-    .tooltip_line("p", .tooltip_p(p_value)),
-    if (p_adjust != "none") .tooltip_line(
-      paste0("Corrected p (", .p_adjust_name(p_adjust), ")"), .tooltip_p(p_adjusted)
-    )
-  )
-}
-
 #' Tooltips of residual correlations, for hopper_plot() and resid_qq()
 #' @param df Data of the points with the columns `pair` and, with several groups, `group`.
 #' @param tab Tibble from [resid_cor()]. Its rows are matched to those of `df` by group and pair;
@@ -159,28 +207,30 @@
 #' @param cor,z Values to show instead of those of `tab`.
 #' @param quantile Theoretical quantiles, or `NULL` to leave them out.
 #' @param reference List of further lines, see `.plot_tooltip()`.
-#' @return Character vector with one element per row of `df`.
+#' @return See `.plot_tooltip()`.
 #' @keywords internal
 #' @noRd
 .resid_tooltip <- function(df, tab, p_adjust, labels, multi_group, cor = NULL, z = NULL,
                            quantile = NULL, reference = NULL) {
   tab <- tab[.resid_ref_match(.resid_ref_row_groups(df), df$pair,
                               .resid_ref_row_groups(tab), tab$pair), ]
-  se  <- tab[["se"]]
-  z   <- z %||% tab[["z"]]
+  number <- function(x, digits) if (!is.null(x)) .fnum(x, digits)
+  z      <- number(z %||% tab[["z"]], 2)
+  p      <- if (!is.null(tab[["p_value"]])) .tooltip_p(tab$p_value)
+  p_adj  <- if (!is.null(p) && p_adjust != "none") .tooltip_p(tab$p_adjusted)
   .plot_tooltip(
     heading   = df$pair,
     variables = list(tab$v1, tab$v2),
     labels    = labels,
     group     = if (multi_group) df$group,
     lines     = c(
-      list(
-        .tooltip_line("Residual correlation", .fnum(cor %||% tab$cor, 3)),
-        if (!is.null(se)) .tooltip_line("SE", .fnum(se, 3)),
-        if (!is.null(z)) .tooltip_line("z", .fnum(z, 2)),
-        if (!is.null(quantile)) .tooltip_line("Theoretical quantile", .fnum(quantile, 2))
-      ),
-      .tooltip_p_lines(tab[["p_value"]], tab[["p_adjusted"]], p_adjust),
+      list(.tooltip_line("res. r" = number(cor %||% tab$cor, 3), SE = number(tab[["se"]], 3))),
+      if (is.null(quantile)) {
+        list(.tooltip_line(z = z, p = p, "adj. p" = p_adj))
+      } else {
+        list(.tooltip_line(z = z, "expected z" = number(quantile, 2)),
+             .tooltip_line(p = p, "adj. p" = p_adj))
+      },
       reference
     )
   )
@@ -190,18 +240,17 @@
 #'
 #' The heading says that median and limit belong to the rank and not to the pair.
 #' @param df Tibble from `.hopper_plot_data()`.
-#' @param band,level Arguments of [hopper_plot()].
+#' @param level Argument of [hopper_plot()].
 #' @return List for the argument `lines` of `.plot_tooltip()`, or `NULL` without a reference.
 #' @keywords internal
 #' @noRd
-.hopper_tooltip_reference <- function(df, band, level) {
+.hopper_tooltip_reference <- function(df, level) {
   if (is.null(df[["limit"]])) return(NULL)
-  limit <- paste0(if (band == "simultaneous") "Simultaneous " else "Pointwise ",
-                  format(100 * level), "% limit")
+  limits <- stats::setNames(list(.fnum(df$median, 3), .fnum(df$limit, 3)),
+                            c("Mdn", paste0(format(100 * level), "% limit")))
   list(
-    paste0("<i>Absolute residual of rank ", df$rank, " in a correct model</i>"),
-    .tooltip_line("Median", .fnum(df$median, 3)),
-    .tooltip_line(limit, .fnum(df$limit, 3))
+    paste0("Rank ", df$rank, " in a correct model:"),
+    do.call(.tooltip_line, limits)
   )
 }
 
@@ -213,13 +262,21 @@
 #' @keywords internal
 #' @noRd
 .resid_qq_tooltip_reference <- function(ref, level) {
-  limits <- ifelse(is.na(ref$lower), NA_character_,
-                   paste(.fnum(ref$lower, 2), "to", .fnum(ref$upper, 2)))
-  list(
-    rep("<i>z at this position in a correct model</i>", nrow(ref)),
-    .tooltip_line("Median", .fnum(ref$median, 2)),
-    .tooltip_line(paste0("Simultaneous ", format(100 * level), "% limits"), limits)
+  limits <- stats::setNames(
+    list(.fnum(ref$median, 2), .tooltip_interval(ref$lower, ref$upper, .fnum)),
+    c("Mdn", paste0(format(100 * level), "% limits"))
   )
+  list(rep("In a correct model:", nrow(ref)), do.call(.tooltip_line, limits))
+}
+
+#' Format the two limits of an interval
+#' @param lower,upper Numeric vectors.
+#' @param format Function that formats a numeric vector.
+#' @return Character vector such as `"[0.12, 0.34]"`; `NA` where `lower` is missing.
+#' @keywords internal
+#' @noRd
+.tooltip_interval <- function(lower, upper, format) {
+  ifelse(is.na(lower), NA_character_, paste0("[", format(lower), ", ", format(upper), "]"))
 }
 
 #' Tooltips of modification_plot()
@@ -231,25 +288,26 @@
 #' @param p_adjust,level Arguments of [modification_plot()].
 #' @param labels Result of `.plot_item_labels()`.
 #' @param multi_group `TRUE` to show the group.
-#' @return Character vector with one element per row of `df`.
+#' @return See `.plot_tooltip()`.
 #' @keywords internal
 #' @noRd
 .mi_tooltip <- function(df, p_adjust, level, labels, multi_group) {
-  epc <- .tooltip_signif(df$epc)
-  epc <- ifelse(
-    is.na(df$epc_se), epc,
-    paste0(epc, " (SE ", .tooltip_signif(df$epc_se), ", ", format(100 * level), "% CI ",
-           .tooltip_signif(df$epc_lower), " to ", .tooltip_signif(df$epc_upper), ")")
-  )
   sepc  <- ifelse(df$lhs == df$rhs, NA_real_, df$sepc_all)
   delta <- vapply(df$delta, function(x) if (is.na(x)) NA_character_ else format(x, nsmall = 2), "")
   # Short forms of the meanings in the help page of modification_indices()
   decision <- c(
-    "m"      = "misspecification",
-    "nm"     = "no misspecification",
-    "epc:m"  = "misspecification, EPC above delta",
-    "epc:nm" = "no relevant misspecification, EPC not above delta",
-    "i"      = "inconclusive, too little information"
+    "m"      = "misspecified",
+    "nm"     = "not misspecified",
+    "epc:m"  = "misspecified, |std. EPC| > delta",
+    "epc:nm" = "not relevant, |std. EPC| \u2264 delta",
+    "i"      = "inconclusive"
+  )
+  decision <- .escape_html(paste("Decision:", unname(decision[df$decision])))
+  decision[is.na(df$decision)] <- NA
+  epc <- stats::setNames(
+    list(.tooltip_signif(df$epc), .tooltip_signif(df$epc_se),
+         .tooltip_interval(df$epc_lower, df$epc_upper, .tooltip_signif)),
+    c("EPC", "SE", paste0(format(100 * level), "% CI"))
   )
   .plot_tooltip(
     heading   = trimws(paste(df$lhs, df$op, df$rhs)),
@@ -257,19 +315,13 @@
     variables = list(df$lhs, ifelse(df$op == "|", NA, df$rhs)),
     labels    = labels,
     group     = if (multi_group) df$group,
-    lines     = c(
-      list(
-        .tooltip_line("Modification index", .fnum(df$mi, 2)),
-        .tooltip_line("Scaled modification index", .fnum(df$mi_scaled, 2))
-      ),
-      .tooltip_p_lines(df$p_value, df$p_adjusted, p_adjust),
-      list(
-        .tooltip_line("EPC", epc),
-        .tooltip_line("Standardized EPC", .fnum(sepc, 3)),
-        .tooltip_line("Delta", delta),
-        .tooltip_line("Power", .fnum(df$power, 2)),
-        .tooltip_line("Decision (p and power)", unname(decision[df$decision]))
-      )
+    lines     = list(
+      .tooltip_line(MI = .fnum(df$mi, 2), "scaled MI" = .fnum(df$mi_scaled, 2)),
+      .tooltip_line(p = .tooltip_p(df$p_value),
+                    "adj. p" = if (p_adjust != "none") .tooltip_p(df$p_adjusted)),
+      do.call(.tooltip_line, epc),
+      .tooltip_line("std. EPC" = .fnum(sepc, 3), delta = delta, power = .fnum(df$power, 2)),
+      structure(decision, symbols = if (!all(is.na(decision))) "Decision")
     )
   )
 }

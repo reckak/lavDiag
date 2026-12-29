@@ -70,11 +70,14 @@
 * New argument `interactive`. `TRUE` returns an HTML widget instead of a `ggplot2` object. A
   tooltip at each point shows the full names of the variables, the group and the rounded
   statistics of `resid_cor()` or `modification_indices()`, with a reference band also its median
-  and limits. The default, `FALSE`, returns the same plots as before.
+  and limits. The abbreviations in the tooltips are explained on the left below the plot. The
+  default, `FALSE`, returns a `ggplot2` object as before.
 * New argument `labels` for the labels of the variables in the tooltips: a data frame whose
   columns have the attribute `"label"` (as in data imported with haven), or a named character
   vector.
 * The interactive version needs the package ggiraph, which is only suggested.
+* The *p* in the captions of the three plots is italic, as APA style asks for, also in the static
+  plots. The text of the captions does not change.
 
 ### `plot_cfa()`: tree as the default, curved covariances, variances, intercepts and tabs for groups
 

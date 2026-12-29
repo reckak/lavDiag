@@ -61,7 +61,8 @@ a label are shown by name only. Not used with \code{interactive = FALSE}.}
 }
 \value{
 A \code{ggplot2} object. With a reference, its data are the plotted points with the
-median and the limits of the band.
+median and the limits of the band. The \emph{p} in the caption is italic unless you change the
+theme element \code{plot.caption} or add a complete theme such as \code{\link[ggplot2:theme_bw]{ggplot2::theme_bw()}}.
 
 With \code{interactive = TRUE}, an HTML widget of class \code{girafe}. Every point has a tooltip,
 also those without a label in the plot. It shows the residual correlation, its standard
@@ -303,8 +304,9 @@ reference in this plot. Everything else is an error, not a silent approximation.
 With \code{interactive = TRUE} the plot is an HTML widget, made with the package ggiraph. A
 tooltip appears when the mouse pointer is at a point. It shows the full names of the variables, their
 labels (argument \code{labels}), in multi-group models the group, and the rounded statistics
-of the point. The buttons below the plot zoom it and save it as a picture. The plot shrinks if
-the window is too low for it, so that all of it can be seen without scrolling.
+of the point. The text on the left below the plot explains the abbreviations in the tooltips.
+The buttons below it zoom the plot and save it as a picture. The plot shrinks if the window is
+too low for it, so that all of it can be seen without scrolling.
 \itemize{
 \item The tooltips need HTML output: the Viewer of RStudio, a web browser or an HTML
 report. Use \code{interactive = FALSE} for static formats such as PDF and Word.

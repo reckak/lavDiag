@@ -1139,7 +1139,7 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
   `p_adjust` was proposed by the agent in the conversation; the maintainer was told and did not object
   before the pull request.
 
-### 57. `hopper_plot()`, `modification_plot()` and `resid_qq()`: interactive version with ggiraph
+### 58. `hopper_plot()`, `modification_plot()` and `resid_qq()`: interactive version with ggiraph
 
 - **Date:** 2026-12-29.
 - **Decision:** two new arguments at the end of the three functions:
@@ -1187,6 +1187,43 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
   `geom2trace.default()` warns and returns an empty layer; it was not run.
 - **Decided by:** the maintainer: the package, the source of the labels and the argument. The rest: the
   implementer.
+- **Later change:** shorter tooltips with abbreviations, explained below the plot (entry 59).
+
+### 59. Interactive plots: short tooltips, explained below the plot; italics in APA style
+
+- **Date:** 2026-12-29.
+- **Decision:**
+  - The tooltips group related statistics in one line and use abbreviations, e.g.
+    `z = –4.02, p < 0.001, adj. p = 0.002`. The numbers and their rounding stay as in entry 58.
+  - The text below an interactive plot has two columns: on the left the abbreviations that occur in its
+    tooltips, on the right the caption of the static plot.
+  - Statistical symbols (*r*, *SE*, *z*, *p*, *Mdn*) are italic in the tooltips and in their explanation. The
+    *p* in the captions is italic in the static plots too.
+- **Why:** with one statistic per line, a tooltip had up to 13 lines and covered much of the plot.
+- **Alternatives:**
+  - two or three long lines. Rejected: related numbers are harder to find;
+  - italics only in the interactive version. Rejected by the maintainer;
+  - ggtext or marquee, which draw formatted captions. Rejected: a dependency for one letter. `grid`, which
+    is part of R, is enough;
+  - a caption as a plotmath expression. Rejected: it cannot align several lines.
+- **Consequences:**
+  - `grid` is in Imports.
+  - The caption stays an ordinary string, but the plots have a theme element of their own for it. If a
+    user replaces it, also with a complete theme such as `theme_bw()`, the p is no longer italic. Nothing
+    else changes.
+- **Details of the implementation**, chosen by the implementer:
+  - The class of the element is second, behind `"element_text"` and before `"ggplot2::element_text"`
+    (reasons in `dev/architecture.md`, "Text below the plots"). With the own class first, a user's
+    `theme(plot.caption = element_text(size = 12))` is an error.
+  - The explanation begins with "Tooltips:", because the abbreviations do not occur in the plot itself.
+  - The caption on the right is aligned on the left within its column, unlike in the static plot, so that
+    the beginnings of the sentences can be seen when lines are broken.
+  - The decision is given in one or a few words. That it uses the uncorrected p-value is said below the plot.
+- **Evidence:** `test-plot_interactive.R` compares the tooltips with the tables, and the explained
+  abbreviations with those of the tooltips, and checks the drawn caption, changes of the theme and the
+  wrapping of the columns.
+- **Decided by:** the maintainer: the grouping, the place of the explanation and the italics in static plots.
+  The details: the implementer.
 
 ## Path diagrams
 

@@ -1,6 +1,7 @@
-# interactive = TRUE and `labels` of hopper_plot(), modification_plot() and resid_qq(). The
-# plots themselves are tested in the files of the three functions; here the tooltips are read
-# from the finished widget and compared with resid_cor() and modification_indices().
+# interactive = TRUE and `labels` of hopper_plot(), modification_plot() and resid_qq(), and the text
+# below the plots (plot_caption.R). The plots themselves are tested in the files of the three
+# functions; here the tooltips are read from the finished widget and compared with resid_cor()
+# and modification_indices().
 
 # Fits that several tests need, each computed once
 pi_cache <- new.env()
@@ -39,20 +40,37 @@ expect_heights <- function(w, value) {
   expect_equal(stats::cor(y, value), -1, tolerance = 1e-4)   # y runs downwards in SVG
 }
 
-# The lines of each tooltip as the reader sees them
+# The lines of each tooltip as the reader sees them. No-break spaces inside of a statistic stay.
 pi_lines <- function(w) {
   lapply(strsplit(pi_tooltips(w), "<br>", fixed = TRUE), function(x) {
     pi_decode(gsub("</?[bi]>", "", x))
   })
 }
+pi_spaces <- function(x) gsub("\u00a0", " ", as.vector(x), fixed = TRUE)
 
-# Numbers after `name` in the lines of each tooltip; NA without such a line
-pi_number <- function(lines, name) {
+# What follows the symbol `name` in each tooltip, e.g. "0.012" or "[0.1, 0.2]"; NA without it. The
+# statistics of a line are separated by a comma and an ordinary space.
+pi_value <- function(lines, name) {
   vapply(lines, function(x) {
-    x <- x[startsWith(x, paste0(name, ": "))]
-    if (!length(x)) return(NA_real_)
-    as.numeric(sub("\u2013", "-", sub("^< ", "", sub(" \\(.*", "", sub("^[^:]*: ", "", x)))))
-  }, 0)
+    x <- pi_spaces(unlist(strsplit(x, ", ", fixed = TRUE)))
+    x <- x[startsWith(x, paste0(name, " ")) & grepl("^ (=|<|\\[)", substring(x, nchar(name) + 1L))]
+    if (length(x)) sub("^= ", "", substring(x, nchar(name) + 2L)) else NA_character_
+  }, "")
+}
+pi_number <- function(lines, name) {
+  as.numeric(sub("\u2013", "-", sub("^< ", "", pi_value(lines, name))))
+}
+pi_interval <- function(lower, upper, format) {
+  ifelse(is.na(lower), NA, paste0("[", format(lower), ", ", format(upper), "]"))
+}
+
+# The abbreviations that are explained below the plot
+pi_glossary <- function(w) {
+  x <- regmatches(w$x$html, gregexpr("<text[^>]*>[^<]*", w$x$html))[[1]]
+  x <- paste(sub("^[^>]*>", "", x), collapse = " ")
+  x <- sub("(Expected under|Dashed line|Filled points|Open points|No tests).*", "",
+           sub(".*Tooltips: ", "", x))
+  trimws(sub(" = .*", "", strsplit(x, ";", fixed = TRUE)[[1]]))
 }
 pi_first <- function(lines) vapply(lines, `[`, "", 1L)
 pi_group <- function(lines) {
@@ -120,16 +138,16 @@ test_that("hopper_plot(): a tooltip has the labels and statistics of its pair", 
   r <- resid_cor(fit)[1, ]
   expect_identical(r$pair, "x2-x7")
   num <- function(x, digits) sub("-", "\u2013", sprintf(paste0("%.", digits, "f"), x))
-  expect_identical(pi_lines(w)[[1]], c(
+  expect_identical(pi_spaces(pi_lines(w)[[1]]), c(
     "x2-x7",
     paste("x2:", labels[["x2"]]),
     "x7: Speeded addition",
-    paste("Residual correlation:", num(r$cor, 3)),
-    paste("SE:", num(r$se, 3)),
-    paste("z:", num(r$z, 2)),
-    "p: < 0.001",
-    paste("Corrected p (Holm):", num(r$p_adjusted, 3))
+    paste0("res. r = ", num(r$cor, 3), ", SE = ", num(r$se, 3)),
+    paste0("z = ", num(r$z, 2), ", p < 0.001, adj. p = ", num(r$p_adjusted, 3))
   ))
+  # APA style: symbols in italics; a symbol stays in the line of its value
+  expect_match(pi_tooltips(w)[1], "adj.\u00a0<i>p</i>\u00a0=\u00a00.", fixed = TRUE)
+  expect_identical(pi_glossary(w), c("res. r", "SE", "z", "p", "adj. p"))
 })
 
 test_that("hopper_plot() with a reference: groups, median and limit of the rank", {
@@ -139,7 +157,8 @@ test_that("hopper_plot() with a reference: groups, median and limit of the rank"
   args <- list(fit, n_max = 36, reference = "robust", n_draws = 100, seed = 1)
   w   <- do.call(hopper_plot, c(args, interactive = TRUE, p_adjust = "BH"))
   x   <- pi_lines(w)
-  expect_heights(w, abs(pi_number(x, "Residual correlation")))
+  expect_heights(w, abs(pi_number(x, "res. r")))
+  expect_identical(pi_glossary(w), c("res. r", "SE", "z", "p", "adj. p", "Mdn"))
   ref <- do.call(resid_reference, args)
   tab <- resid_cor(fit, p_adjust = "BH")
 
@@ -148,14 +167,14 @@ test_that("hopper_plot() with a reference: groups, median and limit of the rank"
   expect_setequal(key, paste(tab$group, tab$pair))
   tab <- tab[match(key, paste(tab$group, tab$pair)), ]
   ref <- ref[match(key, paste(ref$group, ref$pair)), ]
-  expect_equal(pi_number(x, "Residual correlation"), round(tab$cor, 3))
+  expect_equal(pi_number(x, "res. r"), round(tab$cor, 3))
   expect_equal(pi_number(x, "SE"), round(tab$se, 3))
   expect_equal(pi_number(x, "z"), round(tab$z, 2))
   expect_equal(pi_number(x, "p"), round(pi_p(tab$p_value), 3))
-  expect_equal(pi_number(x, "Corrected p (Benjamini-Hochberg)"), round(pi_p(tab$p_adjusted), 3))
-  expect_equal(pi_number(x, "Median"), round(ref$median, 3))
-  expect_equal(pi_number(x, "Simultaneous 95% limit"), round(ref$simultaneous, 3))
-  heading <- paste("Absolute residual of rank", ref$rank, "in a correct model")
+  expect_equal(pi_number(x, "adj. p"), round(pi_p(tab$p_adjusted), 3))
+  expect_equal(pi_number(x, "Mdn"), round(ref$median, 3))
+  expect_equal(pi_number(x, "95% limit"), round(ref$simultaneous, 3))
+  heading <- paste0("Rank ", ref$rank, " in a correct model:")
   expect_true(all(mapply(function(line, l) line %in% l, heading, x)))
 })
 
@@ -169,31 +188,32 @@ test_that("modification_plot(): the tooltips have the numbers of modification_in
   w   <- modification_plot(fit, n_max = 100, interactive = TRUE,
                            labels = c(visual = "Visual ability", x9 = "Capitals"))
   x   <- pi_lines(w)
-  expect_heights(w, pi_number(x, "Scaled modification index"))
+  expect_heights(w, pi_number(x, "scaled MI"))
+  expect_identical(pi_glossary(w), c("MI", "scaled MI", "EPC", "SE", "CI", "p", "adj. p", "std.",
+                                     "delta", "decision based on p and power"))
   key <- paste(pi_group(x), pi_first(x))
   par <- paste(tab$group, tab$lhs, tab$op, tab$rhs)
   expect_setequal(key, par)
   tab <- tab[match(key, par), ]
-  expect_equal(pi_number(x, "Modification index"), round(tab$mi, 2))
-  expect_equal(pi_number(x, "Scaled modification index"), round(tab$mi_scaled, 2))
+  expect_equal(pi_number(x, "MI"), round(tab$mi, 2))
+  expect_equal(pi_number(x, "scaled MI"), round(tab$mi_scaled, 2))
   expect_equal(pi_number(x, "p"), round(pi_p(tab$p_value), 3))
-  expect_equal(pi_number(x, "Corrected p (Holm)"), round(pi_p(tab$p_adjusted), 3))
+  expect_equal(pi_number(x, "adj. p"), round(pi_p(tab$p_adjusted), 3))
   expect_equal(pi_number(x, "EPC"), signif(tab$epc, 3))
-  expect_equal(pi_number(x, "Standardized EPC"), round(tab$sepc_all, 3))
-  expect_equal(pi_number(x, "Delta"), tab$delta)
-  expect_equal(pi_number(x, "Power"), round(tab$power, 2))
+  expect_equal(pi_number(x, "SE"), signif(tab$epc_se, 3))
+  expect_identical(pi_value(x, "95% CI"),
+                   pi_interval(tab$epc_lower, tab$epc_upper, .tooltip_signif))
+  expect_equal(pi_number(x, "std. EPC"), round(tab$sepc_all, 3))
+  expect_equal(pi_number(x, "delta"), tab$delta)
+  expect_equal(pi_number(x, "power"), round(tab$power, 2))
+  decision <- c("m" = "misspecified", "nm" = "not misspecified", "i" = "inconclusive",
+                "epc:m" = "misspecified, |std. EPC| > delta",
+                "epc:nm" = "not relevant, |std. EPC| \u2264 delta")
+  expect_identical(vapply(x, function(l) l[startsWith(l, "Decision: ")], ""),
+                   paste("Decision:", decision[tab$decision]))
 
   i <- which(key == "Grant-White visual =~ x9")
   expect_identical(x[[i]][2:4], c("visual: Visual ability", "x9: Capitals", "Group: Grant-White"))
-  epc <- signif(unlist(tab[i, c("epc", "epc_se", "epc_lower", "epc_upper")]), 3)
-  expect_equal(
-    as.numeric(regmatches(x[[i]], gregexpr("[0-9.]+(?!%|[0-9.])", x[[i]], perl = TRUE))[[
-      which(startsWith(x[[i]], "EPC"))
-    ]]),
-    unname(epc)
-  )
-  expect_identical(tab$decision[i], "epc:m")
-  expect_true("Decision (p and power): misspecification, EPC above delta" %in% x[[i]])
 })
 
 test_that("tooltips leave out what does not exist", {
@@ -205,15 +225,22 @@ test_that("tooltips leave out what does not exist", {
   )
   labels <- c(x1 = "Item", t1 = "not a variable here")
   # sepc_all of a variance is no standardized change; a variable has one line
+  tip <- .mi_tooltip(df, "none", 0.95, labels, FALSE)
   expect_identical(
-    .mi_tooltip(df, "none", 0.95, labels, FALSE),
-    paste0("<b>x1 ", c("~~ x1", "| t1"),
-           "</b><br>x1: Item<br>Modification index: 4.00<br>EPC: \u20130.500")
+    pi_spaces(tip),
+    paste0("<b>x1 ", c("~~ x1", "| t1"), "</b><br>x1: Item<br>MI = 4.00<br>EPC = \u20130.500")
   )
+  expect_identical(
+    pi_spaces(.tooltip_glossary(tip, "none")),
+    "Tooltips: MI = modification index; EPC = expected parameter change"
+  )
+  # A value that is missing for one point only
+  expect_identical(pi_spaces(.tooltip_line(z = c("1.00", NA), p = c("< 0.001", "0.012"))),
+                   c("<i>z</i> = 1.00, <i>p</i> &lt; 0.001", "<i>p</i> = 0.012"))
   # lavaan returned neither standard errors nor z
   tab <- tibble::tibble(v1 = "x1", v2 = "x2", pair = "x1-x2", cor = 0.1, abs_cor = 0.1)
-  expect_identical(.resid_tooltip(tab, tab, "holm", NULL, FALSE),
-                   "<b>x1-x2</b><br>Residual correlation: 0.100")
+  expect_identical(pi_spaces(.resid_tooltip(tab, tab, "holm", NULL, FALSE)),
+                   "<b>x1-x2</b><br>res. <i>r</i> = 0.100")
 })
 
 # ---- resid_qq() ------------------------------------------------------------------
@@ -233,22 +260,18 @@ test_that("resid_qq(): the tooltips belong to the points, with and without a ref
     expect_setequal(key, paste(tab$group, tab$pair))
     r <- tab[match(key, paste(tab$group, tab$pair)), ]
     e <- ref[match(key, paste(ref$group, ref$pair)), ]
-    expect_equal(pi_number(x, "Residual correlation"), round(r$cor, 3))
+    expect_equal(pi_number(x, "res. r"), round(r$cor, 3))
     expect_equal(pi_number(x, "SE"), round(r$se, 3))
     expect_equal(pi_number(x, "z"), round(r$z, 2))
-    expect_equal(pi_number(x, "Theoretical quantile"), round(e$expected, 2))
-    expect_equal(pi_number(x, "Corrected p (Holm)"), round(pi_p(r$p_adjusted), 3))
+    expect_equal(pi_number(x, "expected z"), round(e$expected, 2))
+    expect_equal(pi_number(x, "adj. p"), round(pi_p(r$p_adjusted), 3))
+    expect_identical(pi_glossary(w), c("res. r", "SE", "z", "expected z", "p", "adj. p",
+                                       if (reference != "none") "Mdn"))
     expect_identical(vapply(x, function(l) "x1: Visual perception" %in% l, NA), r$v1 == "x1")
   }
   # the last pass had a reference; only the points of the tails have limits
-  expect_equal(pi_number(x, "Median"), round(e$median, 2))
-  limits <- vapply(x, function(l) {
-    paste(l[startsWith(l, "Simultaneous 95% limits")], collapse = "")
-  }, "")
-  expect_identical(limits, ifelse(
-    is.na(e$lower), "",
-    paste0("Simultaneous 95% limits: ", .fnum(e$lower), " to ", .fnum(e$upper))
-  ))
+  expect_equal(pi_number(x, "Mdn"), round(e$median, 2))
+  expect_identical(pi_value(x, "95% limits"), pi_interval(e$lower, e$upper, .fnum))
 })
 
 test_that("resid_qq() for a single group: z computed from the standard errors, random numbers", {
@@ -259,12 +282,87 @@ test_that("resid_qq() for a single group: z computed from the standard errors, r
   local_mocked_bindings(resid_cor = function(...) tab)
   set.seed(1)
   state <- .Random.seed
-  x <- pi_lines(resid_qq(fit, interactive = TRUE))
+  w <- resid_qq(fit, interactive = TRUE)
+  x <- pi_lines(w)
   # ggrepel draws random numbers for the positions of its labels
   expect_identical(.Random.seed, state)
   i <- match(pi_first(x), tab$pair)
   expect_equal(pi_number(x, "z"), round((tab$cor / tab$se)[i], 2))
-  expect_false(any(startsWith(unlist(x), "p: ")))
+  expect_true(all(is.na(pi_value(x, "p"))))
+  expect_identical(pi_glossary(w), c("res. r", "SE", "z", "expected z"))
+})
+
+# ---- Text below the plot -------------------------------------------------------------
+
+# Grob of the caption in a plot
+pi_caption <- function(p) {
+  g <- ggplot2::ggplotGrob(p)
+  g$grobs[[which(g$layout$name == "caption")]]
+}
+
+test_that("p is italic in the caption, whose label stays a string", {
+  withr::local_pdf(NULL)
+  p <- hopper_plot(pi_fit("ml"))
+  label <- "Filled points: p < 0.05 after the Holm correction for 36 tests"
+  expect_identical(p$labels$caption, label)
+  parts <- grid::makeContent(pi_caption(p)$children[[1]])$children
+  expect_identical(vapply(parts, function(x) x$label, "", USE.NAMES = FALSE),
+                   c("Filled points:", "p", sub(".* p ", "", label)))
+  expect_identical(vapply(parts, function(x) x$gp$font == 3L, NA, USE.NAMES = FALSE),
+                   c(FALSE, TRUE, FALSE))
+  # The row is as high as ggplot2 makes it for an ordinary caption
+  plain  <- p + ggplot2::theme_grey()
+  height <- function(p) grid::convertHeight(grid::grobHeight(pi_caption(p)), "cm", valueOnly = TRUE)
+  expect_equal(height(p), height(plain))
+
+  # Changes of the user: an ordinary caption where the element is replaced, and no error
+  small <- ggplot2::theme(plot.caption = ggplot2::element_text(size = 6))
+  expect_lt(height(p + small), height(p))
+  expect_s3_class(pi_caption(plain)$children[[1]], "text")
+  expect_s3_class(pi_caption(p + ggplot2::labs(caption = "top = 1"))$children[[1]], "text")
+  expect_s3_class(pi_caption(p + ggplot2::labs(caption = quote(p < x)))$children[[1]], "text")
+
+  # The theme of the session can leave out captions
+  old <- ggplot2::theme_set(
+    ggplot2::theme_grey() + ggplot2::theme(plot.caption = ggplot2::element_blank())
+  )
+  withr::defer(ggplot2::theme_set(old))
+  expect_s3_class(pi_caption(hopper_plot(pi_fit("ml"))), "zeroGrob")
+})
+
+test_that("the two columns below an interactive plot wrap and do not overlap", {
+  withr::local_pdf(NULL, width = 8, height = 5)
+  glossary <- paste0("Tooltips: ", strrep("MI = modification index; ", 8), "SE\u00a0= error")
+  caption  <- paste0("Dashed line: critical value of one test\nFilled points: p < 0.05 after the ",
+                     "Benjamini-Hochberg correction for 54 tests in each group")
+  x <- pi_caption(.plot_add_caption(ggplot2::ggplot(), caption, glossary))
+  text <- function(lines) {
+    paste(vapply(lines, function(l) paste(l$text, collapse = " "), ""), collapse = " ")
+  }
+  n <- integer()
+  for (width in c(7.8, 4.8)) {
+    cols   <- .caption_columns(x, width)
+    widths <- lapply(cols[c("left", "right")], .caption_line_widths, cols$sizes[["space"]])
+    expect_lt(max(widths$left) + max(widths$right), width)
+    # nothing is lost
+    expect_identical(text(cols$left), sub("\u00a0", " ", glossary))
+    expect_identical(text(cols$right), sub("\n", " ", caption))
+    n <- c(n, max(lengths(cols[c("left", "right")])))
+  }
+  expect_gt(n[2], n[1])
+  # a break after a comma is inside of a sentence and does not stay, other breaks do
+  x$caption <- "a:\nb,\nc"
+  expect_identical(vapply(.caption_columns(x, 7.8)$right, function(l) text(list(l)), ""),
+                   c("a:", "b, c"))
+  x$caption <- caption
+  # The row of the plot has the height of the wrapped text, here for a width of 8 and of 5 inches
+  height <- function(width) {
+    grid::pushViewport(grid::viewport(width = grid::unit(width, "inches")))
+    on.exit(grid::popViewport())
+    grid::convertHeight(grid::grobHeight(x), "inches", valueOnly = TRUE)
+  }
+  line <- .caption_sizes(x$text_gp)[["line"]]
+  expect_equal(height(5) - height(8), (n[2] - n[1]) * line, tolerance = 0.01)
 })
 
 # ---- The widget --------------------------------------------------------------------

@@ -61,8 +61,9 @@
 #' With `interactive = TRUE` the plot is an HTML widget, made with the package ggiraph. A
 #' tooltip appears when the mouse pointer is at a point. It shows the full names of the variables, their
 #' labels (argument `labels`), in multi-group models the group, and the rounded statistics
-#' of the point. The buttons below the plot zoom it and save it as a picture. The plot shrinks if
-#' the window is too low for it, so that all of it can be seen without scrolling.
+#' of the point. The text on the left below the plot explains the abbreviations in the tooltips.
+#' The buttons below it zoom the plot and save it as a picture. The plot shrinks if the window is
+#' too low for it, so that all of it can be seen without scrolling.
 #'
 #' * The tooltips need HTML output: the Viewer of RStudio, a web browser or an HTML
 #'   report. Use `interactive = FALSE` for static formats such as PDF and Word.
@@ -120,7 +121,8 @@
 #'   a label are shown by name only. Not used with `interactive = FALSE`.
 #'
 #' @return A `ggplot2` object. A caption describes the points and the band; remove it with
-#'   `+ ggplot2::labs(caption = NULL)`.
+#'   `+ ggplot2::labs(caption = NULL)`. The *p* in it is italic unless you change the theme
+#'   element `plot.caption` or add a complete theme such as [ggplot2::theme_bw()].
 #'
 #'   With `interactive = TRUE`, an HTML widget of class `girafe`. Its tooltips show the
 #'   residual correlation with its sign, standard error, z-statistic and p-values from
@@ -216,7 +218,7 @@ hopper_plot <- function(fit, title = NULL, n_max = 15, sep = "___",
   if (interactive) {
     # `cor` of the reference is zero without sampling variance; SE, z and p are those of lavaan
     df$tooltip <- .resid_tooltip(df, tab, p_adjust, labels, multi_group, cor = df$cor,
-                                 reference = .hopper_tooltip_reference(df, band, level))
+                                 reference = .hopper_tooltip_reference(df, level))
   }
 
   # Adding NULL to a ggplot leaves it unchanged
@@ -237,7 +239,8 @@ hopper_plot <- function(fit, title = NULL, n_max = 15, sep = "___",
     y         = "Absolute residual correlation",
     colour    = "Sign"
   )
-  if (length(caption)) p <- p + ggplot2::labs(caption = paste(caption, collapse = "\n"))
+  p <- .plot_add_caption(p, if (length(caption)) paste(caption, collapse = "\n"),
+                         if (interactive) .tooltip_glossary(df$tooltip, p_adjust))
   if (!is.null(title)) p <- p + ggplot2::labs(title = title)
   if (interactive) .plot_widget(p, length(unique(df$group))) else p
 }
