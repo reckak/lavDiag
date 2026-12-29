@@ -199,3 +199,102 @@
     net.fit();
   }"
 }
+
+#' Tooltip of a parameter
+#'
+#' Shows the estimate, and the confidence interval, the standard error and the test only where
+#' lavaan gives them. Fixed parameters have no test and a standard error of 0 or none.
+#' @param d Data frame with `est`, `ci.lower`, `ci.upper`, `se`, `z` and `pvalue`.
+#' @param name Name of the parameter, one or one per row.
+#' @return Character vector (HTML); `NA` without an estimate.
+#' @noRd
+#' @keywords internal
+.estimate_title <- function(d, name) {
+  ci <- .ci(d$est, d$ci.lower, d$ci.upper)
+  has_se   <- !is.na(d$se) & d$se > 0
+  has_test <- !is.na(d$z) & !is.na(d$pvalue)
+  title <- paste0(
+    "<i>", name, "</i> = ", ifelse(is.na(ci), .fnum(d$est), ci),
+    ifelse(has_se, paste0("<br><i>SE</i> = ", .fnum(d$se, digits = 3)), ""),
+    ifelse(has_test, paste0("<br><i>z</i> = ", .fnum(d$z), ", <i>p </i>",
+                            .fnum(d$pvalue, pvalue = TRUE)), "")
+  )
+  ifelse(is.na(d$est), NA_character_, title)
+}
+
+#' JavaScript for the tooltips of the edges
+#'
+#' A tooltip belongs to the edge whose label is under the pointer, otherwise to the nearest edge
+#' within 10 units, the limit of vis.js. Nodes come first, as in vis.js. vis.js itself
+#' - ignores the labels and measures the distance to a curve between the centers of the nodes, but
+#'   draws the curve between their borders, so the label of an arc can be too far away;
+#' - takes the last one of several near edges and keeps its tooltip on the label of another edge.
+#'
+#' The function replaces two methods of the interaction handler of this one network. While they
+#' run, only the right edge says that it is under the pointer. An edge without a tooltip then shows
+#' none, not that of its neighbor.
+#'
+#' The box of visNetwork opens next to the pointer. It ignores the mouse here: after the pointer
+#' had touched it, the box closed and did not open again on the same edge.
+#' @noRd
+#' @keywords internal
+.js_edge_tooltips <- function() {
+  "function(el) {
+    var graph = document.getElementById('graph' + el.id), net = graph.chart,
+        handler = net.interactionHandler;
+
+    // Distance to the rectangle of the label (labels are horizontal), 0 inside
+    function toLabel(edge, point) {
+      if (!edge.labelModule.visible()) return Infinity;
+      var box = edge.labelModule.getSize();
+      return Math.hypot(Math.max(box.left - point.x, 0, point.x - box.left - box.width),
+                        Math.max(box.top - point.y, 0, point.y - box.top - box.height));
+    }
+    // Distance to the line as it is drawn
+    function toLine(edge, point) {
+      var type = edge.edgeType, steps = 20, distance = Infinity;
+      if (edge.from === edge.to) return type.getDistanceToEdge(0, 0, 0, 0, point.x, point.y);
+      for (var i = 0, a, b; i <= steps; i++, a = b) {
+        b = type.getPoint(i / steps);
+        if (i > 0) {
+          var d = type._getDistanceToLine(a.x, a.y, b.x, b.y, point.x, point.y);
+          if (d < distance) distance = d;
+        }
+      }
+      return distance;
+    }
+    // Later edges are drawn on top, so they win ties. edgeIndices has no hidden edges.
+    function closest(distance, limit, point) {
+      var found;
+      net.body.edgeIndices.forEach(function(id) {
+        var edge = net.body.edges[id];
+        if (!edge.connected) return;
+        var d = distance(edge, point);
+        if (d <= limit) {
+          limit = d;
+          found = edge;
+        }
+      });
+      return found;
+    }
+
+    ['_checkShowPopup', '_checkHidePopup'].forEach(function(name) {
+      var original = handler[name];
+      handler[name] = function(pointer) {
+        var point = net.canvas.DOMtoCanvas(pointer), edges = Object.values(net.body.edges),
+            target = closest(toLabel, 3, point) || closest(toLine, 10, point);
+        function isTarget() { return this === target; }
+        edges.forEach(function(edge) { edge.isOverlappingWith = isTarget; });
+        try {
+          return original.apply(handler, arguments);
+        } finally {
+          edges.forEach(function(edge) { delete edge.isOverlappingWith; });
+        }
+      };
+    });
+
+    Array.from(graph.children).forEach(function(child) {
+      if (child.style.position === 'fixed') child.style.pointerEvents = 'none';
+    });
+  }"
+}

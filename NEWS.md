@@ -291,6 +291,11 @@
   syntax), the diagram of a group also showed the variables that only other groups have, as nodes
   without connections. They are no longer drawn there.
 * `plot_cfa()`: group labels with characters such as `<` and `&` are shown as they are in the title.
+* `plot_cfa()`: the tooltip of an edge often did not appear when the pointer was on its value, above all
+  for curved covariances, or it was that of another edge. It also did not open again after the pointer
+  had touched it. The value under the pointer, otherwise the nearest line, now decides. Parameters
+  without a standard error or test had no tooltip at all, for example loadings fixed to 1 and
+  covariances of exogenous covariates; it now shows what lavaan gives for them.
 * `factor_scores()`: the re-scoring of cases without a finite ML score
   (`correct_extremes = TRUE`, the default) did not work with the development
   version of lavaan (0.7-4.3537, which becomes the release after 0.7-4) unless

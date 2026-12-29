@@ -71,7 +71,7 @@ pc_side <- function(w, edge) {
 
 # Data of the tabs: label, title, nodes and edges of every group
 pc_tabs <- function(w) {
-  lapply(w[[1]]$jsHooks$render[[1]]$data, function(g) {
+  lapply(w[[1]]$jsHooks$render[[2]]$data, function(g) {
     for (k in c("nodes", "edges")) {
       g[[k]] <- as.data.frame(lapply(g[[k]], unclass), check.names = FALSE)
     }
@@ -281,6 +281,10 @@ test_that("tabs show the values of every group in one widget", {
   w <- pc_plot("groups", standardized = "std.all", layout = "tree", variances = "nodes",
                intercepts = TRUE, groups = "tabs")
   expect_length(w, 1)
+  # Both kinds of diagrams correct the tooltips of the edges (their effect needs a browser)
+  for (p in c(sep, w)) {
+    expect_identical(p$jsHooks$render[[1]]$code, .js_edge_tooltips(), ignore_attr = TRUE)
+  }
   tabs <- pc_tabs(w)
   expect_identical(vapply(tabs, `[[`, "", "label"), lavaan::lavInspect(fit, "group.label"))
   ref <- lavaan::standardizedSolution(fit)
@@ -391,6 +395,12 @@ test_that("fixed parameters have a value and a tooltip without missing numbers",
   e <- pc_edges(w)
   added <- c(n$title[!is.na(n$attached_to)], e$title[e$from == e$to])
   expect_false(any(is.na(added) | grepl("NA", added)))
+  # Edges: a loading fixed to 1, and the covariance of exogenous covariates (no SE, no test)
+  e <- pc_edges(pc_plot("mimic", intercepts = TRUE))
+  covariates <- e$op == "~~" & e$from %in% c("ageyr", "grade")
+  expect_identical(e["visual =~ x1", "title"], "<i>Coef</i> = 1.00 [1.00, 1.00]")
+  expect_match(e$title[covariates], paste("Coef</i> =", e$label[covariates]), fixed = TRUE)
+  expect_false(any(is.na(e$title) | grepl("NA", e$title)))
 })
 
 test_that("variances, intercepts and covariances do not change the rest", {

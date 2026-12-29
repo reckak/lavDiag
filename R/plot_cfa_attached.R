@@ -231,7 +231,7 @@
 .add_parts <- function(nodes, edges, parts, coords, latent, curve) {
   parts$node  <- .part_ids(parts$part, parts$id, coords$id)
   parts$label <- .fnum(parts$est)
-  parts$title <- .part_title(parts)
+  parts$title <- .estimate_title(parts, parts$name)
 
   key   <- function(group, id) paste(group, id, sep = "\r")
   start <- coords[match(edges$from, coords$id), c("x", "y")]
@@ -374,24 +374,6 @@
     if (share == 1) break
   }
   best[["angle"]]
-}
-
-#' Tooltip of a variance or intercept
-#'
-#' Like the tooltips of the other edges, but without the lines that a fixed parameter has no
-#' values for (no standard error, no test).
-#' @noRd
-#' @keywords internal
-.part_title <- function(parts) {
-  ci <- .ci(parts$est, parts$ci.lower, parts$ci.upper)
-  has_se   <- !is.na(parts$se) & parts$se > 0
-  has_test <- !is.na(parts$z) & !is.na(parts$pvalue)
-  paste0(
-    "<i>", parts$name, "</i> = ", ifelse(is.na(ci), .fnum(parts$est), ci),
-    ifelse(has_se, paste0("<br><i>SE</i> = ", .fnum(parts$se, digits = 3)), ""),
-    ifelse(has_test, paste0("<br><i>z</i> = ", .fnum(parts$z), ", <i>p </i>",
-                            .fnum(parts$pvalue, pvalue = TRUE)), "")
-  )
 }
 
 #' JavaScript that moves attached nodes together with their variable

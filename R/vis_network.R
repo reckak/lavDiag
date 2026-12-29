@@ -49,5 +49,5 @@
     # fallback only when x/y are missing
     g <- g |> visNetwork::visIgraphLayout()
   }
-  g
+  htmlwidgets::onRender(g, .js_edge_tooltips())
 }

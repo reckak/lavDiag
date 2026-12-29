@@ -349,16 +349,10 @@ plot_cfa <- function(fit,
         fmt <- format(z, nsmall = 2, trim = TRUE)
         stringr::str_replace(fmt, "-", "\u2013")
       },
-      length = dplyr::if_else(.data$op == "=~", 150L, 50L),
-      title  = stringr::str_c(
-        "<i>Coef</i> = ", .fnum(.data$est), " [",
-        .fnum(.data$ci.lower), ", ", .fnum(.data$ci.upper), "]<br>",
-        "<i>SE</i> = ", .fnum(.data$se, digits = 3), "<br>",
-        "<i>z</i> = ", .fnum(.data$z), ", ",
-        "<i>p </i>", .fnum(.data$pvalue, pvalue = TRUE)
-      )
+      length = dplyr::if_else(.data$op == "=~", 150L, 50L)
     ) |>
     tibble::as_tibble()
+  edges$title <- .estimate_title(edges, "Coef")
 
   # -- Hidden helper edges to keep adjacent indicators aligned -----------------
   hidden <- edges |>

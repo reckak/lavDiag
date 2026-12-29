@@ -1056,9 +1056,10 @@ simulated.
 
 1. `plot_cfa()` builds the nodes and edges of all groups from `parameter_estimates()`. Each group has
    only the variables of its own model (`.group_variables()`, from the parameter table). It adds hidden
-   edges between neighboring items of a factor. They only influence the layout `"auto"`. Arrows go
-   from `from` to `to`, so `from` is the left side of `=~` and `~~` but the right side of `~` (the
-   predictor).
+   edges between neighboring items of a factor. They only influence the layout `"auto"`. The tooltips of
+   all edges and attached nodes come from `.estimate_title()`, which leaves out what a parameter does
+   not have (SE, test); hidden edges have no tooltip. Arrows go from `from` to `to`, so `from` is the
+   left side of `=~` and `~~` but the right side of `~` (the predictor).
 2. `.compute_layout()` (`compute_xy.R`) returns one table for all panels, computed from the edges of
    all groups (`.union_edges()`; the same as those of the first group if the groups have the same
    structure). Columns: `id`, `x`, `y`, `level` (row of the tree, 0 = items; `NA` in the other
@@ -1100,7 +1101,13 @@ simulated.
      read `attached_to` and the positions at the start of every drag and keep nothing in between, so the
      nodes of the network may change between two drags. The tests cannot check this; it needs real
      mouse input in a browser.
-   - `.js_fit_arcs()` and `.js_drag_attached()` use internals of vis.js 9.1.0 (`body.nodes`, `body.edges`, `edgeType`). Check them when
+   - `.js_edge_tooltips()` decides which edge gets the tooltip: the one whose label is under the pointer,
+     otherwise the nearest line as drawn. It is an `htmlwidgets::onRender()` call, not part of the data of
+     the widget. It replaces `_checkShowPopup()` and `_checkHidePopup()` of the `interactionHandler` of
+     this one network, never the prototypes of vis.js, so other networks on the page stay as they are.
+     It also lets the mouse pass through the box of the tooltip. The effect needs a browser too.
+   - `.js_fit_arcs()`, `.js_drag_attached()` and `.js_edge_tooltips()` use internals of vis.js 9.1.0
+     (`body.nodes`, `body.edges`, `edgeType`, `labelModule`, `interactionHandler`). Check them when
      visNetwork moves to another version.
 7. With `groups = "tabs"`, `.vis_tabs()` (`plot_cfa_tabs.R`) makes one widget instead. It contains the
    nodes of all groups; those that the shown group does not have are hidden. The nodes and edges of
