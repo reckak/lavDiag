@@ -38,7 +38,11 @@ with `type = "resid"` ($d_r^2$) and `type = "lv"` ($d_f^2$). Checked on 2026-12-
 the Holzinger-Swineford data: both agree with the equations above, and
 $d_r^2 + d_f^2 = (x-\mu)'\Sigma^{-1}(x-\mu)$, to 1e-13. For ordinal items its code averages the *squared*
 distance by Monte Carlo (`mdist_draws = 2000`); the notation of the article leaves open whether the distance
-or its square is averaged. The values depend on the random seed. The function has to fix `method = "ML"`: with
+or its square is averaged. The values depend on the random seed: in samples of 300 persons, two seeds changed the distance of single persons by up to .75.
+If the errors are uncorrelated and every item loads on one factor, the average can be computed exactly, more than 100 times faster
+(`pf_distance()` in `dev/simulations/person-fit/design_checks.R`; `design_checks.log` there, sections 1 and 4). With `newdata`,
+lavaan stops if a category of an item does not occur in it, so observed and simulated persons have to be scored in one call.
+The function has to fix `method = "ML"`: with
 `method = "regression"` lavaan 0.7-4 returned neither the residual nor the total distance for the same CFA (checked).
 
 ## Reference distribution
@@ -83,10 +87,12 @@ and 8; the text on p. 121, checked, calls the fit still acceptable).
 - de la Torre & Deng first undo the shrinkage of the score and draw the trait of every replicate from an
   approximate posterior around it. The formula is for one factor with a standard normal prior (Eqs. 5-6, p. 163,
   checked). lavaan's default scores for ordinal items (EBM) shrink too.
-- **A cheaper candidate (inference, not tested by anyone):** draw one large sample of persons from the fitted
+- **A cheaper candidate (inference, not in any article):** draw one large sample of persons from the fitted
   model, score it once, and compare each observed person with the simulated persons who have similar factor
-  scores. This is the grouping of Molenaar & Hoijtink applied to one shared reference. It becomes harder with
-  many factors.
+  scores. This is the grouping of Molenaar & Hoijtink applied to one shared reference. With few answer patterns it fails,
+  because similar persons mostly have the same answers. It works better to standardize the distances of all simulated persons
+  by their mean and SD at the same scores. For six items and known parameters the rates can be calculated exactly
+  (`dev/simulations/person-fit/README.md`, "Exact rates for the shortest scale").
 - For ordinal items the level has to be examined **by trait value**. Even replicates at the person's score drift
   with 10 items (Sinharay, 2016b, Figure 1, p. 71), and overall rates hide deviations: with a wrong model the
   overall rate was at most .080, but up to about .27 at extreme trait values (Hong, Monroe & Falk, 2020, Table 3,
@@ -122,8 +128,12 @@ FIML): if a person has at least one item of every factor, the values equal the e
 would look like a perfect fit. The function has to return `NA` for them, or compute the distance over the other factors
 itself.
 
-**Ordinal items.** No article found. A simulated reference would have to repeat the missing answers of the person
-(inference).
+**Ordinal items.** No article found. For them lavaan 0.7-4 does something else than for continuous items: it returns the
+distance over **all** items, with the missing answers averaged out, not the one over the observed items (checked,
+`dev/simulations/person-fit/design_checks.log`, section 2). Its mean is $p - q$ whatever is missing, so chi-square with $p_i - q$
+degrees of freedom does not belong to it. Given which items are missing, it orders persons almost like the distance over the
+observed items (rank correlations of .954 to 1.000). A person without any item of a factor gets a usable value, not 0. A
+simulated reference has to repeat the missing answers of the person (inference).
 
 **Other statistics.** Zhang & Walker (2008) compared four treatments of binary items missing completely at random. Using
 only the observed items was best (p. 476, checked) and scoring missing answers as wrong was worst. Whatever the treatment,
@@ -234,6 +244,8 @@ missing data. New in lavDiag would be: lavaan fits, ordinal and mixed items, a s
    low on short scales; repeated identical answers are not covered.
 
 ## What a simulation study has to answer
+
+The design that follows from this list is in `dev/simulations/person-fit/README.md`.
 
 - Level overall **and by trait value**: chi-square, persons from the population, simulated persons with similar
   scores, replicates at the person's score that are scored again.

@@ -1,0 +1,500 @@
+# What the design of the study rests on (README.md): how lavaan computes the distance, how long the
+# steps take, how wrong the wrong model is, how many cells there are, and which references are worth a
+# simulation. This is not the study: no rejection rate is estimated from simulated data. Sections 7 and 8
+# compute exact rates for known parameters, 7 as a sum over all answer patterns of six items.
+#   Rscript dev/simulations/person-fit/design_checks.R > dev/simulations/person-fit/design_checks.log
+# About 2 minutes. One section only, so that several can run at the same time:
+#   Rscript dev/simulations/person-fit/design_checks.R <section 1 to 8> [<model, section 5; items, section 7>]
+# design_checks.log is put together from such runs, four to six at the same time, so its times are those
+# to expect with several worker processes.
+
+suppressPackageStartupMessages(library(lavaan))
+args  <- commandArgs(TRUE)
+wants <- function(section) !length(args) || args[1L] == section
+rms   <- function(x) sqrt(mean(x^2))
+timed <- function(expr) system.time(expr)[["elapsed"]]
+options(width = 120)
+
+# Models and data of the design -------------------------------------------------------
+
+# Factors, items per factor, lowest and highest loading; w: weak loadings
+PF_MODELS <- list(one06 = c(1, 6, 0.5, 0.8), one12 = c(1, 12, 0.5, 0.8), one24 = c(1, 24, 0.5, 0.8),
+                  three12 = c(3, 4, 0.5, 0.8), three24 = c(3, 8, 0.5, 0.8),
+                  one12w = c(1, 12, 0.3, 0.6), three12w = c(3, 4, 0.3, 0.6))
+PF_MAIN <- c("one06", "one12", "one24", "three12", "three24")
+PF_PERCENT <- list(ord2 = c(50, 50), ord3 = c(1, 1, 1) * 100 / 3, ord5 = c(10, 20, 40, 20, 10),
+                   ord5s = c(40, 30, 15, 10, 5))
+
+# Population parameters: evenly spaced loadings within a factor, factor correlations of .3, thresholds of
+# three successive items shifted by -.5, 0 and .5. `tau` is NULL for continuous items.
+pf_population <- function(model, type) {
+  size <- PF_MODELS[[model]]
+  q    <- size[1L]
+  p    <- q * size[2L]
+  cont  <- switch(type, cont = rep(TRUE, p), mixed = rep(c(TRUE, FALSE), length.out = p), rep(FALSE, p))
+  cuts  <- stats::qnorm(utils::head(cumsum(PF_PERCENT[[if (type %in% c("cont", "mixed")) "ord5" else type]]), -1) / 100)
+  shift <- rep(c(-0.5, 0, 0.5), length.out = p)
+  lambda <- rep(seq(size[3L], size[4L], length.out = size[2L]), q)
+  list(lambda = lambda, theta = 1 - lambda^2, nu = rep(0, p), factor = rep(seq_len(q), each = size[2L]),
+       tau = lapply(seq_len(p), function(j) if (!cont[j]) cuts + shift[j]), Phi = diag(q) * 0.7 + 0.3)
+}
+
+pf_answers <- function(eta, par) {
+  n <- nrow(eta)
+  y <- vapply(seq_along(par$lambda), function(j) {
+    z <- par$nu[j] + par$lambda[j] * eta[, par$factor[j]] + stats::rnorm(n, 0, sqrt(par$theta[j]))
+    if (is.null(par$tau[[j]])) z else findInterval(z, par$tau[[j]]) + 1
+  }, numeric(n))
+  colnames(y) <- paste0("y", seq_along(par$lambda))
+  y
+}
+pf_traits <- function(n, par) matrix(stats::rnorm(n * ncol(par$Phi)), n) %*% chol(par$Phi)
+
+pf_syntax <- function(par) {
+  items <- split(paste0("y", seq_along(par$factor)), par$factor)
+  paste0("f", names(items), " =~ ", vapply(items, paste, "", collapse = " + "), collapse = "\n")
+}
+
+# Estimates as in the study: no standard errors, no tests; DWLS gives the estimates of WLSMV
+pf_fit <- function(y, par, ...) {
+  ordered <- colnames(y)[!vapply(par$tau, is.null, NA)]
+  set <- list(model = pf_syntax(par), data = as.data.frame(y), std.lv = TRUE, se = "none", test = "none", ...)
+  set <- c(set, if (length(ordered)) list(ordered = ordered, estimator = "DWLS") else list(meanstructure = TRUE))
+  suppressWarnings(do.call(lavaan::cfa, set))
+}
+
+# The estimates of a fit in the form of pf_population()
+pf_estimates <- function(fit, par) {
+  est  <- lavaan::lavInspect(fit, "est")
+  item <- paste0("y", seq_along(par$lambda))
+  par$lambda <- unname(est$lambda[cbind(item, paste0("f", par$factor))])
+  par$theta  <- unname(diag(est$theta)[item])
+  par$nu     <- if (is.null(est$nu)) 0 * par$lambda else unname(est$nu[item, 1L])
+  of <- sub("\\|.*", "", rownames(est$tau))
+  par$tau <- lapply(seq_along(item), function(j) if (!is.null(par$tau[[j]])) unname(est$tau[of == item[j], 1L]))
+  par$Phi <- unclass(est$psi)
+  par
+}
+
+# The distance ------------------------------------------------------------------------
+
+# Expected squared residual distance of the answers of a person, without Monte Carlo.
+#
+# lavaan averages the squared distance z'Qz of the latent responses z over the region of the response
+# pattern (Mansolf & Reise, 2018, Eq. 9) by Monte Carlo. If the errors are uncorrelated and every item
+# loads on one factor, Q has one block per factor (Ferrando, 2009, Eq. 5), and the latent responses are
+# independent given the factors. With their conditional means m_j and variances v_j, the block of a factor is
+#   sum((v + m^2) / theta) - (sum(v lambda^2 / theta^2) + sum(lambda m / theta)^2) / sum(lambda^2 / theta),
+# which is averaged over a grid of factor values with the posterior weights given all answers.
+#
+# missing = "observed": distance over the answered items. "all": distance over all items, missing answers
+# averaged out given the factors, which is what lavaan returns for ordinal items.
+# Value: d2 (n), parts (n x factors), scores (posterior means, n x factors), number of distinct patterns.
+pf_distance <- function(y, par, nodes = if (ncol(par$Phi) == 1L) 41L else 21L, missing = c("observed", "all")) {
+  missing <- match.arg(missing)
+  y    <- unname(as.matrix(y))
+  key  <- do.call(paste, as.data.frame(y))
+  keep <- which(!duplicated(key))
+  back <- match(key, key[keep])
+  y    <- y[keep, , drop = FALSE]
+  n    <- nrow(y)
+  q    <- ncol(par$Phi)
+  stopifnot(q %in% c(1L, 3L))
+  grid <- seq(-5, 5, length.out = nodes)
+
+  blocks <- lapply(seq_len(q), function(s) {
+    loglik <- squares <- cross <- extra <- matrix(0, nodes, n)
+    info   <- numeric(n)
+    for (j in which(par$factor == s)) {
+      lambda <- par$lambda[j]
+      theta  <- par$theta[j]
+      absent <- is.na(y[, j])
+      if (is.null(par$tau[[j]])) {                       # continuous item: z is known
+        m <- matrix(y[, j] - par$nu[j], nodes, n, byrow = TRUE)
+        l <- stats::dnorm(m, lambda * grid, sqrt(theta), log = TRUE)
+        v <- 0 * m
+      } else {                                           # ordinal item: moments of a truncated normal
+        b  <- outer(-lambda * grid, c(-Inf, par$tau[[j]] - par$nu[j], Inf), "+") / sqrt(theta)
+        k  <- ncol(b) - 1L
+        lo <- b[, seq_len(k), drop = FALSE]
+        up <- b[, -1L, drop = FALSE]
+        P  <- ifelse(lo > 0, stats::pnorm(lo, lower.tail = FALSE) - stats::pnorm(up, lower.tail = FALSE),
+                     stats::pnorm(up) - stats::pnorm(lo))
+        P  <- pmax(P, 1e-100)
+        h  <- (stats::dnorm(lo) - stats::dnorm(up)) / P
+        xf <- function(x) ifelse(is.finite(x), x * stats::dnorm(x), 0)
+        at <- ifelse(absent, 1, y[, j])
+        l  <- log(P)[, at, drop = FALSE]
+        m  <- (lambda * grid + sqrt(theta) * h)[, at, drop = FALSE]
+        v  <- (theta * pmax(1 + (xf(lo) - xf(up)) / P - h^2, 0))[, at, drop = FALSE]
+      }
+      if (any(absent)) {
+        l[, absent] <- 0
+        m[, absent] <- if (missing == "all") lambda * grid else 0
+        v[, absent] <- if (missing == "all") theta else 0
+      }
+      loglik  <- loglik + l
+      squares <- squares + (v + m^2) / theta
+      cross   <- cross + lambda * m / theta
+      extra   <- extra + v * lambda^2 / theta^2
+      info    <- info + lambda^2 / theta * (missing == "all" | !absent)
+    }
+    d <- squares - sweep(extra + cross^2, 2L, info, "/")
+    d[, info == 0] <- 0                                  # no answer to any item of the factor
+    list(d = d, lik = exp(sweep(loglik, 2L, apply(loglik, 2L, max))))
+  })
+
+  if (q == 1L) {
+    posterior <- list(blocks[[1L]]$lik * stats::dnorm(grid))
+  } else {
+    eta   <- as.matrix(expand.grid(grid, grid, grid))
+    prior <- array(exp(-0.5 * rowSums((eta %*% solve(par$Phi)) * eta)), rep(nodes, 3L))
+    posterior <- lapply(1:3, function(s) {               # integrate the two other factors out
+      o <- setdiff(1:3, s)
+      w <- matrix(aperm(prior, c(s, o)), nodes^2, nodes) %*% blocks[[o[2L]]]$lik
+      w <- w * blocks[[o[1L]]]$lik[rep(seq_len(nodes), each = nodes), , drop = FALSE]
+      total <- matrix(0, nodes, n)
+      for (i in seq_len(nodes)) total <- total + w[(i - 1L) * nodes + seq_len(nodes), , drop = FALSE]
+      total * blocks[[s]]$lik
+    })
+  }
+  parts <- scores <- matrix(0, n, q)
+  for (s in seq_len(q)) {
+    w <- sweep(posterior[[s]], 2L, colSums(posterior[[s]]), "/")
+    parts[, s]  <- colSums(w * blocks[[s]]$d)
+    scores[, s] <- drop(grid %*% w)
+  }
+  list(d2 = rowSums(parts)[back], parts = parts[back, , drop = FALSE], scores = scores[back, , drop = FALSE],
+       n_patterns = n)
+}
+
+pf_lavaan <- function(fit, seed, ...) {
+  set.seed(seed)
+  d <- lavaan::lavPredict(fit, type = "resid", method = "ML", mdist = TRUE, ...)
+  as.numeric(attr(d, "mdist")[[1L]])
+}
+
+# The reference `scaled`: transform the distances so that chi-square would become standard normal (Wilson and
+# Hilferty), and standardize them by their mean and variance among simulated persons with the same scores.
+# Value: the standardized distances of the simulated persons and of the persons to be tested.
+pf_scaled <- function(d2_sim, scores_sim, d2, scores, df, k = 10L) {
+  u    <- function(x) ((x / df)^(1 / 3) - (1 - 2 / (9 * df))) / sqrt(2 / (9 * df))
+  name <- function(x) stats::setNames(as.data.frame(x), paste0("s", seq_len(ncol(x))))
+  rhs  <- paste0("s(s", seq_len(ncol(scores)), ", k = ", k, ")", collapse = " + ")
+  sim  <- name(scores_sim)
+  sim$u     <- u(d2_sim)
+  mean_fit  <- mgcv::bam(stats::as.formula(paste("u ~", rhs)), data = sim, discrete = TRUE)
+  sim$sq    <- stats::residuals(mean_fit)^2 + 1e-8
+  var_fit   <- mgcv::bam(stats::as.formula(paste("sq ~", rhs)), data = sim, family = stats::Gamma("log"), discrete = TRUE)
+  standard  <- function(x, at) {
+    as.numeric((u(x) - stats::predict(mean_fit, at)) / sqrt(stats::predict(var_fit, at, type = "response")))
+  }
+  list(sim = standard(d2_sim, name(scores_sim)), own = standard(d2, name(scores)))
+}
+
+cat(if (!length(args) || args[1L] == "1") {
+  paste0("lavaan ", utils::packageVersion("lavaan"), " - ", R.version.string, "\n")
+})
+
+if (wants("1")) {
+  cat("\n1. Distance for ordinal and mixed items: lavaan against pf_distance(), N = 300, estimated parameters\n")
+  for (case in list(c("one06", "ord3"), c("one12", "ord5"), c("three12", "ord5"), c("one12", "mixed"))) {
+    par <- pf_population(case[1L], case[2L])
+    set.seed(1)
+    y   <- pf_answers(pf_traits(300L, par), par)
+    fit <- pf_fit(y, par)
+    est <- pf_estimates(fit, par)
+    d   <- pf_distance(y, est)
+    a   <- pf_lavaan(fit, 1)
+    b   <- pf_lavaan(fit, 2)
+    fine <- pf_distance(y, est, nodes = if (length(unique(est$factor)) == 1L) 81L else 31L)$d2
+    cat(sprintf(paste0("   %-7s %-5s distinct patterns %3d | mean %5.2f (items - factors = %d), SD %.2f | RMS difference: ",
+                       "lavaan - exact %.3f, two seeds of lavaan / sqrt(2) %.3f | largest between seeds %.2f | ",
+                       "finer grid %.0e\n"),
+                case[1L], case[2L], d$n_patterns, mean(d$d2), ncol(y) - ncol(est$Phi), stats::sd(d$d2), rms(a - d$d2),
+                rms(a - b) / sqrt(2), max(abs(a - b)), max(abs(fine - d$d2))))
+  }
+  # With 20 times as many draws the difference has to shrink by sqrt(20) = 4.5
+  par <- pf_population("three12", "ord5")
+  set.seed(1)
+  y   <- pf_answers(pf_traits(300L, par), par)
+  fit <- pf_fit(y, par)
+  some <- rbind(y[1:40, ], matrix(1:5, 5L, 12L, dimnames = list(NULL, colnames(y))))     # every category occurs
+  d <- pf_distance(some, pf_estimates(fit, par))$d2[1:40]
+  for (draws in c(2000L, 40000L)) {
+    cat(sprintf("   three12 ord5, 40 persons, %5d draws: RMS difference lavaan - exact %.4f\n", draws,
+                rms(pf_lavaan(fit, 1, newdata = as.data.frame(some), mdist_draws = draws)[1:40] - d)))
+  }
+  few <- try(pf_lavaan(fit, 1, newdata = as.data.frame(y[y[, 1L] != 5, ])), silent = TRUE)
+  cat("   `newdata` in which nobody chose category 5 of y1:",
+      if (inherits(few, "try-error")) gsub("\\s+", " ", conditionMessage(attr(few, "condition"))) else "no error", "\n")
+}
+
+if (wants("2")) {
+  cat("\n2. Ordinal items with missing answers: which distance does lavaan return? three12 ord5, N = 400\n")
+  par <- pf_population("three12", "ord5")
+  set.seed(2)
+  y <- pf_answers(pf_traits(400L, par), par)
+  y[matrix(stats::runif(length(y)) < 0.2, nrow(y))] <- NA
+  y[1:3, 1:4] <- NA                                      # three persons without any item of factor 1
+  y[1:3, 5:12] <- c(2, 3, 4)
+  fit <- pf_fit(y, par, missing = "pairwise")
+  est <- pf_estimates(fit, par)
+  a   <- pf_lavaan(fit, 1)
+  all <- pf_distance(y, est, missing = "all")
+  obs <- pf_distance(y, est, missing = "observed")
+  cat(sprintf("   RMS difference: lavaan - all items %.3f, lavaan - answered items %.2f, two seeds of lavaan / sqrt(2) %.3f\n",
+              rms(a - all$d2), rms(a - obs$d2), rms(a - pf_lavaan(fit, 2)) / sqrt(2)))
+  cat("   persons 1 to 3, no item of factor 1: lavaan", round(a[1:3], 2), "| answered items", round(obs$d2[1:3], 2), "\n")
+
+  mix <- pf_population("one12", "mixed")
+  set.seed(2)
+  z <- pf_answers(pf_traits(300L, mix), mix)
+  z[matrix(stats::runif(length(z)) < 0.2, nrow(z))] <- NA
+  fit <- pf_fit(z, mix, missing = "pairwise")
+  est <- pf_estimates(fit, mix)
+  a   <- pf_lavaan(fit, 1)
+  cat(sprintf("   one12 mixed, N = 300: RMS difference: lavaan - all items %.3f, lavaan - answered items %.2f\n",
+              rms(a - pf_distance(z, est, missing = "all")$d2), rms(a - pf_distance(z, est, missing = "observed")$d2)))
+
+  cat("   Given which items are missing, 4000 persons, population parameters (mean / SD):\n")
+  set.seed(3)
+  y <- pf_answers(pf_traits(4000L, par), par)
+  for (gone in list(4, c(4, 8, 12), c(1, 2), c(3, 4), 2:4, 1:4)) {
+    z <- y
+    z[, gone] <- NA
+    all <- pf_distance(z, par, missing = "all")$d2
+    obs <- pf_distance(z, par, missing = "observed")$d2
+    df  <- 12L - length(gone) - length(unique(par$factor[-gone]))
+    cat(sprintf("   without items %-7s all items %.2f / %.2f, answered items %.2f / %.2f (chi-square %d / %.2f), rank correlation %.3f\n",
+                paste(gone, collapse = ","), mean(all), stats::sd(all), mean(obs), stats::sd(obs), df, sqrt(2 * df),
+                stats::cor(all, obs, method = "spearman")))
+  }
+}
+
+if (wants("3")) {
+  cat("\n3. How wrong is the wrong model? Fitted to the population covariance matrix, continuous items\n")
+  for (model in c("one12", "three12")) for (size in c(0.2, 0.3)) {
+    par <- pf_population(model, "cont")
+    q <- ncol(par$Phi)
+    L <- matrix(0, 12L, q)
+    L[cbind(1:12, par$factor)] <- par$lambda
+    if (q == 3L) L[1L, 2L] <- size                       # omitted cross-loading of item 1 on factor 2
+    common <- L %*% par$Phi %*% t(L)
+    theta  <- diag(1 - diag(common))
+    for (pair in if (q == 3L) list(5:6, 9:10) else list(1:2, 5:6, 9:10)) {
+      theta[pair[1L], pair[2L]] <- theta[pair[2L], pair[1L]] <- size * sqrt(prod(diag(theta)[pair]))
+    }
+    S <- common + theta
+    dimnames(S) <- rep(list(paste0("y", 1:12)), 2L)
+    fit <- suppressMessages(lavaan::cfa(pf_syntax(par), sample.cov = S, sample.nobs = 1e6, std.lv = TRUE,
+                                        sample.cov.rescale = FALSE, correlation = FALSE))
+    x <- lavaan::fitMeasures(fit, c("chisq", "df", "cfi"))
+    r <- lavaan::lavResiduals(fit)$cov
+    cat(sprintf("   %-7s size %.1f: RMSEA %.3f, CFI %.3f, largest residual correlation %.2f\n", model, size,
+                sqrt(x[["chisq"]] / 1e6 / x[["df"]]), x[["cfi"]], max(abs(r[lower.tri(r)]))))
+  }
+  cat("   Percentages of the categories with thresholds shifted by -.5 / 0 / .5:\n")
+  for (type in names(PF_PERCENT)) {
+    cuts <- stats::qnorm(utils::head(cumsum(PF_PERCENT[[type]]), -1) / 100)
+    cat(sprintf("   %-6s", type), paste(vapply(c(-0.5, 0, 0.5), function(s) {
+      paste(round(100 * diff(c(0, stats::pnorm(cuts + s), 1))), collapse = " ")
+    }, ""), collapse = "  /  "), "\n")
+  }
+}
+
+if (wants("4")) {
+  cat("\n4. Time of the distance per distinct pattern: lavaan (2000 draws, 300 persons), exact (10000 persons)\n")
+  for (model in PF_MAIN) {
+    par <- pf_population(model, "ord5")
+    set.seed(4)
+    y <- pf_answers(pf_traits(300L, par), par)
+    fit <- pf_fit(y, par)
+    slow <- timed(pf_lavaan(fit, 1)) / nrow(unique(y))
+    big  <- pf_answers(pf_traits(10000L, par), par)
+    n    <- 0
+    fast <- timed(for (i in 1:3) n <- n + pf_distance(big, par)$n_patterns) / n
+    cat(sprintf("   %-7s ord5: lavaan %.1f ms, exact %.3f ms\n", model, 1e3 * slow, 1e3 * fast))
+  }
+}
+
+if (wants("5")) {
+  cat("\n5. Seconds per dataset, ord5, by step. Times only: the p-values are not looked at\n")
+  invisible(loadNamespace("mgcv"))                       # so that loading it is not part of the times
+  for (model in if (length(args) > 1L) args[2L] else PF_MAIN) for (N in c(300L, 1000L)) {
+    par <- pf_population(model, "ord5")
+    q   <- ncol(par$Phi)
+    df  <- length(par$lambda) - q
+    set.seed(5)
+    y <- pf_answers(pf_traits(N, par), par)
+    s <- c(fit = timed(fit <- pf_fit(y, par)))
+    est <- pf_estimates(fit, par)
+    s["distances"] <- timed(own <- pf_distance(y, est))
+    s["simulated"] <- timed(ref <- pf_distance(pf_answers(pf_traits(20000L, est), est), est))
+    s["scaled"] <- timed({
+      z <- pf_scaled(ref$d2, ref$scores, own$d2, own$scores, df)
+      1 - findInterval(z$own, sort(z$sim)) / length(z$sim)
+    })
+    few <- 60L                                           # persons; the time is proportional to their number
+    s["replicates"] <- N / few * timed({
+      eta <- own$scores[rep(seq_len(few), each = 500L), , drop = FALSE] + stats::rnorm(few * 500L * q, 0, 0.3)
+      pf_distance(pf_answers(eta, est), est)
+    })
+    cat(sprintf("   %-7s N = %4d: %s\n", model, N, paste(names(s), sprintf("%.2f", s), collapse = ", ")))
+  }
+}
+
+if (wants("6")) {
+  cat("\n6. Cells of parts 2 to 4 and computing time with one process\n")
+  base   <- c("one12", "three12")
+  weak   <- c("one12w", "three12w")
+  kinds  <- c("random", "half", "midpoint", "reversed", "straight_rev", "extreme")
+  cell   <- function(model, type, N = 1000, share = 0.1, kind = "random", miss = "none") {
+    expand.grid(model = model, type = type, N = N, share = share, kind = if (all(share == 0)) "" else kind, miss = miss,
+                stringsAsFactors = FALSE, KEEP.OUT.ATTRS = FALSE)
+  }
+  violations <- function(type, kind) transform(cell(base, type, kind = kind), share = 0)
+  blocks <- list(
+    "2a level"      = rbind(cell(PF_MAIN, c("cont", "ord5"), c(300, 1000), 0),
+                            cell(c("one06", base), "ord3", c(300, 1000), 0),
+                            cell(base, c("ord2", "ord5s", "mixed"), c(300, 1000), 0),
+                            cell(weak, c("cont", "ord5"), 1000, 0)),
+    "2b kinds"      = rbind(cell(base, c("cont", "ord3", "ord5"), kind = kinds),
+                            cell("three12", c("cont", "ord3", "ord5"), kind = "one_factor"),
+                            cell(base, c("cont", "ord3", "ord5"), N = 300)),
+    "2c shares"     = cell(base, c("cont", "ord5"), share = c(0.05, 0.2, 0.3), kind = c("random", "half")),
+    "2d scales"     = rbind(cell(c(setdiff(PF_MAIN, base), weak), c("cont", "ord5")),
+                            cell(base, c("ord2", "ord5s", "mixed"))),
+    "3 missing"     = rbind(cell(base, c("cont", "ord5"), c(300, 1000), 0, miss = c("mcar15", "mcar30", "mar")),
+                            cell(base, c("cont", "ord5"), c(300, 1000), miss = c("mcar15", "mcar30", "mar"))),
+    "4 assumptions" = rbind(violations("cont", c("t5", "skewed errors", "skewed factors", "wrong model", "ord5 as cont",
+                                                 "ord5s as cont")),
+                            violations("ord5", c("skewed factors", "wrong model"))))
+  cells <- do.call(rbind, Map(function(name, x) cbind(block = name, x), names(blocks), blocks))
+  stopifnot(!anyDuplicated(cells[-1L]))
+  cells$datasets <- ifelse(cells$N == 300, 300, 100)
+
+  # Seconds per dataset, from section 5 (rounded up): fit, distances, 20000 simulated persons, scaled; and 500
+  # replicates of every person. Continuous items: 0.15, with missing values (FIML) 0.9.
+  shared <- cbind(`300` = c(0.7, 2.5, 4.5, 3, 4.5), `1000` = c(0.7, 2, 3.5, 2.5, 3.2))
+  repl   <- cbind(`300` = c(2, 11, 23, 12, 16), `1000` = c(4.5, 40, 46, 34, 38))
+  rownames(shared) <- rownames(repl) <- PF_MAIN
+  at  <- cbind(sub("w$", "", cells$model), as.character(cells$N))
+  ord <- cells$type != "cont"
+  refit <- cells$block %in% c("2a level", "2b kinds", "2c shares") & cells$N == 1000 & cells$model %in% base &
+    cells$type %in% c("cont", "ord5") & cells$kind %in% c("", "random", "half")
+  # refit: 5 rounds; pattern: 500 replicates of every person with the missing items of the person;
+  # replicates: once, and in the cells with a refit twice more, for the last rounds of its two versions
+  hours <- data.frame(
+    h_main       = ifelse(ord, shared[at], ifelse(cells$miss == "none", 0.15, 0.9)),
+    h_refit      = ifelse(refit, ifelse(ord, 5 * shared[at], 0.8), 0),
+    h_pattern    = ifelse(ord & cells$miss != "none", repl[at], 0),
+    h_replicates = ifelse(ord & cells$miss == "none", repl[at] * (1 + 2 * refit), 0)) * cells$datasets / 3600
+  per <- function(x) tapply(x, cells$block, sum)
+  tab <- data.frame(cells = per(rep(1, nrow(cells))), not_cont = per(+ord), refitted = per(+refit),
+                    datasets = per(cells$datasets), lapply(hours, function(h) round(per(h), 1)))
+  print(tab)
+  cat(sprintf("   together %d cells, %d datasets, %.1f million persons; hours %.0f without, %.0f with one reference with replicates\n",
+              nrow(cells), sum(cells$datasets), sum(cells$datasets * cells$N) / 1e6, sum(hours[1:2]), sum(hours)))
+
+  # Part 1: two references with 500 replicates of every person: 2000 persons in each of six groups of factor
+  # values and of every kind of carelessness (at most 7 with one factor, 8 with several). The rest takes
+  # minutes. five20 is taken as 1.3 times three24. Six items: exact; continuous items: no replicates.
+  part1   <- c(rep(setdiff(PF_MAIN, "one06"), each = 4L), base, weak, "five20", "five20")
+  persons <- 2 * (6 + ifelse(grepl("^one", part1), 7, 8))                            # in 1000
+  sec     <- c(repl[, "1000"], five20 = 1.3 * repl[["three24", "1000"]])[sub("w$", "", part1)]
+  cat(sprintf("   part 1: %d simulated designs, %.0f hours\n", length(part1), sum(2 * persons * sec) / 3600))
+}
+
+if (wants("7")) {
+  cat("\n7. Six items, known parameters: exact share flagged at .05, a sum over all answer patterns.\n",
+      "  Columns: by group of factor values; min and max at single values from -2 to 2; share found of the persons with\n",
+      "  random answers, at .05 and at the limit of Holm's correction for 1000 persons (.00005)\n", sep = "")
+  # For every pattern the sum of `mass` over the patterns with at least this value; one column per factor value
+  at_least <- function(value, mass) {
+    mass <- as.matrix(mass)[order(-value), , drop = FALSE]
+    apply(mass, 2L, cumsum)[findInterval(-value, sort(-value)), , drop = FALSE]
+  }
+  for (type in if (length(args) > 1L) args[2L] else names(PF_PERCENT)) {
+    par <- pf_population("one06", type)
+    y   <- as.matrix(expand.grid(rep(list(seq_len(length(par$tau[[1L]]) + 1L)), 6L)))
+    own <- pf_distance(y, par, nodes = 81L)
+    d   <- round(own$d2, 9)                              # equal distances are ties
+    s   <- own$scores[, 1L]
+    eta   <- seq(-5.975, 5.975, by = 0.05)               # no value on the border of two groups
+    prior <- stats::dnorm(eta) / sum(stats::dnorm(eta))
+    given <- lapply(1:6, function(j) {                   # categories x factor values
+      apply(stats::pnorm(outer(c(-Inf, par$tau[[j]], Inf), par$lambda[j] * eta, "-") / sqrt(par$theta[j])), 2L, diff)
+    })
+    pattern <- Reduce(`*`, lapply(1:6, function(j) given[[j]][y[, j], ]))            # patterns x factor values
+    mass    <- drop(pattern %*% prior)                   # share of the pattern in the population
+    tail    <- at_least(d, pattern)                      # P(distance at least as large | factor value)
+
+    posterior <- sweep(pattern, 2L, prior, "*") / mass
+    # ctad: information of the ordinal items; shrinkage undone; draws from N(s*, 1 / (1 + information at s*))
+    info <- Reduce(`+`, lapply(1:6, function(j) {
+      z <- outer(c(-Inf, par$tau[[j]], Inf), par$lambda[j] * eta, "-") / sqrt(par$theta[j])
+      colSums(par$lambda[j]^2 / par$theta[j] * apply(stats::dnorm(z), 2L, diff)^2 / pmax(given[[j]], 1e-300))
+    }))
+    info_at <- function(x) stats::approx(eta, info, x, rule = 2)$y
+    star    <- s * (1 + 1 / info_at(s))
+    around  <- t(vapply(star, function(x) stats::dnorm(eta, x, 1 / sqrt(1 + info_at(x))), eta))
+    # scaled: the two models are fitted to 20000 persons, a systematic sample of the patterns sorted by score
+    sorted <- order(s, d)
+    drawn  <- sorted[findInterval((seq_len(20000L) - 0.5) / 20000, cumsum(mass[sorted])) + 1L]
+    z <- round(pf_scaled(d[drawn], own$scores[drawn, , drop = FALSE], d, own$scores, 5,
+                         k = min(10L, length(unique(s))))$own, 9)
+    # near: the 2.5% of the population with the most similar scores (few patterns only: slow)
+    near <- if (nrow(y) < 1000L) vapply(seq_along(d), function(i) {
+      apart <- round(abs(s - s[i]), 9)
+      close <- apart <= apart[order(apart)][which(cumsum(mass[order(apart)]) >= 0.025)[1L]]
+      sum(mass[close & d >= d[i]]) / sum(mass[close])
+    }, 0)
+
+    p <- list(chisq = stats::pchisq(d, 5, lower.tail = FALSE), pop = drop(at_least(d, mass)), near = near,
+              scaled = drop(at_least(z, mass)), post = rowSums(tail * posterior),
+              ctad = rowSums(tail * around) / rowSums(around))
+    # flagged: patterns x factor values. By group of factor values, at single values, and for random answers, where
+    # all patterns are equally likely
+    inner  <- which(abs(eta) <= 2)
+    groups <- cut(eta, c(-Inf, -2, -1, 0, 1, 2, Inf))
+    show   <- function(flagged) {
+      by <- colSums(pattern * flagged)
+      c(sum(by * prior), tapply(by * prior, groups, sum) / tapply(prior, groups, sum), range(by[inner]))
+    }
+    rows <- rbind(do.call(rbind, lapply(Filter(Negate(is.null), p), function(x) {
+      c(show(matrix(x <= 0.05, nrow(y), length(eta))), mean(x <= 0.05), mean(x <= 0.05 / 1000))
+    })), true = c(show(tail <= 0.05), NA, NA))
+    colnames(rows) <- c("overall", "< -2", "-2..-1", "-1..0", "0..1", "1..2", "> 2", "min", "max", "random", "Holm")
+    best <- order(mass)                                  # best test against random answers: the rarest patterns
+    cat(sprintf("\n   %s, %d patterns; the best possible test finds %.3f of the persons with random answers\n",
+                type, nrow(y), mean(cumsum(mass[best]) <= 0.05)))
+    print(round(rows, 3), na.print = "")
+  }
+}
+
+if (wants("8")) {
+  cat("\n8. Fitting again without the flagged persons if nobody is careless: continuous items, large samples\n")
+  # The distance depends on the residuals from the Bartlett scores only, which are independent of these scores.
+  # Removing the persons beyond the critical value c multiplies the covariance of the residuals by
+  # a = P(chi2[df + 2] < c) / P(chi2[df] < c). The model still holds: the errors become smaller by a, and the
+  # covariance of the factors grows by (1 - a) (Lambda' Theta^-1 Lambda)^-1, which the free factor parameters
+  # absorb. All distances grow by 1 / a, so that more persons are flagged in the next round.
+  for (df in c(9, 11)) for (level in c(0.05, 0.01)) {
+    cut <- stats::qchisq(level, df, lower.tail = FALSE)
+    a <- 1
+    removed <- level
+    rates <- numeric()
+    repeat {
+      a   <- stats::pchisq(a * cut, df + 2) / stats::pchisq(a * cut, df)
+      new <- stats::pchisq(a * cut, df, lower.tail = FALSE)
+      rates <- c(rates, stats::pchisq(a * stats::qchisq(0.95, df), df, lower.tail = FALSE))
+      if (length(rates) == 50L) break
+      if (new - removed <= 0.01 && !exists("stopped")) stopped <- length(rates)
+      removed <- new
+    }
+    cat(sprintf("   %d degrees of freedom, removed at p <= %.2f: flagged at .05 after round %d (at most 1%% change) %.3f, in the limit %.3f\n",
+                df, level, stopped, rates[stopped], rates[50L]))
+    rm(stopped)
+  }
+}
