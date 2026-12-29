@@ -1139,6 +1139,140 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
   `p_adjust` was proposed by the agent in the conversation; the maintainer was told and did not object
   before the pull request.
 
+## Path diagrams
+
+### 46. `plot_cfa()`: `layout`, `direction` and `curvature`
+
+- **Superseded in part by 51** (the default of `layout` is `"tree"`; the rest is still valid).
+- **Date:** 2026-12-29.
+- **Decision:** three new arguments after the existing ones, so that calls by position keep working:
+  - `layout = "auto"` (default), `"tree"`, `"circle"`, or a data frame with `id`, `x`, `y`;
+  - `direction = "down"` (default), `"up"`, `"right"`, `"left"`, for the tree only. Given with another
+    layout, it is ignored with a warning;
+  - `curvature = NULL`, one number from 0 to 1, or `c(factors = , residuals = )`. It governs
+    covariances only, never loadings or regressions. In the tree, covariances and regressions within a
+    row have the curvature 0.35 by default.
+
+  `"auto"` keeps the algorithm `igraph::layout_nicely()` with a fixed seed. All groups share one layout,
+  computed from the paths of all groups.
+- **Why:** the coordinates were random, although a comment in the code said the opposite: two calls gave
+  two different pictures. The usual tree diagram was not available. A straight line between two
+  variables of the same row would run through the variables between them.
+- **Alternatives:**
+  - making `"tree"` the default. Not chosen, so that the default diagram keeps its look;
+  - leaving the seed to the user (`set.seed()`). Not chosen: the same call should give the same picture.
+- **Consequences:** with the default arguments the nodes, edges, labels, tooltips and widths are the same
+  as before and only the positions differ, apart from the direction of regressions (entry 48).
+  `set.seed()` has no effect on the positions any more.
+- **Details of the implementation**, chosen by the implementer:
+  - Factors stand as close to the middle of their indicators as a minimum distance allows (least
+    squares). Observed predictors stand over the variables that they are regressed with.
+  - Distances between the rows and within them. In `"right"` and `"left"`, boxes are further apart if a
+    row contains arcs, because the arcs would run behind the wide boxes otherwise.
+  - With arcs, the view is fitted to the nodes and the arcs. vis.js takes only the nodes into account
+    and cut off arcs and their labels.
+- **Evidence:** `test-plot_cfa.R` (positions, sides of the arcs, repeated calls, random numbers of the
+  session). The side of the arcs was checked in a browser for all four directions.
+- **Decided by:** the maintainer.
+
+### 47. `plot_cfa()`: `variances`, `covariances` and `intercepts`
+
+- **Date:** 2026-12-29.
+- **Decision:** three new arguments at the end, whose defaults add nothing to the diagram:
+  - `variances = "none"`, `"loops"` or `"nodes"`. With `"nodes"`, only endogenous variables (right of `=~`
+    or left of `~`) get a residual node, with the value in it and an arrow without a label. Exogenous
+    variables keep a loop. Residual covariances connect the residual nodes;
+  - `covariances = TRUE`. `FALSE` changes neither positions nor widths of the rest;
+  - `intercepts = FALSE`. `TRUE` gives each variable its own triangle. Intercepts fixed to 0 in the
+    parameter table are not drawn.
+
+  A variable that is dragged takes its residual and its triangle along, not the other variables. An
+  attached node that is dragged alone keeps its new relative position.
+- **Why:** variances and intercepts were only in the tooltips, so no complete path diagram was possible.
+  A label on the arrow of a residual would look like a regression coefficient. An exogenous variable has
+  a variance, not a residual.
+- **Alternatives:** one common triangle for all intercepts, as in some path diagrams. Not chosen, because
+  its arrows would cross the whole diagram.
+- **Details of the implementation**, chosen by the implementer:
+  - New edges have a constant width. They do not enter the common scale, so the widths of the
+    existing edges stay the same.
+  - The mean of an observed covariate that lavaan takes from the data (`exo` in the parameter table) is
+    drawn, although it is not a free parameter.
+  - Places of the attached nodes: around the free side of the variable, away from lines and other nodes.
+- **Evidence:** `test-plot_cfa.R` compares the values with `lavaan::parameterEstimates()` and
+  `lavaan::standardizedSolution()` and checks which nodes the edges connect. Dragging was tested with
+  real mouse input in a browser, not by the package tests.
+- **Decided by:** the maintainer.
+
+### 48. `plot_cfa()`: arrows of regressions point to the outcome
+
+- **Date:** 2026-12-29.
+- **Decision:** for `y ~ x` the arrow goes from the predictor `x` to the outcome `y`, in every layout.
+  Label, tooltip, width and opacity stay the same.
+- **Why:** the arrow pointed from the outcome to the predictor, the opposite of the usual path diagram
+  and of the model. The code took the left side of every operator as the start of the arrow, which is
+  right for `=~` only. The tree made the error easy to see.
+- **Alternatives:** none considered; it was a bug.
+- **Consequences:** the default diagram of every model with regressions changes. The positions do not.
+- **Evidence:** `test-plot_cfa.R`, "arrows of regressions point from the predictor to the outcome".
+- **Decided by:** the maintainer.
+
+### 49. `plot_cfa()`: `groups = "tabs"`, variables that a group does not have
+
+- **Date:** 2026-12-29.
+- **Decision:**
+  - A new last argument `groups = "separate"` (default) or `"tabs"`. `"tabs"` returns a list with one
+    widget, with a tab for each group. A change of the group keeps positions, zoom and pan, and a node
+    has one position for all groups. For single-group models both values are the same.
+  - In both modes, a variable that the model of a group does not contain is left out in that group. A
+    custom layout must still contain the variables of all groups.
+  - htmlwidgets is a new dependency (Imports), for `htmlwidgets::onRender()`.
+- **Why:** separate diagrams are hard to compare. Variables of other groups were drawn as isolated nodes,
+  as if they belonged to the model of the group.
+- **Alternatives:**
+  - passing on manual moves between the separate widgets. Not wanted;
+  - returning the widget itself instead of a list with one element. Not chosen, so that the type of the
+    result does not depend on the argument.
+- **Consequences:** visNetwork imports htmlwidgets, so users install nothing new.
+- **Details of the implementation**, chosen by the implementer: the first view fits all groups, so the
+  first group can leave some space empty. Titles of visNetwork are HTML; group labels are escaped there.
+- **Evidence:** `test-plot_cfa.R` compares the data of the tabs with the separate diagrams and with
+  lavaan. Changing the group and dragging were tested with real mouse and keyboard input in a browser,
+  not by the package tests.
+- **Decided by:** the maintainer.
+
+### 50. `plot_cfa()`: circles of latent variables have one size
+
+- **Date:** 2026-12-29.
+- **Decision:** all latent variables are circles with a diameter of 88 units, in every layout and group.
+  The font size of the label is 40 as before, or smaller if the label would not fit. Boxes, residuals and
+  triangles do not change.
+- **Why:** vis.js made the circle as large as its label, so factors of the same model had different sizes
+  (52 to 74 units for `txt` and `spd`), which suggests a difference that does not exist.
+- **Alternatives:** measuring the text in the browser. Not chosen by the implementer: a table of character
+  widths in R is enough for labels of at most three characters, and it can be tested.
+- **Consequences:** the default diagram changes. The positions of the variables do not. In the layout
+  `"auto"`, larger circles can cover a little more of the short lines.
+- **Details of the implementation**, chosen by the implementer: the exact diameter, and the distance of
+  at least 5 units between text and border.
+- **Evidence:** `test-plot_cfa.R` (the same size for all labels, a smaller font for wide ones). The
+  diameters were measured in a browser for names from `g` to `WWW`, not by the package tests.
+- **Decided by:** the maintainer.
+
+### 51. `plot_cfa()`: `layout = "tree"` is the default
+
+- **Date:** 2026-12-29.
+- **Decision:** the default of `layout` is `"tree"` instead of `"auto"`. This replaces the default in
+  entry 46. If `layout` is not given and the model has no latent variables, `"auto"` is used without a
+  message, so that `plot_cfa(fit)` keeps working for path models. `layout = "tree"` given for such a
+  model is still an error. `direction` given together with the fallback is ignored with a warning.
+- **Why:** the tree is the most common diagram for a CFA.
+- **Alternatives:** keeping `"auto"`, so that the default diagram keeps its look (entry 46).
+- **Consequences:** the default diagram of every model with latent variables looks different from version
+  0.1.0. `layout = "auto"` gives the former arrangement.
+- **Evidence:** none beyond common practice. `test-plot_cfa.R` checks the default and the fallback.
+- **Decided by:** the maintainer.
+
 ## Modification indices
 
 ### 40. `modification_indices()`: p-values, power and a decision for the modification indices of lavaan

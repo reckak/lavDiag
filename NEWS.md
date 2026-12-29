@@ -50,6 +50,42 @@
 * `resid_qq()` now also shows the panels of a multi-group model in the order of the groups in the
   model. Nothing else in this plot changes.
 
+### `plot_cfa()`: tree as the default, curved covariances, variances, intercepts and tabs for groups
+
+* **The default diagram of `plot_cfa()` looks different now.** It is the usual tree of a CFA, with the
+  factors in one row above their items. `layout = "auto"` gives the former arrangement. Models
+  without latent variables keep it by default.
+* New argument `layout`. The default `"tree"` draws the usual path diagram: items in one row in the order of the
+  model, factors above them, factors of a higher order and observed predictors in further rows.
+  `"circle"` puts the variables on a circle, and a data frame with `id`, `x` and `y` sets the
+  coordinates. `"auto"` uses the same algorithm as before.
+* New argument `direction` for the tree: the items are below the factors (`"down"`), above them
+  (`"up"`), or to the right or left of them.
+* New argument `curvature` for the arcs of the covariances, separately for those between latent
+  variables (`factors`) and all others (`residuals`).
+* New argument `variances`. `"loops"` draws the variances as double-headed arrows from a variable to
+  itself. `"nodes"` draws the residual variances as circles, which the residual covariances then
+  connect; the variances of exogenous variables stay loops.
+* New argument `intercepts`. `TRUE` draws the intercepts as triangles, except those that the model
+  fixes to 0.
+* New argument `covariances`. `FALSE` leaves out the covariances between different variables.
+* New argument `groups`. `"tabs"` returns one diagram for all groups of a multi-group model, with a
+  tab for each group. Positions, zoom and pan stay when the group changes, and a node that is
+  moved in one group moves in all others too. The default `"separate"` returns one diagram per
+  group, as before.
+* The circles of all latent variables have the same size, a little larger than before. The size no
+  longer depends on the label; a wide label gets a smaller font instead.
+* A variable that is moved with the mouse takes its residual and its intercept along.
+* **The coordinates are now reproducible.** They were random and differed between two calls with the
+  same model. `set.seed()` therefore no longer changes them, and `plot_cfa()` no longer uses random
+  numbers of the session.
+* The common layout of a multi-group model now takes the paths of all groups into account, not only
+  those of the first group.
+* With `layout = "auto"`, only the positions of the nodes and the size of the circles differ from version
+  0.1.0, apart from the bug fixes below (arrows of regressions, variables that a group does not have,
+  tooltips).
+* New dependency: `htmlwidgets`, which visNetwork requires anyway.
+
 ### Reference band for residual correlations: `resid_reference()`, `hopper_plot()`
 
 * New function `resid_reference()`. It compares the `n_max` largest absolute
@@ -254,6 +290,18 @@
 
 ### Bug fixes
 
+* `plot_cfa()`: the arrows of regressions pointed from the outcome to the predictor. For `y ~ x` the
+  arrow now points from `x` to `y`. **This changes the diagram of every model with regressions, in
+  every layout.** The values, labels and tooltips were right and stay the same.
+* `plot_cfa()`: if the groups of a model have different variables (`group: 1`, `group: 2` in the model
+  syntax), the diagram of a group also showed the variables that only other groups have, as nodes
+  without connections. They are no longer drawn there.
+* `plot_cfa()`: group labels with characters such as `<` and `&` are shown as they are in the title.
+* `plot_cfa()`: the tooltip of an edge often did not appear when the pointer was on its value, above all
+  for curved covariances, or it was that of another edge. It also did not open again after the pointer
+  had touched it. The value under the pointer, otherwise the nearest line, now decides. Parameters
+  without a standard error or test had no tooltip at all, for example loadings fixed to 1 and
+  covariances of exogenous covariates; it now shows what lavaan gives for them.
 * `factor_scores()`: the re-scoring of cases without a finite ML score
   (`correct_extremes = TRUE`, the default) did not work with the development
   version of lavaan (0.7-4.3537, which becomes the release after 0.7-4) unless

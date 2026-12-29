@@ -4,7 +4,18 @@
 \alias{plot_cfa}
 \title{Interactive CFA/SEM diagram via visNetwork}
 \usage{
-plot_cfa(fit, standardized = "none", include_r2 = TRUE)
+plot_cfa(
+  fit,
+  standardized = "none",
+  include_r2 = TRUE,
+  layout = "tree",
+  direction = "down",
+  curvature = NULL,
+  variances = "none",
+  covariances = TRUE,
+  intercepts = FALSE,
+  groups = "separate"
+)
 }
 \arguments{
 \item{fit}{A fitted \code{lavaan} or \code{blavaan} model object.}
@@ -16,12 +27,35 @@ If \code{TRUE}, equivalent to \code{"std.all"}; default is \code{"none"}.}
 \item{include_r2}{Logical; if \code{TRUE}, include \eqn{R^2} values for
 dependent variables in node tooltips (computed from raw estimates via
 \code{\link[lavaan]{parameterEstimates}(rsquare = TRUE)}). Default \code{TRUE}.}
+
+\item{layout}{Positions of the variables: \code{"tree"} (default), \code{"circle"}, \code{"auto"}, or a data
+frame with the columns \code{id}, \code{x} and \code{y}. If it is not given and the model has no latent
+variables, \code{"auto"} is used. See \emph{Layouts}.}
+
+\item{direction}{Direction from the factors to the items in the tree: \code{"down"} (default),
+\code{"up"}, \code{"right"} or \code{"left"}. Ignored with a warning in the other layouts.}
+
+\item{curvature}{Curvature of the covariances, from 0 (straight line) to 1: \code{NULL} (default),
+one number for all covariances, or a named vector with \code{factors} and/or \code{residuals}, e.g.
+\code{c(factors = 0.5, residuals = 0.2)}. See \emph{Curvature}.}
+
+\item{variances}{How to draw (residual) variances: \code{"none"} (default, only in the tooltips),
+\code{"loops"} or \code{"nodes"}. See \emph{Variances, covariances and intercepts}.}
+
+\item{covariances}{Logical; draw the covariances between different variables? Default \code{TRUE}.}
+
+\item{intercepts}{Logical; draw the intercepts? Default \code{FALSE}.}
+
+\item{groups}{How to show the groups of a multi-group model: \code{"separate"} (default), one
+diagram for each group, or \code{"tabs"}, one diagram with a tab for each group. Without effect
+for single-group models. See \emph{Groups}.}
 }
 \value{
 A list of \pkg{visNetwork} \code{htmlwidget}s:
 \itemize{
-\item length 1 for single-group models,
-\item one element per group for multi-group models.
+\item length 1 for single-group models, and for multi-group models with
+\code{groups = "tabs"},
+\item one element per group for other multi-group models.
 }
 }
 \description{
@@ -32,12 +66,14 @@ model (SEM) diagram(s) for a selected type of estimates:
 \item \code{"std.all"} – fully standardized estimates,
 \item \code{"std.lv"} – standardized by latent variances.
 }
-For multi-group models, one interactive widget is produced per group; for
-single-group models, a single widget is returned.
+For multi-group models, one interactive widget is produced per group, or one
+widget with a tab for each group; for single-group models, a single widget is
+returned.
 }
 \details{
 The diagram visualizes all latent and observed variables and connects them
-according to the fitted model. Edge thickness and opacity are scaled by the
+according to the fitted model. Arrows point from factors to their indicators
+and from predictors to outcomes. Edge thickness and opacity are scaled by the
 squared standardized estimate. Tooltips on edges display parameter estimates,
 confidence intervals, and significance tests. Tooltips on nodes summarize
 residual variances, intercepts, thresholds (if categorical), and optionally
@@ -47,6 +83,80 @@ The function relies on stable summaries from
 \code{\link{model_info}()} and \code{\link{parameter_estimates}()}, and uses
 internal helpers (e.g., \code{.fnum()}, \code{.ci()}) for compact formatting.
 }
+\section{Layouts}{
+
+\itemize{
+\item \code{"tree"} (default) puts the items in one row and the factors in the rows next to it, factors of a
+higher order further away. Items follow the order of the model and stand next to the first
+factor that they measure; a factor stands at the middle of all its indicators, or as close
+to it as the other factors allow. Observed variables that measure no factor, such as
+predictors, have their own row beyond the factors. The model must have latent variables; for
+a model without them, such as a path model, the default is \code{"auto"}.
+\item \code{"circle"} puts the variables on a circle, each factor followed by its items.
+\item \code{"auto"} places connected variables close to each other (\code{igraph::layout_nicely()}). The
+random start of the algorithm is fixed, so repeated calls give the same picture;
+\code{set.seed()} has no effect on it, and the random numbers of the session are not changed.
+\item A data frame with the columns \code{id} (names of all variables of the model), \code{x} and \code{y} sets
+the coordinates. The y axis points down: a larger \code{y} is further down. Other columns are
+ignored.
+}
+
+Nodes can be moved with the mouse in every layout. A variable takes its residual and its
+intercept along, but not the variables it is connected with. A residual or an intercept can
+also be moved alone and then keeps its new place next to the variable.
+}
+
+\section{Curvature}{
+
+In the tree, covariances and regressions between variables of the same row are arcs with the
+curvature 0.35, on the side of the row that is free of loadings. All other lines are straight.
+In the other layouts, covariances are slightly curved if \code{curvature} is \code{NULL}.
+
+\code{curvature} sets the arcs of the covariances: \code{factors} those between two latent variables,
+\code{residuals} all others (including those of observed predictors). A component that is not
+given keeps its default. Covariances between variables of different rows of the tree, and all
+covariances in the other layouts, are bent away from the center of the graph. Loadings and
+regressions are never changed. With 0, a line in the tree can run behind the variables
+between its ends.
+}
+
+\section{Variances, covariances and intercepts}{
+
+The tooltips of the variables always show their (residual) variances and intercepts. Three
+arguments control what is drawn:
+\itemize{
+\item \code{variances = "loops"} draws each variance as a double-headed arrow from the variable to
+itself. \code{variances = "nodes"} draws residual variances as circles that contain the value,
+with an arrow to the variable. Only endogenous variables have a residual: indicators of a
+factor and outcomes of a regression. The variances of all other variables stay loops.
+Residual covariances then connect the circles; an end without a circle stays at the
+variable.
+\item \code{covariances = FALSE} leaves out the covariances between different variables. The positions
+and widths of everything else stay the same.
+\item \code{intercepts = TRUE} draws intercepts and means as triangles; the value is on the arrow.
+Intercepts that the model fixes to 0, such as the means of factors in most models and the
+intercepts of ordinal items, are not drawn. The thresholds of ordinal items are only in the
+tooltips. The model needs a mean structure.
+}
+
+All values follow \code{standardized}. The arrows of variances and intercepts have a constant
+width.
+}
+
+\section{Groups}{
+
+All groups of a multi-group model have the same layout, and the widths of the arrows are on a
+common scale, so the groups can be compared. Variables that the model of a group does not
+contain are not drawn in that group. A data frame given as \code{layout} must contain the
+variables of all groups.
+
+With \code{groups = "tabs"}, one diagram shows the groups in turn. The tabs above it change the
+group; with the keyboard, use the arrow keys, Home and End. The positions of the nodes, the
+zoom and the visible part of the diagram stay the same, and a node that was moved in one
+group is at the same place in all others. The separate diagrams of \code{groups = "separate"}
+start with the same layout, but nodes are moved in each of them independently.
+}
+
 \examples{
 \donttest{
 HS.model <- '
@@ -59,6 +169,29 @@ fit <- lavaan::cfa(
   data = lavaan::HolzingerSwineford1939
 )
 plot_cfa(fit, standardized = "std.all")
+
+# Factors on the left, items on the right, flatter arcs between the factors
+plot_cfa(fit, standardized = "std.all", direction = "right",
+         curvature = c(factors = 0.2))
+
+# Connected variables close to each other, instead of rows
+plot_cfa(fit, standardized = "std.all", layout = "auto")
+
+# Complete path diagram with residual variances and intercepts
+fit <- lavaan::cfa(
+  HS.model,
+  data = lavaan::HolzingerSwineford1939,
+  meanstructure = TRUE
+)
+plot_cfa(fit, variances = "nodes", intercepts = TRUE)
+
+# Two groups in one diagram, with a tab for each group
+fit <- lavaan::cfa(
+  HS.model,
+  data = lavaan::HolzingerSwineford1939,
+  group = "school"
+)
+plot_cfa(fit, standardized = "std.all", groups = "tabs")
 }
 
 }

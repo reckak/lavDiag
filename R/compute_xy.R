@@ -1,4 +1,65 @@
+# Layouts of plot_cfa(). Every layout is a tibble with one row per variable:
+#   id              name of the variable
+#   x, y            coordinates for vis.js; its y axis points down
+#   level           row of the tree (0 = items), NA in the other layouts
+#   side_x, side_y  unit vector that points away from the loadings in the tree, and away
+#                   from the center of the graph in the other layouts
+
+#' Coordinates of the variables for one of the layouts of plot_cfa()
+#'
+#' @param observed,latent Names of the variables in model order.
+#' @param edges Data frame with `from`, `to`, `op`: the union over the groups
+#'   (`.union_edges()`), with the hidden helper edges.
+#' @param layout `"auto"`, `"tree"`, `"circle"`, or a data frame checked by
+#'   `.check_layout_table()`.
+#' @param direction Direction from the factors to the items, for the tree only.
+#' @param parts Variances and intercepts to be drawn (`.diagram_parts()`), or `NULL`. Only the
+#'   tree makes room for them; the other layouts do not depend on them.
+#' @noRd
+#' @keywords internal
+.compute_layout <- function(observed, latent, edges, layout, direction = "down", parts = NULL) {
+  if (identical(layout, "tree")) {
+    return(.layout_tree(observed, latent, edges, direction, parts))
+  }
+  xy <- if (is.data.frame(layout)) {
+    layout
+  } else if (identical(layout, "circle")) {
+    .layout_circle(observed, latent, edges)
+  } else {
+    .compute_xy(tibble::tibble(id = sort(c(latent, observed))), edges)
+  }
+  xy$level <- NA_integer_
+
+  # Unit vectors away from the center; a node in the center gets "up"
+  dx  <- xy$x - mean(xy$x)
+  dy  <- xy$y - mean(xy$y)
+  len <- sqrt(dx^2 + dy^2)
+  mid <- len < 1e-8
+  xy$side_x <- ifelse(mid, 0, dx / len)
+  xy$side_y <- ifelse(mid, -1, dy / len)
+  xy
+}
+
+#' Edges of all groups without repetition
+#'
+#' An edge that a group has several times is kept as often (two factors with the same items
+#' give the same hidden helper edges twice). The edges of groups with the same structure are
+#' therefore exactly those of the first group.
+#' @noRd
+#' @keywords internal
+.union_edges <- function(edges) {
+  edges |>
+    dplyr::select("group", "from", "to", "op") |>
+    dplyr::group_by(.data$group, .data$from, .data$to, .data$op) |>
+    dplyr::mutate(copy = dplyr::row_number()) |>
+    dplyr::ungroup() |>
+    dplyr::distinct(.data$from, .data$to, .data$op, .data$copy)
+}
+
 #' Compute 2D coordinates for nodes using igraph
+#'
+#' igraph::layout_nicely() starts from random positions. The fixed seed makes the result
+#' reproducible; withr restores the random numbers of the user.
 #' @noRd
 #' @keywords internal
 .compute_xy <- function(nodes, edges) {
@@ -11,12 +72,154 @@
   el    <- edges[, c("from","to")]
   g     <- igraph::graph_from_data_frame(el, directed = FALSE, vertices = verts)
 
-  # pick a deterministic layout (nicely = FR+Kamada combo)
-  xy <- igraph::layout_nicely(g)
+  xy <- withr::with_seed(
+    1L,
+    igraph::layout_nicely(g),
+    .rng_kind        = "Mersenne-Twister",
+    .rng_normal_kind = "Inversion",
+    .rng_sample_kind = "Rejection"
+  )
 
   tibble::tibble(
     id = igraph::V(g)$name,
     x  = as.numeric(xy[,1])*100,
     y  = as.numeric(xy[,2])*100
   )
+}
+
+#' Items (`to`) of the loadings in the order of their first factor in the model
+#'
+#' Returns the loadings with one row per item: that of its first factor.
+#' @noRd
+#' @keywords internal
+.first_loadings <- function(loadings, latent) {
+  loadings <- loadings[order(match(loadings$from, latent)), ]
+  loadings[!duplicated(loadings$to), ]
+}
+
+#' Tree: items in one row, factors above them, observed predictors on top
+#' @noRd
+#' @keywords internal
+.layout_tree <- function(observed, latent, edges, direction, parts = NULL) {
+  horizontal <- direction %in% c("down", "up")
+  loadings <- edges[edges$op %in% "=~", ]
+  paths    <- edges[edges$op %in% c("~", "~~"), ]
+  level    <- .tree_levels(observed, latent, loadings)
+  top      <- max(level)
+
+  # Coordinates along the rows. Boxes are wide and low, so a row that runs from left to right
+  # needs more space per box than one that runs from top to bottom.
+  row_spacing <- function(ids) {
+    steps <- abs(match(paths$from, ids) - match(paths$to, ids))
+    has   <- function(part) ids %in% parts$id[parts$part == part]
+    if (horizontal) {
+      # Arcs pass below or above the loops of the variables between their ends
+      return(if (any(has("loop")) && any(steps > 1L, na.rm = TRUE)) 180 else 150)
+    }
+    if (ids[1] %in% latent) return(150)
+    # Arcs within the row need room: between neighbors for the label, and otherwise so that
+    # they pass beside the boxes between their ends (default roundness of .set_curvature())
+    s <- 80 + 40 * min(2, max(0, steps, na.rm = TRUE))
+    # A variance and an intercept next to each other
+    if (any((has("residual") | has("loop")) & has("intercept"))) max(s, 150) else s
+  }
+
+  pos <- stats::setNames(rep(NA_real_, length(level)), names(level))
+  for (l in seq.int(0L, top)) {
+    ids <- names(level)[level == l]
+    if (length(ids) == 0L) next
+    if (l == 0L) {
+      # Items in model order, next to their first factor
+      ids <- intersect(.first_loadings(loadings, latent)$to, ids)
+      s   <- row_spacing(ids)
+      pos[ids] <- (seq_along(ids) - (length(ids) + 1) / 2) * s
+      next
+    }
+    # Factors: the mean over all their indicators. Observed predictors: the mean over the
+    # variables that they predict or that predict them.
+    if (ids[1] %in% latent) {
+      near <- lapply(ids, function(i) loadings$to[loadings$from == i])
+    } else {
+      reg  <- paths[paths$op == "~", ]
+      near <- lapply(ids, function(i) c(reg$from[reg$to == i], reg$to[reg$from == i]))
+    }
+    wanted <- vapply(near, function(v) mean(pos[v], na.rm = TRUE), numeric(1))
+    # Nothing to be placed next to: at the end of the row
+    free <- is.na(wanted)
+    wanted[free] <- if (all(free)) 0 else max(wanted[!free]) + 150
+    ids <- ids[order(round(wanted, 6))]
+    pos[ids] <- .spread(sort(wanted), row_spacing(ids))
+  }
+
+  # Distance of the rows: wide rows need more, for loadings that are not too flat and for
+  # arcs that end below the next row
+  gap   <- max(320, diff(range(pos)) / 4)
+  # Room for nodes attached to factors, from which the arcs of the factors start
+  if (any(parts$id %in% latent & parts$part != "loop")) gap <- gap + 110
+  depth <- -level * gap
+
+  # `depth` grows from the factors to the items
+  sgn  <- if (direction %in% c("down", "right")) 1 else -1
+  # Items have their free side away from the factors, all others away from the items
+  side <- ifelse(level == 0L, sgn, -sgn)
+  tibble::tibble(
+    id     = names(level),
+    x      = unname(if (horizontal) pos else sgn * depth),
+    y      = unname(if (horizontal) sgn * depth else pos),
+    level  = unname(level),
+    side_x = unname(if (horizontal) 0 * side else side),
+    side_y = unname(if (horizontal) side else 0 * side)
+  )
+}
+
+#' Rows of the tree
+#'
+#' Items are in row 0 and a factor is one row above its highest indicator (longest path along
+#' `=~`). A latent variable without `=~` is in the row of the first-order factors. Observed
+#' variables that measure no factor get the row on top.
+#' @return Named integer vector.
+#' @noRd
+#' @keywords internal
+.tree_levels <- function(observed, latent, loadings) {
+  children <- split(loadings$to, factor(loadings$from, levels = latent))
+  # `path` holds the factors above: a loading back to one of them (a cycle) is ignored
+  level_of <- function(id, path = character()) {
+    if (!id %in% latent) return(0L)
+    path <- c(path, id)
+    below <- setdiff(children[[id]], path)
+    1L + max(0L, vapply(below, level_of, integer(1), path = path))
+  }
+  level <- vapply(c(observed, latent), level_of, integer(1))
+  level[setdiff(observed, loadings$to)] <- max(level) + 1L
+  level
+}
+
+#' Closest positions to the wanted ones with a minimum distance
+#'
+#' Least squares under the constraint that neighbors are at least `spacing` apart. After
+#' subtracting the smallest allowed positions the constraint is monotonicity, so the
+#' solution is an isotonic regression.
+#' @param wanted Sorted numeric vector.
+#' @noRd
+#' @keywords internal
+.spread <- function(wanted, spacing) {
+  smallest <- (seq_along(wanted) - 1) * spacing
+  stats::isoreg(wanted - smallest)$yf + smallest
+}
+
+#' Circle: every factor is followed by the items of which it is the first factor
+#'
+#' Clockwise from the top. Variables that measure no factor come last.
+#' @noRd
+#' @keywords internal
+.layout_circle <- function(observed, latent, edges) {
+  first <- .first_loadings(edges[edges$op %in% "=~", ], latent)
+  first <- first[first$to %in% observed, ]
+  ids   <- unlist(lapply(latent, function(f) c(f, first$to[first$from == f])))
+  ids   <- c(ids, setdiff(observed, ids))
+
+  n      <- length(ids)
+  radius <- max(200, n * 180 / (2 * pi))
+  angle  <- 2 * pi * (seq_len(n) - 1) / n
+  tibble::tibble(id = ids, x = radius * sin(angle), y = -radius * cos(angle))
 }

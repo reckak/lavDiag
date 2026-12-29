@@ -3,8 +3,8 @@
 #' Internal utility to create compact labels for nodes (observed vs latent).
 #'
 #' @param x Character vector of variable names.
-#' @param latent Logical; if TRUE, use shorter padding/abbreviation for latent vars.
-#' @return Character vector of abbreviated and padded labels.
+#' @param latent Logical; if TRUE, abbreviate more and do not pad (their nodes have a fixed size).
+#' @return Character vector of abbreviated labels, padded for observed variables.
 #' @noRd
 #' @keywords internal
 #' @importFrom stringr str_pad
@@ -14,8 +14,7 @@
   }
 
   if (latent) {
-    lab <- abbreviate(x, minlength = 3L, strict = TRUE)
-    stringr::str_pad(lab, side = "both", width = 3L)
+    unname(abbreviate(x, minlength = 3L, strict = TRUE))
   } else {
     lab <- abbreviate(x, minlength = 6L, strict = TRUE)
     stringr::str_pad(lab, side = "both", width = 8L)
