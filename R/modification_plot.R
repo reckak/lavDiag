@@ -57,6 +57,8 @@
 #' proposed it for residuals. Its use for modification indices and expected parameter changes
 #' is an extension of this package, not their proposal.
 #'
+#' @inheritSection hopper_plot Interactive version
+#'
 #' @param fit A fitted `lavaan` object with one or several groups. Multilevel models are not
 #'   supported.
 #' @param y What the y axis shows: `"mi"` (default) for the modification index or `"epc"` for
@@ -75,10 +77,18 @@
 #'   plots of a model with the same length. [modification_indices()] has the full names; with
 #'   `y = "mi"` the points are in the order of its rows.
 #' @inheritParams modification_indices
+#' @inheritParams hopper_plot
 #'
 #' @return A `ggplot2` object. A caption describes the lines and the points; remove it with
 #'   `+ ggplot2::labs(caption = NULL)`. A model without parameters to show, for example a
-#'   saturated one, is an error.
+#'   saturated one, is an error. The *p* in the caption is italic unless you change the theme element
+#'   `plot.caption` or add a complete theme such as [ggplot2::theme_bw()].
+#'
+#'   With `interactive = TRUE`, an HTML widget of class `girafe`. Its tooltips show the numbers
+#'   of [modification_indices()] for the parameter: the index, the p-values, the EPC with its
+#'   standard error and confidence interval, the standardized EPC (`sepc_all`), `delta`, the
+#'   power and the decision in words. The decision uses the p-value without correction, the filled
+#'   points the corrected one, so the two can differ.
 #'
 #' @references
 #' Fife, D. A., Brunwasser, S. M., & Merkle, E. C. (2023). Seeing the impossible:
@@ -118,18 +128,28 @@
 #'                       estimator = "MLR", group = "school")
 #' modification_plot(fit_mg, n_max = 10)
 #'
+#' @examplesIf requireNamespace("ggiraph", quietly = TRUE)
+#' # Interactive version: names, labels and statistics in a tooltip
+#' items <- c(x1 = "Visual perception", x2 = "Cubes", x3 = "Lozenges",
+#'            x4 = "Paragraph comprehension", x5 = "Sentence completion",
+#'            x6 = "Word meaning", x7 = "Speeded addition",
+#'            x8 = "Speeded counting of dots",
+#'            x9 = "Speeded discrimination straight and curved capitals")
+#' modification_plot(fit, interactive = TRUE, labels = items)
+#'
 #' @export
 modification_plot <- function(fit, y = c("mi", "epc"), op = NULL, n_max = 15, title = NULL,
                               p_adjust = "holm", level = 0.95,
                               delta = c("=~" = 0.4, "~" = 0.1, "~~" = 0.1),
-                              abbreviate = FALSE) {
+                              abbreviate = FALSE, interactive = FALSE, labels = NULL) {
   .assert_lavaan_fit(fit)
   y <- match.arg(y)
   if (!.resid_ref_is_whole(n_max, 1)) {
     rlang::abort("`n_max` must be a single whole number of at least 1.")
   }
   # The names of the model, not of the table: the short forms then do not depend on `op`
-  short <- .plot_short_names(fit, abbreviate)
+  short  <- .plot_short_names(fit, abbreviate)
+  labels <- .plot_check_interactive(fit, interactive, labels)
 
   tab <- modification_indices(fit, op = op, p_adjust = p_adjust, level = level, delta = delta)
   if (nrow(tab) == 0L) {
@@ -150,10 +170,14 @@ modification_plot <- function(fit, y = c("mi", "epc"), op = NULL, n_max = 15, ti
 
   # The abbreviations that modification_indices() accepted
   p_adjust <- match.arg(p_adjust, stats::p.adjust.methods)
-  p <- .mi_plot_draw(df, y, level, corrected = p_adjust != "none") +
-    ggplot2::labs(caption = .mi_plot_caption(df, tab, y, p_adjust, level))
+  if (interactive) {
+    df$tooltip <- .mi_tooltip(df, p_adjust, level, labels, multi_group = "group" %in% names(tab))
+  }
+  p <- .mi_plot_draw(df, y, level, corrected = p_adjust != "none") |>
+    .plot_add_caption(.mi_plot_caption(df, tab, y, p_adjust, level),
+                      if (interactive) .tooltip_glossary(df$tooltip, p_adjust))
   if (!is.null(title)) p <- p + ggplot2::labs(title = title)
-  p
+  if (interactive) .plot_widget(p, length(unique(df$group))) else p
 }
 
 #' Rows and columns that modification_plot() draws

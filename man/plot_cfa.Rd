@@ -14,7 +14,9 @@ plot_cfa(
   variances = "none",
   covariances = TRUE,
   intercepts = FALSE,
-  groups = "separate"
+  groups = "separate",
+  colors = c("black", "black"),
+  export = FALSE
 )
 }
 \arguments{
@@ -28,9 +30,9 @@ If \code{TRUE}, equivalent to \code{"std.all"}; default is \code{"none"}.}
 dependent variables in node tooltips (computed from raw estimates via
 \code{\link[lavaan]{parameterEstimates}(rsquare = TRUE)}). Default \code{TRUE}.}
 
-\item{layout}{Positions of the variables: \code{"tree"} (default), \code{"circle"}, \code{"auto"}, or a data
-frame with the columns \code{id}, \code{x} and \code{y}. If it is not given and the model has no latent
-variables, \code{"auto"} is used. See \emph{Layouts}.}
+\item{layout}{Positions of the variables: \code{"tree"} (default), \code{"circle"}, \code{"auto"}, a data
+frame with the columns \code{id}, \code{x} and \code{y}, or a list from the button of \code{export}. If it is not
+given and the model has no latent variables, \code{"auto"} is used. See \emph{Layouts}.}
 
 \item{direction}{Direction from the factors to the items in the tree: \code{"down"} (default),
 \code{"up"}, \code{"right"} or \code{"left"}. Ignored with a warning in the other layouts.}
@@ -49,6 +51,15 @@ one number for all covariances, or a named vector with \code{factors} and/or \co
 \item{groups}{How to show the groups of a multi-group model: \code{"separate"} (default), one
 diagram for each group, or \code{"tabs"}, one diagram with a tab for each group. Without effect
 for single-group models. See \emph{Groups}.}
+
+\item{colors}{Two colors for the lines of positive and of negative estimates, in this order or
+with the names \code{positive} and \code{negative}. They apply to loadings, weights of composites,
+regressions and covariances. Any color of R (see \code{\link[grDevices:colors]{grDevices::colors()}}) or hexadecimal code;
+transparency is ignored, because it shows the size of the estimate. Default
+\code{c("black", "black")}.}
+
+\item{export}{Logical; add buttons that show a grid and save the diagram, with all changes made
+with the mouse, as an SVG file and its layout as R code? Default \code{FALSE}. See \emph{Saving an edited diagram}.}
 }
 \value{
 A list of \pkg{visNetwork} \code{htmlwidget}s:
@@ -103,11 +114,76 @@ random start of the algorithm is fixed, so repeated calls give the same picture;
 \item A data frame with the columns \code{id} (names of all variables of the model), \code{x} and \code{y} sets
 the coordinates. The y axis points down: a larger \code{y} is further down. Other columns are
 ignored.
+\item A list sets positions and lines, starting from one of the other layouts. See \emph{Saving an edited
+diagram}.
 }
 
 Nodes can be moved with the mouse in every layout. A variable takes its residual and its
 intercept along, but not the variables it is connected with. A residual or an intercept can
 also be moved alone and then keeps its new place next to the variable.
+
+To move several nodes together, select them while you hold the Shift key: click them one by one
+(a second click removes a node again), or draw a rectangle around them from an empty place. The
+selected nodes have a blue outline. Then drag one of them, with or without Shift. A click without
+Shift ends the selection.
+}
+
+\section{Editing the lines with the mouse}{
+
+What can be dragged is highlighted under the pointer:
+\itemize{
+\item The value of a line moves along the line.
+\item The line itself changes its curvature. Close to a straight line, it becomes straight. Moved
+along its direction, it leans to one of its ends; close to the middle, it becomes symmetric.
+\item The loop of a variance moves around its variable, in steps of 5 degrees.
+}
+
+A click selects a line. It then has a small circle on it that changes the curvature too, which
+helps with short lines that are mostly covered by their value. A double click restores a line.
+On a touch screen, tap a line to select it before you drag it.
+
+As with moved variables, these changes are only in the displayed diagram, and a new call of
+\code{plot_cfa()} starts again, unless you save them.
+}
+
+\section{Saving an edited diagram}{
+
+With \code{export = TRUE}, the diagram has three buttons.
+
+\emph{Show grid} turns a grid behind the diagram on and off. While it is shown, a variable that is
+moved snaps to its lines, which are 25 units apart, every fourth one darker. Selected nodes
+keep their distances when they are moved together. The grid is not saved.
+
+\emph{SVG} saves the diagram as a vector graphic, e.g. for an article. The file contains the complete
+diagram as it is shown, with all changes made with the mouse, at any zoom, but without the heading.
+With tabs, it is the group that is shown. Text stays text, so it can be edited, e.g. in Inkscape;
+it is set in Arial or a similar font. If the viewer of your editor does not save files, open the
+diagram in a web browser.
+
+\emph{R code} shows the current layout as R code. Copy it to your
+script and draw the diagram with \code{layout = my_layout}. Keep the other arguments of the call. The
+code is a list with these elements, all of them optional:
+\itemize{
+\item \code{type}: the layout to start from, \code{"tree"}, \code{"circle"}, \code{"auto"}, or \code{"table"} if \code{nodes}
+contains all variables. Without it, the default layout is used.
+\item \code{nodes}: a data frame with \code{id}, \code{x} and \code{y}. Besides the variables, \code{id} can be a residual, e.g.
+\code{"x1 ~~ x1"}, or an intercept, e.g. \code{"x1 ~1"}. Without a row, these follow their variable.
+\item \code{edges}: a data frame with \code{edge}, the parameter in the syntax of lavaan (\code{"f =~ x1"},
+\code{"y ~ x"}, \code{"x1 ~~ x2"}), and any of these columns, where \code{NA} stands for the default:
+\itemize{
+\item \code{curvature}, from -1 to 1. Seen from the start of the line, positive values bend it to the
+left. A covariance starts at the variable that is named first.
+\item \code{skew}, from -0.5 (the curve leans to the start of the line) to 0.5 (to its end). The
+default 0 is a symmetric curve. Without effect on straight lines.
+\item \code{label}, the position of the value on the visible part of the line, from 0 (start) to 1
+(end). The default 0.5 is its middle.
+\item \code{angle} of the loop of a variance (\code{"x1 ~~ x1"}) in degrees: 0 is right of the variable, 90
+above it.
+}
+}
+
+The list can be written or changed by hand, and used for a similar model: names that the model
+does not have are ignored with a warning.
 }
 
 \section{Curvature}{
@@ -144,7 +220,7 @@ tooltips. The model needs a mean structure.
 }
 
 All values follow \code{standardized}. The arrows of variances and intercepts have a constant
-width.
+width and are always black.
 }
 
 \section{Groups}{
@@ -156,8 +232,8 @@ variables of all groups.
 
 With \code{groups = "tabs"}, one diagram shows the groups in turn. The tabs above it change the
 group; with the keyboard, use the arrow keys, Home and End. The positions of the nodes, the
-zoom and the visible part of the diagram stay the same, and a node that was moved in one
-group is at the same place in all others. The separate diagrams of \code{groups = "separate"}
+zoom and the visible part of the diagram stay the same, and a node or a line that was changed
+in one group is the same in all others. The separate diagrams of \code{groups = "separate"}
 start with the same layout, but nodes are moved in each of them independently.
 }
 
@@ -180,6 +256,21 @@ plot_cfa(fit, standardized = "std.all", direction = "right",
 
 # Connected variables close to each other, instead of rows
 plot_cfa(fit, standardized = "std.all", layout = "auto")
+
+# Colors for positive and negative values
+plot_cfa(fit, standardized = "std.all", colors = c("steelblue4", "firebrick"))
+
+# Move variables and lines with the mouse, then save the diagram with the button "SVG", or its
+# layout with the button "R code"
+plot_cfa(fit, export = TRUE)
+
+# The saved code, here shortened to what was changed
+my_layout <- list(
+  type  = "tree",
+  edges = data.frame(edge = c("visual ~~ textual", "speed =~ x9"),
+                     curvature = c(0.5, NA), label = c(NA, 0.7))
+)
+plot_cfa(fit, layout = my_layout)
 
 # Complete path diagram with residual variances and intercepts
 fit <- lavaan::cfa(

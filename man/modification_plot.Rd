@@ -13,7 +13,9 @@ modification_plot(
   p_adjust = "holm",
   level = 0.95,
   delta = c(`=~` = 0.4, `~` = 0.1, `~~` = 0.1),
-  abbreviate = FALSE
+  abbreviate = FALSE,
+  interactive = FALSE,
+  labels = NULL
 )
 }
 \arguments{
@@ -52,11 +54,28 @@ shortened to about 8 characters, or a single whole number, at least 1, for anoth
 Different names stay different, so some can be longer. A name has the same short form in all
 plots of a model with the same length. \code{\link[=modification_indices]{modification_indices()}} has the full names; with
 \code{y = "mi"} the points are in the order of its rows.}
+
+\item{interactive}{\code{FALSE} (default) for a \code{ggplot2} object, \code{TRUE} for an HTML widget
+with tooltips, which needs the package ggiraph. See \emph{Interactive version}.}
+
+\item{labels}{Labels of the variables for the tooltips: \code{NULL} (default) for none, a data
+frame whose columns have the attribute \code{"label"} (as in data imported with haven or
+labeled with labelled), usually the data of the model, or a character vector with the
+names of the variables as names. The vector can also contain latent variables. They have
+to be given here because lavaan does not keep the labels of the data. Variables without
+a label are shown by name only. Not used with \code{interactive = FALSE}.}
 }
 \value{
 A \code{ggplot2} object. A caption describes the lines and the points; remove it with
 \code{+ ggplot2::labs(caption = NULL)}. A model without parameters to show, for example a
-saturated one, is an error.
+saturated one, is an error. The \emph{p} in the caption is italic unless you change the theme element
+\code{plot.caption} or add a complete theme such as \code{\link[ggplot2:theme_bw]{ggplot2::theme_bw()}}.
+
+With \code{interactive = TRUE}, an HTML widget of class \code{girafe}. Its tooltips show the numbers
+of \code{\link[=modification_indices]{modification_indices()}} for the parameter: the index, the p-values, the EPC with its
+standard error and confidence interval, the standardized EPC (\code{sepc_all}), \code{delta}, the
+power and the decision in words. The decision uses the p-value without correction, the filled
+points the corrected one, so the two can differ.
 }
 \description{
 Shows the parameters with the largest modification indices, or with the largest
@@ -128,6 +147,24 @@ proposed it for residuals. Its use for modification indices and expected paramet
 is an extension of this package, not their proposal.
 }
 
+\section{Interactive version}{
+
+With \code{interactive = TRUE} the plot is an HTML widget, made with the package ggiraph. A
+tooltip appears when the mouse pointer is at a point. It shows the full names of the variables, their
+labels (argument \code{labels}), in multi-group models the group, and the rounded statistics
+of the point. The text on the left below the plot explains the abbreviations in the tooltips.
+The buttons below it zoom the plot and save it as a picture. The plot shrinks if the window is
+too low for it, so that all of it can be seen without scrolling.
+\itemize{
+\item The tooltips need HTML output: the Viewer of RStudio, a web browser or an HTML
+report. Use \code{interactive = FALSE} for static formats such as PDF and Word.
+\item The result is not a \code{ggplot2} object, so nothing can be added to it with \code{+}. Set the
+theme with \code{\link[ggplot2:theme_set]{ggplot2::theme_set()}} before the call.
+\item \code{\link[htmlwidgets:saveWidget]{htmlwidgets::saveWidget()}} saves the widget as an HTML file. A self-contained file has
+several megabytes, because ggiraph includes the fonts.
+}
+}
+
 \examples{
 HS.model <- '
   visual  =~ x1 + x2 + x3
@@ -152,6 +189,15 @@ fit_mg <- lavaan::cfa(HS.model, data = lavaan::HolzingerSwineford1939,
                       estimator = "MLR", group = "school")
 modification_plot(fit_mg, n_max = 10)
 
+\dontshow{if (requireNamespace("ggiraph", quietly = TRUE)) withAutoprint(\{ # examplesIf}
+# Interactive version: names, labels and statistics in a tooltip
+items <- c(x1 = "Visual perception", x2 = "Cubes", x3 = "Lozenges",
+           x4 = "Paragraph comprehension", x5 = "Sentence completion",
+           x6 = "Word meaning", x7 = "Speeded addition",
+           x8 = "Speeded counting of dots",
+           x9 = "Speeded discrimination straight and curved capitals")
+modification_plot(fit, interactive = TRUE, labels = items)
+\dontshow{\}) # examplesIf}
 }
 \references{
 Fife, D. A., Brunwasser, S. M., & Merkle, E. C. (2023). Seeing the impossible:

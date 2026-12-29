@@ -76,7 +76,8 @@
 #' @param df Data frame with one row per point and the columns `group` (factor, one panel per
 #'   level), `rank` (within the group), `position` (factor for the x axis, one level per row),
 #'   `label` (for the axis), `height`, `sign` (`"Negative"` or `"Positive"`) and `significant`
-#'   (`.plot_significant()`).
+#'   (`.plot_significant()`). With a column `tooltip` the points are interactive
+#'   (`.plot_points()`).
 #' @param layers List of layers below the points.
 #' @param corrected Are the p-values corrected for multiple testing?
 #' @param x,y,colour Titles of the axes and of the legend of the sign.
@@ -89,8 +90,8 @@
   # Shape 21 has a filling, which hides the line behind an open point
   points <- if (!all(is.na(df$significant))) {
     list(
-      ggplot2::geom_point(
-        ggplot2::aes(colour = .data$sign, shape = .data$significant),
+      .plot_points(
+        df, ggplot2::aes(colour = .data$sign, shape = .data$significant),
         size = 4, stroke = 1, fill = "white"
       ),
       ggplot2::scale_shape_manual(
@@ -99,7 +100,7 @@
       )
     )
   } else {
-    ggplot2::geom_point(ggplot2::aes(colour = .data$sign), size = 4, stroke = 1)
+    .plot_points(df, ggplot2::aes(colour = .data$sign), size = 4, stroke = 1)
   }
 
   p <- ggplot2::ggplot(df, ggplot2::aes(x = .data$position, y = .data$height)) +
@@ -113,6 +114,20 @@
     ggplot2::theme(axis.text.x = ggplot2::element_text(angle = 90, vjust = 0.5, hjust = 1))
   if (nlevels(df$group) > 1L) p <- p + ggplot2::facet_wrap(~group, scales = "free_x")
   p
+}
+
+#' Name of a correction for multiple testing
+#' @param p_adjust One of `stats::p.adjust.methods` except `"none"`.
+#' @return Single string.
+#' @keywords internal
+#' @noRd
+.p_adjust_name <- function(p_adjust) {
+  switch(
+    p_adjust,
+    BH = , fdr = "Benjamini-Hochberg",
+    BY = "Benjamini-Yekutieli",
+    paste0(toupper(substr(p_adjust, 1, 1)), substring(p_adjust, 2))
+  )
 }
 
 #' Sentence of the caption about filled and open points
@@ -132,18 +147,12 @@
     if (n[2] == 1L) " test" else " tests",
     if (!is.null(group)) " in each group"
   )
-  method <- switch(
-    p_adjust,
-    BH = , fdr = "Benjamini-Hochberg",
-    BY = "Benjamini-Yekutieli",
-    paste0(toupper(substr(p_adjust, 1, 1)), substring(p_adjust, 2))
-  )
   paste0(
     if ("Yes" %in% significant) "Filled points: p < " else "Open points: p >= ", format(1 - level),
     if (p_adjust == "none") {
       paste0(", not corrected for multiple testing (", tests, ")")
     } else {
-      paste0(" after the ", method, " correction for ", tests)
+      paste0(" after the ", .p_adjust_name(p_adjust), " correction for ", tests)
     }
   )
 }

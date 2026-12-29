@@ -42,6 +42,7 @@ Imports:
     future.apply,
     ggplot2,
     ggrepel,
+    grid,
     htmlwidgets,
     igraph,
     lavaan (>= 0.7-4),
@@ -58,6 +59,7 @@ Imports:
     visNetwork,
     withr
 Suggests: 
+    ggiraph,
     spelling,
     testthat (>= 3.1.7)
 Config/testthat/edition: 3

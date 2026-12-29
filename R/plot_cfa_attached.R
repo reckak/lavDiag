@@ -178,7 +178,8 @@
 
 #' Points on edges
 #'
-#' Arcs are computed like the quadratic curves `curvedCW` and `curvedCCW` of vis.js.
+#' Arcs are computed like in `net.lavDiagVia()` of `.js_edit_edges()`: quadratic curves whose control
+#' point is above the middle of the line, at the height of `curvedCW` and `curvedCCW` of vis.js.
 #' @param edges Edges after `.set_curvature()`.
 #' @param a,b Coordinates (`x`, `y`) of their ends, one row per edge.
 #' @return Tibble with `x`, `y` and `t`, the position on the edge from 0 to 1.
@@ -192,10 +193,9 @@
     ifelse(is_arc, edges$smooth.roundness, 0) * ifelse(edges$smooth.type == "curvedCW", 1, -1)
   }
   # Control point of the curve; in the middle of the line without bend
-  size  <- (0.5 + abs(bend) / 2) * sqrt((b$x - a$x)^2 + (b$y - a$y)^2)
-  angle <- atan2(a$y - b$y, b$x - a$x) + (0.5 + bend / 2) * pi
-  via_x <- a$x + size * sin(angle)
-  via_y <- a$y + size * cos(angle)
+  height <- (0.5 + abs(bend) / 2) * sin(bend * pi / 2)
+  via_x  <- (a$x + b$x) / 2 + height * (b$y - a$y)
+  via_y  <- (a$y + b$y) / 2 - height * (b$x - a$x)
   t <- seq(0, 1, by = 0.025)
   curve <- function(p0, p1, p2) {
     as.vector(outer(p0, (1 - t)^2) + outer(p1, 2 * t * (1 - t)) + outer(p2, t^2))

@@ -4,12 +4,14 @@
 #' @param main  Character title shown above the network, as plain text.
 #' @param fit_arcs Fit the view to arcs, loops and hidden nodes too? By default with the columns
 #'   of .set_curvature() and .add_parts().
+#' @param edits Edits of the edges from `.edits_data()`, or `NULL`.
 #' @return htmlwidget (visNetwork)
 #' @noRd
 #' @keywords internal
 .vis_network <- function(nodes, edges, main,
                          fit_arcs = any(c("smooth.roundness", "selfReference.size") %in%
-                                          names(edges))) {
+                                          names(edges)) || !is.null(edits),
+                         edits = NULL) {
   has_xy <- all(c("x","y") %in% names(nodes)) &&
     all(is.finite(nodes$x)) && all(is.finite(nodes$y))
 
@@ -49,5 +51,9 @@
     # fallback only when x/y are missing
     g <- g |> visNetwork::visIgraphLayout()
   }
-  htmlwidgets::onRender(g, .js_edge_tooltips())
+  angles <- if ("selfReference.size" %in% names(edges)) .loop_angles()
+  g |>
+    htmlwidgets::onRender(.js_edge_tooltips()) |>
+    htmlwidgets::onRender(.js_edit_edges(), data = list(angles = angles, edits = edits)) |>
+    htmlwidgets::onRender(.js_edit_nodes())
 }

@@ -1139,6 +1139,92 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
   `p_adjust` was proposed by the agent in the conversation; the maintainer was told and did not object
   before the pull request.
 
+### 58. `hopper_plot()`, `modification_plot()` and `resid_qq()`: interactive version with ggiraph
+
+- **Date:** 2026-12-29.
+- **Decision:** two new arguments at the end of the three functions:
+  - `interactive = FALSE`. `TRUE` returns an HTML widget (class `girafe`) of the same plot, in which a
+    tooltip shows the names of the variables, their labels, the group and the rounded statistics of the
+    point;
+  - `labels = NULL`: a data frame, whose columns have the attribute `label` (haven, labelled), or a named
+    character vector, which can also name latent variables.
+
+  The widget is made by ggiraph, which is in Suggests only.
+- **Why:** the plots have room for short names only, and the statistics behind a point had to be looked up
+  in the table. ggiraph draws the ggplot itself, so both versions look the same and share the code.
+  lavaan does not keep the labels of the columns in the fitted model, so they have to be given.
+- **Alternatives:**
+  - `plotly::ggplotly()`. Rejected: it converts the plot. It has no converter for `geom_text_repel()`,
+    which draws the labels in `resid_qq()`, and leaves out such a layer with a warning; captions, which
+    explain the points and the band, are not carried over.
+  - `plotly::plot_ly()`. Rejected: a second implementation of three plots.
+  - labels found automatically through `fit@call$data`. Rejected: this depends on whether the object still
+    exists and has not been changed since.
+  - a separate exported function that converts a plot. Rejected in favour of the argument.
+- **Consequences:**
+  - Nothing can be added to the result with `+`. The theme has to be set before the call.
+  - ggiraph 0.9.9 needs ggplot2 4.0.0 or later. This concerns only users of `interactive = TRUE`.
+  - A self-contained HTML file has almost 9 MB, because ggiraph includes the Liberation fonts.
+- **Details of the implementation**, chosen by the implementer:
+  - `labels` without a label for any variable of the model gives a warning. With `interactive = FALSE`
+    it is neither used nor checked.
+  - Median and limit in the tooltips of `hopper_plot()` are under a heading that names the rank, because
+    they do not belong to the pair.
+  - `sepc_lv` and `sepc_nox` are not shown, and `sepc_all` is not shown for variances and response scales,
+    where it is not a standardized change (entry 40).
+  - Residual correlations and standardized EPCs have three decimals, z-statistics, indices and power two.
+    The EPC, its standard error and its interval have three significant digits, because their size
+    depends on the scale of the variables.
+  - Hovering makes the outline thicker and keeps the colours, because an open point has a meaning. A
+    tooltip appears within 20 pixels of a point, as the points of `resid_qq()` are small.
+  - The toolbar has a row of its own below the plot, because a floating one covers points or labels of
+    `resid_qq()`.
+  - The plot is at most as wide as the height of the window allows, so that its bottom, with the caption
+    and the toolbar, is not cut off (reported by the maintainer). It keeps its aspect ratio.
+- **Evidence:** `test-plot_interactive.R` compares the tooltips with `resid_cor()` and
+  `modification_indices()` for the same point. plotly: `R/layers2traces.R` and `R/ggplotly.R` of version
+  4.12.1 (read on GitHub, 2026-12-29) mention neither `repel` nor `caption`, and
+  `geom2trace.default()` warns and returns an empty layer; it was not run.
+- **Decided by:** the maintainer: the package, the source of the labels and the argument. The rest: the
+  implementer.
+- **Later change:** shorter tooltips with abbreviations, explained below the plot (entry 59).
+
+### 59. Interactive plots: short tooltips, explained below the plot; italics in APA style
+
+- **Date:** 2026-12-29.
+- **Decision:**
+  - The tooltips group related statistics in one line and use abbreviations, e.g.
+    `z = –4.02, p < 0.001, adj. p = 0.002`. The numbers and their rounding stay as in entry 58.
+  - The text below an interactive plot has two columns: on the left the abbreviations that occur in its
+    tooltips, on the right the caption of the static plot.
+  - Statistical symbols (*r*, *SE*, *z*, *p*, *Mdn*) are italic in the tooltips and in their explanation. The
+    *p* in the captions is italic in the static plots too.
+- **Why:** with one statistic per line, a tooltip had up to 13 lines and covered much of the plot.
+- **Alternatives:**
+  - two or three long lines. Rejected: related numbers are harder to find;
+  - italics only in the interactive version. Rejected by the maintainer;
+  - ggtext or marquee, which draw formatted captions. Rejected: a dependency for one letter. `grid`, which
+    is part of R, is enough;
+  - a caption as a plotmath expression. Rejected: it cannot align several lines.
+- **Consequences:**
+  - `grid` is in Imports.
+  - The caption stays an ordinary string, but the plots have a theme element of their own for it. If a
+    user replaces it, also with a complete theme such as `theme_bw()`, the p is no longer italic. Nothing
+    else changes.
+- **Details of the implementation**, chosen by the implementer:
+  - The class of the element is second, behind `"element_text"` and before `"ggplot2::element_text"`
+    (reasons in `dev/architecture.md`, "Text below the plots"). With the own class first, a user's
+    `theme(plot.caption = element_text(size = 12))` is an error.
+  - The explanation begins with "Tooltips:", because the abbreviations do not occur in the plot itself.
+  - The caption on the right is aligned on the left within its column, unlike in the static plot, so that
+    the beginnings of the sentences can be seen when lines are broken.
+  - The decision is given in one or a few words. That it uses the uncorrected p-value is said below the plot.
+- **Evidence:** `test-plot_interactive.R` compares the tooltips with the tables, and the explained
+  abbreviations with those of the tooltips, and checks the drawn caption, changes of the theme and the
+  wrapping of the columns.
+- **Decided by:** the maintainer: the grouping, the place of the explanation and the italics in static plots.
+  The details: the implementer.
+
 ## Path diagrams
 
 ### 46. `plot_cfa()`: `layout`, `direction` and `curvature`
@@ -1300,6 +1386,165 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
   combinations of arguments, were identical before and after the change (compared by a script that
   is not in the repository). The diagrams were looked at in a browser.
 - **Decided by:** the maintainer asked for both fixes; the details as stated.
+
+### 53. `plot_cfa()`: lines, values and loops can be dragged
+
+- **Date:** 2026-12-29.
+- **Decision:** without a new argument, in every diagram:
+  - dragging a value moves it along its line; dragging a line changes its curvature; dragging a loop
+    moves it around the variable. Where the drag starts decides which of these it is;
+  - what can be dragged is highlighted under the pointer. A click selects a line, which then has a
+    handle for the curvature. A double click restores the line;
+  - the wheel still zooms, also with a selected line;
+  - an edit holds for all groups of `groups = "tabs"`, like a moved variable.
+- **Why:** the automatic arcs and the places of the values cannot suit every model.
+- **Alternatives:**
+  - the wheel for the position of the value. Not chosen: it already zooms, and dragging also works
+    with a touchpad;
+  - a key (Ctrl or Shift) that switches between value and curvature. Not chosen: nobody would find it
+    in a diagram sent as an HTML file, touch screens have none, Shift already selects a rectangle, and
+    Ctrl with a click opens the context menu on a Mac;
+  - one drag of the value for both. Not chosen: it is hard to change only one of the two.
+- **Consequences:** a drag that starts on a line no longer moves the view. The changes are lost when
+  the diagram is drawn again; exporting them to R was discussed as a separate step.
+- **Details of the implementation**, chosen by the implementer: values snap to the middle and lines to
+  straight within 5 pixels, loops move in steps of 5 degrees, and with touch only the selected line
+  can be dragged, so that moving the view does not bend lines by accident.
+- **Evidence:** tested with mouse and touch input in headless Chrome by scripts that are not in the
+  repository: all three kinds of drags, the layouts `"tree"` and `"auto"`, short lines, change of the
+  group, double click, and that variables and the view can still be moved. The package tests only
+  check that the code and the table of angles are in the widget.
+- **Decided by:** the maintainer asked for the function and agreed to the proposal discussed before it;
+  the details as stated.
+
+### 54. `plot_cfa()`: `colors` for positive and negative values
+
+- **Date:** 2026-12-29.
+- **Decision:** a new last argument `colors = c("black", "black")`: the color of the lines of positive
+  and of negative estimates. One pair holds for loadings, weights of composites, regressions and
+  covariances.
+- **Why:** the sign was visible only in the value.
+- **Alternatives:** a pair for each type of path. The maintainer was told that there is one pair and
+  can still ask for more.
+- **Details of the implementation**, chosen by the implementer: variances and intercepts stay black,
+  since the maintainer named only the paths and covariances. The names `positive` and `negative` are
+  accepted in any order. Colors are converted to hexadecimal codes, because browsers do not know
+  names such as `steelblue4`. Transparency is dropped; the opacity shows the size of the estimate.
+- **Evidence:** `test-plot_cfa.R` compares the colors with the signs of the estimates. With the
+  default, the data of the diagram do not change.
+- **Decided by:** the maintainer (argument, default, one color per sign); the details as stated.
+
+### 55. `plot_cfa()`: `export`, and a list as `layout`
+
+- **Date:** 2026-12-29.
+- **Decision:**
+  - A new last argument `export = FALSE`. `TRUE` adds the button "R code", which shows the current
+    layout as code to be copied.
+  - `layout` also accepts the list in this code: `type`, `nodes` (`id`, `x`, `y`) and `edges` (`edge`,
+    `curvature`, `label`, `angle`). All elements are optional.
+- **Why:** changes made with the mouse were lost with the next call, so an edited diagram could not be
+  reproduced.
+- **Alternatives:**
+  - downloading a file. Not chosen: code in a script is reproducible without a second file, and it is
+    not known whether the Viewer of RStudio allows downloads;
+  - a second argument for the edits. Not chosen: positions and lines belong together;
+  - exporting only positions. Not enough: the arcs within a row of the tree depend on `type`.
+- **Consequences:** `edges` contains only lines that were edited. The others get the defaults of the
+  installed version, which can change; the positions of all variables are in the code.
+- **Details of the implementation**, chosen by the implementer:
+  - Lines have the names of their parameters in lavaan syntax. `"x1 ~~ x1"` and `"x1 ~1"` in `nodes` are
+    the residual and the intercept.
+  - `curvature` has a sign, seen from the start of the line, because a line can bend to both sides.
+    The argument `curvature` stays without a sign; it sets the size of the default arcs.
+  - Names that the model does not have give a warning, not an error as in a data frame, so that a
+    layout can be used for a similar model.
+  - Positions are rounded to whole units.
+- **Evidence:** five edited diagrams (tree, loops, `"auto"`, tabs, composites on a circle) were exported
+  in headless Chrome, drawn again from the code and compared: the same nodes, lines and values within
+  2 units, and the same code from the second diagram. The script is not in the repository.
+  `test-plot_cfa.R` checks how the list is read.
+- **Decided by:** the maintainer chose the export as R code after a proposal with this form of the list
+  (`nodes`, `edges`) and an argument for the button; `type`, `angle` and the details as stated by the
+  implementer.
+
+### 56. `plot_cfa()`: button that saves the diagram as SVG
+
+- **Date:** 2026-12-29.
+- **Decision:** `export = TRUE` also adds the button "SVG". It saves the complete diagram as it is shown,
+  without the heading; with tabs, the shown group.
+- **Why:** neither vis.js nor visNetwork has a vector output. `visNetwork::visExport()` writes PNG, JPEG
+  and PDF files, and its PDF contains a picture made of pixels.
+- **Alternatives:**
+  - a JavaScript library such as canvas2svg. Not chosen: third-party code in the package, with its
+    license, for about 20 methods that vis.js uses;
+  - drawing the SVG in R. Not chosen: R does not know what was changed with the mouse, and the
+    diagram would be drawn by two different programs;
+  - a separate argument. Not chosen by the implementer: both buttons save an edited diagram.
+- **Consequences:** saving without a click, as with `ggplot2::ggsave()`, is not possible.
+- **Details of the implementation**, chosen by the implementer: the file has a transparent background
+  (labels, boxes and circles are white), the heading only as the title of the document, and the name
+  `plot_cfa.svg` or `plot_cfa_<group>.svg`.
+- **Evidence:** five diagrams were saved in headless Chrome (tree, loops, `"auto"`, tabs, composites on a
+  circle) and compared with the canvas pixel by pixel at the scale 1: the mean difference was at most
+  0.04 of 255. The scripts are not in the repository. Other programs than Chrome were not tried. The
+  package tests only check that the code is in the widget.
+- **Decided by:** the maintainer asked for the function and agreed to a converter without a library and
+  to a button that an argument turns on; the details as stated.
+
+### 57. `plot_cfa()`: symmetric arcs, and `skew`
+
+- **Date:** 2026-12-29.
+- **Decision:** arcs are symmetric. Dragging a line along its direction lets it lean to one of its ends; the
+  list for `layout` has the optional column `skew` for this, from -0.5 to 0.5.
+- **Why:** the arcs of vis.js (`curvedCW`, `curvedCCW`) lean to one end, and how much depends only on the
+  curvature: with the curvature 0.35 the control point is at 0.58 of the way between the variables,
+  with 0.8 at 0.28 and with 1 at 0. This has no meaning in a path diagram, and dragging could not
+  change it.
+- **Alternatives:** symmetric arcs without `skew`. Not chosen by the maintainer: an arc sometimes has to
+  avoid something on one side.
+- **Consequences:** the default arcs change a little; their height for a given `curvature` does not. The
+  curves of covariances in the layouts `"auto"` and `"circle"` without `curvature` (`diagonalCross` of
+  vis.js) stay as they are until they are edited.
+- **Details of the implementation**, chosen by the implementer: a dragged line stops at the symmetric
+  form within a few pixels; a straight line has no skew.
+- **Evidence:** measured in headless Chrome: all control points of a tree are at 0.5 of the way, a dragged
+  line stays within 2 pixels of the pointer, and five edited diagrams, some with a skew, are the same
+  when they are drawn from their exported code. `test-plot_cfa.R` checks the formula in R and how
+  `skew` is read.
+- **Decided by:** the maintainer; the details as stated.
+
+### 58. `plot_cfa()`: values at the middle of the visible line, frame, Shift for several nodes, grid
+
+- **Date:** 2026-12-29.
+- **Decision:**
+  - The value of a line is at the middle of what can be seen of it, from border to border including the
+    arrowheads. `label` in the list for `layout` is a share of the same length.
+  - A thin gray frame shows the drawing area, in every diagram.
+  - Shift and a click, or a rectangle drawn with Shift, selects several nodes, which then move together.
+  - With `export = TRUE`, the button "Show grid: on/off" shows a grid to which moved nodes snap. It is
+    off at first and never part of the SVG file.
+- **Why:** vis.js puts the value halfway between the center of the first variable and the base of the
+  arrowhead. The distance from the middle of the visible line is nearly constant, about half the radius
+  of the circle plus half the arrowhead, so it was most apparent on short lines. The rest makes it
+  easier to arrange a diagram by hand.
+- **Alternatives:** an argument for the grid. Not chosen by the implementer: it is a tool for editing, and
+  its use depends on the moment, not on the call; it is also of little use without the buttons
+  that save the result.
+- **Consequences:** the values of loadings and regressions move a little towards the arrowhead. A `label`
+  that was exported by an earlier development version means a slightly different place.
+- **Details of the implementation**, chosen by the implementer:
+  - Values are drawn over the arrowheads, which would cover them on very short lines, but behind the
+    variables, whose names matter more.
+  - Lines of the grid every 25 units, every fourth one darker. The default places of the layouts are not
+    all on them; a node snaps when it is moved, not when the grid is turned on.
+  - The place of the dragged node snaps, and the other selected nodes keep their distances to it.
+  - Only nodes that were selected with Shift have an outline, so a simple click looks as before.
+- **Evidence:** real mouse input in headless Chrome. In four diagrams, the values of all straight lines were
+  within 2.3 units of the middle between the two borders. Selecting, moving together (with attached
+  nodes), snapping, the change of the group and an SVG file that is the same with and without the
+  grid were checked there too. The package tests only check that the code is in the widget.
+- **Decided by:** the maintainer asked for all four, and for a grid that is not saved and has a button; the
+  details as stated.
 
 ## Modification indices
 

@@ -65,6 +65,20 @@
 * `resid_qq()` now also shows the panels of a multi-group model in the order of the groups in the
   model. Nothing else in this plot changes.
 
+### Interactive plots with tooltips: `hopper_plot()`, `modification_plot()`, `resid_qq()`
+
+* New argument `interactive`. `TRUE` returns an HTML widget instead of a `ggplot2` object. A
+  tooltip at each point shows the full names of the variables, the group and the rounded
+  statistics of `resid_cor()` or `modification_indices()`, with a reference band also its median
+  and limits. The abbreviations in the tooltips are explained on the left below the plot. The
+  default, `FALSE`, returns a `ggplot2` object as before.
+* New argument `labels` for the labels of the variables in the tooltips: a data frame whose
+  columns have the attribute `"label"` (as in data imported with haven), or a named character
+  vector.
+* The interactive version needs the package ggiraph, which is only suggested.
+* The *p* in the captions of the three plots is italic, as APA style asks for, also in the static
+  plots. The text of the captions does not change.
+
 ### `plot_cfa()`: tree as the default, curved covariances, variances, intercepts and tabs for groups
 
 * **The default diagram of `plot_cfa()` looks different now.** It is the usual tree of a CFA, with the
@@ -77,7 +91,7 @@
 * New argument `direction` for the tree: the items are below the factors (`"down"`), above them
   (`"up"`), or to the right or left of them.
 * New argument `curvature` for the arcs of the covariances, separately for those between latent
-  variables (`factors`) and all others (`residuals`).
+  variables (`factors`) and all others (`residuals`). These arcs are symmetric.
 * New argument `variances`. `"loops"` draws the variances as double-headed arrows from a variable to
   itself. `"nodes"` draws the residual variances as circles, which the residual covariances then
   connect; the variances of exogenous variables stay loops.
@@ -88,9 +102,26 @@
   tab for each group. Positions, zoom and pan stay when the group changes, and a node that is
   moved in one group moves in all others too. The default `"separate"` returns one diagram per
   group, as before.
+* New argument `colors`: two colors for the lines of positive and of negative loadings, regressions
+  and covariances, e.g. `c("steelblue4", "firebrick")`. Both are black by default.
 * The circles of all latent variables have the same size, a little larger than before. The size no
   longer depends on the label; a wide label gets a smaller font instead.
-* A variable that is moved with the mouse takes its residual and its intercept along.
+* A variable that is moved with the mouse takes its residual and its intercept along. Several nodes
+  can be moved together: select them with Shift and a click, or draw a rectangle around them while
+  you hold Shift.
+* The values of loadings and regressions are at the middle of the visible line. They were closer to
+  its start, which was most apparent on short lines, where a variable could even cover them.
+* A thin frame shows where the drawing area ends.
+* Lines can be edited with the mouse too: drag a value to move it along its line, a line to change its
+  curvature or to let it lean to one of its ends, and the loop of a variance to move it around the variable. A double click restores the
+  line. The diagram looks the same as before until something is dragged.
+* New argument `export`. `TRUE` adds three buttons for editing the diagram and saving it with all
+  changes made with the mouse:
+  * *Show grid* turns a grid on and off to which moved variables snap. The grid is not saved.
+  * *SVG* saves it as a vector graphic, which visNetwork cannot do.
+  * *R code* shows its layout as R code. `layout` accepts the list in this code, so an edited diagram
+    can be reproduced in a script. The list can also be written by hand, e.g. to change the curvature
+    of a single line.
 * **The coordinates are now reproducible.** They were random and differed between two calls with the
   same model. `set.seed()` therefore no longer changes them, and `plot_cfa()` no longer uses random
   numbers of the session.

@@ -83,12 +83,14 @@ fitted lavaan model (fit)
 |     |     |   |                           the first half of .hopper_reference() below
 |     |     |   +-- .resid_qq_envelope()    draws, centring, tails, two-sided .global_envelope()
 |     |     +-- .resid_qq_plot_band(), .resid_qq_caption()
+|     |     +-- plot_interactive.R    points; interactive = TRUE: tooltips and widget
 |     +-- hopper_plot(fit) .................... largest absolute residual correlations
 |     |     +-- .hopper_plot_data()   rows and order from resid_cor() or .hopper_reference();
 |     |     |                         p-values from resid_cor() in both cases
 |     |     +-- .hopper_plot_band()   reference = "robust" or "normal": band and median
 |     |     +-- .hopper_plot_caption()
 |     |     +-- .plot_ranked() and the other helpers in plot_helpers.R
+|     |     +-- plot_interactive.R    points; interactive = TRUE: tooltips and widget
 |     +-- resid_reference(fit) ................ the numbers of either band as a table
 |           +-- .resid_qq_reference() plot = "qq": see resid_qq() above
 |           +-- .hopper_reference()   plot = "hopper", the default; shared with hopper_plot()
@@ -108,6 +110,7 @@ fitted lavaan model (fit)
 |           +-- .mi_plot_data()       rows, order and heights; interval on the scale of the plot
 |           +-- .mi_plot_draw(), .mi_plot_caption()
 |           +-- .plot_ranked() and the other helpers in plot_helpers.R
+|           +-- plot_interactive.R    points; interactive = TRUE: tooltips and widget
 |
 +-- resid_corrplot(fit) ........................ corrplot of residual matrices (base graphics);
 |                                                lavResiduals() without standard errors
@@ -152,13 +155,13 @@ Two patterns recur everywhere:
 | `item_fit()` | `item_fit.R` | `item_fit_helpers.R`, `plausible_values_helpers.R`, `.ordinal_predict()`, `.set_future_plan()`, `.p_adjust_by_group()` | tibble; attribute `lavdiag_item_fit_meta` | `test-item_fit.R` |
 | `resid_cor()` | `resid_cor.R` | `.resid_type()`, `.resid_cor_table()`, `.resid_cor_p_values()` | tibble | `test-resid_cor.R` |
 | `modification_indices()` | `modification_indices.R` | `.mi_epc_se()`, `.mi_power()`, `.mi_decision()`, `.p_adjust_by_group()`, `.mi_check_*()` | tibble | `test-modification_indices.R` |
-| `modification_plot()` | `modification_plot.R` | `modification_indices()`, `.mi_plot_data()`, `.mi_plot_draw()`, `.mi_plot_caption()`, `plot_helpers.R`, `.reorder_within()`, `.resid_ref_is_whole()` | ggplot | `test-modification_plot.R` |
+| `modification_plot()` | `modification_plot.R` | `modification_indices()`, `.mi_plot_data()`, `.mi_plot_draw()`, `.mi_plot_caption()`, `plot_helpers.R`, `plot_interactive.R`, `plot_caption.R`, `.reorder_within()`, `.resid_ref_is_whole()` | ggplot, or `girafe` widget with `interactive = TRUE` | `test-modification_plot.R`, `test-plot_interactive.R` |
 | `resid_corrplot()` | `resid_corrplot.R` | `.resid_type()` | invisible `NULL`, or `recordedplot`(s) with `record = TRUE` | `test-resid_corrplot.R` |
-| `resid_qq()` | `resid_qq.R` | `resid_cor()`, `.is_single_group()`; with a reference `resid_qq_helpers.R` and the parts of `resid_reference_helpers.R` | ggplot | `test-resid_qq.R`, `test-resid_qq_helpers.R` |
-| `hopper_plot()` | `hopper_plot.R` | `.resid_ref_table()` (`resid_cor()`), `.hopper_plot_data()`, `plot_helpers.R`, `.is_single_group()`, `.reorder_within()`; with a reference `hopper_plot_band.R`, `.hopper_reference()` | ggplot | `test-hopper_plot.R` |
+| `resid_qq()` | `resid_qq.R` | `resid_cor()`, `.is_single_group()`; `plot_interactive.R`, `plot_caption.R`; with a reference `resid_qq_helpers.R` and the parts of `resid_reference_helpers.R` | ggplot, or `girafe` widget with `interactive = TRUE` | `test-resid_qq.R`, `test-resid_qq_helpers.R`, `test-plot_interactive.R` |
+| `hopper_plot()` | `hopper_plot.R` | `.resid_ref_table()` (`resid_cor()`), `.hopper_plot_data()`, `plot_helpers.R`, `plot_interactive.R`, `plot_caption.R`, `.is_single_group()`, `.reorder_within()`; with a reference `hopper_plot_band.R`, `.hopper_reference()` | ggplot, or `girafe` widget with `interactive = TRUE` | `test-hopper_plot.R`, `test-plot_interactive.R` |
 | `resid_reference()` | `resid_reference.R` | `resid_reference_helpers.R` (`.hopper_reference()`), `.is_single_group()` | tibble | `test-resid_reference.R`, `test-resid_reference_helpers.R` |
 | `parameter_estimates()` | `parameter_estimates.R` | | data frame in the style of `lavaan::parameterEstimates()` | `test-parameter_estimates.R` |
-| `plot_cfa()` | `plot_cfa.R` | `parameter_estimates()`, `.fnum()`, `.ci()`, `.rescale()`, `compute_xy.R`, `plot_cfa_helpers.R`, `plot_cfa_attached.R`, `plot_cfa_tabs.R`, `.generate_node_labels()`, `.vis_network()` | list of visNetwork widgets, one per group, or one for all groups (`groups = "tabs"`) | `test-plot_cfa.R` |
+| `plot_cfa()` | `plot_cfa.R` | `parameter_estimates()`, `.fnum()`, `.ci()`, `.rescale()`, `compute_xy.R`, `plot_cfa_helpers.R`, `plot_cfa_attached.R`, `plot_cfa_edit.R`, `plot_cfa_nodes.R`, `plot_cfa_export.R`, `plot_cfa_svg.R`, `plot_cfa_tabs.R`, `.generate_node_labels()`, `.vis_network()` | list of visNetwork widgets, one per group, or one for all groups (`groups = "tabs"`) | `test-plot_cfa.R` |
 
 Shared internal helpers:
 
@@ -180,7 +183,13 @@ Shared internal helpers:
   by size, with scales, legends, zero on the y axis and panels), `.plot_ranked_line()`,
   `.plot_significant()` (which points are filled), `.plot_points_caption()`, and
   `.plot_short_names()` with `.short_names()` and `.use_short_names()` (`abbreviate`). See "Plots of
-  ordered points" below.
+  ordered points" below. `.p_adjust_name()` (name of a correction) also serves the tooltips.
+- `plot_interactive.R`, for `hopper_plot()`, `modification_plot()` and `resid_qq()`: arguments
+  `interactive` and `labels`, text of the tooltips, layer of the points, widget. The only code that
+  calls ggiraph, which is in Suggests. See "Interactive plots" below.
+- `plot_caption.R`, for the same three functions: `.plot_add_caption()` and the theme element that draws
+  italics and, in the interactive version, the explanation of the abbreviations. See "Text below the
+  plots" below.
 - `%||%` (`null_coalescing.R`), `.is_single_group()`, `.fnum()`, `.ci()`,
   `.rescale()`, `.reorder_within()`, `.cast_like()`.
 - `.ordinal_params()` and `.ordinal_predict()` (`ordinal_helpers.R`): the
@@ -807,7 +816,8 @@ CRAN that has this function (0.6-3 and later; checked in the sources up to 0.7-4
 `p_value` is `2 * pnorm(-abs(z))`, and `p_adjusted` corrects it with `stats::p.adjust()`, by
 the method `p_adjust` (default `"holm"`) and within each group (`.p_adjust_by_group()`).
 Without `z`, both columns are absent. `.resid_cor_table()` itself returns no p-values. `hopper_plot()`
-fills its points by them; `resid_qq()` and the references do not use them. Pairs whose residual is zero by construction have z-statistics of
+fills its points by them, and the tooltips of the interactive plots show them; the static `resid_qq()`
+and the references do not use them. Pairs whose residual is zero by construction have z-statistics of
 practically zero (lavaan divides by 1 there), so p-values of practically 1, and count in the
 correction.
 - lavaan checks `type` in `lav_residuals()` against a list that is the same in every
@@ -906,6 +916,69 @@ builds a table with one row per point (`.hopper_plot_data()`, `.mi_plot_data()`)
   model (`lavaan::lavNames()`, observed and latent) in one call of `base::abbreviate()`. The short form of
   a name is therefore the same in all panels, for all other arguments and in both functions, and no two
   names share one.
+
+### Interactive plots
+
+`hopper_plot()`, `modification_plot()` and `resid_qq()` have the arguments `interactive` and `labels`
+(`dev/decisions.md`, entries 58 and 59). The code is in `plot_interactive.R`. The plot is the same ggplot in
+both versions; only the layer of the points, the text below the plot and the class of the result differ.
+
+1. `.plot_check_interactive()` runs with the checks of the arguments. It returns the labels
+   (`.plot_item_labels()`: attribute `label` of the columns of a data frame, or a named character vector;
+   variables of the model only) and stops if ggiraph is missing. Without `interactive` it does nothing
+   else, and `labels` is not checked.
+2. With `interactive = TRUE` the data of the points get a column `tooltip` with HTML.
+   - `.resid_tooltip()` (`hopper_plot()`, `resid_qq()`) takes the statistics from the table of
+     `resid_cor()` and matches the rows by group and pair (`.resid_ref_match()`), as the points are in
+     another order. Two values come from the caller: `cor` in `hopper_plot()`, which is zero without
+     sampling variance if there is a reference, and `z` in `resid_qq()` with a reference.
+   - `.mi_tooltip()` uses the columns of `modification_indices()`, which `.mi_plot_data()` keeps. It
+     leaves out `sepc_all` of variances and response scales.
+   - `.tooltip_line()` joins several statistics of one line, each a symbol and a value, and leaves out
+     missing ones. The symbols in `.symbol_italic` become italic; no-break spaces keep a symbol and its
+     value in one line.
+   - `.plot_tooltip()` joins the lines and leaves out those that are `NA`. Its result has the attribute
+     `symbols`, the symbols that occur, from which `.tooltip_glossary()` makes the explanation below the
+     plot. The two therefore cannot disagree. Names, labels and values are escaped once
+     (`.escape_html()`). ggiraph encodes the text for the SVG attribute and decodes it in the browser
+     before it sets it as HTML, so nothing else must be encoded.
+3. `.plot_points()` draws `ggplot2::geom_point()`, or `ggiraph::geom_point_interactive()` if the data
+   have the column `tooltip`. `data_id` is the number of the row, so that a pair that occurs in two groups
+   is not highlighted in both.
+4. `.plot_widget()` calls `ggiraph::girafe()`. Hovering changes the width of the outline only, because
+   colour and filling have a meaning. The size depends on the number of panels, or on the options of
+   the chunk while knitr runs. ggiraph draws the plot at once, and ggrepel then uses random numbers;
+   the state of the generator is restored. ggiraph makes a widget as wide as the page and derives its
+   height from the ratio, so a `max-width` that depends on the height of the window (`100vh`), set by
+   `htmlwidgets::onRender()`, keeps all of it visible. Its 55 pixels are the toolbar and the padding of
+   the page, which the sizing policy sets to 10 pixels.
+
+### Text below the plots
+
+`.plot_add_caption()` (`plot_caption.R`) adds the caption to the three plots, static and interactive.
+`p$labels$caption` is an ordinary string. The theme element `plot.caption` gets the additional class
+`lavdiag_caption`, for which the package has a method of `ggplot2::element_grob()`.
+
+- **Order of the classes.** `"element_text"`, `"lavdiag_caption"`, `"ggplot2::element_text"`, ... ggplot2
+  4.0 merges a user's `element_text()` only into an element whose first class it inherits from, and it
+  has a method of `element_grob()` for `"ggplot2::element_text"`, but not for `"element_text"`. With our
+  class first, `theme(plot.caption = element_text(size = 12))` is an error; behind
+  `"ggplot2::element_text"`, our method is never called. If the element is replaced (also by
+  `theme_bw()`), or if ggplot2 has a method for the first class (versions before 4.0), the caption is
+  drawn as ordinary text.
+- **Static plots.** ggplot2 makes the grob; only its text is replaced by the parts of each line
+  (`makeContent.lavdiag_caption_text()`). Position and height are therefore those of ggplot2. Without a
+  p before a relation sign (`.caption_italic`), and for anything but a single string, nothing is
+  replaced.
+- **Interactive plots.** The glossary is an attribute of the element. `.caption_columns()` wraps both
+  columns for a width, with text sizes measured on the current device, and gives the caption the share
+  of the width that makes the row lowest. A line break of the caption after a comma, inside of a
+  sentence, counts as a space there. `heightDetails.lavdiag_caption_columns()` calls it when grid
+  computes the layout of the plot: the viewport is then that of the whole plot, so the width of the row
+  is known (minus the margins of the plot). `makeContent.lavdiag_caption_columns()` calls it again with
+  the width of the row when it is drawn.
+- **Theme of the session.** If `ggplot2::theme_get()` has `element_blank()` or an element of another
+  package as `plot.caption`, the caption is left to it, without italics and glossary.
 
 ## Reference for the largest residual correlations
 
@@ -1103,7 +1176,9 @@ single group.
 The plot draws one ribbon per value of `tail` in each panel, so that nothing connects the
 two tails. A tail with a single point (up to ten points in the group) gets a bar. With and without a
 band, `resid_qq()` makes `group` a factor in the order of the model before it draws, so that all layers
-have the same order of panels; the tables stay as they are.
+have the same order of panels; the tables stay as they are. `resid_qq()` creates the table of
+residuals (`.resid_ref_table()`) and passes it to `.resid_qq_reference()`, because the tooltips of the
+interactive version need it too (see "Interactive plots").
 
 Limitations: conservative for heavy-tailed continuous data, most of all with 30
 indicators; low power against a single local misfit, lower than that of the
@@ -1144,7 +1219,8 @@ simulated.
    the widget keeps its earlier settings. An arc between a `turned` composite and a factor takes the
    free side of the factor, so that it does not cross the loadings.
 4. `covariances = FALSE` drops the covariances only after step 3, so the positions, and the widths
-   from `.rescale()`, do not depend on it.
+   from `.rescale()`, do not depend on it. The column `color.color` (`colors`, by the sign of the
+   estimate) is added after step 5, and only if one of the two colors is not black.
 5. `.diagram_parts()` (`plot_cfa_attached.R`) lists the variances and intercepts to be drawn as
    "parts": `loop`, `residual` or `intercept`, one row per group. `<~` does not make a variable
    endogenous: a composite is an exact weighted sum, and its `~~` is a variance unless it is also the
@@ -1177,9 +1253,53 @@ simulated.
      the widget. It replaces `_checkShowPopup()` and `_checkHidePopup()` of the `interactionHandler` of
      this one network, never the prototypes of vis.js, so other networks on the page stay as they are.
      It also lets the mouse pass through the box of the tooltip. The effect needs a browser too.
-   - `.js_fit_arcs()`, `.js_drag_attached()` and `.js_edge_tooltips()` use internals of vis.js 9.1.0
-     (`body.nodes`, `body.edges`, `edgeType`, `labelModule`, `interactionHandler`). Check them when
-     visNetwork moves to another version.
+   - `.js_edit_edges()` (`plot_cfa_edit.R`), a second `onRender()` call, lets the user drag values,
+     lines and loops. It replaces the entries of `body.eventListeners` of this network and passes on
+     everything that does not start on an edge. `net.lavDiagEdgeAt()` and `net.lavDiagNodeAt()` of
+     `.js_edge_tooltips()` say what is under the pointer.
+     - Curvature and angle are written to the data of the edge, in the form of `.set_curvature()` and
+       `.add_parts()`. The position of the value has no option in vis.js, which always takes
+       `getPoint(0.5)`; `drawLabel()` of each edge runs with another point. Its position is a share of
+       the visible line (`visibleOf()`): `getPoint()` runs from the center of a node, or from the base
+       of an arrowhead, so its middle is not that of the line that can be seen. `getArrowData()` of
+       every `edgeType` is wrapped to know where the arrowheads end. The value is drawn after the
+       arrowheads of its edge (`drawArrows()`), which would cover it on very short lines, unless it
+       would cover a node: vis.js draws the arrowheads after the nodes.
+     - `net.lavDiagEdits` keeps the edits by variables and operator, because the tabs replace the edges:
+       `smooth`, `skew`, `label` (0 to 1 along the visible line) and `angle` (radians). `net.lavDiagEdited()` applies
+       them to the data of an edge.
+     - The curves `curvedCW` and `curvedCCW` of vis.js lean to one end, because their control point is
+       turned around the start of the line. `net.lavDiagVia()` puts it above the middle at the same
+       height, moved along the line by `skew`. It replaces `_getViaCoordinates()` of the `edgeType` of
+       every edge, also without edits. vis.js makes a new `edgeType` when a straight line becomes a
+       curve, so this is repeated before every drawing. `.edge_points()` has the same formula in R.
+     - Loops get their angle from the table `.loop_angles()`, which is only in widgets with loops,
+       because `.loop_angle()` cannot be called in the browser.
+   - `.js_edit_nodes()` (`plot_cfa_nodes.R`), a third `onRender()` call, draws the frame of the drawing
+     area, the outlines of nodes that were selected with Shift, and the grid (`net.lavDiagGrid`,
+     switched by the button of `.js_export()`). It wraps the listeners that `.js_edit_edges()` left, so
+     the order of the calls matters. For the grid, it passes on the event with the pointer at the
+     place that belongs to the snapped node; vis.js and `.js_drag_attached()` then move everything by
+     the same way. The grid and the outlines are left out while `net.lavDiagSaving` is set.
+   - `.js_fit_arcs()`, `.js_drag_attached()`, `.js_edge_tooltips()`, `.js_edit_edges()`,
+     `.js_edit_nodes()` and `.js_svg()` use internals of vis.js 9.1.0 (`body.nodes`, `body.edges`, `body.eventListeners`,
+     `body.view`, `canvas`, `renderer`, `edgeType`, `labelModule`, `drawLabel`, `_getViaCoordinates`, `getArrowData`, `interactionHandler`, `selectionHandler`). Check them when visNetwork moves to another version.
+   - A list given as `layout` (`plot_cfa_export.R`) is a layout plus edits. `.check_layout_list()` checks
+     its form, `.match_layout()` finds its names in the parameter table. Steps 2 to 5 run for its
+     `type`; only then `.move_nodes()` moves the nodes, so that arcs and default places are those of
+     the diagram that was edited. The edits of the edges go to `.js_edit_edges()` as data and are
+     applied in the browser, so the edges in the widget keep their defaults and a double click
+     restores them.
+   - `export = TRUE` adds `.js_export()` as the last `onRender()` call. It writes such a list as R code
+     from `net.lavDiagEdits` and the current positions: all variables, and attached nodes only if they
+     are not at their default place. The names are those of lavaan syntax; `.match_layout()` and
+     `code()` in `.js_export()` must agree on them and on the sign of the curvature.
+   - The call before it, `.js_svg()` (`plot_cfa_svg.R`), adds `net.lavDiagSVG()`, which returns the
+     diagram as SVG. It replaces `canvas.getContext()` for one call of `renderer._redraw()` by an
+     object that has the methods of a canvas context and writes SVG elements. The scale is 1 during
+     this call, and `canvas.DOMtoCanvas()` is replaced too, because vis.js leaves out nodes outside
+     the visible part. `net.lavDiagSaving` turns off the highlighting of `.js_edit_edges()`. A new
+     shape or style of nodes or edges can need methods that the object does not have.
 7. With `groups = "tabs"`, `.vis_tabs()` (`plot_cfa_tabs.R`) makes one widget instead. It contains the
    nodes of all groups; those that the shown group does not have are hidden. The nodes and edges of
    every group are the data of an `htmlwidgets::onRender()` call (`.js_tabs()`):

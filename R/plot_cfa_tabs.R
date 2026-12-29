@@ -18,9 +18,10 @@
 #' not in the shown group are hidden, so they keep a position and move with their variable.
 #' @param nodes,edges Lists with one data frame per group.
 #' @param titles,labels Title of the diagram and label of the tab for each group.
+#' @param edits Edits of the edges from `.edits_data()`, or `NULL`.
 #' @noRd
 #' @keywords internal
-.vis_tabs <- function(nodes, edges, titles, labels) {
+.vis_tabs <- function(nodes, edges, titles, labels, edits = NULL) {
   all_nodes <- dplyr::bind_rows(nodes)
   all_nodes <- all_nodes[!duplicated(all_nodes$id), ]
   all_nodes$hidden <- !all_nodes$id %in% nodes[[1]]$id
@@ -31,7 +32,7 @@
     list(label = labels[g], title = titles[g],
          nodes = columns(nodes[[g]]), edges = columns(edges[[g]]))
   })
-  .vis_network(all_nodes, edges[[1]], titles[1], fit_arcs = TRUE) |>
+  .vis_network(all_nodes, edges[[1]], titles[1], fit_arcs = TRUE, edits = edits) |>
     htmlwidgets::onRender(.js_tabs(), data = data)
 }
 
@@ -92,7 +93,7 @@
         return Object.assign({}, group.nodes[id] || {id: id}, place[id],
                              {hidden: !group.nodes[id]});
       }));
-      edges.add(group.edges.map(function(edge) { return Object.assign({}, edge); }));
+      edges.add(group.edges.map(net.lavDiagEdited));
       Object.keys(place).forEach(function(id) {
         at[id].x = place[id].x;
         at[id].y = place[id].y;

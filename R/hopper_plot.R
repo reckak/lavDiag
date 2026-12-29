@@ -57,6 +57,21 @@
 #'
 #' @inheritSection resid_reference How to read the reference
 #'
+#' @section Interactive version:
+#' With `interactive = TRUE` the plot is an HTML widget, made with the package ggiraph. A
+#' tooltip appears when the mouse pointer is at a point. It shows the full names of the variables, their
+#' labels (argument `labels`), in multi-group models the group, and the rounded statistics
+#' of the point. The text on the left below the plot explains the abbreviations in the tooltips.
+#' The buttons below it zoom the plot and save it as a picture. The plot shrinks if the window is
+#' too low for it, so that all of it can be seen without scrolling.
+#'
+#' * The tooltips need HTML output: the Viewer of RStudio, a web browser or an HTML
+#'   report. Use `interactive = FALSE` for static formats such as PDF and Word.
+#' * The result is not a `ggplot2` object, so nothing can be added to it with `+`. Set the
+#'   theme with [ggplot2::theme_set()] before the call.
+#' * [htmlwidgets::saveWidget()] saves the widget as an HTML file. A self-contained file has
+#'   several megabytes, because ggiraph includes the fonts.
+#'
 #' @param fit A fitted `lavaan` object. For a reference band, see *Supported
 #'   models* in [resid_reference()].
 #' @param title Optional plot title.
@@ -96,9 +111,23 @@
 #'   shortened to about 8 characters, or a single whole number, at least 1, for another length.
 #'   Different names stay different, so some can be longer. [modification_plot()] uses the same
 #'   short forms for the same model and length. [resid_cor()] has the full names.
+#' @param interactive `FALSE` (default) for a `ggplot2` object, `TRUE` for an HTML widget
+#'   with tooltips, which needs the package ggiraph. See *Interactive version*.
+#' @param labels Labels of the variables for the tooltips: `NULL` (default) for none, a data
+#'   frame whose columns have the attribute `"label"` (as in data imported with haven or
+#'   labeled with labelled), usually the data of the model, or a character vector with the
+#'   names of the variables as names. The vector can also contain latent variables. They have
+#'   to be given here because lavaan does not keep the labels of the data. Variables without
+#'   a label are shown by name only. Not used with `interactive = FALSE`.
 #'
 #' @return A `ggplot2` object. A caption describes the points and the band; remove it with
-#'   `+ ggplot2::labs(caption = NULL)`.
+#'   `+ ggplot2::labs(caption = NULL)`. The *p* in it is italic unless you change the theme
+#'   element `plot.caption` or add a complete theme such as [ggplot2::theme_bw()].
+#'
+#'   With `interactive = TRUE`, an HTML widget of class `girafe`. Its tooltips show the
+#'   residual correlation with its sign, standard error, z-statistic and p-values from
+#'   [resid_cor()]. With a reference band they also show the median and the limit, which
+#'   belong to the rank of the point and not to the pair.
 #'
 #' @references
 #' Fife, D. A., Brunwasser, S., & Merkle, E. C. (n.d.). *Seeing the impossible:
@@ -132,6 +161,15 @@
 #' # guide line at 0.10. n_draws = 2000 keeps the example fast; the default is 10000
 #' hopper_plot(fit, reference = "robust", cutoff = 0.10, n_draws = 2000, seed = 1)
 #'
+#' @examplesIf requireNamespace("ggiraph", quietly = TRUE)
+#' # Interactive version: names, labels and statistics in a tooltip
+#' items <- c(x1 = "Visual perception", x2 = "Cubes", x3 = "Lozenges",
+#'            x4 = "Paragraph comprehension", x5 = "Sentence completion",
+#'            x6 = "Word meaning", x7 = "Speeded addition",
+#'            x8 = "Speeded counting of dots",
+#'            x9 = "Speeded discrimination straight and curved capitals")
+#' hopper_plot(fit, interactive = TRUE, labels = items)
+#'
 #' @export
 hopper_plot <- function(fit, title = NULL, n_max = 15, sep = "___",
                         reference   = c("none", "robust", "normal"),
@@ -142,7 +180,9 @@ hopper_plot <- function(fit, title = NULL, n_max = 15, sep = "___",
                         seed        = NULL,
                         information = c("expected", "observed"),
                         p_adjust    = "holm",
-                        abbreviate  = FALSE) {
+                        abbreviate  = FALSE,
+                        interactive = FALSE,
+                        labels      = NULL) {
   # stop early if not a lavaan fit (internal helper)
   .assert_lavaan_fit(fit)
   reference   <- match.arg(reference)
@@ -154,7 +194,8 @@ hopper_plot <- function(fit, title = NULL, n_max = 15, sep = "___",
                             is.finite(cutoff) && cutoff >= 0)) {
     rlang::abort("`cutoff` must be NULL or a single finite number of at least 0.")
   }
-  short <- .plot_short_names(fit, abbreviate)
+  short  <- .plot_short_names(fit, abbreviate)
+  labels <- .plot_check_interactive(fit, interactive, labels)
   multi_group <- !.is_single_group(fit)
 
   # One table of lavaan's residuals for the band and for the p-values
@@ -174,6 +215,11 @@ hopper_plot <- function(fit, title = NULL, n_max = 15, sep = "___",
   }
   tab <- .resid_cor_p_values(table(), p_adjust)
   df  <- .hopper_plot_data(tab, ref, n_max, level, .resid_ref_groups(fit), short)
+  if (interactive) {
+    # `cor` of the reference is zero without sampling variance; SE, z and p are those of lavaan
+    df$tooltip <- .resid_tooltip(df, tab, p_adjust, labels, multi_group, cor = df$cor,
+                                 reference = .hopper_tooltip_reference(df, level))
+  }
 
   # Adding NULL to a ggplot leaves it unchanged
   guide <- if (!is.null(cutoff)) {
@@ -193,9 +239,10 @@ hopper_plot <- function(fit, title = NULL, n_max = 15, sep = "___",
     y         = "Absolute residual correlation",
     colour    = "Sign"
   )
-  if (length(caption)) p <- p + ggplot2::labs(caption = paste(caption, collapse = "\n"))
+  p <- .plot_add_caption(p, if (length(caption)) paste(caption, collapse = "\n"),
+                         if (interactive) .tooltip_glossary(df$tooltip, p_adjust))
   if (!is.null(title)) p <- p + ggplot2::labs(title = title)
-  p
+  if (interactive) .plot_widget(p, length(unique(df$group))) else p
 }
 
 #' Rows and columns that hopper_plot() draws

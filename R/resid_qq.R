@@ -210,6 +210,8 @@
 #' model fitted to a covariance matrix with `information = "observed"` therefore has no
 #' reference in this plot. Everything else is an error, not a silent approximation.
 #'
+#' @inheritSection hopper_plot Interactive version
+#'
 #' @param fit A fitted `lavaan` object. For a reference band, see *Supported models*.
 #' @param n Number of pairs to label, those with the largest absolute z (per group).
 #'   Default 5.
@@ -233,9 +235,17 @@
 #'   `"expected"` assumes that they are missing completely at random, and the function
 #'   warns. No effect for the least-squares estimators (e.g. WLSMV); `"observed"` is an
 #'   error with `reference = "normal"`. Not used with `reference = "none"`.
+#' @inheritParams hopper_plot
 #'
 #' @return A `ggplot2` object. With a reference, its data are the plotted points with the
-#'   median and the limits of the band.
+#'   median and the limits of the band. The *p* in the caption is italic unless you change the
+#'   theme element `plot.caption` or add a complete theme such as [ggplot2::theme_bw()].
+#'
+#'   With `interactive = TRUE`, an HTML widget of class `girafe`. Every point has a tooltip,
+#'   also those without a label in the plot. It shows the residual correlation, its standard
+#'   error, z-statistic and p-values from [resid_cor()] (corrected by Holm's method) and the
+#'   theoretical quantile. With a reference it also shows the median and, for the points that
+#'   are compared, the limits of the band.
 #'
 #' @references
 #' Kline, R. B. (2023). *Principles and practice of structural equation modeling*
@@ -285,33 +295,54 @@
 #'          reference = "robust", n_draws = 2000, seed = 1)
 #' }
 #'
+#' @examplesIf requireNamespace("ggiraph", quietly = TRUE)
+#' # Interactive version: names, labels and statistics in a tooltip
+#' items <- c(x1 = "Visual perception", x2 = "Cubes", x3 = "Lozenges",
+#'            x4 = "Paragraph comprehension", x5 = "Sentence completion",
+#'            x6 = "Word meaning", x7 = "Speeded addition",
+#'            x8 = "Speeded counting of dots",
+#'            x9 = "Speeded discrimination straight and curved capitals")
+#' resid_qq(fit, interactive = TRUE, labels = items)
+#'
 #' @export
 resid_qq <- function(fit, n = 5, title = NULL,
                      reference   = c("none", "robust", "normal"),
                      level       = 0.95,
                      n_draws     = 10000,
                      seed        = NULL,
-                     information = c("expected", "observed")) {
+                     information = c("expected", "observed"),
+                     interactive = FALSE,
+                     labels      = NULL) {
   .assert_lavaan_fit(fit)
   reference   <- match.arg(reference)
   information <- match.arg(information)
+  labels      <- .plot_check_interactive(fit, interactive, labels)
+  multi_group <- !.is_single_group(fit)
 
   if (reference != "none") {
+    # One table of lavaan's residuals for the band and for the tooltips
+    table <- .resid_ref_table(fit)
     ref <- .resid_qq_reference(
       fit,
       reference   = reference,
       level       = level,
       n_draws     = n_draws,
       seed        = seed,
-      information = information
+      information = information,
+      table       = table
     )
-    multi_group <- !.is_single_group(fit)
+    if (interactive) {
+      ref$tooltip <- .resid_tooltip(ref, table(), "holm", labels, multi_group, z = ref$z,
+                                    quantile  = ref$expected,
+                                    reference = .resid_qq_tooltip_reference(ref, level))
+    }
     # panels in the order of the model
     if (multi_group) ref$group <- factor(ref$group, levels = .resid_ref_groups(fit))
-    p <- .resid_qq_plot_band(ref, n, multi_group) +
-      ggplot2::labs(caption = .resid_qq_caption(reference, level, ref$p_value[1], multi_group))
+    p <- .resid_qq_plot_band(ref, n, multi_group) |>
+      .plot_add_caption(.resid_qq_caption(reference, level, ref$p_value[1], multi_group),
+                        if (interactive) .tooltip_glossary(ref$tooltip, "holm"))
     if (!is.null(title)) p <- p + ggplot2::labs(title = title)
-    return(p)
+    return(if (interactive) .plot_widget(p, length(unique(ref$group))) else p)
   }
 
   r <- resid_cor(fit)
@@ -326,20 +357,28 @@ resid_qq <- function(fit, n = 5, title = NULL,
     }
   }
 
-  if (.is_single_group(fit)) {
+  add_tooltips <- function(x) {
+    if (!interactive) return(x)
+    # "holm" is the default of resid_cor()
+    x$tooltip <- .resid_tooltip(x, r, "holm", labels, multi_group, quantile = x$expected)
+    x
+  }
+
+  if (!multi_group) {
     r2 <- r |>
       dplyr::arrange(.data$z) |>
       dplyr::mutate(
         p = stats::ppoints(dplyr::n()),
         expected = stats::qnorm(.data$p)
-      )
+      ) |>
+      add_tooltips()
 
     lbl <- r2 |>
       dplyr::slice_max(abs(.data$z), n = n, with_ties = FALSE)
 
     p <- ggplot2::ggplot(r2, ggplot2::aes(x = .data$expected, y = .data$z)) +
       ggplot2::geom_abline(intercept = 0, slope = 1) +
-      ggplot2::geom_point() +
+      .plot_points(r2) +
       ggplot2::labs(x = "Theoretical", y = "Observed")
 
     if (requireNamespace("ggrepel", quietly = TRUE)) {
@@ -349,7 +388,8 @@ resid_qq <- function(fit, n = 5, title = NULL,
     }
 
     if (!is.null(title)) p <- p + ggplot2::labs(title = title)
-    return(p)
+    if (!interactive) return(p)
+    return(.plot_widget(.plot_add_caption(p, NULL, .tooltip_glossary(r2$tooltip, "holm")), 1L))
   }
 
   # multi-group, panels in the order of the model
@@ -361,7 +401,8 @@ resid_qq <- function(fit, n = 5, title = NULL,
       p = stats::ppoints(dplyr::n()),
       expected = stats::qnorm(.data$p)
     ) |>
-    dplyr::ungroup()
+    dplyr::ungroup() |>
+    add_tooltips()
 
   lbl <- r2 |>
     dplyr::group_by(.data$group) |>
@@ -370,7 +411,7 @@ resid_qq <- function(fit, n = 5, title = NULL,
 
   p <- ggplot2::ggplot(r2, ggplot2::aes(x = .data$expected, y = .data$z)) +
     ggplot2::geom_abline(intercept = 0, slope = 1) +
-    ggplot2::geom_point() +
+    .plot_points(r2) +
     ggplot2::labs(x = "Theoretical", y = "Observed") +
     ggplot2::facet_wrap(~group)
 
@@ -381,5 +422,7 @@ resid_qq <- function(fit, n = 5, title = NULL,
   }
 
   if (!is.null(title)) p <- p + ggplot2::labs(title = title)
-  p
+  if (!interactive) return(p)
+  .plot_add_caption(p, NULL, .tooltip_glossary(r2$tooltip, "holm")) |>
+    .plot_widget(nlevels(r2$group))
 }

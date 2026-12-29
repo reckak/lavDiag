@@ -1,3 +1,5 @@
+APA
+Arial
 Bengtsson
 Bentler
 Bollen
@@ -19,6 +21,7 @@ Guilford
 Holm
 Holm's
 Holzinger
+Inkscape
 MCAR
 MLM
 MLMV
@@ -61,9 +64,11 @@ doi
 et
 flexplavaan
 furrr
+ggiraph
 ggplot
 ggrepel
 jss
+labelled
 latents
 lavPredict
 lavaan
