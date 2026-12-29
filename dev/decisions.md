@@ -1348,6 +1348,39 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
   default, the data of the diagram do not change.
 - **Decided by:** the maintainer (argument, default, one color per sign); the details as stated.
 
+### 55. `plot_cfa()`: `export`, and a list as `layout`
+
+- **Date:** 2026-12-29.
+- **Decision:**
+  - A new last argument `export = FALSE`. `TRUE` adds the button "R code", which shows the current
+    layout as code to be copied.
+  - `layout` also accepts the list in this code: `type`, `nodes` (`id`, `x`, `y`) and `edges` (`edge`,
+    `curvature`, `label`, `angle`). All elements are optional.
+- **Why:** changes made with the mouse were lost with the next call, so an edited diagram could not be
+  reproduced.
+- **Alternatives:**
+  - downloading a file. Not chosen: code in a script is reproducible without a second file, and it is
+    not known whether the Viewer of RStudio allows downloads;
+  - a second argument for the edits. Not chosen: positions and lines belong together;
+  - exporting only positions. Not enough: the arcs within a row of the tree depend on `type`.
+- **Consequences:** `edges` contains only lines that were edited. The others get the defaults of the
+  installed version, which can change; the positions of all variables are in the code.
+- **Details of the implementation**, chosen by the implementer:
+  - Lines have the names of their parameters in lavaan syntax. `"x1 ~~ x1"` and `"x1 ~1"` in `nodes` are
+    the residual and the intercept.
+  - `curvature` has a sign, seen from the start of the line, because a line can bend to both sides.
+    The argument `curvature` stays without a sign; it sets the size of the default arcs.
+  - Names that the model does not have give a warning, not an error as in a data frame, so that a
+    layout can be used for a similar model.
+  - Positions are rounded to whole units.
+- **Evidence:** five edited diagrams (tree, loops, `"auto"`, tabs, composites on a circle) were exported
+  in headless Chrome, drawn again from the code and compared: the same nodes, lines and values within
+  2 units, and the same code from the second diagram. The script is not in the repository.
+  `test-plot_cfa.R` checks how the list is read.
+- **Decided by:** the maintainer chose the export as R code after a proposal with this form of the list
+  (`nodes`, `edges`) and an argument for the button; `type`, `angle` and the details as stated by the
+  implementer.
+
 ## Modification indices
 
 ### 40. `modification_indices()`: p-values, power and a decision for the modification indices of lavaan

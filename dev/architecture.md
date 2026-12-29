@@ -158,7 +158,7 @@ Two patterns recur everywhere:
 | `hopper_plot()` | `hopper_plot.R` | `.resid_ref_table()` (`resid_cor()`), `.hopper_plot_data()`, `plot_helpers.R`, `.is_single_group()`, `.reorder_within()`; with a reference `hopper_plot_band.R`, `.hopper_reference()` | ggplot | `test-hopper_plot.R` |
 | `resid_reference()` | `resid_reference.R` | `resid_reference_helpers.R` (`.hopper_reference()`), `.is_single_group()` | tibble | `test-resid_reference.R`, `test-resid_reference_helpers.R` |
 | `parameter_estimates()` | `parameter_estimates.R` | | data frame in the style of `lavaan::parameterEstimates()` | `test-parameter_estimates.R` |
-| `plot_cfa()` | `plot_cfa.R` | `parameter_estimates()`, `.fnum()`, `.ci()`, `.rescale()`, `compute_xy.R`, `plot_cfa_helpers.R`, `plot_cfa_attached.R`, `plot_cfa_edit.R`, `plot_cfa_tabs.R`, `.generate_node_labels()`, `.vis_network()` | list of visNetwork widgets, one per group, or one for all groups (`groups = "tabs"`) | `test-plot_cfa.R` |
+| `plot_cfa()` | `plot_cfa.R` | `parameter_estimates()`, `.fnum()`, `.ci()`, `.rescale()`, `compute_xy.R`, `plot_cfa_helpers.R`, `plot_cfa_attached.R`, `plot_cfa_edit.R`, `plot_cfa_export.R`, `plot_cfa_tabs.R`, `.generate_node_labels()`, `.vis_network()` | list of visNetwork widgets, one per group, or one for all groups (`groups = "tabs"`) | `test-plot_cfa.R` |
 
 Shared internal helpers:
 
@@ -1193,6 +1193,16 @@ simulated.
    - `.js_fit_arcs()`, `.js_drag_attached()`, `.js_edge_tooltips()` and `.js_edit_edges()` use internals
      of vis.js 9.1.0 (`body.nodes`, `body.edges`, `body.eventListeners`, `edgeType`, `labelModule`,
      `drawLabel`, `interactionHandler`). Check them when visNetwork moves to another version.
+   - A list given as `layout` (`plot_cfa_export.R`) is a layout plus edits. `.check_layout_list()` checks
+     its form, `.match_layout()` finds its names in the parameter table. Steps 2 to 5 run for its
+     `type`; only then `.move_nodes()` moves the nodes, so that arcs and default places are those of
+     the diagram that was edited. The edits of the edges go to `.js_edit_edges()` as data and are
+     applied in the browser, so the edges in the widget keep their defaults and a double click
+     restores them.
+   - `export = TRUE` adds `.js_export()` as the last `onRender()` call. It writes such a list as R code
+     from `net.lavDiagEdits` and the current positions: all variables, and attached nodes only if they
+     are not at their default place. The names are those of lavaan syntax; `.match_layout()` and
+     `code()` in `.js_export()` must agree on them and on the sign of the curvature.
 7. With `groups = "tabs"`, `.vis_tabs()` (`plot_cfa_tabs.R`) makes one widget instead. It contains the
    nodes of all groups; those that the shown group does not have are hidden. The nodes and edges of
    every group are the data of an `htmlwidgets::onRender()` call (`.js_tabs()`):
