@@ -1,10 +1,29 @@
 # lavDiag reference sources
 
 Map of methodological articles, textbooks, and technical documentation stored
-locally in `sources/` (98 indexed PDFs). The `sources/` directory is listed in
+in subfolders of `sources/` (129 indexed PDFs). The `sources/` directory is listed in
 `.gitignore` and `.Rbuildignore`, so copyrighted PDFs and large books stay out
 of Git and out of built package tarballs, while this index stays tracked in the
 repository.
+
+## Folders
+
+Every section of this map has one subfolder. A work that fits several sections is stored once, in the folder of its
+section; the quick lookup below names it under every topic.
+
+| Section | Folder | Contents |
+|---|---|---|
+| A | `sources/sem_measurement_models/` | SEM foundations, `lavaan`, and ordinal/mixed measurement models |
+| B | `sources/factor_scores/` | Factor scores and regression with factor scores |
+| C | `sources/item_curves_gam/` | GAMs, nonparametric item curves, and separation |
+| D1 | `sources/local_fit_sem/` | Residuals, size of misfit and local fit in SEM |
+| D2 | `sources/local_dependence_irt/` | Local dependence and residuals in IRT |
+| D3 | `sources/case_and_generalized_residuals/` | Case-level, cumulative and generalized residuals |
+| E1 | `sources/envelopes_qq_plots/` | Graphical goodness-of-fit tests, Q-Q bands and global envelopes |
+| E2 | `sources/simulated_reference_max_tests/` | Simulated references, maximum-type tests and multiplicity |
+| F1 | `sources/person_fit_distances/` | Person fit from distances and factor analysis, outliers and influential cases |
+| F2 | `sources/person_fit_irt/` | Person fit in IRT: statistics and their reference distributions |
+| F3 | `sources/careless_responding/` | Careless responding and what to do with flagged persons |
 
 ## Conventions
 
@@ -12,12 +31,28 @@ repository.
   `snake_case` (no diacritics, no spaces, matching `^[a-z0-9_]+\.pdf$`; e.g.,
   `muthen_2002_latent_variable_categorical_outcomes.pdf`,
   `wood_2017_generalized_additive_models_2ed.pdf`).
+- **Finding a file:** File names are unique across the folders. Only the *File* lines of this map give a path;
+  elsewhere cite a work by author and year or by its bare file name, so that moving a file breaks nothing.
+  `list.files("sources", "<name>", recursive = TRUE)` finds it in any folder. The files exist only in the main checkout, not in git worktrees.
+- **Moving a file:** Change its path in the *File* line and move the entry to the section of the new folder.
 - **Keeping the map in sync:** Whenever you add, replace, or remove a file in
   `sources/`, update its entry here with the exact filename, full verified
   citation, `lavDiag` mapping, and key sections, equations, or pages.
 - **Usage in code/docs:** Cite exact equations or section numbers when adding
   statistical formulas, defaults, or diagnostic criteria in `R/` and
   `dev/architecture.md`.
+- **Check** (from the repository root; every line must print `character(0)`, no output of
+  `git ls-files sources` is allowed):
+
+  ```r
+  map <- readLines("dev/sources.md", encoding = "UTF-8")
+  map <- sub(".*`sources/([a-z0-9_/]+\\.pdf)`.*", "\\1", grep("^- \\*\\*File:\\*\\* `sources/[a-z0-9_]+/[a-z0-9_]+\\.pdf`", map, value = TRUE))
+  pdf <- list.files("sources", recursive = TRUE)
+  setdiff(pdf, map)                                      # not in the map
+  setdiff(map, pdf)                                      # broken path
+  pdf[!grepl("^[a-z0-9_]+/[a-z0-9_]+\\.pdf$", pdf)]       # wrong name or folder
+  basename(pdf)[duplicated(basename(pdf))]                # name used twice
+  ```
 
 ## Quick lookup by lavDiag topic
 
@@ -26,7 +61,7 @@ repository.
 | `lavaan` architecture, syntax, LISREL all-y matrices (`lambda`, `theta`, `psi`, `beta`), `lavInspect()`, `lavPredict()`, `lavResiduals()` | Rosseel (2012), Kline (2023) |
 | Incomplete data (FIML, two-stage, MI) & robust SE/test options in `lavaan` (`MLM`, `MLR`, observed vs. expected information, sandwich SEs, FIML-C/TS RMSEA & CFI, MI-pooled ordinal SRMR/RMSEA) | Savalei & Rosseel (2022), Zhang & Savalei (2023), Shi et al. (2024), Estabrook & Neale (2013) |
 | Ordinal & mixed CFA parameterization (`delta` vs. `theta`, scale factors $\Delta$, thresholds $\tau$, $\theta_{jj}$), WLSMV/WLS, multi-group invariance: `ordinal_helpers.R`, `augment()`, `prepare()`, `model_info()` | Muthén & Asparouhov (2002), Muthén (1984), Millsap & Yun-Tein (2004), Muthén (1998–2004, App. 1–2, 4), Kline (2023, Ch. 18 & 22) |
-| CFA–IRT equivalence (2PL / GRM conversions, scaling constant $D = 1.702$, limited- vs. full-information estimation) | Kamata & Bauer (2008), Forero & Maydeu-Olivares (2009), Muthén & Asparouhov (2002) |
+| CFA–IRT equivalence (2PL / GRM conversions, scaling constant $D = 1.702$, limited- vs. full-information estimation) | Kamata & Bauer (2008), Forero & Maydeu-Olivares (2009), Muthén & Asparouhov (2002), Chalmers (2012, `mirt`) |
 | Factor scores (ML/Bartlett, Regression, MAP/EBM, posterior $p(\eta_i \mid y_i)$, SE caveats, missing data, indeterminacy): `factor_scores()`, `plausible_values()` | Muthén (1998–2004, App. 11), Estabrook & Neale (2013), Grice (2001), Skrondal & Laake (2001) |
 | Correlation-/moment-preserving factor scores (`factor_scores(transform = TRUE)`) | ten Berge et al. (1999), Grice (2001) |
 | Regression with estimated factor scores (attenuation, consistency, nonlinear/GLM caution): `item_data()` | Skrondal & Laake (2001), Estabrook & Neale (2013) |
@@ -42,10 +77,16 @@ repository.
 | Simulated reference without refitting, cumulative and generalized residuals: `resid_reference()`, `item_plot()` | Sánchez et al. (2009), Lin et al. (2002), Holst (2015), Haberman & Sinharay (2013), Sung et al. (2025) |
 | Rank-by-rank simulated reference for ordered statistics (parallel analysis): `resid_reference()`, `hopper_plot()` | Horn (1965), Buja & Eyuboglu (1992) |
 | Person-level residuals of observed variables and latent disturbances: `augment()` | Bollen & Arminger (1991), Sánchez et al. (2009), Ferrando (2010, item residuals of one person) |
-| Person fit, residual-based Mahalanobis distance (definition, chi-square reference, plot against the distance of the factor scores, ordinal items as in `lavPredict(mdist = TRUE)`): planned person-fit function | Yuan & Hayashi (2010), Mansolf & Reise (2018), Yuan, Fung & Reise (2004), Ferrando (2010), Ferrando et al. (2016) |
-| Person fit, standardized log-likelihood $l_z$ and its corrections for estimated scores, several factors | Snijders (2001), Sinharay (2016a), Gorney (2024), Hong, Lin & Cheng (2021), Drasgow et al. (1991), Conijn et al. (2014), Reise & Widaman (1999) |
-| Person fit, simulated or posterior predictive reference, level by trait value | Sinharay (2016b), Glas & Meijer (2003), Hong, Monroe & Falk (2020), Tendeiro et al. (2016, `PerFit`) |
-| Person fit in practice (contaminated estimates, careless responding, influence, what to do with flagged persons) | Meijer & Sijtsma (2001), Meijer & Tendeiro (2012), Braeken & van Laar (2026), Niessen et al. (2016), Pek & MacCallum (2011) |
+| Person fit, residual-based Mahalanobis distance (definition, chi-square reference, one or several factors, ordinal items as in `lavPredict(mdist = TRUE)`): planned person-fit function | Yuan & Hayashi (2010), Yuan & Zhong (2008), Mansolf & Reise (2018), Yuan, Fung & Reise (2004), Ferrando (2007, 2009, 2010), Ferrando et al. (2016) |
+| Outliers, good and bad leverage cases, masking, robust estimation, distance plots | Yuan & Zhong (2008), Yuan & Hayashi (2010), Rousseeuw & van Zomeren (1990), Yuan & Bentler (2000), Reise et al. (2016) |
+| Person fit, standardized log-likelihood $l_z$ and its corrections for estimated scores and short tests | Snijders (2001), Magis et al. (2012, tutorial), Sinharay (2016a, 2018), Gorney (2024), Gorney, Sinharay & Eckerly (2024), Reise & Widaman (1999), Sinharay (2016c, `lzstarMix`) |
+| Person fit with several factors or subtests | Ferrando (2009), Conijn et al. (2014), Albers et al. (2016), Hong, Lin & Cheng (2021), Drasgow et al. (1991), Glas & Dagohoy (2007) |
+| Person fit, choice of the reference (population, replicates at the person's score, conditional on the score, posterior predictive), level by trait value | Molenaar & Hoijtink (1990), de la Torre & Deng (2008), van Krimpen-Stoop & Meijer (1999), Sinharay (2016b), Glas & Meijer (2003), Gelman et al. (1996), Hong, Monroe & Falk (2020), Tendeiro et al. (2016, `PerFit`) |
+| Person fit, targeted tests and follow-up of a flagged person (item residuals, person-response function, invariance over item subsets) | Ferrando & Lorenzo-Seva (2016), Emons et al. (2005), Glas & Dagohoy (2007), Klauer & Rettig (1990) |
+| Person fit, nonparametric statistics and comparisons of many statistics | Karabatsos (2003), Emons (2008), Tendeiro & Meijer (2014), Meijer & Sijtsma (2001) |
+| Person fit with missing responses; uncertainty of the item parameters | Zhang & Walker (2008); Cheng & Yuan (2010) |
+| Careless responding, aberrant persons in the sample, what to do with flagged persons | Meade & Craig (2012), Hong, Steedle & Cheng (2020), Niessen et al. (2016), Braeken & van Laar (2026), Qiu et al. (2024), Reise et al. (2016), Meijer & Tendeiro (2012) |
+| Influence of single cases on estimates and model comparisons (not the same as person fit) | Pek & MacCallum (2011), Sterba & Pek (2012), Coffman & Millsap (2006, share of a case in the chi-square) |
 | Local misfit beyond global fit, causes of local dependence: `resid_cor()`, `hopper_plot()` | Kyriazos & Poga (2026), Black (2026), Thoemmes et al. (2018) |
 | Maximum-type tests, multiplier bootstrap, multiplicity control: `resid_reference()`, `hopper_plot()` | Guo & Tang (2021), Maydeu-Olivares & Liu (2015, pairwise z with Bonferroni/BH), Hothorn et al. (2008), Chernozhukov et al. (2013), Fan et al. (2018), Heiny et al. (2021), Leung & Drton (2018), Smith & Cribbie (2013) |
 | Visual LVM diagnostics (`hopper_plot()` origin, trail plots, disturbance-dependence, measurement & crosshair plots): `hopper_plot()`, `modification_plot()`, `item_plot()`, `plausible_values()` | Fife et al. (2023, `flexplavaan`), Buja et al. (2009, inference from plots) |
@@ -56,8 +97,10 @@ repository.
 
 ## A. SEM foundations, `lavaan`, and ordinal/mixed measurement models
 
+Folder: `sources/sem_measurement_models/`
+
 ### [x] Rosseel (2012) — `lavaan` R package for SEM
-- **File:** `sources/rosseel_2012_lavaan_r_package_sem.pdf`
+- **File:** `sources/sem_measurement_models/rosseel_2012_lavaan_r_package_sem.pdf`
 - **Citation:** Rosseel, Y. (2012). lavaan: An R Package for Structural Equation Modeling. *Journal of Statistical Software*, 48(2), 1–36.
 - **Type & length:** Journal article; 36 pages (pp. 1–36).
 - **Used in:** Package-wide (`model_info()`, `.assert_lavaan_fit()`, `factor_scores()`, `augment()`, `prepare()`, `resid_cor()`, `parameter_estimates()`, `plausible_values()`).
@@ -69,7 +112,7 @@ repository.
 - **Key sections / equations / pages:** Sec. 3.2 & Table 1 (syntax, pp. 5–8); Sec. 4 & Tables 2–4 (`parTable()`, defaults, methods, `parameterEstimates()`, pp. 8–17); Sec. 5.2 & 5.4 (`inspect()` all-y LISREL matrices, pp. 20–25); Sec. 6 (multiple groups, pp. 25–26); Sec. 7.1–7.4 (WLS/ADF discrepancy p. 27, robust SEs, FIML, constraints, delta method, pp. 26–33).
 
 ### [x] Muthén & Asparouhov (2002) — Categorical outcomes, Delta vs. Theta
-- **File:** `sources/muthen_2002_latent_variable_categorical_outcomes.pdf`
+- **File:** `sources/sem_measurement_models/muthen_2002_latent_variable_categorical_outcomes.pdf`
 - **Citation:** Muthén, B., & Asparouhov, T. (2002, December 9). *Latent Variable Analysis With Categorical Outcomes: Multiple-Group And Growth Modeling In Mplus.* Mplus Web Notes: No. 4, Version 5. Muthén & Muthén.
 - **Type & length:** Technical web note; 23 PDF pages (numbered 0–22).
 - **Used in:** `R/ordinal_helpers.R` (`.ordinal_params()`, `.ordinal_predict()`), `augment()` (`.augment_ordinal()`), `prepare()` (`.prepare_ordinal()`), `plausible_values()`, `item_data()`.
@@ -81,7 +124,7 @@ repository.
 - **Key sections / equations / pages:** Sec. 2.1–2.4 (CP vs. LRV, identification, Eqs. 1–22, pp. 2–7); Sec. 4.1 Delta approach (Eqs. 23–25, pp. 8–9); Sec. 4.2 Theta approach (Eq. 26, p. 9); Sec. 4.3 multi-group invariance & standardization (Eqs. 27–28, pp. 9–10); Sec. 6–8 (growth & LISREL comparison, Eqs. 29–38, pp. 11–16); Sec. 9 (MC simulations, Eqs. 39–47, pp. 16–20).
 
 ### [x] Muthén (1984) — General SEM with continuous, binary, and ordinal indicators
-- **File:** `sources/muthen_1984_general_sem_categorical_continuous.pdf`
+- **File:** `sources/sem_measurement_models/muthen_1984_general_sem_categorical_continuous.pdf`
 - **Citation:** Muthén, B. (1984). A general structural equation model with dichotomous, ordered categorical, and continuous latent variable indicators. *Psychometrika*, 49(1), 115–132.
 - **Type & length:** Journal article; 18 pages (pp. 115–132).
 - **Used in:** Mixed continuous/ordinal/binary indicator framework (`augment()`, `prepare()`, `ordinal_helpers.R`, `plausible_values()`, `resid_cor()`).
@@ -93,7 +136,7 @@ repository.
 - **Key sections / equations / pages:** Sec. 2 (general model & $\Delta$ scaling, Eqs. 1–10, pp. 116–117); Sec. 3.1–3.4 ($\sigma_1, \sigma_2, \sigma_3$ & 3-stage WLS estimation, Eqs. 11–25, pp. 117–120); Sec. 4.1–4.2 (examples, Tables 1–6, pp. 120–131); Sec. 5 (conclusion, pp. 131–132).
 
 ### [x] Muthén (1998–2004) — Mplus Technical Appendices (Version 3)
-- **File:** `sources/muthen_2004_mplus_technical_appendices.pdf`
+- **File:** `sources/sem_measurement_models/muthen_2004_mplus_technical_appendices.pdf`
 - **Citation:** Muthén, B. O. (1998–2004). *Mplus Technical Appendices* (Version 3, March 2004). Los Angeles, CA: Muthén & Muthén.
 - **Type & length:** Technical documentation / appendices; 64 PDF pages (front matter 4 pp., numbered pp. 1–58 covering Appendices 1–12, References pp. 51–55, Index pp. 57–58).
 - **Used in:** `factor_scores()`, `plausible_values()`, `R/ordinal_helpers.R`, `augment()`, `prepare()`, `resid_cor()`, `parameter_estimates()`.
@@ -105,7 +148,7 @@ repository.
 - **Key sections / equations / pages:** App. 1 (categorical regression, Eqs. 1–32, pp. 1–5); App. 2 (general framework, $\Delta$ & $\Theta$ Eq. 43–44, thresholds Eqs. 47–53, pp. 7–14); App. 3 (standardized parameters, Eqs. 65–93, pp. 15–16); App. 4 (estimators & WLSMV, Eqs. 94–110, pp. 17–20); App. 5 (fit indices, correlation residuals, SRMR/WRMR Eqs. 128–130, pp. 21–24); App. 6 (MAR FIML, Eqs. 131–133, pp. 25–26); App. 11 (*Estimation of Factor Scores*, Eqs. 222–232, pp. 47–48).
 
 ### [x] Millsap & Yun-Tein (2004) — Factorial invariance in ordered-categorical measures
-- **File:** `sources/millsap_2004_factorial_invariance_ordered_categorical.pdf`
+- **File:** `sources/sem_measurement_models/millsap_2004_factorial_invariance_ordered_categorical.pdf`
 - **Citation:** Millsap, R. E., & Yun-Tein, J. (2004). Assessing factorial invariance in ordered-categorical measures. *Multivariate Behavioral Research*, 39(3), 479–515. https://doi.org/10.1207/S15327906MBR3903_4
 - **Type & length:** Journal article; 38 PDF pages (cover + pp. 479–515).
 - **Used in:** `model_info()`, `ordinal_helpers.R`, `augment()` (`.augment_ordinal()`), `prepare()` (`.prepare_ordinal()`), `plausible_values()`, `parameter_estimates()`.
@@ -116,7 +159,7 @@ repository.
 - **Key sections / equations / pages:** Model & invariance (Eqs. 1–11, pp. 480–484); Model identification (pp. 484–487); LISREL vs. Mplus, Delta vs. Theta (Eqs. 12–14, Table 1, pp. 487–491); Illustrations & Discussion (Tables 2–7, pp. 492–499); Appendix A (identification proofs, Eqs. A1–A31, pp. 502–513); Appendix B (simulation design, Eqs. B1–B3, pp. 513–515).
 
 ### [x] Kamata & Bauer (2008) — Relation between factor analytic and IRT models
-- **File:** `sources/kamata_2008_relation_factor_analytic_irt_models.pdf`
+- **File:** `sources/sem_measurement_models/kamata_2008_relation_factor_analytic_irt_models.pdf`
 - **Citation:** Kamata, A., & Bauer, D. J. (2008). A Note on the Relation Between Factor Analytic and Item Response Theory Models. *Structural Equation Modeling: A Multidisciplinary Journal*, 15(1), 136–153. https://doi.org/10.1080/10705510701758406
 - **Type & length:** Journal article (Teacher's Corner); 19 PDF pages (cover + pp. 136–153).
 - **Used in:** `ordinal_helpers.R`, `augment()`, `prepare()`, `item_data()`, `item_plot()` (bridging `delta`/`theta` CFA and IRT metrics).
@@ -127,7 +170,7 @@ repository.
 - **Key sections / equations / pages:** Binary FA parameterizations (Eq. 1a–1b, Table 1, Fig. 1, pp. 137–140); Relation to 2PL IRT (pp. 140–141); Transformation formulas (Eqs. 2–3, Table 2, footnote 3, pp. 141–144); LSAT6 example (Tables 3–5, pp. 143–147); Appendix SAS `NLMIXED` code (pp. 149–153).
 
 ### [x] Forero & Maydeu-Olivares (2009) — Limited vs. full information GRM estimation
-- **File:** `sources/forero_2009_limited_vs_full_info_irt_graded_response.pdf`
+- **File:** `sources/sem_measurement_models/forero_2009_limited_vs_full_info_irt_graded_response.pdf`
 - **Citation:** Forero, C. G., & Maydeu-Olivares, A. (2009). Estimation of IRT Graded Response Models: Limited Versus Full Information Methods. *Psychological Methods*, 14(3), 275–299. https://doi.org/10.1037/a0015825
 - **Type & length:** Journal article; 25 pages (pp. 275–299).
 - **Used in:** `ordinal_helpers.R`, `augment()`, `prepare()`, `item_data()`, `resid_cor()` (categorical CFA/WLSMV vs. IRT GRM trade-offs).
@@ -138,7 +181,7 @@ repository.
 - **Key sections / equations / pages:** Normal GRM & CIFA formulation (Eqs. 1–9, pp. 277–278); FIML vs. CIFA estimation (Eq. 10, footnote 6, pp. 278–280); Simulation design (footnote 13 `delta`/`theta`, pp. 282–284); Results & method guidance (Tables 2–9, Fig. 2, pp. 284–293); Appendix technical details & conversions (Eqs. A.1–A.19, pp. 297–299).
 
 ### [x] Kline (2023) — *Principles and Practice of Structural Equation Modeling* (5th ed.)
-- **File:** `sources/kline_2023_principles_practice_sem_5ed.pdf`
+- **File:** `sources/sem_measurement_models/kline_2023_principles_practice_sem_5ed.pdf`
 - **Citation:** Kline, R. B. (2023). *Principles and Practice of Structural Equation Modeling* (5th ed.). The Guilford Press. (Methodology in the Social Sciences.) ISBN 978-1-4625-5191-0 (paperback); 978-1-4625-5200-9 (hardcover).
 - **Type & length:** Textbook; 514 PDF pages (front matter pp. i–xviii, text & back matter pp. 1–494).
 - **Used in:** Applied guidance across `resid_cor()`, `resid_corrplot()`, `resid_qq()`, `hopper_plot()`, `factor_scores()`, `augment()`, `prepare()`, and documentation/vignettes.
@@ -159,7 +202,7 @@ repository.
   - Ch. 23 *Best Practices in SEM* (pp. 414–424; local-fit reporting & tabulation).
 
 ### [x] Savalei & Rosseel (2022) — Incomplete-data SEs and test statistics in `lavaan`
-- **File:** `sources/savalei_2022_computational_options_incomplete_data_sem.pdf`
+- **File:** `sources/sem_measurement_models/savalei_2022_computational_options_incomplete_data_sem.pdf`
 - **Citation:** Savalei, V., & Rosseel, Y. (2022). Computational Options for Standard Errors and Test Statistics with Incomplete Normal and Nonnormal Data in SEM. *Structural Equation Modeling: A Multidisciplinary Journal*, 29(2), 163–181. https://doi.org/10.1080/10705511.2021.1877548 *(Published online October 8, 2021.)*
 - **Type & length:** Journal article; 20 PDF pages (cover + pp. 163–181).
 - **Used in:** `parameter_estimates()`, `augment()`, `model_info()`, `resid_cor()` / `resid_qq()` (`vcov(fit)` and `lavaan` `se`, `test`, `information`, `h1.information`, `missing = "ML"`, `"MLM"`, `"MLR"` options).
@@ -169,12 +212,40 @@ repository.
   - Scaling correction variants ($c_0, a_0$) for mean-corrected ($T_M$) and mean-and-variance-adjusted ($T_{MV}$) chi-square tests, mapping all `lavaan` 0.6–8 options (Tables 4–10) and `lavInspect()` code for custom combinations.
 - **Key sections / equations / pages:** Log-likelihood derivatives & information matrices (Eqs. 1–28, Table 1, pp. 164–167); SEs & `lavaan` options (Eqs. 29–34, Tables 2–5, pp. 167–170); Test-statistic scaling corrections & `"MLM"`/`"MLR"` defaults (Eqs. 35–40, Tables 6–10, pp. 171–174); Appendix Parts A–D (pp. 179–181).
 
+### [x] Chalmers (2012) — `mirt` R package
+- **File:** `sources/sem_measurement_models/chalmers_2012_mirt_r_package.pdf`
+- **Citation:** Chalmers, R. P. (2012). mirt: A multidimensional item response theory package for the R environment. *Journal of Statistical Software, 48*(6), 1–29. DOI not printed (http://www.jstatsoft.org/).
+- **Type & length:** Software article; 29 PDF pages (pp. 1–29).
+- **Used in:** related software; parameterization reference for a possible cross-check of ordinal item curves (`item_data()`, `item_plot()`) against a full-information fit. Not a source for person fit.
+- **What to find here:**
+  - Logistic 3PL and Samejima graded model in slope–intercept form with D "usually 1.702" (Eqs. 1–2, p. 3). The nominal and partial credit models are only mentioned (p. 4); nominal and rating-scale methods are listed as future work (p. 22).
+  - Marginal ML: fixed-quadrature EM for exploratory and bifactor models, MH-RM for exploratory and confirmatory ones (pp. 4–8); multivariate discrimination and intercept (Eqs. 21–22, p. 13).
+  - Diagnostics described: G², RMSEA, LD pair statistic of Chen & Thissen with Cramér's V, observed and expected frequencies of response patterns, item plots, EAP/MAP scores with SE (pp. 9–11, 26–28).
+  - **No item-fit and no person-fit statistic is described.** Limited-information fit statistics, EM standard errors and multiple groups are future work (p. 22).
+  - Comparison on simulated data (30 items, 3 factors): RMSD .047 `polymirt()`, .060 `mirt()`, .085 MCMCpack, .107 TESTFACT (p. 21); times in Table 1 (p. 20).
+  - Limits: describes the 2012 version (functions `polymirt()`, `confmirt()`); says nothing about current mirt.
+- **Key sections / equations / pages:** Eqs. 1–5 models and likelihood (pp. 3–4); Eqs. 6–16 EM (pp. 5–7); Eqs. 18–20 linear constraints (p. 8); LD and pattern residuals (pp. 10–11); Eqs. 21–22 (p. 13).
+
+### [x] Shen & Leite (2022) — `SEMsens`, sensitivity of SEM paths to an omitted confounder
+- **File:** `sources/sem_measurement_models/shen_2022_semsens_sensitivity_analysis.pdf`
+- **Citation:** Shen, Z., & Leite, W. L. (2022). SEMsens: An R package for sensitivity analysis of structural equation models with the ant colony optimization algorithm. *Applied Psychological Measurement, 46*(2), 159–161. https://doi.org/10.1177/01466216211063233
+- **Type & length:** Software note (Computer Program Exchange); 3 PDF pages (pp. 159–161).
+- **Used in:** nothing in lavDiag; at most a mention of related lavaan-based software (sensitivity to an omitted confounder, not fit diagnostics).
+- **What to find here:**
+  - Sensitivity of path coefficients to a missing confounder, specified as a phantom variable without indicators; models with and without it are compared (p. 159).
+  - Ant colony optimization searches the sensitivity parameters for objectives based on p-values, estimates or fit (p. 159).
+  - Functions `sa.aco` and `sens.tables` (five summary tables); works with lavaan, raw data or covariance matrices; on CRAN (pp. 159–160).
+  - No formulas, no example, no simulation or numerical results; the method is in Leite et al. (in press there).
+- **Key sections / equations / pages:** whole text pp. 159–160; no equations, tables or figures.
+
 ---
 
 ## B. Factor scores and regression with factor scores
 
+Folder: `sources/factor_scores/`
+
 ### [x] Skrondal & Laake (2001) — Regression among factor scores
-- **File:** `sources/skrondal_2001_regression_among_factor_scores.pdf`
+- **File:** `sources/factor_scores/skrondal_2001_regression_among_factor_scores.pdf`
 - **Citation:** Skrondal, A., & Laake, P. (2001). Regression among factor scores. *Psychometrika*, 66(4), 563–576. *(PDF contains pp. 563–575.)*
 - **Type & length:** Journal article; 13 PDF pages (numbered pp. 563–575).
 - **Used in:** `factor_scores()` (`method = "ml"` / Bartlett vs. `"regression"`), `item_data()` (regressing items on estimated factor scores), `transform = TRUE` distinction.
@@ -186,7 +257,7 @@ repository.
 - **Key sections / equations / pages:** Sec. 2 (LR model, Eqs. 1–6, pp. 564–565); Sec. 3 (Regression & Bartlett scoring, Eqs. 7–18, pp. 565–566); Sec. 4 (conventional FSR, Theorem 1 & Corollary 1, Fig. 1, pp. 566–568); Sec. 5 (revised FSR, Theorem 2, Eqs. 19–22, pp. 569–570); Sec. 6 (MC study, Table 1, pp. 570–572); Sec. 7 (factorwise FSR, Theorem 3, Eq. 23–24, pp. 572–573); Sec. 8 (nonlinear/GLM caution, pp. 574–575).
 
 ### [x] Grice (2001) — Computing and evaluating factor scores
-- **File:** `sources/grice_2001_computing_evaluating_factor_scores.pdf`
+- **File:** `sources/factor_scores/grice_2001_computing_evaluating_factor_scores.pdf`
 - **Citation:** Grice, J. W. (2001). Computing and evaluating factor scores. *Psychological Methods*, 6(4), 430–450. https://doi.org/10.1037//1082-989X.6.4.430
 - **Type & length:** Journal article; 21 pages (pp. 430–450).
 - **Used in:** `factor_scores()` (method trade-offs, indeterminacy, `transform = TRUE`), `item_data()`.
@@ -197,7 +268,7 @@ repository.
 - **Key sections / equations / pages:** Indeterminacy (Eqs. 1–3, pp. 432–433); Factor score approximations (Eqs. 4–11, pp. 433–435); Evaluation criteria & examples (Tables 1–2, Fig. 1, Eqs. 12–14, pp. 435–441); Discussion & **Table 3** (properties comparison of refined methods, p. 443); Appendices A–E (pp. 446–450).
 
 ### [x] ten Berge, Krijnen, Wansbeek & Shapiro (1999) — Correlation-preserving factor scores
-- **File:** `sources/ten_berge_1999_correlation_preserving_factor_scores.pdf`
+- **File:** `sources/factor_scores/ten_berge_1999_correlation_preserving_factor_scores.pdf`
 - **Citation:** ten Berge, J. M. F., Krijnen, W. P., Wansbeek, T., & Shapiro, A. (1999). Some new results on correlation-preserving factor scores prediction methods. *Linear Algebra and its Applications*, 289, 311–318. *(PII `S0024-3795(97)10007-6`.)*
 - **Type & length:** Journal article; 8 pages (pp. 311–318).
 - **Used in:** `factor_scores(transform = TRUE)` (theoretical background for moment-/covariance-preserving linear transformations).
@@ -208,7 +279,7 @@ repository.
 - **Key sections / equations / pages:** Sec. 2 (three LCP methods, Eqs. 3–7, p. 313); Sec. 3 (closed-form $C_d$, Lemma 1, Theorem 1, Eqs. 8–17, pp. 314–316); Sec. 4 (equivalences, Theorems 2–3, Corollary 1, Eqs. 18–21, pp. 316–317); Sec. 5 (comparison with Bartlett, pp. 317–318).
 
 ### [x] Estabrook & Neale (2013) — Factor score estimation with missing data
-- **File:** `sources/estabrook_2013_factor_score_estimation_missing_data.pdf`
+- **File:** `sources/factor_scores/estabrook_2013_factor_score_estimation_missing_data.pdf`
 - **Citation:** Estabrook, R., & Neale, M. (2013). A Comparison of Factor Score Estimation Methods in the Presence of Missing Data: Reliability and an Application to Nicotine Dependence. *Multivariate Behavioral Research*, 48, 1–27. https://doi.org/10.1080/00273171.2012.730072
 - **Type & length:** Journal article; 27 pages (pp. 1–27).
 - **Used in:** `factor_scores()` (missing data behavior, ML/EBM/EAP vs. Bartlett, `se = TRUE` caveat), `item_data()`.
@@ -218,12 +289,28 @@ repository.
   - Predicts reliability from Guttman's communality ($R^2 = 0.996$ complete data) and $\text{Communality}^{1/(1 - P(\text{Miss}))}$ under missingness; warns that two-stage factor score SEs ignore parameter estimation uncertainty and overstate precision.
 - **Key sections / equations / pages:** Scoring methods (Eqs. 1–5, pp. 2–4); Expected posterior ML (Eqs. 6–10, pp. 4–6); Simulation & reliability prediction (Tables 2–4, Eqs. 18–20, pp. 10–16); Empirical nicotine-dependence example (Table 5, p. 17); Discussion (implicit imputation & two-stage SE caveat, pp. 17–21); Appendices A–B (pp. 22–27).
 
+### [x] Cheng & Yuan (2010) — Uncertain item parameters and trait recovery
+- **File:** `sources/factor_scores/cheng_2010_fallible_item_parameters_trait_recovery.pdf`
+- **Citation:** Cheng, Y., & Yuan, K.-H. (2010). The impact of fallible item parameter estimates on latent trait recovery. *Psychometrika, 75*(2), 280–291. https://doi.org/10.1007/s11336-009-9144-x
+- **Type & length:** Journal article (derivation and simulation); 13 PDF pages (pp. 280–291).
+- **Used in:** planned person-fit function: how much the uncertainty of item parameters matters for a reference with fixed estimates.
+- **What to find here:**
+  - Upward correction of the SE of the ML trait estimate for item parameters estimated in an independent calibration sample (pseudo-ML), 2PL (pp. 282–284).
+  - Simulation: 40 real math items, calibration N = 200 or 2000, 200 scored persons at each θ = −2(0.5)2 (p. 285).
+  - N = 2000: information SE / empirical SE .95–1.05 for θ in [−1.5, 0.5], but .79 at −2 and .64 at 1.5 and 2; corrected .87, .79, .94 (Table 1, p. 286).
+  - N = 200: empirical SEs only slightly larger than with 2000 (at θ = 0 both .21; at 2: .89 vs .86); uncorrected ratio .60–.78 for θ ≥ 1 (Table 2, p. 287).
+  - The authors: trait recovery is fairly robust to calibration size here, possibly because of the 2PL and the long test (p. 287).
+  - Same-sample calibration and scoring needs an extra covariance term, not derived (p. 289).
+- **Key sections / equations / pages:** Eqs. 3–6 (information SE), pp. 281–282; Eqs. 7–12, pp. 282–283; Eqs. 13–14, p. 284; Tables 1–2, pp. 286–287.
+
 ---
 
 ## C. GAMs, nonparametric item curves, and separation
 
+Folder: `sources/item_curves_gam/`
+
 ### [x] Wood (2017) — *Generalized Additive Models: An Introduction with R* (2nd ed.)
-- **File:** `sources/wood_2017_generalized_additive_models_2ed.pdf`
+- **File:** `sources/item_curves_gam/wood_2017_generalized_additive_models_2ed.pdf`
 - **Citation:** Wood, S. N. (2017). *Generalized Additive Models: An Introduction with R* (2nd ed.). Texts in Statistical Science. Boca Raton, FL: CRC Press / Taylor & Francis Group. ISBN 978-1-4987-2833-1.
 - **Type & length:** Textbook; xx + 476 pp. (497 PDF pages).
 - **Used in:** `item_data()`, `item_plot()`, `R/item_data_helpers.R` (primary `mgcv` reference cited in `DESCRIPTION`).
@@ -239,7 +326,7 @@ repository.
   - Ch. 7 *GAMs in Practice: mgcv* (pp. 325–403; `predict.gam` & `lpmatrix` Sec. 7.2.6–7.2.7 pp. 339–342; `family = ocat(R = 3)` example p. 393).
 
 ### [x] Wood (2006) — *Generalized Additive Models: An Introduction with R* (1st ed.)
-- **File:** `sources/wood_2006_generalized_additive_models_1ed.pdf`
+- **File:** `sources/item_curves_gam/wood_2006_generalized_additive_models_1ed.pdf`
 - **Citation:** Wood, S. N. (2006). *Generalized Additive Models: An Introduction with R* (1st ed.). Texts in Statistical Science. Boca Raton, FL: Chapman & Hall/CRC. ISBN 978-1-4200-1040-4 (eBook); 1-58488-474-6 / 978-1-58488-474-3 (print).
 - **Type & length:** Textbook; 404 PDF pages (front matter pp. i–xvii, text & bibliography pp. 1–383; Index listed in TOC p. 385 is omitted in PDF).
 - **Used in:** Historical/supplementary `mgcv` reference alongside Wood (2017) (`item_data()`, `item_data_helpers.R`).
@@ -249,7 +336,7 @@ repository.
 - **Key chapters / sections / pages:** Ch. 3 *Introducing GAMs* (p. 121); Ch. 4 *Some GAM Theory* (p. 145: TPRS Sec. 4.1.5 pp. 154–160, choosing `k` Sec. 4.1.7 p. 161, `edf` Sec. 4.4 p. 170, GCV/UBRE Sec. 4.5–4.7 pp. 172–189, Bayesian posterior & CI coverage Sec. 4.8–4.9 pp. 189–202); Ch. 5 *GAMs in Practice: mgcv* (p. 221: `predict.gam` & `lpmatrix` Sec. 5.2.6–5.2.7 pp. 243–246); Ch. 6 *Mixed Models and GAMMs* (REML Sec. 6.2.5 p. 298, GAMMs Sec. 6.6 pp. 316–318).
 
 ### [x] Wood, Pya & Säfken (2016) — Extended GAM families (`ocat`, `betar`, LAML)
-- **File:** `sources/wood_2016_smoothing_parameter_general_smooth_models.pdf`
+- **File:** `sources/item_curves_gam/wood_2016_smoothing_parameter_general_smooth_models.pdf`
 - **Citation:** Wood, S. N., Pya, N., & Säfken, B. (2016). Smoothing Parameter and Model Selection for General Smooth Models. *Journal of the American Statistical Association*, 111(516), 1548–1563. https://doi.org/10.1080/01621459.2016.1180986
 - **Type & length:** Journal article; 17 PDF pages (cover + journal pp. 1548–1563; note: PDF ends on the first page of Kneib's discussion comment).
 - **Used in:** `item_data()`, `R/item_data_helpers.R` (`.fit_gam_models()`, `.predict_gam_cols()`, `.predict_ocat_ci_delta()`, `.gam_separation()`).
@@ -261,7 +348,7 @@ repository.
 - **Key sections / equations / pages:** Sec. 2 (general framework, `edf`, Eqs. 1–2, pp. 1549–1550); Sec. 3.1 (LAML & implicit differentiation, Eq. 3, pp. 1550–1553); Sec. 3.3 & App. A (extended GAMs incl. `beta` & `ocat`, Eqs. A.1–A.4, pp. 1554–1555, 1561–1562); Sec. 4–5 (smoothing parameter uncertainty & corrected AIC, Eqs. 5–10, pp. 1555–1557); Sec. 6–7 (`beta`/`ocat` benchmarks & example, Figs. 4 & 6, pp. 1558–1559).
 
 ### [x] Smithson & Verkuilen (2006) — Beta regression for bounded scales
-- **File:** `sources/smithson_2006_beta_regression_lemon_squeezer.pdf`
+- **File:** `sources/item_curves_gam/smithson_2006_beta_regression_lemon_squeezer.pdf`
 - **Citation:** Smithson, M., & Verkuilen, J. (2006). A Better Lemon Squeezer? Maximum-Likelihood Regression With Beta-Distributed Dependent Variables. *Psychological Methods*, 11(1), 54–71. https://doi.org/10.1037/1082-989X.11.1.54
 - **Type & length:** Journal article; 18 pages (pp. 54–71).
 - **Used in:** `item_data()` (`fam_cont = mgcv::betar(link = "logit")`), `.rescale_01()` and `.sv01()` in `R/item_data_helpers.R`.
@@ -273,7 +360,7 @@ repository.
 - **Key sections / equations / pages:** Introduction & squeezing transformation (pp. 54–55, repeated p. 61); Model & ML estimation (Eqs. 1–6, pp. 57–60); Inference & diagnostics (pp. 60–61); Example 2 vs. `lowess` (Figs. 5–6, pp. 64–65); Conclusion: beta vs. ordinal/Tobit (pp. 67–70).
 
 ### [x] Ramsay (1991) — Kernel smoothing nonparametric ICCs
-- **File:** `sources/ramsay_1991_kernel_smoothing_nonparametric_icc.pdf`
+- **File:** `sources/item_curves_gam/ramsay_1991_kernel_smoothing_nonparametric_icc.pdf`
 - **Citation:** Ramsay, J. O. (1991). Kernel Smoothing Approaches to Nonparametric Item Characteristic Curve Estimation. *Psychometrika*, 56(4), 611–630.
 - **Type & length:** Journal article; 20 pages (pp. 611–630).
 - **Used in:** Conceptual foundation for `item_data()` and `item_plot()`.
@@ -284,7 +371,7 @@ repository.
 - **Key sections / equations / pages:** Parametric limitations (Eqs. 1–4, pp. 612–613); Identifiability (Eqs. 6–8, pp. 614–615); RESS & kernel smoothing (Eqs. 9–14, pp. 615–618); Pointwise confidence limits (Eqs. 15–16, p. 619); GRE equating (Eq. 18, Fig. 6, pp. 624–627); Multidimensional additive ICCs (pp. 626–627).
 
 ### [x] Douglas & Cohen (2001) — Nonparametric IRFs for parametric model fit
-- **File:** `sources/douglas_2001_nonparametric_irf_parametric_fit.pdf`
+- **File:** `sources/item_curves_gam/douglas_2001_nonparametric_irf_parametric_fit.pdf`
 - **Citation:** Douglas, J., & Cohen, A. (2001). Nonparametric Item Response Function Estimation for Assessing Parametric Model Fit. *Applied Psychological Measurement*, 25(3), 234–243.
 - **Type & length:** Journal article; 10 pages (pp. 234–243).
 - **Used in:** Conceptual foundation for `item_data()`, `item_plot()`, `prepare()` grids, and agreement metrics (`rmse`, `mae`, `r2`).
@@ -295,7 +382,7 @@ repository.
 - **Key sections / equations / pages:** Nonparametric IRF (Eq. 1, pp. 235–236); Graphical inspection & RISE (Eq. 2, p. 237); Bootstrap significance procedure (pp. 237–238); Simulated & real-data examples (Eqs. 3–4, Figs. 1–2, pp. 238–242).
 
 ### [x] Albert & Anderson (1984) — Separation and existence of MLEs
-- **File:** `sources/albert_1984_existence_mle_logistic_regression.pdf`
+- **File:** `sources/item_curves_gam/albert_1984_existence_mle_logistic_regression.pdf`
 - **Citation:** Albert, A., & Anderson, J. A. (1984). On the existence of maximum likelihood estimates in logistic regression models. *Biometrika*, 71(1), 1–10. Stable URL: https://www.jstor.org/stable/2336390
 - **Type & length:** Journal article; 11 PDF pages (JSTOR cover + pp. 1–10).
 - **Used in:** `.gam_separation()` and `.gam_fit_warning()` (`R/item_data_helpers.R`); `.fs_correct_extremes()` (`R/factor_scores_helpers.R`, `factor_scores()`).
@@ -307,10 +394,12 @@ repository.
 
 ---
 
-## D. Residual diagnostics, asymptotic SEs, ADF, and local dependence
+## D1. Residuals, size of misfit and local fit in SEM
+
+Folder: `sources/local_fit_sem/`
 
 ### [x] Maydeu-Olivares (2017) — Assessing the size of model misfit in SEM
-- **File:** `sources/maydeu_olivares_2017_assessing_size_model_misfit_sem.pdf`
+- **File:** `sources/local_fit_sem/maydeu_olivares_2017_assessing_size_model_misfit_sem.pdf`
 - **Citation:** Maydeu-Olivares, A. (2017). Assessing the size of model misfit in structural equation models. *Psychometrika*, 82(3), 533–558. https://doi.org/10.1007/s11336-016-9552-7
 - **Type & length:** Journal article (Psychometric Society Presidential Address); 26 pages (pp. 533–558).
 - **Used in:** `resid_cor()`, `resid_corrplot()`, `resid_qq()`, `hopper_plot()`, and motivation for `item_data()`/`item_plot()` (individual residuals vs. expected values).
@@ -322,7 +411,7 @@ repository.
 - **Key sections / equations / pages:** SRMR/CRMR (Sec. 3.1, Eqs. 7–8, pp. 537–539); Asymptotic distributions of residuals & Jacobian $\mathbf{F}$ (Sec. 5.1, Eqs. 11–17, pp. 540–542; App. Eqs. 34–36, pp. 555–556); Unbiased SRMR/CRMR & tests (Sec. 5.2–7, Eqs. 18–30, pp. 542–543; App. Eqs. 37–40); Simulation (Tables 1–3, pp. 544–547); RMSEA vs. CRMR (Sec. 8.1–9, Fig. 2, pp. 545–550); Applied workflow & ordinal note (Sec. 10 & 12, pp. 550–554).
 
 ### [x] Maydeu-Olivares & Shi (2017) — Effect sizes of model misfit (residual covariances & correlations)
-- **File:** `sources/maydeu_olivares_2017_effect_sizes_model_misfit_residuals.pdf`
+- **File:** `sources/local_fit_sem/maydeu_olivares_2017_effect_sizes_model_misfit_residuals.pdf`
 - **Citation:** Maydeu-Olivares, A., & Shi, D. (2017). Effect sizes of model misfit in structural equation models: Standardized residual covariances and residual correlations. *Methodology*, 13(Supplement), 23–30. https://doi.org/10.1027/1614-2241/a000129
 - **Type & length:** Journal article; 8 pages (pp. 23–30).
 - **Used in:** `resid_cor()`, `resid_corrplot()`, `resid_qq()`, `hopper_plot()`.
@@ -334,7 +423,7 @@ repository.
 - **Key sections / equations / pages:** Statistical theory & $\mathrm{acov}(\mathbf{e}_u)$ (Eqs. 1–7, pp. 24–25); Standardized & correlation residual SEs (Eqs. 8–9, p. 25); CIs, Wald $z$, & $z_s = z_u$ (Eqs. 10–12, p. 25); MC study (Tables 1–3, pp. 25–28); LOT example & discussion (Tables 4–6, pp. 27–30).
 
 ### [x] Ogasawara (2001) — Standard errors of fit indices using residuals
-- **File:** `sources/ogasawara_2001_se_fit_indices_residuals_sem.pdf`
+- **File:** `sources/local_fit_sem/ogasawara_2001_se_fit_indices_residuals_sem.pdf`
 - **Citation:** Ogasawara, H. (2001). Standard errors of fit indices using residuals in structural equation modeling. *Psychometrika*, 66(3), 421–436.
 - **Type & length:** Journal article; 16 pages (pp. 421–436).
 - **Used in:** `resid_cor()` (`cor.bentler`, `cor`, `cov`), `resid_qq()` (foundational SE derivation cited by Maydeu-Olivares 2017 & Maydeu-Olivares & Shi 2017).
@@ -345,7 +434,7 @@ repository.
 - **Key sections / equations / pages:** RMR/SRMR/correlation/LISREL5 residuals (Eqs. 1–4, pp. 421–423); Covariance residuals $\mathrm{acov}(\mathbf{u})$ (Eqs. 5–11, pp. 423–424); Standardized residuals $\mathrm{acov}(b_{ij}, b_{kl})$ & SRMR (Eqs. 12–14, pp. 424–425); Correlation residuals & CRMR (Eqs. 15–22, p. 425); Mean residuals (Eqs. 23–32, pp. 426–427); Simulations (Tables 1–6, pp. 427–432); GLS/LS/ADF & Appendix (Eqs. 34–39, A1–A5, pp. 432–435).
 
 ### [x] Browne (1984) — Asymptotically distribution-free methods
-- **File:** `sources/browne_1984_adf_covariance_structures.pdf`
+- **File:** `sources/local_fit_sem/browne_1984_adf_covariance_structures.pdf`
 - **Citation:** Browne, M. W. (1984). Asymptotically distribution-free methods for the analysis of covariance structures. *British Journal of Mathematical and Statistical Psychology*, 37, 62–83.
 - **Type & length:** Journal article; 22 pages (pp. 62–83).
 - **Used in:** Theoretical foundation for `lavaan` WLS/ADF/robust inference and ADF residual covariance matrix $\Gamma_{\text{ADF}}$ in `resid_cor()` / `resid_qq()`.
@@ -356,7 +445,7 @@ repository.
 - **Key sections / equations / pages:** General theory, sandwich $\mathrm{L\,cov}$, residual-based test $c(\hat{\gamma}, S, \hat{\Upsilon})$ (Sec. 2, Eqs. 2.1–2.21b, Props. 1–4, pp. 63–71); ADF estimators of $\bar{\Upsilon}$ & Gauss-Newton algorithm (Sec. 3, Eqs. 3.1–3.13, pp. 71–73); Elliptical kurtosis corrections (Sec. 4, Eqs. 4.1–4.17, Prop. 5, pp. 73–77); Simulation (Sec. 5–6, Tables 1–4, pp. 77–82).
 
 ### [x] Saris, Satorra & van der Veld (2009) — Power-informed misspecification detection
-- **File:** `sources/saris_2009_testing_sem_detection_misspecifications.pdf`
+- **File:** `sources/local_fit_sem/saris_2009_testing_sem_detection_misspecifications.pdf`
 - **Citation:** Saris, W. E., Satorra, A., & van der Veld, W. M. (2009). Testing Structural Equation Models or Detection of Misspecifications? *Structural Equation Modeling*, 16(4), 561–582. https://doi.org/10.1080/10705510903203433
 - **Type & length:** Journal article; 23 PDF pages (cover + pp. 561–582).
 - **Used in:** `modification_indices()` (standard error and limits of the EPC, Eqs. 6–8; power, Eqs. 9–11; `decision`, Table 6; defaults of `delta` and `high_power`, pp. 571, 575 and 580); `modification_plot()` (index, interval of the EPC and `delta`); help pages of `resid_reference()`, `resid_qq()` and `hopper_plot()` (what a significant or non-significant result means).
@@ -366,18 +455,8 @@ repository.
   - $2 \times 2$ decision matrix (MI significance $\times$ MI power) classifying parameters as misspecification, no misspecification, inspect EPC, or inconclusive.
 - **Key sections / equations / pages:** Global fit critique (Eqs. 1–5b, Tables 1–3, pp. 562–569); EPC SE & power (Eqs. 6–11, Tables 4–5, pp. 570–573); Decision matrix (Table 6, pp. 572–575); School career illustration (Tables 8–9, pp. 575–579); Appendices A–B (p. 582).
 
-### [x] Chen & Thissen (1997) — Local dependence indexes for item pairs in IRT
-- **File:** `sources/chen_1997_local_dependence_indexes_irt.pdf`
-- **Citation:** Chen, W.-H., & Thissen, D. (1997). Local Dependence Indexes for Item Pairs Using Item Response Theory. *Journal of Educational and Behavioral Statistics*, 22(3), 265–289.
-- **Type & length:** Journal article; 25 pages (pp. 265–289).
-- **Used in:** Local item dependence (LID) diagnostics and comparison with pairwise residual correlations (`resid_cor()`, `resid_corrplot()`, `hopper_plot()`).
-- **What to find here:**
-  - Four pairwise LD indexes from observed vs. expected $2 \times 2$ item-pair tables ($X^2$, $G^2$, $\phi_{\text{diff}}$, $\tau_{\text{diff}}$) plus signed $X^2$/$G^2$, compared against Yen's residual correlation $Q_3$ under underlying LD (ULD, multidimensionality) and surface LD (SLD, response copying).
-  - Shows $X^2$/$G^2$ behave close to $\chi^2(1)$ under local independence; shows Fisher-$z$ normal approximation for $Q_3$ is poor and $|Q_3| > 0.2$ is conservative/low-power for long tests, while with empirical null cutpoints $Q_3$ outperforms $G^2$ for ULD.
-- **Key sections / equations / pages:** Yen's $Q_3$ (Eqs. 3–4, p. 267); LD indexes (Eqs. 5–12, Table 2, pp. 267–271); ULD & SLD models (Eqs. 13–14, pp. 271–273); Type I error & power simulations (Tables 5–16, Figs. 1–3, pp. 273–287).
-
 ### [x] Pavlov, Maydeu-Olivares & Shi (2020) — SRMR for exact fit in SEM
-- **File:** `sources/pavlov_2020_srmr_exact_fit_sem.pdf`
+- **File:** `sources/local_fit_sem/pavlov_2020_srmr_exact_fit_sem.pdf`
 - **Citation:** Pavlov, G., Maydeu-Olivares, A., & Shi, D. (2020). Using the Standardized Root Mean Squared Residual (SRMR) to Assess Exact Fit in Structural Equation Models. *Educational and Psychological Measurement* [final author version]. https://doi.org/10.1177/0013164420926231 *(Pre-typeset manuscript; volume/issue/journal pages not printed in PDF.)*
 - **Type & length:** Journal article (final author version); 36 PDF pages (cover + abstract + MS pp. 1–34).
 - **Used in:** `resid_cor()`, `resid_corrplot()`, `resid_qq()`, `hopper_plot()` (standardized residual covariance definitions across software, SRMR bias and exact-fit limitations).
@@ -388,7 +467,7 @@ repository.
 - **Key sections / equations / pages:** LISREL/EQS vs. Mplus `SRMSR*` (Eqs. 3–6, MS pp. 5–7); $\text{SRMR}_u$ & exact-fit $z$-test (Eqs. 7–14, MS pp. 7–10); Simulation design & rejection rates (Tables 1–2, MS pp. 10–16, 30–31); MV-corrected SRMR, empirical moments & normality (Eq. 15, Table 3, Figs. 1–2, MS pp. 16–21, 32–34).
 
 ### [x] Zhang & Savalei (2023) — RMSEA and CFI following FIML and TS estimation
-- **File:** `sources/zhang_2023_rmsea_cfi_fiml_ts_missing_data.pdf`
+- **File:** `sources/local_fit_sem/zhang_2023_rmsea_cfi_fiml_ts_missing_data.pdf`
 - **Citation:** Zhang, X., & Savalei, V. (2023). New Computations for RMSEA and CFI Following FIML and TS Estimation With Missing Data. *Psychological Methods*, 28(2), 263–283. https://doi.org/10.1037/met0000445 *(Published Online First January 10, 2022; © 2022 APA.)*
 - **Type & length:** Journal article; 21 pages (pp. 263–283).
 - **Used in:** Missing-data global vs. local fit context alongside `resid_cor()`, `resid_corrplot()`, `resid_qq()`, `hopper_plot()`, `model_info()`, `factor_scores()`, and `plausible_values()` (`lavaan` `missing = "fiml"` / `"two-stage"`).
@@ -399,7 +478,7 @@ repository.
 - **Key sections / equations / pages:** Current ML & FIML AFIs (Eqs. 1–10, pp. 264–266); FIML-C variants (Eqs. 11–13, Table 1, pp. 266–267); TS variants (Eqs. 14–15, Table 2, p. 268); MC studies & `HolzingerSwineford1939` example (Tables 3–4, Figs. 1–8, pp. 268–279); Appendices A–B (derivations & `lavaan` `mimic = "Mplus"` notes, pp. 282–283).
 
 ### [x] Shi, Zhang, Liu & Jiang (2024) — Close fit in ordinal FA with multiply imputed data
-- **File:** `sources/shi_2024_close_fit_ordinal_fa_multiply_imputed_data.pdf`
+- **File:** `sources/local_fit_sem/shi_2024_close_fit_ordinal_fa_multiply_imputed_data.pdf`
 - **Citation:** Shi, D., Zhang, B., Liu, R., & Jiang, Z. (2024). Evaluating Close Fit in Ordinal Factor Analysis Models With Multiply Imputed Data. *Educational and Psychological Measurement*, 84(1), 171–189. https://doi.org/10.1177/00131644231158854 *(© 2023.)*
 - **Type & length:** Journal article; 19 pages (pp. 171–189).
 - **Used in:** `resid_cor()`, `resid_corrplot()`, `resid_qq()`, `hopper_plot()` (ordinal polychoric SRMR & missing-data strategies); conceptual link to Rubin's-rules pooling in `item_data(scores = "pv")` / `plausible_values()`.
@@ -410,7 +489,7 @@ repository.
 - **Key sections / equations / pages:** Ordinal unbiased SRMR & ULS RMSEA (Eqs. 1–7, pp. 175–176); Rubin's-rules MI pooling & CIs (Eqs. 8–12, pp. 176–177); Simulation design & results (Tables 1–4, pp. 177–184); Empirical CES-D example & limitations (pp. 182, 185–186).
 
 ### [x] Fife, Brunwasser & Merkle (n.d.) — Visualizing LVMs with `flexplavaan`
-- **File:** `sources/fife_nd_visualizing_latent_variable_models_flexplavaan.pdf`
+- **File:** `sources/local_fit_sem/fife_nd_visualizing_latent_variable_models_flexplavaan.pdf`
 - **Citation:** Fife, D. A., Brunwasser, S., & Merkle, E. C. (n.d.). *Seeing the Impossible: Visualizing Latent Variable Models with flexplavaan* [Unpublished draft manuscript]. https://github.com/dustinfife/flexplavaan *(No year or DOI printed in PDF; latest cited reference is 2021.)*
 - **Type & length:** Draft manuscript (with Appendix); 35 pages (pp. 1–35).
 - **Used in:** `hopper_plot()` (direct origin), `resid_cor()`, `resid_corrplot()`, `item_data()`, `item_plot()`, `factor_scores()`, `plausible_values()`.
@@ -421,7 +500,7 @@ repository.
 - **Key sections / equations / pages:** *(Unnumbered sections.)* Global fit critique & prior approaches (pp. 1–6, Figs. 1–2); Hopper plots (pp. 8–9, Fig. 5); Trail & DDP plots (pp. 8–13, Figs. 6–9); Measurement plots (pp. 13–14, Fig. 10); Structural/cross-hair plots (pp. 15–16, Fig. 11); Model comparisons (pp. 16–20, Figs. 12–17, Table 1); Applied example & influence (pp. 20–27, Figs. 18–25); Appendix `flexplavaan` usage (pp. 34–35).
 
 ### [x] Fife, Brunwasser & Merkle (2023) — Visualizing LVMs with `flexplavaan` (published version)
-- **File:** `sources/fife_2023_visualizing_latent_variable_models.pdf`
+- **File:** `sources/local_fit_sem/fife_2023_visualizing_latent_variable_models.pdf`
 - **Citation:** Fife, D. A., Brunwasser, S. M., & Merkle, E. C. (2023). Seeing the impossible: Visualizing latent variable models with flexplavaan. *Psychological Methods*, 28(6), 1456–1477. https://doi.org/10.1037/met0000468. *Published version; cite this one instead of the manuscript in the entry above.*
 - **Type & length:** Journal article; 22 pages (pp. 1456–1477).
 - **Used in:** `hopper_plot()` (origin of the plot), `modification_plot()` (form of the plot; its use for modification indices is not in the paper), `item_plot()`, `plausible_values()`.
@@ -431,7 +510,7 @@ repository.
 - **Key sections / equations / pages:** hopper plots (p. 1460; Fig. 5, p. 1461); hopper plot for two models (p. 1465; Fig. 13, p. 1466); applied example (p. 1468; Fig. 20, p. 1472). *(Only the passages on hopper plots were read in this version.)*
 
 ### [x] Shi, Maydeu-Olivares & DiStefano (2018) — SRMR and model misspecification
-- **File:** `sources/shi_2018_srmr_model_misspecification.pdf`
+- **File:** `sources/local_fit_sem/shi_2018_srmr_model_misspecification.pdf`
 - **Citation:** Shi, D., Maydeu-Olivares, A., & DiStefano, C. (2018). The relationship between the standardized root mean square residual and model misspecification in factor analysis models. *Multivariate Behavioral Research*, 53(5), 676–694. https://doi.org/10.1080/00273171.2018.1476221. *Author manuscript (Word layout with "Insert Figure" placeholders); the journal reference and DOI are printed, but the version is not named.*
 - **Type & length:** Journal article (population-level study and example); 54 PDF pages; manuscript page numbers equal PDF pages.
 - **Used in:** `resid_cor()`, `hopper_plot()`, `resid_qq()`: the largest absolute standardized residual detects localized misfit that SRMR averages away.
@@ -443,7 +522,7 @@ repository.
 - **Key sections / equations / pages:** definition of ignorable misfit (pp. 7–9); SRMR theory (Eqs. 1–7, pp. 10–12); design (pp. 12–15); results (pp. 15–22; .10 supported on p. 20 for cross-loadings and p. 22 for residual correlations); SPSI-R example, N = 601, 52 items (pp. 23–25); .10 criteria (p. 28) and .15 (p. 29), also in the Abstract (p. 2); caveats (pp. 30–31); App. 1, SRMR bias (pp. 32–33); App. 2, check of the close-fit values only (pp. 34–36); Table 1, SRMR reference values (p. 44); Tables 2–3 (pp. 45–46); Figures 1–8 (pp. 47–54, plots not inspected).
 
 ### [x] Kline (2024) — Evaluating local fit (residuals) in large SEMs
-- **File:** `sources/kline_2024_local_fit_large_sem.pdf`
+- **File:** `sources/local_fit_sem/kline_2024_local_fit_large_sem.pdf`
 - **Citation:** Kline, R. B. (2024). How to evaluate local fit (residuals) in large structural equation models. *International Journal of Psychology*, 59(6), 1293–1306. https://doi.org/10.1002/ijop.13252. *Publisher's version of record (Wiley, open access, CC BY-NC-ND).*
 - **Type & length:** Journal tutorial; 14 PDF pages (pp. 1293–1306).
 - **Used in:** `resid_cor()` (correlation residuals and their z-tests) and `hopper_plot()` (the `cutoff = .10` line; a simultaneous alternative to element-wise screening). Only background for `resid_qq()` and `resid_reference()`, and no direct link to `item_plot()`.
@@ -469,7 +548,7 @@ repository.
   - Data S1 (also https://osf.io/8vbm5/, p. 1299) was not read.
 
 ### [x] McNeish (2025) — Less heuristic approximate local fit
-- **File:** `sources/mcneish_2025_approximate_local_fit.pdf`
+- **File:** `sources/local_fit_sem/mcneish_2025_approximate_local_fit.pdf`
 - **Citation:** McNeish, D. (2025). Less heuristic approximate local fit evaluation in structural equation models. *Structural Equation Modeling*, 32(4), 590–605. https://doi.org/10.1080/10705511.2025.2473342. *The PDF is an author manuscript, apparently a pre-acceptance preprint (file dated September 2024; the text says "should this paper be accepted"); it prints no journal data or DOI.*
 - **Type & length:** Methodological article (manuscript); 37 PDF pages (title page plus MS pp. 1–36).
 - **Used in:** `resid_cor()`, `resid_qq()`, `hopper_plot()`: argues against one fixed |residual correlation| threshold such as .10 for all pairs.
@@ -481,7 +560,7 @@ repository.
 - **Key sections / equations / pages (MS p. = PDF page − 1):** exact local fit (§3.1, Eq. 3, pp. 7–8); ±.10 sources (§3.2, p. 8); hyperspherical decomposition (§5, Eqs. 4–5, pp. 11–12); polar-angle density (Eq. 6, p. 12); Opdyke distribution (§5.4, Eqs. 7–13, pp. 14–15); use for local fit (§6, p. 18); example (§6.2, Eqs. 17–19, pp. 20–22); interpretation (§6.3, pp. 23–24); Discussion (pp. 24–27); Tables 1–2 (pp. 32–33); Figures 1–3 (pp. 34–36).
 
 ### [x] McNeish & Wolf (2023) — Dynamic fit index cutoffs for CFA models
-- **File:** `sources/mcneish_2023_dynamic_fit_index_cutoffs.pdf`
+- **File:** `sources/local_fit_sem/mcneish_2023_dynamic_fit_index_cutoffs.pdf`
 - **Citation:** McNeish, D., & Wolf, M. G. (2023). Dynamic fit index cutoffs for confirmatory factor analysis models. *Psychological Methods*, 28(1), 61–88. https://doi.org/10.1037/met0000425. *Published version.*
 - **Type & length:** Journal article (simulation-based method with a Shiny app); 28 PDF pages (pp. 61–88).
 - **Used in:** `resid_reference()`, `hopper_plot()` (related work: reference values simulated for the model at hand instead of one fixed cut-off, but for global indices, not for residuals).
@@ -493,7 +572,7 @@ repository.
 - **Key sections / equations / pages:** algorithm Steps 1–5 (p. 68); simulated example (pp. 69–74; Tables 4–6, pp. 72–73); fit indices as a continuum and the residual matrix (pp. 74–75); levels of misspecification (pp. 76–77, Table 9); one-factor models (pp. 79–82; Table 12, p. 82); model modification with the residual matrix (pp. 82–83); comparison with equivalence testing (p. 84). *(Read selectively, not in full.)*
 
 ### [x] Kyriazos & Poga (2026) — Beyond fit indices: multi-criterion appraisal of reflective CFA/SEM models
-- **File:** `sources/kyriazos_2026_beyond_fit_indices.pdf`
+- **File:** `sources/local_fit_sem/kyriazos_2026_beyond_fit_indices.pdf`
 - **Citation:** Kyriazos, T. A., & Poga, M. L. (2026). Beyond fit indices: A standards-informed multi-criterion appraisal framework for reflective measurement models in CFA and SEM. *Measurement: Interdisciplinary Research and Perspectives*. Advance online publication. https://doi.org/10.1080/15366367.2026.2768924. *Publisher's online version of record (Taylor & Francis, published 15 Dec 2026; no volume or issue).*
 - **Type & length:** Conceptual and methodological article with a worked illustration; 21 PDF pages (cover sheet, then printed pp. 1–20).
 - **Used in:** Background only, for `resid_cor()` and `hopper_plot()` (local misfit can hide behind acceptable global fit). No direct link to `resid_reference()`, `resid_qq()` or `item_plot()`.
@@ -511,7 +590,7 @@ repository.
 - **Key sections / equations / pages (printed pages; PDF page = printed + 1):** research questions (p. 2); Tables 1–2 (p. 6); BIC, PPMC and cross-validation (pp. 5–8); formal notation, unnumbered equations (pp. 8–9); Table 3 (p. 11); Table 4 (p. 12); appraisal record (p. 14); limitations (pp. 15–16). Headings are unnumbered, although the text cites "Section 4.1" and similar.
 
 ### [x] Black (2026) — Item design, local dependence and underdetermination in measurement-model validation
-- **File:** `sources/black_2026_when_fit_is_not_enough.pdf`
+- **File:** `sources/local_fit_sem/black_2026_when_fit_is_not_enough.pdf`
 - **Citation:** Black, R. A. (2026). When fit is not enough: Item design, local dependence, and underdetermination in measurement-model validation. *Measurement: Interdisciplinary Research and Perspectives*. Advance online publication. https://doi.org/10.1080/15366367.2026.2705323. *Publisher's online version of record (Taylor & Francis, published 30 Jul 2026; no volume or issue).*
 - **Type & length:** Methodological article (workflow, toy derivation, public-data demonstrations, simulation); 19 PDF pages (cover sheet, then printed pp. 1–18).
 - **Used in:** Background for interpreting large residual correlations flagged by `resid_cor()` or `hopper_plot()`: item wording and design can produce local dependence. No direct link to `resid_reference()`, `resid_qq()` or `item_plot()`.
@@ -528,7 +607,7 @@ repository.
 - **Key sections / equations / pages (printed pages; PDF page = printed + 1):** workflow and four evidence layers (pp. 2–4; Tables 1–2, p. 4); equivalence demonstration (pp. 6–7; Table 3, p. 7); Table 4 (p. 8); Figs. 2–3 (p. 9); Tables 5–6 (p. 10); Fig. 4 and bifactor diagnostics (p. 11); Table 7 (p. 12); Table 8 (p. 13); reporting checklist, Table 9 (p. 15). No numbered equations.
 
 ### [x] Thoemmes, Rosseel & Textor (2018) — Local fit evaluation of SEMs using graphical criteria
-- **File:** `sources/thoemmes_2018_local_fit_graphical_criteria.pdf`
+- **File:** `sources/local_fit_sem/thoemmes_2018_local_fit_graphical_criteria.pdf`
 - **Citation:** Thoemmes, F., Rosseel, Y., & Textor, J. (2018). Local fit evaluation of structural equation models using graphical criteria. *Psychological Methods*, 23(1), 27–41. https://doi.org/10.1037/met0000147. *PDF is an accepted manuscript ("This article is in press… not the copy of record", copyright 2017 APA), so page numbers below are MS pages, not journal pages.*
 - **Type & length:** Journal article (tutorial with software); 28 PDF pages (text MS pp. 1–16, references pp. 16–17, R code appendix pp. 18–28).
 - **Used in:** `resid_cor()`, `hopper_plot()` (inspecting local rather than only global misfit) and `item_plot()` (precedent for using a flexible regression to separate nonlinearity from structural misfit).
@@ -540,7 +619,7 @@ repository.
 - **Key sections / equations / pages:** d-separation (MS pp. 3–5, Table 1, Fig. 1); trek separation and tetrads (pp. 5–6, Fig. 2, Eq. 3); effect sizes and close-fit tests (pp. 6–7); software (p. 8); examples (pp. 8–13, Figs. 3–7; comparison with modification indices and standardized residuals pp. 9–11, 13); single-implication models, RMSEA-P and local RMSEA (pp. 13–15, Fig. 8, Table 2); multiplicity and summary (pp. 15–16).
 
 ### [x] Meyer (2025) — Unsystematic dispersion of misfit in SEM (dissertation)
-- **File:** `sources/meyer_2025_dispersion_misfit_sem.pdf`
+- **File:** `sources/local_fit_sem/meyer_2025_dispersion_misfit_sem.pdf`
 - **Citation:** Meyer, C. T. (2025). *Characterizing unsystematic dispersion of misfit in structural equation models* [Doctoral dissertation, University of Maryland, College Park]. https://doi.org/10.13016/zzdm-gbc5. *PDF is the dissertation itself; its title page says "Anticipated 2025"..*
 - **Type & length:** Doctoral dissertation; 120 PDF pages (printed pp. 1–110 = PDF pp. 11–120).
 - **Used in:** `resid_cor()`, `hopper_plot()`, `resid_reference()` (background on what size of local misfit to tolerate when the model is only approximately correct; it does not treat residual reference distributions directly).
@@ -553,7 +632,7 @@ repository.
 - **Read coverage:** read abstract, contents, Ch. 1 (pp. 1–4), Ch. 2 (pp. 5–10 only), Ch. 3, Ch. 4 design and false-positive results (to about p. 57), Ch. 5 (pp. 75–88, plus the start of p. 74). The power results (pp. 62–73) were only skimmed as filtered lines. **Not read:** Ch. 2 pp. 11–22, Appendices A–D, references.
 
 ### [x] Smith & Cribbie (2013) — Multiplicity control in SEM with parameter dependencies
-- **File:** `sources/smith_2013_multiplicity_control_sem.pdf`
+- **File:** `sources/local_fit_sem/smith_2013_multiplicity_control_sem.pdf`
 - **Citation:** Smith, C. E., & Cribbie, R. A. (2013). Multiplicity control in structural equation modeling: Incorporating parameter dependencies. *Structural Equation Modeling*, 20(1), 79–85. https://doi.org/10.1080/10705511.2013.742385. *PDF is the published version (Taylor & Francis, with a cover page).*
 - **Type & length:** Journal article (Monte Carlo study); 8 PDF pages (cover + pp. 79–85).
 - **Used in:** `hopper_plot()`, `resid_cor()`, `resid_qq()`, `modification_indices()` (background for flagging many dependent tests; the paper itself studies tests of free parameters, not residuals or modification indices).
@@ -564,8 +643,24 @@ repository.
   - Limits: heuristic corrections with no proof of familywise control, tested only on structural paths; error stayed below the nominal .05.
 - **Key sections / equations / pages:** AB1 and AB2 formulas (unnumbered, p. 81, checked on the page image); Method (pp. 81–82, Figs. 1–2); Results (pp. 82–84, Figs. 3–4); Discussion incl. remark on Holm and on other parts of the model (pp. 84–85).
 
+---
+
+## D2. Local dependence and residuals in IRT
+
+Folder: `sources/local_dependence_irt/`
+
+### [x] Chen & Thissen (1997) — Local dependence indexes for item pairs in IRT
+- **File:** `sources/local_dependence_irt/chen_1997_local_dependence_indexes_irt.pdf`
+- **Citation:** Chen, W.-H., & Thissen, D. (1997). Local Dependence Indexes for Item Pairs Using Item Response Theory. *Journal of Educational and Behavioral Statistics*, 22(3), 265–289.
+- **Type & length:** Journal article; 25 pages (pp. 265–289).
+- **Used in:** Local item dependence (LID) diagnostics and comparison with pairwise residual correlations (`resid_cor()`, `resid_corrplot()`, `hopper_plot()`).
+- **What to find here:**
+  - Four pairwise LD indexes from observed vs. expected $2 \times 2$ item-pair tables ($X^2$, $G^2$, $\phi_{\text{diff}}$, $\tau_{\text{diff}}$) plus signed $X^2$/$G^2$, compared against Yen's residual correlation $Q_3$ under underlying LD (ULD, multidimensionality) and surface LD (SLD, response copying).
+  - Shows $X^2$/$G^2$ behave close to $\chi^2(1)$ under local independence; shows Fisher-$z$ normal approximation for $Q_3$ is poor and $|Q_3| > 0.2$ is conservative/low-power for long tests, while with empirical null cutpoints $Q_3$ outperforms $G^2$ for ULD.
+- **Key sections / equations / pages:** Yen's $Q_3$ (Eqs. 3–4, p. 267); LD indexes (Eqs. 5–12, Table 2, pp. 267–271); ULD & SLD models (Eqs. 13–14, pp. 271–273); Type I error & power simulations (Tables 5–16, Figs. 1–3, pp. 273–287).
+
 ### [x] Yen (1984) — Local item dependence, Q2 and Q3
-- **File:** `sources/yen_1984_local_item_dependence.pdf`
+- **File:** `sources/local_dependence_irt/yen_1984_local_item_dependence.pdf`
 - **Citation:** Yen, W. M. (1984). Effects of local item dependence on the fit and equating performance of the three-parameter logistic model. *Applied Psychological Measurement*, 8(2), 125–145. https://doi.org/10.1177/014662168400800201. *Scan of the published article with a text layer, from the University of Minnesota Digital Conservancy (http://purl.umn.edu/93227).*
 - **Type & length:** Journal article (simulated and real data); 21 PDF pages (pp. 125–145).
 - **Used in:** `resid_cor()`, `hopper_plot()`, `resid_reference()` (original source of Q3, the correlation of item residuals; its theoretical null distribution did not hold).
@@ -578,7 +673,7 @@ repository.
 - **Key sections / equations / pages:** Method, fit measures Q1, Q2, Q3 (pp. 125–127; Eqs. 3–6, p. 126; Eqs. 7–8, p. 127); two-dimensional model (Eq. 9, p. 128); simulation results (pp. 132–134; Table 5, p. 133); real data (pp. 134–138; Tables 6–7, pp. 135–136; Figs. 1–2, pp. 137–138); Tables 8–11 (pp. 139–141); Discussion (pp. 139–144).
 
 ### [x] Christensen, Makransky & Horton (2017) — Critical values for Yen's Q3
-- **File:** `sources/christensen_2017_critical_values_yen_q3.pdf`
+- **File:** `sources/local_dependence_irt/christensen_2017_critical_values_yen_q3.pdf`
 - **Citation:** Christensen, K. B., Makransky, G., & Horton, M. (2017). Critical values for Yen's Q3: Identification of local dependence in the Rasch model using residual correlations. *Applied Psychological Measurement*, 41(3), 178–194. https://doi.org/10.1177/0146621616677520. *Accepted Version (White Rose Research Online), not the publisher's layout.*
 - **Type & length:** Journal article (Monte Carlo study and empirical example); 37 PDF pages including a cover sheet; no printed page numbers seen.
 - **Used in:** `resid_reference()`, `resid_cor()`, `hopper_plot()`: precedent for a parametric-bootstrap reference for the largest residual correlation instead of a fixed cut-off.
@@ -591,7 +686,7 @@ repository.
 - **Key sections / equations / pages (PDF pages):** Q3 (Eqs. 2–3, p. 6); Q3,max (Eq. 4, p. 7); mean and Q3,* (Eqs. 5–6, p. 9); simulation design (Eqs. 7–10, pp. 10–11); simulation results (pp. 11–13); empirical bootstrap (pp. 13–17); Discussion and Recommendations (pp. 18–20); Figures 1–7 (pp. 28–34); Tables 1–3 (pp. 35–37). Plotted values in Figures 1–6 were not read.
 
 ### [x] Debelak & Koller (2020) — Quasi-exact Q3 tests of local independence in the Rasch model
-- **File:** `sources/debelak_2020_local_independence_q3_tests.pdf`
+- **File:** `sources/local_dependence_irt/debelak_2020_local_independence_q3_tests.pdf`
 - **Citation:** Debelak, R., & Koller, I. (2020). Testing the local independence assumption of the Rasch model with Q3-based nonparametric model tests. *Applied Psychological Measurement*, 44(2), 103–117. https://doi.org/10.1177/0146621619835501. *Publisher's typeset version (SAGE, © The Author(s) 2019).*
 - **Type & length:** Journal article (method and simulation); 15 PDF pages (pp. 103–117).
 - **Used in:** `resid_qq()` (precedent for a Q–Q plot over all item pairs), `resid_cor()`, `hopper_plot()`, `resid_reference()` (simulation-based reference for pairwise residual correlations).
@@ -604,7 +699,7 @@ repository.
 - **Key sections / equations / pages:** X², G² and Q3 (pp. 104–105); quasi-exact framework, T1 statistics, Q3h/Q3l (pp. 105–107); simulation settings (p. 108); Studies I–III (pp. 108–111; Eq. 1, the Rasch model, and Eq. 2, response dependence, p. 109); Figs. 1–2 (pp. 112–113); Discussion (p. 114); Software (p. 115).
 
 ### [x] Nason & DeMars (2025) — Is .2 an appropriate cut-off for Yen's Q3?
-- **File:** `sources/nason_2025_yen_q3_cutoff.pdf`
+- **File:** `sources/local_dependence_irt/nason_2025_yen_q3_cutoff.pdf`
 - **Citation:** Nason, K., & DeMars, C. (2025). Another look at Yen's Q3: Is .2 an appropriate cut-off? *Journal of Educational Measurement*, 62(2), 345–359. https://doi.org/10.1111/jedm.12432. *Publisher's version of record (Wiley), open access, CC BY-NC-ND.*
 - **Type & length:** Journal article (simulation); 15 PDF pages (pp. 345–359).
 - **Used in:** `resid_cor()`, `hopper_plot()`, `resid_reference()` (argument against fixed cut-offs for residual correlations; practical size is a separate question from significance).
@@ -616,7 +711,7 @@ repository.
 - **Key sections / equations / pages:** Testlet model (Eq. 1, p. 346); Q3 and the history of .2 (p. 347); Simulation design (pp. 347–348); Analysis (p. 349); Results (pp. 349–355; Fig. 1, p. 350; Table 1, p. 351; Figs. 2–4, pp. 352, 353, 355); Discussion (pp. 354–357).
 
 ### [x] Chen, de la Torre & Zhang (2013) — Largest residual correlation as an absolute fit test in CDMs
-- **File:** `sources/chen_2013_fit_evaluation_cognitive_diagnosis.pdf`
+- **File:** `sources/local_dependence_irt/chen_2013_fit_evaluation_cognitive_diagnosis.pdf`
 - **Citation:** Chen, J., de la Torre, J., & Zhang, Z. (2013). Relative and absolute fit evaluation in cognitive diagnosis modeling. *Journal of Educational Measurement*, 50(2), 123–140. https://doi.org/10.1111/j.1745-3984.2012.00185.x. *Published version (JSTOR copy with a cover page).*
 - **Type & length:** Journal article (simulation study, empirical example); 19 PDF pages (cover + pp. 123–140).
 - **Used in:** `resid_reference()`, `hopper_plot()`: precedent for testing the largest residual correlation with a Bonferroni critical value, and an example of how conservative that is.
@@ -627,7 +722,7 @@ repository.
 - **Key sections / equations / pages:** fit statistics and SEs (Eqs. 5–10, pp. 126–127); maximum z and Bonferroni correction (p. 128); design (pp. 128–129); absolute fit results (Table 8, pp. 133–134); discussion (p. 137). *(Read selectively, not in full.)*
 
 ### [x] Liu & Maydeu-Olivares (2013) — Local dependence diagnostics for binary IRT
-- **File:** `sources/liu_2013_local_dependence_diagnostics_irt.pdf`
+- **File:** `sources/local_dependence_irt/liu_2013_local_dependence_diagnostics_irt.pdf`
 - **Citation:** Liu, Y., & Maydeu-Olivares, A. (2013). Local dependence diagnostics in IRT modeling of binary data. *Educational and Psychological Measurement*, 73(2), 254–274. https://doi.org/10.1177/0013164412453841. *Published version (SAGE layout, © 2012).*
 - **Type & length:** Journal article (theory, simulation, example); 21 PDF pages, pp. 254–274.
 - **Used in:** `resid_cor()`, `hopper_plot()`: standardized bivariate residuals need an SE that accounts for parameter estimation; contrast with Q3.
@@ -639,7 +734,7 @@ repository.
 - **Key sections / equations / pages:** Q3 (Eq. 4, p. 256); X² (Eq. 5, p. 257); score tests (Eqs. 7–11, pp. 257–258); residual asymptotics (Eqs. 12–14, p. 259); standardized bivariate residual (Eq. 15, p. 260); Mk, M2 (Eqs. 16–18, pp. 260–261); M3 (Eqs. 20–23, pp. 261–262); R2 (Eq. 24, pp. 262–263); Tables 1–4 (pp. 265–268); LSAT-7 example (Tables 5–8, pp. 268–270); App. B, expected vs. observed information (pp. 272–273).
 
 ### [x] Maydeu-Olivares & Liu (2015) — Item diagnostics in multivariate discrete data
-- **File:** `sources/maydeu_olivares_2015_item_diagnostics_discrete_data.pdf`
+- **File:** `sources/local_dependence_irt/maydeu_olivares_2015_item_diagnostics_discrete_data.pdf`
 - **Citation:** Maydeu-Olivares, A., & Liu, Y. (2015). Item diagnostics in multivariate discrete data. *Psychological Methods*, 20(2), 276–292. https://doi.org/10.1037/a0039015. *The online supplement (detailed Type I error tables, ordinal factor analysis results) is not in the PDF.*
 - **Type & length:** Journal article (methods, small simulation, two examples); 17 PDF pages (pp. 276–292).
 - **Used in:** `resid_cor()`, `hopper_plot()`: standardized residuals of item pairs and multiplicity control for binary and ordinal items.
@@ -653,7 +748,7 @@ repository.
 - **Key sections / equations / pages:** X² and M_n (Eqs. 1–5, pp. 277–278); z for binary items (Eqs. 6–7, p. 279); z for ordinal items (Eqs. 8–11, p. 279); z for categories vs. standardized residuals (Eqs. 12–13, p. 280); controlling the overall Type I error (p. 280); simulation (Tables 3–5, pp. 281–284); guidelines (p. 284); examples (Tables 6–10, pp. 285–288); covariance matrix of the residuals and SEs (Appendix, Eqs. 16–29, pp. 290–291).
 
 ### [x] Levy, Mislevy & Sinharay (2009) — PPMC for multidimensionality in IRT
-- **File:** `sources/levy_2009_ppmc_multidimensionality.pdf`
+- **File:** `sources/local_dependence_irt/levy_2009_ppmc_multidimensionality.pdf`
 - **Citation:** Levy, R., Mislevy, R. J., & Sinharay, S. (2009). Posterior predictive model checking for multidimensionality in item response theory. *Applied Psychological Measurement*, 33(7), 519–537. https://doi.org/10.1177/0146621608329504. *Published article (journal layout).*
 - **Type & length:** Journal article (simulation study); 19 PDF pages (pp. 519–537).
 - **Used in:** `resid_reference()` (Bayesian per-pair analogue of a simulated reference), `resid_cor()` (Q3 and residual covariance as pair measures), `hopper_plot()` (related work).
@@ -666,7 +761,7 @@ repository.
 - **Key sections / equations / pages:** PPMC and PPP value (Eq. 3, p. 524); discrepancy measures (pp. 527–528); null results (pp. 528–530; Fig. 3, p. 529); Table 2 (p. 531); median-PPP contour display of all pairs (Fig. 4, p. 533; text p. 531–532); computation (p. 534); conclusions (pp. 534–536).
 
 ### [x] Ludlow (1986) — Graphical analysis of IRT residuals against simulated baselines
-- **File:** `sources/ludlow_1986_graphical_analysis_irt_residuals.pdf`
+- **File:** `sources/local_dependence_irt/ludlow_1986_graphical_analysis_irt_residuals.pdf`
 - **Citation:** Ludlow, L. H. (1986). Graphical analysis of item response theory residuals. *Applied Psychological Measurement*, 10(3), 217–229. https://doi.org/10.1177/014662168601000301. *Scan of the published article with a text layer.*
 - **Type & length:** Journal article (method illustrated on real data); 13 PDF pages (pp. 217–229).
 - **Used in:** Early precedent for `resid_reference()` (simulate from the fitted model, refit, compare residual patterns), `hopper_plot()` (ordered quantities against a simulated baseline) and `augment()` (person-by-item standardized residuals).
@@ -678,8 +773,14 @@ repository.
   - Limits: visual and subjective, no error rate; how many replications and how to combine them is left open (pp. 218, 228).
 - **Key sections / equations / pages:** Graphical residual analysis and tailored simulations (pp. 218–219); probability distributions (p. 220); Figs. 1–3 (pp. 221–223); Fig. 4 (p. 224); Figs. 5–6 (pp. 225–226); structural differences and Fig. 7 (pp. 225–228); conclusions (p. 228). The displayed model formulas are missing from the text layer and were not checked on page images.
 
+---
+
+## D3. Case-level, cumulative and generalized residuals
+
+Folder: `sources/case_and_generalized_residuals/`
+
 ### [x] Byukusenge (2022) — Residual analysis in the GMANOVA-MANOVA model
-- **File:** `sources/byukusenge_2022_residual_analysis_gmanova_manova.pdf`
+- **File:** `sources/case_and_generalized_residuals/byukusenge_2022_residual_analysis_gmanova_manova.pdf`
 - **Citation:** Byukusenge, B. (2022). *Residual analysis in the GMANOVA-MANOVA model* (Doctoral dissertation, Linköping Studies in Science and Technology, Dissertations No. 2221). Linköping University. https://doi.org/10.3384/9789179292850 *(Published dissertation, electronic version; the appended papers are removed for copyright reasons.)*
 - **Type & length:** Doctoral dissertation, summary part only; 60 PDF pages (roman front matter, then arabic pages; printed page = PDF page − 14 in the body).
 - **Used in:** `resid_reference()`, `hopper_plot()`: precedent for parametric-bootstrap cut-offs for the ordered largest absolute residuals (in a growth-curve model, not SEM).
@@ -691,7 +792,7 @@ repository.
 - **Key sections / equations / pages:** Abstract (p. v); residual definitions (Sec. 3.2, Def. 3.1, Eqs. 3.4–3.7, p. 17); moments (Sec. 3.4, Theorems 3.2–3.4, pp. 18–20); bootstrap (Sec. 3.5, Eqs. 3.14–3.15, Def. 3.2, pp. 21–23; Algorithm 1 and Table 3.1, p. 23; marginal bootstrap distributions are referred to as Fig. 3.3); Conclusions and future research (Ch. 4, pp. 31–32).
 
 ### [x] Byukusenge, von Rosen & Singull (2022) — Extreme elements in a GMANOVA-MANOVA residual (book chapter)
-- **File:** `sources/bekker_2022_innovations_multivariate_statistical_modeling.pdf`
+- **File:** `sources/case_and_generalized_residuals/bekker_2022_innovations_multivariate_statistical_modeling.pdf`
 - **Citation:** Byukusenge, B., von Rosen, D., & Singull, M. (2022). On the identification of extreme elements in a residual for the GMANOVA-MANOVA model. In A. Bekker, J. T. Ferreira, M. Arashi, & D.-G. Chen (Eds.), *Innovations in Multivariate Statistical Modeling* (pp. 119–135). Springer. https://doi.org/10.1007/978-3-031-13971-0_6. *The PDF is the whole edited book; only this chapter is indexed and was read.*
 - **Type & length:** Book chapter; pp. 119–135 = PDF pp. 126–142 (book: 434 PDF pages).
 - **Used in:** `resid_reference()`, `hopper_plot()`: published version of the bootstrap cut-offs for ordered largest absolute residuals (see also the dissertation, Byukusenge 2022).
@@ -703,7 +804,7 @@ repository.
 - **Key sections / equations / pages:** model and estimators (Eqs. 1–7, pp. 121–122); residuals (Definition 2, p. 122); bootstrap (Eqs. 8–9, Definition 3, Algorithm 1, p. 124); fitting example (pp. 124–128, Table 1); misfitting example (pp. 128–130, Table 2); concluding remarks (p. 130).
 
 ### [x] Bollen & Arminger (1991) — Observational residuals in factor analysis and SEM
-- **File:** `sources/bollen_1991_observational_residuals.pdf`
+- **File:** `sources/case_and_generalized_residuals/bollen_1991_observational_residuals.pdf`
 - **Citation:** Bollen, K. A., & Arminger, G. (1991). Observational residuals in factor analysis and structural equation models. *Sociological Methodology*, 21, 235–262. https://doi.org/10.2307/270937. *JSTOR copy of the published chapter (cover page plus original layout).*
 - **Type & length:** Methodological article (derivations, two simulations, two empirical examples); 29 PDF pages (cover + pp. 235–262).
 - **Used in:** `augment()` (standardized casewise residuals from factor scores, for both observed variables and latent disturbances). Not a source for `resid_cor()` or `hopper_plot()`: covariance residuals are mentioned only as a contrast (p. 236), although Fife et al. (2023, p. 1458) cite it next to plots of them.
@@ -716,7 +817,7 @@ repository.
 - **Key sections / equations / pages:** Secs. 1–3 (pp. 237–243); Sec. 4 (pp. 243–249); cloud-cover example with index plots and a Heywood case (Sec. 5, pp. 249–252; Fig. 1, p. 251); general SEM (Sec. 6, pp. 252–254; Eqs. 40–48); industrialization–democracy example with stem-and-leaf and box plots (pp. 254–260; Figs. 2–4).
 
 ### [x] Sánchez, Houseman & Ryan (2009) — Residual-based diagnostics for SEMs
-- **File:** `sources/sanchez_2009_residual_diagnostics_sem.pdf`
+- **File:** `sources/case_and_generalized_residuals/sanchez_2009_residual_diagnostics_sem.pdf`
 - **Citation:** Sánchez, B. N., Houseman, E. A., & Ryan, L. M. (2009). Residual-based diagnostics for structural equation models. *Biometrics*, 65(1), 104–115. https://doi.org/10.1111/j.1541-0420.2008.01022.x. *Publisher's version (journal layout and pagination).*
 - **Type & length:** Methodological journal article; 12 PDF pages (pp. 104–115).
 - **Used in:** Related work for `resid_reference()` / `hopper_plot()` (simulated null reference that accounts for estimation) and `resid_qq()` (Q-Q with limits). Conceptually related to `item_plot()` (linearity of item–latent relations). The diagnostics are casewise, not residual correlations.
@@ -745,7 +846,7 @@ repository.
   - Web Appendices A–E and the R code are not in the PDF and were not read.
 
 ### [x] Lin, Wei & Ying (2002) — Model checking with cumulative residuals
-- **File:** `sources/lin_2002_cumulative_residuals.pdf`
+- **File:** `sources/case_and_generalized_residuals/lin_2002_cumulative_residuals.pdf`
 - **Citation:** Lin, D. Y., Wei, L. J., & Ying, Z. (2002). Model-checking techniques based on cumulative residuals. *Biometrics*, 58(1), 1–12. https://doi.org/10.1111/j.0006-341x.2002.00001.x
 - **Type & length:** Journal article (theory, three data examples); 12 PDF pages (pp. 1–12).
 - **Used in:** `resid_reference()`, `hopper_plot()`: precedent for a simulated reference of residuals that accounts for estimated parameters without refitting the model; `item_plot()`: check of functional form.
@@ -758,7 +859,7 @@ repository.
 - **Key sections / equations / pages:** GLM and estimator (Sec. 2.1, Eqs. 2.1–2.3, p. 3); processes and simulated null (Sec. 2.2, Eqs. 2.4–2.6, pp. 3–4); supremum test (p. 4); moving sums (Eqs. 2.7–2.9, p. 4); link function (Eq. 2.10, p. 5); consistency and model-building strategy (pp. 5–6); dependent observations, GEE (Sec. 3, Eqs. 3.1–3.6, pp. 7–8); discussion (Sec. 4, p. 10); weak convergence (Appendix, pp. 11–12).
 
 ### [x] Holst (2015) — Cumulative-residual model diagnostics (R package `gof`)
-- **File:** `sources/holst_2015_cumulative_residuals_gof.pdf`
+- **File:** `sources/case_and_generalized_residuals/holst_2015_cumulative_residuals_gof.pdf`
 - **Citation:** Holst, K. K. (2015). *Model diagnostics based on cumulative residuals: The R-package gof*. arXiv:1507.01173. https://arxiv.org/abs/1507.01173 *(Preprint, arXiv:1507.01173v1 [stat.ME], 5 Jul 2015.)*
 - **Type & length:** Preprint (software paper); 19 PDF pages, printed pp. 1–19.
 - **Used in:** `item_plot()`: person-level residual processes as a formal check of item-curve and functional-form misfit; related simulation-reference idea for `resid_reference()` and `hopper_plot()`.
@@ -770,7 +871,7 @@ repository.
 - **Key sections / equations / pages:** GLM theory (Sec. 2.1, Eqs. 1–12, pp. 2–4); SEM (Sec. 2.2, Eqs. 13–19, pp. 4–6); Cox (Sec. 2.3, Eqs. 20–35, pp. 6–8); GLM examples (Sec. 3.1, Figs. 1–2, pp. 9–13); SEM example (Sec. 3.2, Eqs. 39–41, Fig. 3, pp. 13–16).
 
 ### [x] Haberman & Sinharay (2013) — Generalized residuals for contingency-table and IRT models
-- **File:** `sources/haberman_2013_generalized_residuals_irt.pdf`
+- **File:** `sources/case_and_generalized_residuals/haberman_2013_generalized_residuals_irt.pdf`
 - **Citation:** Haberman, S. J., & Sinharay, S. (2013). Generalized residuals for general models for contingency tables with application to item response theory. *Journal of the American Statistical Association*, 108(504), 1435–1444. https://doi.org/10.1080/01621459.2013.835660. *JSTOR copy of the published article (cover page plus journal layout).*
 - **Type & length:** Journal article (theory and two real-data applications); 11 PDF pages (cover + pp. 1435–1444).
 - **Used in:** `resid_cor()`, `hopper_plot()` (asymptotic z for observed minus model-implied joint proportions of item pairs); theory behind generalized residuals relevant to `item_plot()` / `item_data()` and to Sung et al. (2025).
@@ -783,7 +884,7 @@ repository.
 - **Key sections / equations / pages:** Sec. 2, Theorems 1–3 (pp. 1436–1437); Sec. 3.3 (pp. 1439–1440; Eqs. 44–51); Sec. 3.4 (Eqs. 52–55, p. 1440); Sec. 4 (pp. 1440–1442); Sec. 5 (p. 1442); proofs (pp. 1442–1443).
 
 ### [x] Sung, Han & Liu (2025) — Generalized residuals for common factor model fit
-- **File:** `sources/sung_2025_generalized_residuals_factor_models.pdf`
+- **File:** `sources/case_and_generalized_residuals/sung_2025_generalized_residuals_factor_models.pdf`
 - **Citation:** Sung, Y., Han, Y., & Liu, Y. (2025). A new fit assessment framework for common factor models using generalized residuals. *Psychometrika*, 90(4), 1419–1444. https://doi.org/10.1017/psy.2025.10037. *PDF is the published open-access version (CC BY); it prints "Psychometrika (2025), 90, 1419–1444".*
 - **Type & length:** Journal article (theory and methods); 26 PDF pages (pp. 1419–1444).
 - **Used in:** `item_plot()`, `item_data()` (formal, inferential counterpart of plotting item means and residual spread against the latent variable); `resid_reference()` only as related work on model-based reference values.
@@ -796,10 +897,12 @@ repository.
 
 ---
 
-## E. Graphical goodness-of-fit tests, global envelopes, and bootstrap
+## E1. Graphical goodness-of-fit tests, Q-Q bands and global envelopes
+
+Folder: `sources/envelopes_qq_plots/`
 
 ### [x] Myllymäki & Mrkvička (2024) — `GET`: Global Envelopes in R
-- **File:** `sources/myllymaki_2024_get_global_envelopes_in_r.pdf`
+- **File:** `sources/envelopes_qq_plots/myllymaki_2024_get_global_envelopes_in_r.pdf`
 - **Citation:** Myllymäki, M., & Mrkvička, T. (2024). GET: Global Envelopes in R. *Journal of Statistical Software*, 111(3), 1–40. https://doi.org/10.18637/jss.v111.i03
 - **Type & length:** Journal article (software paper); 40 pages (pp. 1–40).
 - **Used in:** Potential/future global envelope bands for `resid_qq()` (simultaneous Q–Q / ECDF envelopes), `item_plot()` (simultaneous item-curve bands), and multi-item combined tests.
@@ -810,7 +913,7 @@ repository.
 - **Key sections / equations / pages:** Applications & comparison (Sec. 1.1–1.2, pp. 2–7); IGI Def. 2.1, Table 1, core functions (Sec. 2.1–2.3, Eq. 2, pp. 7–11); `GET.composite()` normality example (Sec. 3.3, Fig. 7, pp. 17–19); Bootstrap global bands (Sec. 3.7, Fig. 16, p. 28); Mathematical definitions of all 7 envelopes (App. A, Eqs. 7–15, pp. 35–38); Combined envelopes (App. B, Eq. 16, pp. 38–39); Composite algorithm (App. C, pp. 39–40).
 
 ### [x] Myllymäki, Mrkvička, Grabarnik, Seijo & Hahn (2017) — Global envelope tests
-- **File:** `sources/myllymaki_2017_global_envelope_tests_spatial_processes.pdf`
+- **File:** `sources/envelopes_qq_plots/myllymaki_2017_global_envelope_tests_spatial_processes.pdf`
 - **Citation:** Myllymäki, M., Mrkvička, T., Grabarnik, P., Seijo, H., & Hahn, U. (2017). Global envelope tests for spatial processes. *Journal of the Royal Statistical Society: Series B (Statistical Methodology)*, 79(2), 381–404. https://doi.org/10.1111/rssb.12172 *(copyright line © 2016 Royal Statistical Society on p. 381)*.
 - **Type & length:** Journal article; 24 pages (pp. 381–404).
 - **Used in:** Theoretical foundation behind `GET` global envelopes for `resid_qq()`, `item_plot()`, and composite-hypothesis simulation diagnostics.
@@ -821,7 +924,7 @@ repository.
 - **Key sections / equations / pages:** Definition (Eq. 1, p. 382); Generalized Barnard test (Sec. 3, Eqs. 2–5, pp. 385–387); Rank envelope & Theorem 1 (Sec. 4, Eqs. 6–16, pp. 387–390); Scaled MAD envelopes (Sec. 5, Eqs. 17–22, Theorem 2, pp. 390–392); Rank length/count (Sec. 6, Eqs. 23–29, pp. 393–394); Composite hypotheses (Sec. 7, Eq. 30, pp. 394–395); Summary & power (Sec. 8, Table 1, Fig. 3, pp. 395–399).
 
 ### [x] Aldor-Noiman, Brown, Buja, Rolke & Stine (2013) — Tail-Sensitive Q–Q normality bands
-- **File:** `sources/aldor_noiman_2013_graphical_test_normality.pdf`
+- **File:** `sources/envelopes_qq_plots/aldor_noiman_2013_graphical_test_normality.pdf`
 - **Citation:** Aldor-Noiman, S., Brown, L. D., Buja, A., Rolke, W., & Stine, R. A. (2013). The Power to See: A New Graphical Test of Normality. *The American Statistician*, 67(4), 249–260. https://doi.org/10.1080/00031305.2013.847865
 - **Type & length:** Journal article; 13 PDF pages (cover + pp. 249–260).
 - **Used in:** `resid_qq()` (simultaneous Q–Q confidence bands and caveats on composite/dependent residual Q–Q plots).
@@ -831,18 +934,8 @@ repository.
   - Explicit caveat (Sec. 4, p. 259) that the method assumes i.i.d. observations and does not strictly apply unmodified to dependent/heteroscedastic regression residuals (see also Myllymäki & Mrkvička 2024, p. 17).
 - **Key sections / equations / pages:** Classical tests review (Sec. 1.1, Eqs. 1–2, pp. 252–253); CfS & TS algorithm (Sec. 2.1, Eq. 3, pp. 253–254); TS vs. KS geometry (Sec. 2.2, Figs. 4–7, pp. 254–256); Composite extension (Sec. 2.3, pp. 256–257); Power studies & $Q_n$ (Sec. 3, Tables 1–2, Figs. 8–9, pp. 257–259); Caveats (Sec. 4, p. 259).
 
-### [x] Hall & Wilson (1991) — Two guidelines for bootstrap hypothesis testing
-- **File:** `sources/hall_1991_two_guidelines_bootstrap_hypothesis_testing.pdf`
-- **Citation:** Hall, P., & Wilson, S. R. (1991). Two Guidelines for Bootstrap Hypothesis Testing. *Biometrics*, 47(2), 757–762. Stable URL: https://www.jstor.org/stable/2532163
-- **Type & length:** Journal article; 7 PDF pages (JSTOR cover + pp. 757–762).
-- **Used in:** Simulation/bootstrap-based diagnostic testing (ensuring null-consistent resampling and Studentized/pivotal statistics).
-- **What to find here:**
-  - **Guideline 1:** Resample in a way that reflects $H_0$ (e.g., parametric bootstrap from the fitted `lavaan` null model, or centred residuals); violating this causes power to collapse when $H_0$ is far from true.
-  - **Guideline 2:** Use asymptotically pivotal (Studentized / bootstrap-pivoted) statistics $(\hat{\theta}^* - \hat{\theta})/\hat{\sigma}^*$ to improve level accuracy when a stable scale estimator exists.
-- **Key sections / equations / pages:** Guidelines 1 & 2, Eq. 2.1 (Sec. 2, pp. 758–759); Worked examples incl. centred residuals & LR pivoting (Sec. 3, Tables 1–3, pp. 759–762).
-
 ### [x] Warton (2023) — Global simulation envelopes for regression diagnostics
-- **File:** `sources/warton_2023_global_simulation_envelopes.pdf`
+- **File:** `sources/envelopes_qq_plots/warton_2023_global_simulation_envelopes.pdf`
 - **Citation:** Warton, D. I. (2023). Global simulation envelopes for diagnostic plots in regression models. *The American Statistician*, 77(4), 425–431. https://doi.org/10.1080/00031305.2022.2139294. *PDF is the arXiv preprint arXiv:2208.01811v2 [stat.ME], 24 Oct 2022, not the published version.*
 - **Type & length:** Methods article (preprint); 23 PDF pages. Page numbers below are those of the preprint.
 - **Used in:** `resid_reference()` / `hopper_plot()` (simulation-based simultaneous limits) and `resid_qq()` (possible global Q–Q envelope).
@@ -854,7 +947,7 @@ repository.
 - **Key sections / equations / pages:** pointwise vs global (Sec. 1, pp. 3–4); MAD and studentized MAD envelopes (Sec. 2.1, unnumbered equations, pp. 4–6); plot functions T(r) (Sec. 2.2, pp. 6–7); refitting algorithm (Sec. 2.3, p. 8); software (Sec. 2.4, pp. 9–10; Fig. 1, p. 11); simulations (Sec. 3, pp. 10–17; Fig. 2, p. 16); Discussion (Sec. 4, pp. 17–20).
 
 ### [x] Hills (1969) — Half-normal plot of a correlation matrix
-- **File:** `sources/hills_1969_large_correlation_matrices.pdf`
+- **File:** `sources/envelopes_qq_plots/hills_1969_large_correlation_matrices.pdf`
 - **Citation:** Hills, M. (1969). On looking at large correlation matrices. *Biometrika*, 56(2), 249–253. https://doi.org/10.1093/biomet/56.2.249. *Published version.*
 - **Type & length:** Journal article (short methods note); 5 pages (pp. 249–253).
 - **Used in:** `hopper_plot()`, `resid_qq()`: early plot of ordered absolute correlations against a null reference.
@@ -865,7 +958,7 @@ repository.
 - **Key sections / equations / pages:** half-normal plot (pp. 249–250, Figs. 1–2); correlation matrix (Table 1, p. 251); dependence (pp. 250, 252); visual clustering (pp. 252–253, Fig. 3).
 
 ### [x] Atkinson (1981) — Half-normal plots with simulated envelopes for regression diagnostics
-- **File:** `sources/atkinson_1981_two_graphical_displays.pdf`
+- **File:** `sources/envelopes_qq_plots/atkinson_1981_two_graphical_displays.pdf`
 - **Citation:** Atkinson, A. C. (1981). Two graphical displays for outlying and influential observations in regression. *Biometrika*, 68(1), 13–20. https://doi.org/10.1093/biomet/68.1.13. *Published version (publisher's scan).*
 - **Type & length:** Journal article; 8 pages (pp. 13–20).
 - **Used in:** `resid_reference()`, `hopper_plot()`, `resid_qq()`: early source of the simulated envelope around ordered absolute diagnostics on a half-normal plot.
@@ -877,7 +970,7 @@ repository.
 - **Key sections / equations / pages:** jackknife residual (Sec. 2, Eq. 2, p. 14); Cook statistic (Eq. 3, p. 14) and its modified form (unnumbered, p. 15); envelope and test caveat (Sec. 3, p. 15); examples (Sec. 4, pp. 16–18; Figs. 1–6, p. 17); transformations (Sec. 5, pp. 18–19); Discussion (Sec. 6, p. 19).
 
 ### [x] Moral, Hinde & Demétrio (2017) — Half-normal plots with simulated envelopes (`hnp`)
-- **File:** `sources/moral_2017_half_normal_plots_hnp.pdf`
+- **File:** `sources/envelopes_qq_plots/moral_2017_half_normal_plots_hnp.pdf`
 - **Citation:** Moral, R. A., Hinde, J., & Demétrio, C. G. B. (2017). Half-normal plots and overdispersed models in R: The hnp package. *Journal of Statistical Software*, 81(10). https://doi.org/10.18637/jss.v081.i10. *Published version.*
 - **Type & length:** Journal article (software paper); 23 pages (pp. 1–23).
 - **Used in:** `resid_qq()` and `resid_reference()` (background and contrast: pointwise, refitted simulation envelope).
@@ -889,7 +982,7 @@ repository.
 - **Key sections / equations / pages:** purpose of the envelope (Sec. 1, pp. 1–3); expected half-normal and normal order statistics (Sec. 3, Eqs. 7–8, p. 5); algorithm (p. 6); simulation procedures (Sec. 3.2, pp. 6–7); overdispersion examples (Secs. 4.1–4.2, Figs. 1–2, pp. 7–12); new model classes (Sec. 4.3, Figs. 3–6, pp. 12–19); Discussion (Sec. 5, pp. 18–20).
 
 ### [x] Weine, McPeek & Abney (2023) — Equal local levels Q–Q testing bands (`qqconf`)
-- **File:** `sources/weine_2023_qqconf_testing_bands.pdf`
+- **File:** `sources/envelopes_qq_plots/weine_2023_qqconf_testing_bands.pdf`
 - **Citation:** Weine, E., McPeek, M. S., & Abney, M. (2023). Application of equal local levels to improve Q-Q plot testing bands with R package qqconf. *Journal of Statistical Software*, 106(10). https://doi.org/10.18637/jss.v106.i10. *Published version.*
 - **Type & length:** Journal article (software paper); 31 pages (pp. 1–31).
 - **Used in:** `resid_qq()` (candidate simultaneous bands, with the caveat that lavaan residuals are dependent).
@@ -901,7 +994,7 @@ repository.
 - **Key sections / equations / pages:** local levels and two-sided ELL (Secs. 2.1–2.3, Eqs. 1–4, pp. 3–5); large-n approximation (Sec. 2.4, Eq. 5, pp. 5–6); one-sided ELL (Sec. 2.5, Eq. 6, p. 6); parameter estimation (Sec. 2.6, Table 1, pp. 7–8); regression residuals (Sec. 3.1, Figs. 1–5, pp. 8–12); p-value calibration (Sec. 3.2, pp. 13–16); GWAS (Sec. 3.3, pp. 16–20); Discussion (Sec. 4, pp. 20–21); algorithms (Apps. A–B, pp. 24–30).
 
 ### [x] Buja & Rolke (n.d.) — Calibration for simultaneity
-- **File:** `sources/buja_nd_calibration_simultaneity.pdf`
+- **File:** `sources/envelopes_qq_plots/buja_nd_calibration_simultaneity.pdf`
 - **Citation:** Buja, A., & Rolke, W. (n.d.). *Calibration for simultaneity: (Re)sampling methods for simultaneous inference with applications to function estimation and functional data.* *Unpublished manuscript; the PDF prints no date, venue or DOI; often cited as 2006, but the latest reference in it is from 2003, so check the year before citing.*
 - **Type & length:** Unpublished manuscript (partial survey and method); 37 pages (pp. 1–37).
 - **Used in:** `resid_reference()` / `hopper_plot()` (rationale for calibrated simultaneous limits) and `resid_qq()`, `item_plot()` (simultaneous bands).
@@ -913,7 +1006,7 @@ repository.
 - **Key sections / equations / pages:** idea (Sec. 1, pp. 1–3); history and band shapes (Sec. 2, Fig. 1, pp. 3–6); objections (Sec. 3, pp. 7–8); settings covered (Sec. 4, pp. 8–12); normal Q–Q (Sec. 5.1, Fig. 3, pp. 12–13); other applications (Secs. 5.2–5.5, pp. 13–24); framework (Secs. 6.1–6.3, Eq. 1, pp. 24–29); computation (Secs. 6.4–6.5, pp. 29–32); p-values (Sec. 7, pp. 32–34); Conclusions (p. 35); references (pp. 35–37).
 
 ### [x] Buja, Cook, Hofmann, Lawrence, Lee, Swayne & Wickham (2009) — Statistical inference for exploratory data analysis and model diagnostics
-- **File:** `sources/buja_2009_inference_model_diagnostics.pdf`
+- **File:** `sources/envelopes_qq_plots/buja_2009_inference_model_diagnostics.pdf`
 - **Citation:** Buja, A., Cook, D., Hofmann, H., Lawrence, M., Lee, E.-K., Swayne, D. F., & Wickham, H. (2009). Statistical inference for exploratory data analysis and model diagnostics. *Philosophical Transactions of the Royal Society A*, 367(1906), 4361–4383. https://doi.org/10.1098/rsta.2009.0120 *(Published journal version, downloaded from the Royal Society site.)*
 - **Type & length:** Journal article (theme issue); 23 PDF pages, printed pp. 4361–4383.
 - **Used in:** `hopper_plot()`, `resid_qq()`, `item_plot()`: rationale for judging a diagnostic plot against plots from data simulated under the fitted model.
@@ -924,8 +1017,39 @@ repository.
   - Limits: validity requires a viewer who has not seen the real plot; results depend on instructions and viewer; no SEM or latent-variable application.
 - **Key sections / equations / pages:** Sec. 1 (pp. 4361–4364); discoveries as rejections and multiplicity (Sec. 2, pp. 4365–4367); reference distributions (Sec. 3, pp. 4367–4368); Rorschach (Sec. 4, pp. 4368–4369); lineup (Sec. 5, pp. 4369–4370); examples and solutions (Sec. 6, Figs. 3–8, pp. 4370–4380); null-band aside (p. 4380); caveats (Sec. 7, pp. 4380–4381). No numbered equations seen.
 
+---
+
+## E2. Simulated references, maximum-type tests and multiplicity
+
+Folder: `sources/simulated_reference_max_tests/`
+
+### [x] Hall & Wilson (1991) — Two guidelines for bootstrap hypothesis testing
+- **File:** `sources/simulated_reference_max_tests/hall_1991_two_guidelines_bootstrap_hypothesis_testing.pdf`
+- **Citation:** Hall, P., & Wilson, S. R. (1991). Two Guidelines for Bootstrap Hypothesis Testing. *Biometrics*, 47(2), 757–762. Stable URL: https://www.jstor.org/stable/2532163
+- **Type & length:** Journal article; 7 PDF pages (JSTOR cover + pp. 757–762).
+- **Used in:** Simulation/bootstrap-based diagnostic testing (ensuring null-consistent resampling and Studentized/pivotal statistics).
+- **What to find here:**
+  - **Guideline 1:** Resample in a way that reflects $H_0$ (e.g., parametric bootstrap from the fitted `lavaan` null model, or centred residuals); violating this causes power to collapse when $H_0$ is far from true.
+  - **Guideline 2:** Use asymptotically pivotal (Studentized / bootstrap-pivoted) statistics $(\hat{\theta}^* - \hat{\theta})/\hat{\sigma}^*$ to improve level accuracy when a stable scale estimator exists.
+- **Key sections / equations / pages:** Guidelines 1 & 2, Eq. 2.1 (Sec. 2, pp. 758–759); Worked examples incl. centred residuals & LR pivoting (Sec. 3, Tables 1–3, pp. 759–762).
+
+### [x] Gelman, Meng & Stern (1996) — Posterior predictive assessment with realized discrepancies
+- **File:** `sources/simulated_reference_max_tests/gelman_1996_posterior_predictive_assessment.pdf`
+- **Citation:** Gelman, A., Meng, X.-L., & Stern, H. (1996). Posterior predictive assessment of model fitness via realized discrepancies. *Statistica Sinica, 6*(4), 733–760. No DOI printed (JSTOR stable URL https://www.jstor.org/stable/24306036).
+- **Type & length:** Journal article (theory, examples); 29 PDF pages (JSTOR cover + pp. 733–760). The article's first page prints 733–807 (with discussion); the file ends at p. 760 with the start of D. Draper's comment; discussion and rejoinder are not in it.
+- **Used in:** planned person-fit function: theory for the choice of reference distribution (parameters at estimates vs. drawn; realized vs. minimum discrepancy).
+- **What to find here:**
+  - Posterior predictive p-value = classical p-value averaged over the posterior (Eq. 5, p. 738); identical to the sampling one if the statistic is pivotal (p. 738).
+  - Discrepancies may depend on parameters, $D(y;\theta)$; simulate θ from the posterior, then data, compare $D(y^{rep};\theta)$ with $D(y;\theta)$ (Eqs. 6–7, p. 740; steps p. 741; scatterplot recommended, pp. 741–742).
+  - Linear model, flat prior: realized χ² discrepancy is referred to $\chi^2_n-\chi^2_k$ instead of $\chi^2_{n-k}$, hence larger p-values (p. 743); example n = 250, k = 200, observed 80: 3 SD out vs. unremarkable.
+  - With an informative prior the minimum-discrepancy p-value is unchanged in the linear case; realized and average ones then measure fit of prior and likelihood (p. 744).
+  - Plug-in simulation at the MLE (mortality data): p = 16%, called conservative because the MLE lies on the constraint boundary; posterior predictive 10%, realized 6.3% (pp. 746, 749–750). So the ordering of realized and minimum is not general with constraints or priors.
+  - Replication type must be chosen: same θ, new θ from the prior, or new θ from fixed hyperparameters (Fig. 1a–c, p. 739; pp. 754–755).
+  - Limits: no simulation of Type I error; the paper calls the frequentist properties generally reasonable and refers to Meng (1994) (p. 754); nothing on person fit.
+- **Key sections / equations / pages:** Eqs. 2–5, pp. 737–738; Eqs. 6–7, p. 740; $D_{min}$, $D_{avg}$, p. 741; Eqs. 8–9, p. 742; linear-model result, p. 743; §4, pp. 754–758.
+
 ### [x] Horn (1965) — Parallel analysis for the number of factors
-- **File:** `sources/horn_1965_number_of_factors.pdf`
+- **File:** `sources/simulated_reference_max_tests/horn_1965_number_of_factors.pdf`
 - **Citation:** Horn, J. L. (1965). A rationale and test for the number of factors in factor analysis. *Psychometrika*, 30(2), 179–185. https://doi.org/10.1007/bf02289447. *Published version (scan).*
 - **Type & length:** Journal article; 7 pages (pp. 179–185).
 - **Used in:** `resid_reference()`, `hopper_plot()`: origin of comparing ordered sample quantities rank by rank with a simulated null. It concerns eigenvalues, not residual correlations.
@@ -937,7 +1061,7 @@ repository.
 - **Key sections / equations / pages:** rationale (Sec. 1, pp. 179–181; Fig. 1, p. 180); procedure (Sec. 2, pp. 181–182); example (Sec. 3, pp. 182–184; Table 1, p. 183; Fig. 2, p. 184). There are no numbered equations.
 
 ### [x] Buja & Eyuboglu (1992) — Quasi-inferential and permutation parallel analysis
-- **File:** `sources/buja_1992_remarks_parallel_analysis.pdf`
+- **File:** `sources/simulated_reference_max_tests/buja_1992_remarks_parallel_analysis.pdf`
 - **Citation:** Buja, A., & Eyuboglu, N. (1992). Remarks on parallel analysis. *Multivariate Behavioral Research*, 27(4), 509–540. https://doi.org/10.1207/s15327906mbr2704_2. *Published version (Taylor & Francis scan with a cover page).*
 - **Type & length:** Journal article (methods and simulation); 33 PDF pages (cover plus pp. 509–540; PDF page = printed page − 507).
 - **Used in:** `resid_reference()`, `hopper_plot()`: rank-wise null quantiles and p-values for ordered statistics, and the caveat on reading ranks after the first.
@@ -949,7 +1073,7 @@ repository.
 - **Key sections / equations / pages:** aims and quasi-inference (pp. 510–512); permutation scheme and algorithm (pp. 512–515); PCA results (Table 1, p. 516; Figs. 1–2, pp. 517–518); summation constraint (pp. 518–519); principal factor analysis (pp. 519–522; Table 2, p. 519); resistant correlations (pp. 522–525); loadings (pp. 525–527; Table 5); marginal distributions (pp. 528–529); tables (pp. 529–530); Summary (p. 530); Appendix (pp. 533–540; eigenvalue quantiles pp. 533–536).
 
 ### [x] Hothorn, Bretz & Westfall (2008) — Simultaneous inference in general parametric models
-- **File:** `sources/hothorn_2008_simultaneous_inference.pdf`
+- **File:** `sources/simulated_reference_max_tests/hothorn_2008_simultaneous_inference.pdf`
 - **Citation:** Hothorn, T., Bretz, F., & Westfall, P. (2008). Simultaneous inference in general parametric models. *Biometrical Journal*, 50(3), 346–363. https://doi.org/10.1002/bimj.200810425 *(The PDF is Technical Report Number 019, Department of Statistics, University of Munich, dated February 15, 2008, not the journal version.)*
 - **Type & length:** Technical report (methods and software paper, `multcomp`); 25 PDF pages, printed pp. 1–23 in the body (printed page = PDF page − 2).
 - **Used in:** `resid_reference()`, `hopper_plot()`, `resid_qq()`: theory for max-type, family-wise error controlling limits for many correlated, asymptotically normal residual statistics.
@@ -961,7 +1085,7 @@ repository.
 - **Key sections / equations / pages:** Model and limit distribution (Sec. 2, Eqs. 1–4, pp. 1–3); global max-$t$ (Sec. 3.1, Eq. 5, pp. 4–5); adjusted $p$-values, simultaneous CIs, closed testing (Sec. 3.2, pp. 5–6); applications including robust covariance (Sec. 4, pp. 6–8); `glht()` (Sec. 5, pp. 8–9); examples (Sec. 6.1–6.5, pp. 9–19; Figs. 1–4); Conclusion (Sec. 7, pp. 19–20).
 
 ### [x] Guo & Tang (2021) — Maximum-type specification tests for covariance structures
-- **File:** `sources/guo_2021_specification_tests_covariance_structures.pdf`
+- **File:** `sources/simulated_reference_max_tests/guo_2021_specification_tests_covariance_structures.pdf`
 - **Citation:** Guo, X., & Tang, C. Y. (2021). Specification tests for covariance structures in high-dimensional statistical models. *Biometrika*, 108(2), 335–351. https://doi.org/10.1093/biomet/asaa073. *Published version; the supplementary material (proofs, further simulations, least-squares details) is not in the PDF.*
 - **Type & length:** Journal article (theory, simulations, data example); 18 PDF pages (pp. 335–351).
 - **Used in:** `resid_reference()`, `hopper_plot()`: closest theoretical precedent for a simulated reference of the **largest** residual covariance or correlation that includes parameter estimation and does not refit the model.
@@ -973,7 +1097,7 @@ repository.
 - **Key sections / equations / pages:** settings and hypotheses (Sec. 2.1, Eqs. 1–2, pp. 337–338); maximum statistic, correction term and multiplier bootstrap (Sec. 2.2, Eqs. 3–10, Theorems 1–5, pp. 338–342); latent factor models (Sec. 2.3, Theorem 6, pp. 342–343); nuisance parameters (Sec. 2.4, Eqs. 11–15, Theorems 7–10, pp. 343–347); simulations with T = 200 and 500 replications (Sec. 3, Figs. 1–2, pp. 347–349); weather data (Sec. 4, pp. 348–349).
 
 ### [x] Chernozhukov, Chetverikov & Kato (2013) — Gaussian approximation and multiplier bootstrap for maxima
-- **File:** `sources/chernozhukov_2013_gaussian_approximations_maxima.pdf`
+- **File:** `sources/simulated_reference_max_tests/chernozhukov_2013_gaussian_approximations_maxima.pdf`
 - **Citation:** Chernozhukov, V., Chetverikov, D., & Kato, K. (2013). Gaussian approximations and multiplier bootstrap for maxima of sums of high-dimensional random vectors. *The Annals of Statistics*, 41(6), 2786–2819. https://doi.org/10.1214/13-aos1161 *(PDF version: arXiv:1212.6906v6 [math.ST], 23 Jan 2018, marked "Submitted to the Annals of Statistics", with appendices.)*
 - **Type & length:** Journal article (theory), arXiv version; 68 PDF pages.
 - **Used in:** `hopper_plot()`, `resid_reference()`: theoretical background for calibrating a maximum of many dependent statistics by simulation that keeps their correlation.
@@ -985,7 +1109,7 @@ repository.
 - **Key sections / equations / pages:** Introduction, Eqs. 1–6, Figure 1 (pp. 1–5); Theorem 2.1 (p. 7); Lemma 2.1 and Theorem 2.2 (p. 8); Corollary 2.1 (p. 10); Lemma 3.1 (p. 11); Eqs. 12–13 and Theorem 3.1 (pp. 11–12); Eqs. 14–15 and Theorem 3.2 (p. 13); stepdown, Eqs. 20–23 (pp. 21–22); Theorem 5.1 (p. 23); Monte Carlo, Appendix G, Tables 1–2 (pp. 42–45).
 
 ### [x] Fan, Shao & Zhou (2018) — Maximum spurious correlations
-- **File:** `sources/fan_2018_maximum_spurious_correlations.pdf`
+- **File:** `sources/simulated_reference_max_tests/fan_2018_maximum_spurious_correlations.pdf`
 - **Citation:** Fan, J., Shao, Q.-M., & Zhou, W.-X. (2018). Are discoveries spurious? Distributions of maximum spurious correlations and their applications. *The Annals of Statistics*, 46(3). https://doi.org/10.1214/17-aos1575 *(PDF version: arXiv:1502.04237v4 [math.ST], 21 Jul 2017, marked "Submitted to the Annals of Statistics", with supplementary material.)*
 - **Type & length:** Journal article (theory, simulations, data example), arXiv version; 66 PDF pages.
 - **Used in:** `hopper_plot()`, `resid_reference()`: shows that a largest absolute correlation is large under the null and must be judged against a simulated reference, also when it is computed from fitted residuals.
@@ -997,7 +1121,7 @@ repository.
 - **Key sections / equations / pages:** Introduction (pp. 1–6); Conditions 2.1–2.2 (p. 7); Theorem 3.1 (pp. 8–9); Eqs. 3.9–3.12 and Theorem 3.2 (pp. 11–12); sparse linear models, Theorems 4.1–4.2 (pp. 12–15); applications, exogeneity test Eqs. 5.5–5.9 (pp. 15–19); simulations and gene data, Tables 1–5 (pp. 19–26); supplementary Table 6 (p. 66).
 
 ### [x] Heiny, Mikosch & Yslas (2021) — Extremes of off-diagonal sample covariances and correlations
-- **File:** `sources/heiny_2021_off_diagonal_entries.pdf`
+- **File:** `sources/simulated_reference_max_tests/heiny_2021_off_diagonal_entries.pdf`
 - **Citation:** Heiny, J., Mikosch, T., & Yslas, J. (2021). Point process convergence for the off-diagonal entries of sample covariance matrices. *The Annals of Applied Probability*, 31(2), 538–560. https://doi.org/10.1214/20-aap1597 *(PDF version: arXiv:2002.07771v2 [math.PR], 9 Nov 2020.)*
 - **Type & length:** Journal article (probability theory), arXiv version; 22 PDF pages.
 - **Used in:** `hopper_plot()`, `resid_reference()`: asymptotic background on the joint behaviour of the k largest of all pairwise correlations, the ranked quantities the functions compare.
@@ -1009,7 +1133,7 @@ repository.
 - **Key sections / equations / pages:** Introduction and Jiang's Gumbel limits, Eqs. 1.1–1.5 (pp. 1–3); centering d_p, Eq. 2.2, and Theorem 2.1 (p. 4); Theorem 3.2 (p. 6); Corollary 3.3 (p. 7); Theorem 3.7 and Corollary 3.8 (p. 9); independence test (p. 11); proof of Theorem 3.7 (pp. 17–18).
 
 ### [x] Leung & Drton (2018) — Algebraic tests of Gaussian latent tree models
-- **File:** `sources/leung_2018_gaussian_latent_tree_tests.pdf`
+- **File:** `sources/simulated_reference_max_tests/leung_2018_gaussian_latent_tree_tests.pdf`
 - **Citation:** Leung, D., & Drton, M. (2018). Algebraic tests of general Gaussian latent tree models. arXiv:1810.11526. https://arxiv.org/abs/1810.11526 *(PDF version: arXiv:1810.11526v1 [math.ST], 26 Oct 2018, marked "Preprint. Work in progress.")*
 - **Type & length:** Preprint (conference-style paper with supplement); 11 PDF pages.
 - **Used in:** `hopper_plot()`, `resid_reference()`: related approach that tests a one-factor model with a maximum statistic calibrated by multiplier bootstrap.
@@ -1021,7 +1145,7 @@ repository.
 - **Key sections / equations / pages:** Introduction (pp. 1–2); Lemma 2.1 and Corollary 2.2 (pp. 3–4); one-factor model and tetrads, Eqs. 3.1–3.2 (p. 4); bootstrap test, Eqs. 3.3–3.8 (pp. 5–6); experiments, Figures 4.1–4.2 (pp. 6–8); Discussion (pp. 8–9).
 
 ### [x] Spector, Barber, Hastie, Kahn & Candès (2024) — Mosaic permutation test for factor models
-- **File:** `sources/spector_2024_mosaic_permutation_test.pdf`
+- **File:** `sources/simulated_reference_max_tests/spector_2024_mosaic_permutation_test.pdf`
 - **Citation:** Spector, A., Barber, R. F., Hastie, T., Kahn, R. N., & Candès, E. (2024). The mosaic permutation test: an exact and nonparametric goodness-of-fit test for factor models. arXiv:2404.15017. https://arxiv.org/abs/2404.15017 *(PDF version: arXiv:2404.15017v2 [stat.ME], 26 Sep 2024; dated September 30, 2024.)*
 - **Type & length:** Preprint (method, theory, application); 42 PDF pages.
 - **Used in:** `hopper_plot()`, `resid_reference()`: warns that estimated residuals are dependent even under a correct model, so naive permutation or bootstrap of the largest residual correlations is invalid.
@@ -1034,28 +1158,15 @@ repository.
 
 ---
 
-## F. Person fit and case diagnostics
+## F1. Person fit from distances and factor analysis, outliers and influential cases
 
-Synthesis for the planned function, with the formulas and open questions:
+Folder: `sources/person_fit_distances/`
+
+Synthesis of sections F1 to F3 for the planned function, with the formulas and open questions:
 `dev/research_notes/person_fit.md`.
 
-### [x] Meijer & Sijtsma (2001) — Methodology review of person fit
-- **File:** `sources/meijer_2001_methodology_review_person_fit.pdf`
-- **Citation:** Meijer, R. R., & Sijtsma, K. (2001). Methodology review: Evaluating person fit. *Applied Psychological Measurement, 25*(2), 107–135. DOI not printed in the PDF.
-- **Type & length:** Journal article (narrative methodological review, no new data); 29 PDF pages (pp. 107–135; PDF page = printed page − 106).
-- **Used in:** planned person-fit function: map of person-fit statistics, their null distributions and limits; background for documentation.
-- **What to find here:**
-  - Taxonomy (Table 1, p. 108): group-based/nonparametric, Rasch, 2PLM/3PLM and CAT statistics. Almost all are weighted sums of item residuals (Eqs. 16–18, pp. 114–115). Mostly dichotomous items.
-  - l_z (Eqs. 27–30, pp. 116–117) is standard normal only with true θ. With estimated θ its variance is too small and the test conservative, especially for about 50 items or fewer (p. 117). Snijders' correction was satisfactory at α = .05 and .10 (8 and 15 items, 2PLM) but liberal at smaller α (p. 118).
-  - Detection depends on the type of misfit, test length and θ level (pp. 126, 130). Longer tests, wider difficulty spread and higher discrimination help (pp. 113, 126). One study found at most 67% of misfitting patterns detected (Li & Olejnik, p. 125); optimal indices beat practical ones by 50–200% for average θ (p. 125).
-  - Contamination: misfitting persons in the calibration sample bias the parameters and lower detection; iterative removal and re-estimation helped (Meijer, 1996, p. 113). Studies disagree on how serious this is (6–7% vs. 20% misfitting, p. 126).
-  - Removing misfitting persons changed validity little (pp. 129); it improved item fit to the Rasch model (pp. 127–128). In one simulation about 40% of misfitting patterns stayed in the sample even in the best case (p. 129).
-  - Diagnosis: person response function (PRF) over difficulty-ordered item subsets (pp. 121–123) and tests against a specified alternative (pp. 120–121), which are more powerful and easier to interpret than global statistics (p. 129).
-  - Actions after flagging (Smith, 1985; p. 130): report several subtest-based θ estimates, edit the pattern and re-estimate, retest, or accept if the impact is small.
-- **Key sections / equations / pages:** Table 1 p. 108; general form Eqs. 16–18 pp. 114–115; residual statistics U, W Eqs. 19–23 p. 115; l_0, l_z Eqs. 27–30 pp. 116–117; l_zm Eq. 34 p. 118; PRF Eqs. 56–62 p. 122; research on detection pp. 124–128; "Discussion and Conclusions" pp. 129–131.
-
 ### [x] Yuan, Fung & Reise (2004) — Three Mahalanobis distances and unidimensionality
-- **File:** `sources/yuan_2004_three_mahalanobis_distances.pdf`
+- **File:** `sources/person_fit_distances/yuan_2004_three_mahalanobis_distances.pdf`
 - **Citation:** Yuan, K.-H., Fung, W. K., & Reise, S. P. (2004). Three Mahalanobis distances and their role in assessing unidimensionality. *British Journal of Mathematical and Statistical Psychology, 57*, 151–165. https://doi.org/10.1348/000711004849231 *(DOI not printed in the PDF; scan without a text layer.)*
 - **Type & length:** Journal article (method and three real-data illustrations; no simulation); 15 PDF pages (pp. 151–165; scan without text layer).
 - **Used in:** planned person-fit function: the original derivation of the residual-based distance and why it is preferred to the total distance.
@@ -1068,8 +1179,23 @@ Synthesis for the planned function, with the formulas and open questions:
   - d_r downweighted 38, 191 and 222 cases at φ = .2 (pp. 160–161). The authors do not know whether flagged cases are true outliers (p. 163).
 - **Key sections / equations / pages:** eqs. 1–2 (d_c, one-factor model, p. 153); eqs. 3–5 (d_s, p. 154); d_r (p. 155); weights and IRLS, eq. 6 (p. 156); reliability, eqs. 7–9 (p. 157); Tables 1–3 (pp. 159–162); limits (p. 163).
 
+### [x] Yuan & Zhong (2008) — Outliers, leverage observations and influential cases in factor analysis
+- **File:** `sources/person_fit_distances/yuan_2008_outliers_leverage_factor_analysis.pdf`
+- **Citation:** Yuan, K.-H., & Zhong, X. (2008). Outliers, leverage observations, and influential cases in factor analysis: Using robust procedures to minimize their effect. *Sociological Methodology, 38*, 329–368. https://doi.org/10.1111/j.1467-9531.2008.00198.x *(journal, volume and DOI are not printed in the scan; taken from the Scite record.)*
+- **Type & length:** Journal article (analysis plus manipulated real-data examples; no Monte Carlo study); 41 PDF pages (pp. 329–368 and one contributors page), scan without text layer.
+- **Used in:** planned person-fit function: definitions of outlier and good/bad leverage case, the multi-factor residual distance, and the masking warning.
+- **What to find here:**
+  - Definitions, by analogy with regression (pp. 332–334): leverage observation = factor vector f_i far from the centre; good if e_i is small, bad if e_i is large; outlier = large e_i whatever f_i; influential = its inclusion changes the estimates or the model assessment.
+  - Effect under normal-theory ML (pp. 335–336, 361–362): good leverage cases enlarge factor (co)variances but leave T_ML essentially unchanged; outliers and bad leverage cases bias the estimates in general and distort T_ML.
+  - Holzinger–Swineford, 9 variables, 3 factors, n = 145, 5 changed cases (pp. 345–352): T_ML (df = 24) is 51.187 original, 83.144 with 5 rescaled cases, 48.870 with good leverage, 227.605 with bad leverage (Tables 1a, 2–4). With Huber weights on the residual distance (φ = .25): 46.481, 47.799, 43.332, 48.770.
+  - Better-fitting model with one cross-loading (df = 23, pp. 353–356): T_ML 28.098 original (p = .212), 54.431, 27.511 and 150.762 (Tables 5–8); the robust statistics stay between 21.8 and 29.0.
+  - Three robust IRLS estimators (pp. 342–344, 361–362): weights from the total distance d_c downweight all outlying cases; from the structured-covariance distance d_s also, telling good from bad leverage only partly; only the residual distance d_r leaves good leverage cases alone.
+  - Masking (Data Set 7, n = 155; pp. 357–361, Tables 9–10): all 5 bad leverage cases are in the top 15 of each robust method; the ML regression-score residual distance and case-weight perturbation find 4 of them; the former ranks case 151 71st.
+  - Limits (pp. 362–363): χ² reference for the robust T may not control Type I error (bootstrap advised); φ between .05 and .25 suggested; examples only, continuous variables only.
+- **Key sections / equations / pages:** model and definitions Eqs. (1)–(2), pp. 333–334; ML effect pp. 335–336; distances d_c, d_i, d_s pp. 337–339, Eqs. (6)–(8); d_r Eq. (9) and Ω, p. 341; regression-score residual Eq. (10), p. 342; Huber weights and IRLS Eqs. (11a–b), pp. 342–343; robust LR statistic Eq. (12), p. 345; contamination schemes Eqs. (14)–(16), pp. 348–351; Tables 9–10, pp. 358–360; general SEM Eqs. (18)–(19), pp. 363–366.
+
 ### [x] Yuan & Hayashi (2010) — SEM diagnosis using two scatter plots
-- **File:** `sources/yuan_2010_diagnosis_two_scatter_plots.pdf`
+- **File:** `sources/person_fit_distances/yuan_2010_diagnosis_two_scatter_plots.pdf`
 - **Citation:** Yuan, K.-H., & Hayashi, K. (2010). Fitting data to model: Structural equation modeling diagnosis using two scatter plots. *Psychological Methods, 15*(4), 335–351. https://doi.org/10.1037/a0020140
 - **Type & length:** Journal article (method and two real-data illustrations; no simulation study); 17 PDF pages (pp. 335–351; PDF page = printed page − 334).
 - **Used in:** planned person-fit function: the optional plot of residual distance against factor-score distance, its cut-off lines, and the extension to structural models.
@@ -1084,7 +1210,7 @@ Synthesis for the planned function, with the formulas and open questions:
 - **Key sections / equations / pages:** eqs. 3–5 (Bartlett score, residual, p. 337); eqs. 6–8, 10 (distances, Huber weights, p. 338); eqs. 11–12 (residual distance, p. 339); two plots (pp. 339–340); eqs. 13–17 and LISREL mapping (pp. 340–341); Figs. 2–3 (pp. 342–343), 5–6 (pp. 345–346).
 
 ### [x] Mansolf & Reise (2018) — Mahalanobis distances of cases for ordered categorical data
-- **File:** `sources/mansolf_2018_case_diagnostics_ordered_categorical.pdf`
+- **File:** `sources/person_fit_distances/mansolf_2018_case_diagnostics_ordered_categorical.pdf`
 - **Citation:** Mansolf, M., & Reise, S. P. (2018). Case diagnostics for factor analysis of ordered categorical data with applications to person-fit measurement. *Structural Equation Modeling: A Multidisciplinary Journal, 25*(1), 86–100. https://doi.org/10.1080/10705511.2017.1367926
 - **Type & length:** Journal article (method, small illustrative simulation, real data); 16 PDF pages (cover + pp. 86–100; PDF page = printed page − 84).
 - **Used in:** planned person-fit function: the residual-based distance for ordinal items (expected d_r over the latent responses) and its chi-square calibration.
@@ -1098,8 +1224,36 @@ Synthesis for the planned function, with the formulas and open questions:
   - Limits: one instrument, no factorial design, missing data deleted (p. 92), no multigroup or mixed-item evaluation.
 - **Key sections / equations / pages:** Eqs. 1–7 (distances, p. 88); eqs. 8–9 (ordinal expectation, p. 89); eqs. 10–14 (lco, log-likelihood, d_r\*, p. 90); eqs. 15–18 (z_h comparison, pp. 90–91); eq. 19 (normal transform, p. 92); Table 2 (loadings, p. 96); discussion of critical values (p. 97); appendix (pp. 99–100).
 
+### [x] Ferrando (2007) — Residual statistic *lco* for one factor
+- **File:** `sources/person_fit_distances/ferrando_2007_response_pattern_scalability.pdf`
+- **Citation:** Ferrando, P. J. (2007). Factor-analytic procedures for assessing response pattern scalability. *Multivariate Behavioral Research, 42*(3), 481–507. https://doi.org/10.1080/00273170701382583
+- **Type & length:** Journal article (method, simulation, example); 28 PDF pages including a publisher cover page (pp. 481–507).
+- **Used in:** planned person-fit function: derivation and χ² reference of the residual statistic with one factor; follow-up of flagged persons.
+- **What to find here:**
+  - Statistic *lco*: sum of squared item residuals at the Bartlett score divided by the residual variances (Eqs. 4–5, 10, pp. 485, 488); reference χ²(n − 1) for n items, proof in the Appendix (pp. 506–507). Normal approximation *lcz* (Eq. 6, p. 486).
+  - Assumptions: one factor, local independence, normal residuals with constant variance, correct model, known item parameters (pp. 484, 490). The author proposes it for exploratory screening, not strict tests (p. 491).
+  - Ideal conditions (7 and 14 items, 5,000 simulated cases): with Bartlett scores, mean/variance of *lco* 6.04/12.09 (expected 6/12) and 13.10/26.70 (13/26) (Table 1, p. 493).
+  - Non-skewed 5-point items analysed as continuous, loading .6; 10, 20, 30 items; N = 200, 500, 1,000; 50 replications: means and variances close to theory with known and with MINRES-estimated parameters (Tables 2–3, pp. 495–496). Only mean, variance and Kolmogorov–Smirnov results are given: **no Type I error rate, no power, no skewed items**.
+  - Real data (14 items, N = 657): 95th percentile 37.8 against 22.4 for χ²(13) (Table 4, p. 497); removing flagged patterns (about 6%) changed validity correlations very little (Table 5, p. 502).
+  - Follow-up: Bartlett-based standardized item residuals (Bollen & Arminger) and a person response curve, expected against kernel-smoothed observed responses (pp. 489, 491–492).
+- **Key sections / equations / pages:** model Eqs. 1–3 (p. 484); *lco*, Bartlett score Eqs. 4–5 (p. 485); *lcz* Eq. 6 (p. 486); residual form Eqs. 7–11 (pp. 487–488); Appendix Eqs. 14–17 (pp. 506–507). PDF page = printed page − 479.
+
+### [x] Ferrando (2009) — Residual statistic *M-lco* for several factors
+- **File:** `sources/person_fit_distances/ferrando_2009_multidimensional_scalability.pdf`
+- **Citation:** Ferrando, P. J. (2009). Multidimensional factor-analysis-based procedures for assessing scalability in personality measurement. *Structural Equation Modeling, 16*(1), 109–133. https://doi.org/10.1080/10705510802561352
+- **Type & length:** Journal article (method, simulation, example); 26 PDF pages including a publisher cover page (pp. 109–133).
+- **Used in:** planned person-fit function: reference with several factors (df = items − factors), one part per factor, behaviour with Likert and skewed items.
+- **What to find here:**
+  - *M-lco*, residual sum of squares at the Bartlett scores, referred to χ²(n − k) (Eq. 4, p. 112; Appendix, pp. 132–133); *M-lcz* (Eq. 9, p. 114). With pure independent clusters it is the sum of one *lco* per factor with n_m − 1 df each (Eq. 5, p. 113); the simulations have cross-loadings and do not study these parts.
+  - Design: 10 items/2 factors, 18/3, 24/4; main loading .6, all other loadings .2 (p. 117). Correct model, known parameters: M-lco mean/variance 8.02/16.19, 15.01/31.30, 20.10/40.15 (Table 1, p. 118).
+  - Detection at the 5% level, random answers on 20–25% of items: 16%, 27%, 38% (Table 2, p. 118); 5-point non-skewed Likert 15%, 21%, 25% (Table 3, p. 120); skewed 17%, 23%, 27% (Table 4, p. 120); known parameters.
+  - Skewed 5-point items (skewness −0.75) analysed as continuous: means stay right, variances about 23, 54, 85 against 16, 30, 40, with known and with estimated parameters (Table 4, p. 120; Tables 6 and 8, pp. 123, 125); var(M-lcz) about 1.5 to 2.5 instead of 1.
+  - Non-skewed Likert items, samples of 200–1,000: variances close to theory (Tables 5 and 7, pp. 122, 124). **No rejection rate of consistent persons is reported in any table.**
+  - Follow-up: person response curve on items ordered by intercept, item residuals (Eq. 10, p. 116), standardized Bartlett residuals (p. 116). Example: CAR scale, 18 items, 2 factors, N = 734, mean/SD of M-lco 15.92/9.06 against 16/5.66, both tails heavier than expected (pp. 126–127).
+- **Key sections / equations / pages:** model Eqs. 1–3 (p. 111); Eqs. 4–5 (pp. 112–113); likelihood form Eqs. 6–8, *M-lcz* Eq. 9 (p. 114); limits (pp. 115–116); Appendix Eqs. 11–19 (pp. 132–133). PDF page = printed page − 107.
+
 ### [x] Ferrando (2010) — Person-fit statistics for continuous-response models
-- **File:** `sources/ferrando_2010_person_fit_continuous_response.pdf`
+- **File:** `sources/person_fit_distances/ferrando_2010_person_fit_continuous_response.pdf`
 - **Citation:** Ferrando, P. J. (2010). Some statistics for assessing person-fit based on continuous-response models. *Applied Psychological Measurement, 34*(4), 219–237. https://doi.org/10.1177/0146621609343288
 - **Type & length:** Journal article (method, simulations, empirical example); 19 PDF pages (pp. 219–237).
 - **Used in:** planned person-fit function: the chi-square form of the residual statistic for continuous items, and item-level follow-up statistics.
@@ -1113,7 +1267,7 @@ Synthesis for the planned function, with the formulas and open questions:
 - **Key sections / equations / pages:** model and two-stage setup (pp. 220–222, Eqs. 1–8); Bartlett score variance Eq. 10 (p. 223); Eqs. 11–12 (p. 223); Eqs. 21–22 (p. 225); Study 3, Tables 1–2 (pp. 228–231); Figure 1 (p. 232).
 
 ### [x] Ferrando, Vigil-Colet & Lorenzo-Seva (2016) — Practical person fit in linear factor analysis
-- **File:** `sources/ferrando_2016_practical_person_fit_linear_fa.pdf`
+- **File:** `sources/person_fit_distances/ferrando_2016_practical_person_fit_linear_fa.pdf`
 - **Citation:** Ferrando, P. J., Vigil-Colet, A., & Lorenzo-Seva, U. (2016). Practical person-fit assessment with the linear FA model: New developments and a comparative study. *Frontiers in Psychology, 7*, Article 1973. https://doi.org/10.3389/fpsyg.2016.01973
 - **Type & length:** Journal article (simulation study); 14 PDF pages (13 article pages plus a licence page).
 - **Used in:** planned person-fit function: a mean-square version of the residual statistic, cut-offs, and evidence on power.
@@ -1127,8 +1281,22 @@ Synthesis for the planned function, with the formulas and open questions:
   - Limits: unidimensional only; type I error rates are not reported. Figure 2B (p. 8) gives a higher lico AUC for sample calibration (.886) than Figure 2A for known parameters (.791), which conflicts with Table 1 and the text.
 - **Key sections / equations / pages:** Eqs. 5, 7 (pp. 2–3); Eqs. 8–12 (p. 4); Eqs. 13–15 (p. 5); Table 1 (p. 7); Table 2 cut-offs (p. 10).
 
+### [x] Ferrando & Lorenzo-Seva (2016) — Sources of person misfit by regression
+- **File:** `sources/person_fit_distances/ferrando_2016_sources_person_misfit_regression.pdf`
+- **Citation:** Ferrando, P. J., & Lorenzo-Seva, U. (2016). A comprehensive regression-based approach for identifying sources of person misfit in typical-response measures. *Educational and Psychological Measurement, 76*(3), 470–486. https://doi.org/10.1177/0013164415594659
+- **Type & length:** Journal article (method, software, empirical example; no simulation); 17 PDF pages (pp. 470–486).
+- **Used in:** planned person-fit function: follow-up of a flagged person (standardized item residuals, observed against expected responses).
+- **What to find here:**
+  - Second step after a global flag, for binary, graded and continuous models, one or more factors: regression of observed on model-expected item scores, both divided by the conditional SD (Eqs. 1–8, pp. 473–475).
+  - F test of intercept 0 and slope 1 (Eqs. 9–10, p. 475); negative, flat or steep slopes are read as sabotage, random or one-category answering, and extreme responding.
+  - Mean-square outfit MST = within part MSW + between part MSB (Eqs. 11, 13, p. 476), stated null expectations 1, 1, 0.
+  - Local misfit: Nadaraya–Watson smoother with confidence bands (Eq. 14, p. 477); single responses: Pearson residual (Eq. 15, p. 478).
+  - Limits: works from about 20 items in a unidimensional test (authors' experience, p. 479); multidimensional use only tentative (pp. 479, 483). Program REG-PERFIT (Matlab).
+  - Example: 24 items, 5 categories, graded response model with parameters from an earlier study, n = 384; MST > 1.5 flags 35 persons (9%); three cases shown (Figures 1–3, pp. 481–483).
+- **Key sections / equations / pages:** Eqs. 1–3 (p. 473); 4–7 (p. 474); 8–10 (p. 475); 11–13 (p. 476); 14 (p. 477); 15 (p. 478). PDF page = printed page − 469.
+
 ### [x] Reise & Widaman (1999) — Person fit under IRT and covariance structure models
-- **File:** `sources/reise_1999_fit_measurement_models_individual_level.pdf`
+- **File:** `sources/person_fit_distances/reise_1999_fit_measurement_models_individual_level.pdf`
 - **Citation:** Reise, S. P., & Widaman, K. F. (1999). Assessing the fit of measurement models at the individual level: A comparison of item response theory and covariance structure approaches. *Psychological Methods, 4*(1), 3–21. DOI not printed in this PDF (the reference list of Ferrando et al., 2016, gives 10.1037/1082-989X.4.1.3).
 - **Type & length:** Journal article (real-data study with one simulated data set per scale); 19 PDF pages (pp. 3–21).
 - **Used in:** planned person-fit function: background for case-wise likelihood indices and for using a simulated reference instead of a theoretical one.
@@ -1142,8 +1310,63 @@ Synthesis for the planned function, with the formulas and open questions:
   - Limits: unidimensional scales, parcels, no aberrant respondents simulated, so no type I error or power results.
 - **Key sections / equations / pages:** Eqs. 3–6 (p. 6); Eqs. 7–10 (p. 7); definition of INDCHI (pp. 8, 10); Tables 3–4 (pp. 12–13); Table 6 (p. 16); Tables 7–8 (pp. 17–18); recommendation (p. 19).
 
+### [x] Coffman & Millsap (2006) — Individual fit statistics in latent growth curve models
+- **File:** `sources/person_fit_distances/coffman_2006_latent_growth_individual_fit.pdf`
+- **Citation:** Coffman, D. L., & Millsap, R. E. (2006). Evaluating latent growth curve models using individual fit statistics. *Structural Equation Modeling, 13*(1), 1–27. https://doi.org/10.1207/s15328007sem1301_1
+- **Type & length:** Journal article (illustration with simulated and empirical data); 28 PDF pages (cover + pp. 1–27).
+- **Used in:** planned person-fit function: the casewise-likelihood indices (−2 log-likelihood, IND_CHI) as alternatives that measure something else than the residual distance.
+- **What to find here:**
+  - Casewise −2 log-likelihood = constant + Mahalanobis distance of the raw scores from the implied means (Eq. 16, p. 6). IND_CHI = its value under the model minus under the saturated model; the values sum to the model chi-square but are not chi-square distributed (p. 6).
+  - Design: one sample of N = 500, 5 time points, data with a small quadratic component, linear model fitted (pp. 7–8). Linear model χ²(10) = 88.84, RMSEA = .13; quadratic χ²(6) = 4.32 (p. 9). With a predictor: χ²(14) = 81.76, RMSEA = .10 (p. 13).
+  - The cases with the largest −2 log-likelihood (52.6 and 58.2) had visibly curved trajectories (p. 11, Fig. 3). IND_CHI correlated only .159 with −2 log-likelihood, and large IND_CHI did not mark the least linear cases (p. 11, Fig. 4).
+  - Empirical example: NLSY behaviour problems, 748 children, 4 waves; χ²(8) = 37.73, RMSEA = .07 (p. 16); largest −2 log-likelihood 85.06 (p. 17).
+  - Limits: one data set per condition, no cutoff, no reference distribution, no error rates or power; cases are picked from index plots and judged by eye.
+- **Key sections / equations / pages:** Eqs. 10–11 residuals of Bollen & Arminger (p. 4); Eq. 12 factor scores, Eq. 14 casewise RMSR (p. 5); Eqs. 15–17 casewise likelihood, IND_CHI (pp. 5–6); Eq. 18 percentage share (p. 7); Tables 1–3 percentiles of −2 log-likelihood and distances (pp. 10, 14, 17).
+
+### [x] Rousseeuw & van Zomeren (1990) — Unmasking multivariate outliers and leverage points
+- **File:** `sources/person_fit_distances/rousseeuw_1990_unmasking_multivariate_outliers.pdf`
+- **Citation:** Rousseeuw, P. J., & van Zomeren, B. C. (1990). Unmasking multivariate outliers and leverage points. *Journal of the American Statistical Association, 85*(411), 633–639. DOI not printed (JSTOR stable URL https://www.jstor.org/stable/2289995).
+- **Type & length:** Journal article (method with data examples); 8 PDF pages (JSTOR cover and pp. 633–639).
+- **Used in:** planned person-fit function: origin of the two-distance diagnostic plot, the good/bad leverage terms and the masking argument.
+- **What to find here:**
+  - Classical Mahalanobis distances from the sample mean and covariance are masked by groups of outliers; the remedy is distances from the minimum volume ellipsoid (MVE), breakdown point nearly 50% (pp. 633, 638). M-estimators tolerate at most a fraction 1/(p + 1) (p. 633).
+  - Regression plot of robust standardized residuals (least median of squares) against robust distances of the predictors: regular points, vertical outliers, good and bad leverage points (pp. 635–637, Figs. 2, 3, 5).
+  - Hawkins–Bradu–Kass data (n = 75, p = 3): 14 planted outliers; classical distances exceed the cut-off only for cases 12 and 14, robust ones for all 14 (p. 634; Table 3, p. 635); 4 good and 10 bad leverage points (p. 636).
+  - Cut-offs √χ²_{p,.975} for distances and ±2.5 for residuals, called partly arbitrary (p. 636); the distribution of robust distances was still being studied by simulation (p. 637).
+  - Small samples: use the MVE only with n/p > 5 (p. 634); small-sample factor c²_{n,p} = (1 + 15/(n − p))² (p. 638).
+  - Limits: discrete or functionally related variables need further work (p. 637); no removal of outliers is advocated, the plot is a starting point (p. 637).
+- **Key sections / equations / pages:** distance Eq. (1), p. 633; hat values h_ii = MD_i²/(n−1) + 1/n, Eq. (2), p. 635; LMS Eqs. (3)–(4), pp. 635–636; MVE, robust distance, reweighting and algorithms, Appendix Eqs. (A.3)–(A.12), pp. 637–638.
+
+### [x] Yuan & Bentler (2000) — Robust mean and covariance structure analysis by IRLS
+- **File:** `sources/person_fit_distances/yuan_2000_robust_mean_covariance_irls.pdf`
+- **Citation:** Yuan, K.-H., & Bentler, P. M. (2000). Robust mean and covariance structure analysis through iteratively reweighted least squares. *Psychometrika, 65*(1), 43–58. DOI not printed.
+- **Type & length:** Journal article (method with five data examples); 16 PDF pages (pp. 43–58).
+- **Used in:** planned person-fit function: background on contamination of estimates and masking; not a source for the statistic.
+- **What to find here:**
+  - Each case is weighted by the distance of its first and second moments from the *structural* model (not the saturated mean and covariance), with Campbell's weights, solved by IRLS (pp. 45–47, Eqs. 4–12); corrected standard errors and a χ² test (pp. 47–49).
+  - Holzinger–Swineford 3-factor model (Table 2, p. 50): T = 51.19 (ML), 57.92 (ADF), 45.46 (Huber-type), 37.84 (redescending), df = 24; 29 cases downweighted by the first, 43 set to weight zero by the second (p. 51).
+  - 12 variables, n = 350 (Table 4, p. 52; p. 51): T_ML = 247.9, ADF 121.58, IRLS 98.71; 115 cases downweighted.
+  - One artificial outlier, n = 50 with it (Table 5, p. 53): T_ML = 16.69 against 2.70 without it (df = 8); robust values 5.05 and 3.48.
+  - Mardia open–closed book data, n = 88, one case multiplied by k (Table 6, p. 54): ML goes from T = 2.07 to 20.19 (k = 5) with Heywood estimates; IRLS stays between 1.88 and 2.47.
+  - Limits (pp. 56–57): efficiency, power and behaviour under a wrong model for most of the data are untested; the redescending version often fails to converge (p. 49).
+- **Key sections / equations / pages:** Campbell weights Eqs. (6)–(8), p. 46; Γ Eq. (9), p. 46; IRLS Eqs. (10)–(12), pp. 46–47; covariance of estimates Eqs. (16)–(17) and test statistic T, pp. 48–49; discussion of outlier detection, masking and groups, pp. 56–57.
+
+### [x] Reise, Kim, Mansolf & Widaman (2016) — Bifactor model or implausible responses?
+- **File:** `sources/person_fit_distances/reise_2016_bifactor_implausible_responses.pdf`
+- **Citation:** Reise, S. P., Kim, D. S., Mansolf, M., & Widaman, K. F. (2016). Is the bifactor model a better model or is it just better at modeling implausible responses? Application of iteratively reweighted least squares to the Rosenberg Self-Esteem Scale. *Multivariate Behavioral Research, 51*(6), 818–838. https://doi.org/10.1080/00273171.2016.1243461
+- **Type & length:** Journal article (methodological application to real data); 22 PDF pages (cover + pp. 818–838).
+- **Used in:** planned person-fit function: residual distance in real ordinal data; how aberrant patterns affect model comparison; wording of advice.
+- **What to find here:**
+  - Data: 10 four-point items, N = 46,546 (internet); items treated as continuous; one-factor, two-factor and bifactor models with ML, ADF and IRLS (pp. 820-824).
+  - Two distances: d_s (all means and cross-products against the model, used for case weights) and d_r (Bartlett residual distance, "unmodelability") (pp. 824-825).
+  - About 31% of persons were down-weighted in all three models (26% with weight .50-.99, 5% at .50 or below); d_s values of the models correlated > .99 (p. 825).
+  - d_r² beyond the χ² .025 value (df 9, 8, 7): 14%, 12%, 11% of persons for the three models (Fig. 2, p. 827); about 86% fit one factor, 3% more need a multidimensional model, 11% fit none (p. 826).
+  - ADF within weight groups (Table 4, p. 828): weight 1 (N = 32,036): factor correlation .95, ω_H .92; weight below .50 (N = 2,611): factor correlation -.04, general loadings of reversed items -.07 to .07, ω_H .36.
+  - Part of the better fit of the bifactor model comes from implausible patterns (pp. 828-831): e.g. pattern 12111 44444 has d_r² 69.34 (one factor) against 11.23 (bifactor) and adds 15.64 to the likelihood ratio statistic (p. 831).
+- **Key sections / equations / pages:** Eqs. 1-3 (estimating equations) p. 823; Eqs. 4-7 (case weights) p. 824; Eqs. 8-9 (residual, d_r²) pp. 824-825; Tables 2-3 (loadings, fit) pp. 822-823; Table 4 p. 828; Tables 5-7 (example patterns) pp. 830-832; distribution and Type I error discussion p. 834.
+
 ### [x] Pek & MacCallum (2011) — Case influence in SEM
-- **File:** `sources/pek_2011_sensitivity_analysis_cases_influence.pdf`
+- **File:** `sources/person_fit_distances/pek_2011_sensitivity_analysis_cases_influence.pdf`
 - **Citation:** Pek, J., & MacCallum, R. C. (2011). Sensitivity analysis in structural equation models: Cases and their influence. *Multivariate Behavioral Research, 46*(2), 202–228. https://doi.org/10.1080/00273171.2011.561068
 - **Type & length:** Journal article (method illustration on two real data sets); 28 PDF pages (cover plus pp. 202–228).
 - **Used in:** planned person-fit function: interpretation and documentation; poor person fit, outlyingness and influence are different things.
@@ -1157,8 +1380,85 @@ Synthesis for the planned function, with the formulas and open questions:
   - Limits: two illustrations, no simulation, no cut-offs or error rates; influence shrinks as N grows (p. 226).
 - **Key sections / equations / pages:** Eqs. 1–5 (pp. 205–206); Eqs. 6–8 (p. 207); Eqs. 9–11 (pp. 208–209); Figures 1–4 (pp. 214–218); discussion (pp. 225–226).
 
+### [x] Sterba & Pek (2012) — Individual influence on model selection
+- **File:** `sources/person_fit_distances/sterba_2012_individual_influence_model_selection.pdf`
+- **Citation:** Sterba, S. K., & Pek, J. (2012). Individual influence on model selection. *Psychological Methods, 17*(4), 582–599. https://doi.org/10.1037/a0029253
+- **Type & length:** Journal article (method, simulated and empirical examples, small simulation); 18 PDF pages (pp. 582–599).
+- **Used in:** planned person-fit function: to delimit person fit from case influence on a model comparison (help page, follow-up).
+- **What to find here:**
+  - Screening indices without refitting: ΔindCHI_i = casewise −2 log-likelihood ratio of two models (Eq. 16, p. 587), its BIC and AIC forms (Eqs. 18–19, p. 588). A case is flagged against the sample-level threshold d = Δχ² − χ²_crit, not against other cases; confirm by deleting the case (pp. 586–588).
+  - Approximation versus exact deletion: r ≥ .99, Kendall's tau-b .99, .94, .97 in three examples (p. 587, Fig. 1).
+  - Longitudinal invariance with ordinal items (ML with numerical integration), N = 599: Δχ²(14) = 24.79; without case 195 it is 20.62 and no longer significant (pp. 590–591, Fig. 2).
+  - One case decides the number of factors: 75 one-factor cases plus one two-factor case with a factor-score difference of −2.19; Δχ²(1) = 9.76 falls to 0.25 without it. A case with difference −.70 has no influence (p. 593, Figs. 5–6).
+  - Simulation: 1PL vs. 2PL, 10 binary items, 500 samples, N = 100, 500, 750, 1000. Samples with at least one flagged case: at most 17% (small N, small effect), little for large N or large effect (pp. 594–595, Fig. 7).
+  - Limits: FIML (casewise likelihood) required; masking by clumps of cases is not detected (p. 597); no thorough study of the approximation (p. 587, note 5; p. 597).
+- **Key sections / equations / pages:** Eqs. 1–3 casewise likelihood (p. 584); Eqs. 9–13 exact deletion (p. 586); Eqs. 14–17 indCHI (pp. 586–587); Eqs. 18–19 (p. 588); person fit versus influence (pp. 583, 596); causes of influence (pp. 592–595).
+
+---
+
+## F2. Person fit in IRT: statistics and their reference distributions
+
+Folder: `sources/person_fit_irt/`
+
+### [x] Meijer & Sijtsma (2001) — Methodology review of person fit
+- **File:** `sources/person_fit_irt/meijer_2001_methodology_review_person_fit.pdf`
+- **Citation:** Meijer, R. R., & Sijtsma, K. (2001). Methodology review: Evaluating person fit. *Applied Psychological Measurement, 25*(2), 107–135. DOI not printed in the PDF.
+- **Type & length:** Journal article (narrative methodological review, no new data); 29 PDF pages (pp. 107–135; PDF page = printed page − 106).
+- **Used in:** planned person-fit function: map of person-fit statistics, their null distributions and limits; background for documentation.
+- **What to find here:**
+  - Taxonomy (Table 1, p. 108): group-based/nonparametric, Rasch, 2PLM/3PLM and CAT statistics. Almost all are weighted sums of item residuals (Eqs. 16–18, pp. 114–115). Mostly dichotomous items.
+  - l_z (Eqs. 27–30, pp. 116–117) is standard normal only with true θ. With estimated θ its variance is too small and the test conservative, especially for about 50 items or fewer (p. 117). Snijders' correction was satisfactory at α = .05 and .10 (8 and 15 items, 2PLM) but liberal at smaller α (p. 118).
+  - Detection depends on the type of misfit, test length and θ level (pp. 126, 130). Longer tests, wider difficulty spread and higher discrimination help (pp. 113, 126). One study found at most 67% of misfitting patterns detected (Li & Olejnik, p. 125); optimal indices beat practical ones by 50–200% for average θ (p. 125).
+  - Contamination: misfitting persons in the calibration sample bias the parameters and lower detection; iterative removal and re-estimation helped (Meijer, 1996, p. 113). Studies disagree on how serious this is (6–7% vs. 20% misfitting, p. 126).
+  - Removing misfitting persons changed validity little (pp. 129); it improved item fit to the Rasch model (pp. 127–128). In one simulation about 40% of misfitting patterns stayed in the sample even in the best case (p. 129).
+  - Diagnosis: person response function (PRF) over difficulty-ordered item subsets (pp. 121–123) and tests against a specified alternative (pp. 120–121), which are more powerful and easier to interpret than global statistics (p. 129).
+  - Actions after flagging (Smith, 1985; p. 130): report several subtest-based θ estimates, edit the pattern and re-estimate, retest, or accept if the impact is small.
+- **Key sections / equations / pages:** Table 1 p. 108; general form Eqs. 16–18 pp. 114–115; residual statistics U, W Eqs. 19–23 p. 115; l_0, l_z Eqs. 27–30 pp. 116–117; l_zm Eq. 34 p. 118; PRF Eqs. 56–62 p. 122; research on detection pp. 124–128; "Discussion and Conclusions" pp. 129–131.
+
+### [x] Molenaar & Hoijtink (1990) — The many null distributions of person-fit indices
+- **File:** `sources/person_fit_irt/molenaar_1990_many_null_distributions_person_fit.pdf`
+- **Citation:** Molenaar, I. W., & Hoijtink, H. (1990). The many null distributions of person fit indices. *Psychometrika, 55*(1), 75–106. DOI not printed in the PDF.
+- **Type & length:** Journal article (theory, exact calculations, small simulation); 32 PDF pages (pp. 75–106).
+- **Used in:** planned person-fit function: the basic choice of the reference distribution (fixed estimate, population, conditional on score) and wording of the help page.
+- **What to find here:**
+  - Three null distributions of the log-likelihood L in the Rasch model (pp. 82–83): true θ set to θ̂; θ integrated over the population g(θ); conditional on the total score r. The authors recommend conditioning on r (pp. 75, 102–103).
+  - The three give different orderings and p-values of the same patterns (4-item example, Table 1, p. 81); under a population reference p depends strongly on the mean and SD of θ (Figures 3–4, pp. 90–91), less on its shape.
+  - Simulation by Hoijtink (pp. 92–95; 20 items, 2,500 patterns per cell): the percentile cutoffs of L and its standardized version over the whole sample depend on the distributions of difficulties and abilities (Figures 5–6).
+  - Conditional on r: exact enumeration (Eqs. 26–27, pp. 93, 95) or a shifted and scaled chi-square matched to three moments (Eqs. 23–24, p. 87; Eq. 45, p. 98), accurate except for r near 0 or k, gaps or equal spacing of difficulties (pp. 98–101); Monte Carlo for very long tests (p. 101).
+  - The normal approximation of standardized L is strongly conservative in short tests (p. 87); person fit is not recommended below 15–20 items (p. 78).
+  - Item parameters estimated from large samples matter much less than replacing θ by θ̂ (pp. 103–104). No Type I error or power study.
+- **Key sections / equations / pages:** probability, value and decision steps, Eqs. 4–8 (pp. 77–78); fixed θ, moments and chi-square approximation, Eqs. 10–24 (pp. 83–87); population (pp. 89–93); conditional, Eqs. 26–45 (pp. 93–98); discussion (pp. 101–105).
+
+### [x] Klauer & Rettig (1990) — Standardized person test of invariance over subtests
+- **File:** `sources/person_fit_irt/klauer_1990_approximately_standardized_person_test.pdf`
+- **Citation:** Klauer, K. C., & Rettig, K. (1990). An approximately standardized person test for assessing consistency with a latent trait model. *British Journal of Mathematical and Statistical Psychology, 43*, 193–206. DOI and issue not printed in the PDF. (The file name says "klauert": the PDF has a dagger after "Klauer"; the author is Klauer and there is a second author, Rettig.)
+- **Type & length:** Journal article (method, Monte Carlo study, two applications); 14 PDF pages (pp. 193–206).
+- **Used in:** planned person-fit function: background for a follow-up test against a specific alternative (different trait value in subsets of items).
+- **What to find here:**
+  - H0: the person's θ is the same in K subtests. Score, Wald and likelihood-ratio statistics, asymptotically χ²(K-1) and approximately independent of θ, for one response pattern (pp. 196–199).
+  - Design (p. 199): 80 SAT items, 3PL/2PL/1PL with known parameters, splits by discrimination, difficulty or guessing, θ = -1, -.5, 0, .5, 1, 1,000 patterns per cell, ML estimates truncated at ±25.
+  - Score test fits the chi-square best, Wald worst (conservative) (Table 1, p. 200; p. 201).
+  - K = 2 by θ: the clear deviations are at θ = -1 and conservative; e.g. 2PL, difficulty split: 5.8%, 3.9%, 1.3% at nominal 10%, 5%, 1% (p. 200; Table 2).
+  - K = 3, score test, over all cells: 7.8–12.0% at 10%, 3.5–6.5% at 5%, 0.2–2.6% at 1% (Table 3, p. 202).
+  - Limits: binary items, 40 or about 27 items per subtest; the asymptotics need long tests (p. 196); no power study.
+- **Key sections / equations / pages:** score statistic, Eq. 1 (pp. 197–198); Wald and LR (p. 198); Tables 1–3 (pp. 200, 202); 3PL efficient score and applications (pp. 203–204).
+
+### [x] van Krimpen-Stoop & Meijer (1999) — Null distribution of person-fit statistics, fixed and adaptive tests
+- **File:** `sources/person_fit_irt/van_krimpen_stoop_1999_null_distribution_person_fit.pdf`
+- **Citation:** van Krimpen-Stoop, E. M. L. A., & Meijer, R. R. (1999). The null distribution of person-fit statistics for conventional and adaptive tests. *Applied Psychological Measurement, 23*(4), 327–345. DOI not printed in the PDF.
+- **Type & length:** Journal article (three simulation studies); 19 PDF pages (pp. 327–345).
+- **Used in:** planned person-fit function: evidence on normal versus bootstrap references by trait value and test length.
+- **What to find here:**
+  - 2PL, true item parameters, WMLE; paper-and-pencil (P&P) tests of 20, 50, 80 items and computerized adaptive tests (CAT); 10,000 patterns per θ level, θ = -2(.5)2 and θ ~ N(0, 1) (p. 332).
+  - l_z at θ̂, P&P, a ~ N(1.0, .2): the simulated 5% critical value ranges over θ from -1.08 to -1.62 (20 items), -1.23 to -1.67 (50), -1.21 to -1.68 (80) instead of -1.65 (Table 1, p. 334).
+  - Snijders l_z*: 5% critical values -1.65 to -1.75 at all θ and lengths; 1% values -2.42 to -2.73 instead of -2.33, skewness stays negative (Table 2, p. 335).
+  - Parametric bootstrap per person (Study 2, pp. 338–340; 400 persons, 1,000 replicates): for P&P tests the p-values are about uniform with θ or θ̂ (lowest decile .078–.115 with θ̂, .103–.145 with θ); for CAT with θ̂ they are not (.030–.058) (Table 4, p. 339).
+  - l_z and l_z*, normal cutoff -1.65, 10/20/50 items (Table 5, p. 342; 200 patterns per cell): model-fitting patterns flagged .02–.09; random guessing is detected (e.g. l_z* .27/.65/.96 in the a ~ N(1.0, .2) block), changing θ and local dependence hardly (mostly ≤ .11, at most .20).
+  - CAT: the normal reference fails (5% critical values -1.10 to -1.35 even for l_z*).
+- **Key sections / equations / pages:** l_0, l_z, Eqs. 2–5 (p. 328); l_z* and WMLE, Eqs. 6–12 (pp. 329–330); two ways to simulate, Eqs. 13–14 (p. 331); Tables 1–5 (pp. 334, 335, 337, 339, 342). Two problems to watch: Eq. 9 is printed without the square on the bracket (inference: misprint); the text on p. 341 assigns the Table 5 results to the wrong discrimination block (the labels 1.0 and 1.5 are swapped between text and table).
+
 ### [x] Snijders (2001) — Null distribution of person-fit statistics with an estimated person parameter
-- **File:** `sources/snijders_2001_null_distribution_person_fit.pdf`
+- **File:** `sources/person_fit_irt/snijders_2001_null_distribution_person_fit.pdf`
 - **Citation:** Snijders, T. A. B. (2001). Asymptotic null distribution of person fit statistics with estimated person parameter. *Psychometrika, 66*(3), 331–342. (DOI not printed in the PDF; Gorney 2024 lists it as 10.1007/BF02294437.)
 - **Type & length:** Journal article (theory + small simulation); 12 PDF pages (pp. 331–342).
 - **Used in:** planned person-fit function: basis of the $l_z^*$ alternative (correction for an estimated trait value).
@@ -1172,8 +1472,21 @@ Synthesis for the planned function, with the formulas and open questions:
   - Extends to any bounded items by replacing $p_i(1-p_i)$ with $\mathrm{Var}_\theta(X_i)$ (p. 341; stated, not simulated).
 - **Key sections / equations / pages:** linear statistic and estimator, eqs. (1)–(6), pp. 332–333; corrected weights and moments, eqs. (7)–(14), p. 334; $l_z$, p. 335; Theorem 1 with regularity conditions, pp. 335–337; Corollary 1, eq. (21), pp. 337–338; Tables 1–2, pp. 339–340.
 
+### [x] Magis, Raîche & Béland (2012) — Didactic presentation of l_z\*
+- **File:** `sources/person_fit_irt/magis_2012_didactic_snijders_lz.pdf`
+- **Citation:** Magis, D., Raîche, G., & Béland, S. (2012). A didactic presentation of Snijders's l_z* index of person fit with emphasis on response model selection and ability estimation. *Journal of Educational and Behavioral Statistics, 37*(1), 57–81. https://doi.org/10.3102/1076998610396894
+- **Type & length:** Journal article (tutorial with worked example and R code); 25 PDF pages (pp. 57–81).
+- **Used in:** planned person-fit function: l_z* for binary items by type of factor score; worked example usable as a test value.
+- **What to find here:**
+  - Step-by-step l_z* for 1PL, 2PL, 3PL with ML, MAP and weighted likelihood scores (Eqs. 14–21, pp. 63–64; scheme Figure 1, p. 70). Binary items only; no correction for polytomous items existed then (p. 76).
+  - Only r_0 depends on the estimator; r_i depends on the item model (pp. 65–68). Any estimator satisfying Eq. 14 qualifies; for EAP this is hard to establish (p. 67).
+  - Worked example, 85-item 2PL test, 1,373 students (Tables 1–2, pp. 72, 74): θ̂ = 0.98, c_n = 1.55, r_0 = −0.62, W = −4.85, l_z = −0.99, l_z* = −2.57 (p. 73). The subagent that read the article reproduced it from Table 1 with R.
+  - In the real data neither l_z nor l_z* looked standard normal (Figure 2, p. 75); the authors suggest a misfitting model as one explanation (p. 73). No simulation study.
+  - Printing errors: the sign of P'' (p. 68) and so of Eq. 40; the denominator of c_n in Figure 1 (p. 70), which must be ΣP'r as in Eq. 15; the R code in the Appendix (pp. 77–78) has "<–" where "<- -" is meant.
+- **Key sections / equations / pages:** Eqs. 5–7 (p. 61); Eqs. 14–21 (pp. 63–64); r_0 Eqs. 24, 27, 29, 33 (pp. 65–66); Eqs. 36–40 (pp. 67–68); example pp. 71–75.
+
 ### [x] Sinharay (2016a) — Correct standardization of l_z for polytomous items
-- **File:** `sources/sinharay_2016_asymptotically_correct_person_fit.pdf`
+- **File:** `sources/person_fit_irt/sinharay_2016_asymptotically_correct_person_fit.pdf`
 - **Citation:** Sinharay, S. (2016). Asymptotically correct standardization of person-fit statistics beyond dichotomous items. *Psychometrika, 81*(4), 992–1013. https://doi.org/10.1007/s11336-015-9465-x
 - **Type & length:** Journal article (theory, simulation, real data); 22 PDF pages (pp. 992–1013).
 - **Used in:** planned person-fit function: formulas for polytomous and mixed dichotomous/polytomous $l_z^*$.
@@ -1188,7 +1501,7 @@ Synthesis for the planned function, with the formulas and open questions:
 - **Key sections / equations / pages:** review of Snijders, eqs. (1)–(15), pp. 993–995; polytomous $l_z$, eqs. (16)–(24), pp. 995–996; estimating equation and $s_0$ for ML/MAP/WLE, eqs. (28)–(30), p. 998; correction, eqs. (32)–(41), pp. 999–1000; theorems pp. 1001–1003; side-by-side formula table, Table 1, p. 1004; Table 2, p. 1006; Tables 3–6, pp. 1008–1009.
 
 ### [x] Gorney (2024) — Skewness corrections of person-fit statistics for polytomous items
-- **File:** `sources/gorney_2024_corrections_person_fit_polytomous.pdf`
+- **File:** `sources/person_fit_irt/gorney_2024_corrections_person_fit_polytomous.pdf`
 - **Citation:** Gorney, K. (2024). Three new corrections for standardized person-fit statistics for tests with polytomous items. *British Journal of Mathematical and Statistical Psychology, 77*(3), 634–650. https://doi.org/10.1111/bmsp.12342 (issue number from the Wiley download stamp in the margin).
 - **Type & length:** Journal article (method + simulation, real data); 17 PDF pages (pp. 634–650). Appendices A–C are referred to but are not in the PDF.
 - **Used in:** planned person-fit function: skewness corrections of $l_z^*$ for short ordinal scales.
@@ -1202,8 +1515,63 @@ Synthesis for the planned function, with the formulas and open questions:
   - With estimated item parameters, means rise, variances fall, Type I error and power drop (p. 649, Appendix C not available).
 - **Key sections / equations / pages:** class of statistics, eqs. (2)–(8), pp. 636–637; $l_z^*$ correction and ML/MAP/WL terms, eqs. (9)–(13), pp. 638–639; skewness, eqs. (14)–(15), pp. 639–640; three corrections, eqs. (16)–(19), pp. 640–641; Figures 1–3, pp. 642–644; Tables 2–3, p. 645.
 
+### [x] Gorney, Sinharay & Eckerly (2024) — Skewness corrections of person-fit statistics for binary items
+- **File:** `sources/person_fit_irt/gorney_2024_efficient_corrections_person_fit.pdf`
+- **Citation:** Gorney, K., Sinharay, S., & Eckerly, C. (2024). Efficient corrections for standardized person-fit statistics. *Psychometrika, 89*(2), 569–591. https://doi.org/10.1007/s11336-024-09960-x
+- **Type & length:** Journal article (method, simulation study, data example, R code); 23 PDF pages (pp. 569–591).
+- **Used in:** planned person-fit function: l_z* with a correction for short tests (dichotomous items only).
+- **What to find here:**
+  - Combines Snijders's mean and variance correction with three skewness corrections: Cornish–Fisher (CF), χ², Edgeworth (Eqs. 24–28, p. 577).
+  - Recommendation (p. 585): plain T* (l_z*) for α ≥ .10; the CF version T*_CF for α < .10.
+  - Level of l_z* → l_z* with CF (Figure 4, p. 581; read from the plot, approximate). At .05: 12 items .054 → .046; 36: .052 → .048; 72: .052 → .048. At .01: 12: .016 → .009; 36: .014 → .010; 72: .013 → .0105.
+  - By ability quintile, 12 items (Figure 5, p. 582; approximate): at .05 l_z* .047–.058, CF .041–.049; at .01 l_z* .013–.017, CF .0075–.010. Quintiles are coarse; no fixed extreme trait values.
+  - Power of l_z* → CF (Tables 1–2, p. 583): lack of motivation on 1/6 of 12 items, .341 → .318 at .05 and .190 → .142 at .01.
+  - Design (p. 578): 12, 36, 72 3PL items, true item parameters, θ ~ N(0,1), 1 million patterns per length, 10% aberrant. Limits (pp. 585–586): unidimensional, dichotomous only, item parameters known.
+- **Key sections / equations / pages:** T and moments Eqs. 2–10 (pp. 570–571); Snijders Eqs. 13–18 and r0, r_i (pp. 573–574); CF, χ², Edgeworth Eqs. 19–23 (pp. 574–575) and 24–28 (p. 577); recommendation p. 585; R code Appendix A (pp. 586–588); ML/MAP results Appendix B (pp. 589–590).
+
+### [x] Sinharay (2018) — Extension of caution indices to mixed-format tests
+- **File:** `sources/person_fit_irt/sinharay_2018_caution_indices_mixed_format.pdf`
+- **Citation:** Sinharay, S. (2018). Extension of caution indices to mixed-format tests. *British Journal of Mathematical and Statistical Psychology, 71*(2), 363–386. https://doi.org/10.1111/bmsp.12124 (issue number from the Wiley download stamp).
+- **Type & length:** Journal article (derivation, simulation study, two data examples); 24 PDF pages (pp. 363–386).
+- **Used in:** planned person-fit function: corrected statistics for dichotomous plus polytomous items; level of l_z* by test length and trait value.
+- **What to find here:**
+  - "Mixed format" means dichotomous plus polytomous items (p. 363; notation p. 365); continuous items are not covered.
+  - Extends the caution indices ζ1, ζ2 to such tests (Eqs. 19–20, p. 369) and corrects them for the estimated ability, like l_z* (Eqs. 22–23, p. 370; asymptotically N(0, 1)).
+  - Design (pp. 371–372): 12, 30, 60 items, one third of them three-category GPCM, the rest 3PL; true item parameters; 1,000 data sets of 1,000 persons; levels .05 and .01 at nine abilities from −2 to 2.
+  - Level (Figure 2, p. 375; values read from the plot, approximate): 12 items, .05: l_z* about .047 to .079 (highest at θ = 2), ζ1* up to about .072 (θ = −2); 12 items, .01: l_z* and ζ1* up to about .031; 60 items, .05: all below .06 (p. 376).
+  - Type I error did not depend on ML (truncated at ±4), weighted likelihood (WLE) or MAP (p. 373); with estimated item parameters (N = 1,000) it was very similar, power slightly lower (p. 381).
+  - Power at .05 (Figures 4–7, pp. 378–382): low on 12 items in several conditions; no statistic is best everywhere (p. 378).
+- **Key sections / equations / pages:** general standardized statistic Eqs. 9–10 (p. 366); correction Eqs. 11–15 (p. 367) and 16–18 (p. 368); null distributions of short tests Figure 3 (p. 377); estimated parameters §4.8 (pp. 379–381).
+
+### [x] Sinharay (2016c) — `lzstarMix`, R function for mixed-format tests
+- **File:** `sources/person_fit_irt/sinharay_2016_lzstarmix_mixed_format.pdf`
+- **Citation:** Sinharay, S. (2016). lzstarMix: Assessment of person fit for mixed-format tests. *Applied Psychological Measurement, 40*(1), 76–77. https://doi.org/10.1177/0146621615599078
+- **Type & length:** Software note (Computer Program Exchange); 2 PDF pages (pp. 76–77).
+- **Used in:** planned person-fit function: possible external comparison for l_z* (only on request from the author).
+- **What to find here:**
+  - An R function computing l_z and l_z* for dichotomous (3PL and special cases) and polytomous (GPCM, partial credit) items (p. 76).
+  - "Mixed format" = dichotomous plus polytomous items; no continuous items (p. 76).
+  - Input: item parameter estimates, item scores, and ML or weighted likelihood ability estimates (p. 76). The graded response model is not listed.
+  - Not on a public repository according to the article: a copy is obtained from the author (p. 76).
+  - No formulas and no simulation results.
+- **Key sections / equations / pages:** pp. 76–77; no equations.
+
+### [x] de la Torre & Deng (2008) — Corrected ability estimate and simulated reference for l_z
+- **File:** `sources/person_fit_irt/de_la_torre_2008_improving_person_fit_assessment.pdf`
+- **Citation:** de la Torre, J., & Deng, W. (2008). Improving person-fit assessment by correcting the ability estimate and its reference distribution. *Journal of Educational Measurement, 45*(2), 159–177. DOI not printed in the PDF (JSTOR stable URL 20461887).
+- **Type & length:** Journal article (method and simulation study); 20 PDF pages (JSTOR cover + pp. 159–177).
+- **Used in:** planned person-fit function: design of a per-person simulated reference and of the check of Type I error by trait value.
+- **What to find here:**
+  - Nine-step algorithm (p. 163): EAP estimate, correction for unreliability (Eqs. 5–6), l_z at the corrected value, θ drawn around it, patterns simulated and scored again in the same way, p = share of simulated l_z at or below the observed one. 1,000 draws per response pattern (p. 164).
+  - Design (pp. 164–165, Tables 1–2): 3PL, known item parameters, J = 10, 30, 50 (10 items replicated), θ = -2.5(.5)2.5, 5,000 patterns per θ and length; cheating, lack of motivation, speeding on 10% or 30% of items.
+  - Type I error at .05 across θ (Table 3, pp. 167–168), proposed method: .019–.061 (J = 10), .021–.057 (J = 30), .022–.055 (J = 50); normal reference with EAP: .002–.037, .000–.044, .000–.046; Snijders: .020–.067, .047–.060, .031–.057; posterior predictive check: conservative almost everywhere, down to .000.
+  - Mean absolute deviation from .05, weighted over θ ~ N(0, 1), J = 10/30/50 (Table 4, p. 169): proposed .006/.004/.003; uncorrected resampling .008/.006/.005; Snijders .005/.002/.002; normal .023/.021/.021.
+  - Power (Tables 5–8, pp. 171–174), α = .05, θ = 0, proposed method, J = 10/30/50: cheating on 10% .213/.540/.802; speeding on 30% .059/.047/.045. Proposed and Snijders are similar at .05; posterior predictive is lowest.
+  - Limits: binary items, one dimension, item parameters known (p. 175).
+- **Key sections / equations / pages:** Eqs. 1–2 (p. 160), Snijders Eqs. 3–4 (p. 161), Eqs. 5–6 and algorithm (p. 163), Table 3 (pp. 167–168), Table 4 (p. 169), Tables 5–8 (pp. 171–174). Apparent misprint: in Table 3, J = 50, α = .10, θ = 1.5, 2.0, 2.5 the rows repeat the α = .02 rows; do not quote them.
+
 ### [x] Sinharay (2016b) — Person fit with resampling-based references
-- **File:** `sources/sinharay_2016_person_fit_resampling.pdf`
+- **File:** `sources/person_fit_irt/sinharay_2016_person_fit_resampling.pdf`
 - **Citation:** Sinharay, S. (2016). Assessment of person fit using resampling-based approaches. *Journal of Educational Measurement, 53*(1), 63–85. (No DOI is printed in this PDF; it is a JSTOR copy, stable URL https://www.jstor.org/stable/43940604. The reference list of Braeken & van Laar gives 10.1111/jedm.12101.)
 - **Type & length:** Journal article (two simulation studies and three real data sets); 24 PDF pages (JSTOR cover + pp. 63–85).
 - **Used in:** planned person-fit function: how to build a simulated reference for a statistic computed at an estimated trait (which θ to simulate from, re-estimation per replicate, level by θ).
@@ -1218,7 +1586,7 @@ Synthesis for the planned function, with the formulas and open questions:
 - **Key sections / equations / pages:** l, E(l), Var(l) Eqs. 1–3 (p. 64); l_z Eq. 4 and l_z\* Eq. 5 (p. 65); corrected EAP and the CTAD steps (p. 66); generalized steps (p. 68); design (pp. 68–70); EAP and MCMC settings (p. 70); Figure 1 and Eq. 6 (p. 71); Tables 2–4 (p. 72); Table 5 (p. 73).
 
 ### [x] Glas & Meijer (2003) — Bayesian (posterior predictive) person fit
-- **File:** `sources/glas_2003_bayesian_person_fit.pdf`
+- **File:** `sources/person_fit_irt/glas_2003_bayesian_person_fit.pdf`
 - **Citation:** Glas, C. A. W., & Meijer, R. R. (2003). A Bayesian approach to person fit analysis in item response theory models. *Applied Psychological Measurement, 27*(3), 217–233. https://doi.org/10.1177/0146621603252216
 - **Type & length:** Journal article (method and simulation studies); 17 PDF pages (pp. 217–233).
 - **Used in:** planned person-fit function: the alternative that carries uncertainty of θ and item parameters; evidence on calibration sample size and on contamination of the estimates.
@@ -1232,8 +1600,23 @@ Synthesis for the planned function, with the formulas and open questions:
   - Contamination also affects the normal persons' θ: MAE .31–.36 (k = 30) and .25–.35 (k = 60) under guessing (Table 3), against .30 and .22–.23 without aberrant persons (Table 2). (inference: the comparison with Table 2 is mine; the authors compare with Table 1, p. 227.)
 - **Key sections / equations / pages:** 3PNO model Eq. 1 and general statistic V(θ) Eq. 2; W Eq. 3, UB Eq. 4, ζ1\*, ζ2\* Eqs. 5–6 (p. 219); l, l_z Eqs. 7–11 (p. 220); Tlag model Eq. 12 (p. 221); Gibbs sampler Eqs. 13–16 (pp. 222–223); Bayes p Eq. 17 (p. 223); Tables 1–2 (p. 225), 3–4 (p. 228), 5–6 (p. 229), 7–8 (p. 230); discussion (pp. 230–231).
 
+### [x] Glas & Dagohoy (2007) — Lagrange multiplier person-fit test for polytomous items
+- **File:** `sources/person_fit_irt/glas_2007_person_fit_test_polytomous_irt.pdf`
+- **Citation:** Glas, C. A. W., & Dagohoy, A. V. T. (2007). A person fit test for IRT models for polytomous items. *Psychometrika, 72*(2), 159–180. https://doi.org/10.1007/s11336-003-1081-5 (DOI as printed)
+- **Type & length:** Journal article (derivation, simulations, empirical example); 23 PDF pages (pp. 159–180).
+- **Used in:** planned person-fit function: background for a targeted score test (same trait on two item subsets?) and for the effect of estimated person and item parameters.
+- **What to find here:**
+  - Score (LM) test of $\delta = 0$ in a model where the trait is shifted by $\delta_g$ on item subset g; GRM, sequential model, GPCM, also multidimensional; df = number of $\delta$'s (pp. 162–164, Appendix A pp. 176–178).
+  - Level at .05, 2PL, 20/40/60 items, N = 100–4000: ignoring estimation of θ gives .004–.014; correcting for θ gives .041–.055 with estimated item parameters; adding the item-parameter correction changes little (Table 1, p. 167).
+  - Level for polytomous models .030–.057, also with the wrong one of the three models fitted (Table 3, p. 169).
+  - Power is low for a trait shift on dichotomous items (.07–.26 with 40–60 items, shift 1.0) and higher for guessing (.55–.86) (Table 2, p. 167); five categories, 20 items: .12–.15 (shift −0.5), .34–.43 (−1.0); 40 items: .23–.32 and .62–.68 (Table 4, p. 170).
+  - Three dimensions, 16 items each: level .043–.055 with the correct model, up to .138 with a wrong one; using all subscales to estimate θ adds little power (Table 6, p. 173).
+  - Real data (NEO neuroticism): the three models agree only moderately on who is flagged (kappa .37–.55, Table 8, p. 174).
+  - Limits: 100 replications; one split (first half / second half); level not reported by trait value; logistic models only.
+- **Key sections / equations / pages:** Eqs. 5–7 (LM statistic), p. 162; Eqs. 8–9, p. 163; Eqs. 10–11, p. 164; Eq. 12 and the matrix with item parameters, p. 165; Eqs. 13–14, pp. 176–177; Tables 1–4 pp. 167–170; Table 6 p. 173.
+
 ### [x] Braeken & van Laar (2026) — Calibration bias and a mixture expansion
-- **File:** `sources/braeken_2026_calibration_bias_mixture_person_fit.pdf`
+- **File:** `sources/person_fit_irt/braeken_2026_calibration_bias_mixture_person_fit.pdf`
 - **Citation:** Braeken, J., & van Laar, S. (2026). Reducing calibration bias for person fit assessment by mixture model expansion. *Educational and Psychological Measurement, 86*(1), 111–134. https://doi.org/10.1177/00131644251364252
 - **Type & length:** Journal article (method and simulation study); 24 PDF pages (pp. 111–134). Copyright line 2025, issue 2026.
 - **Used in:** planned person-fit function: size of the bias in item parameters when random responders stay in the calibration sample, and what a remedy buys.
@@ -1247,8 +1630,22 @@ Synthesis for the planned function, with the formulas and open questions:
   - Limits: only uniform random responding over the whole scale; the aberrant model must be specified in advance (pp. 118, 130). Not suitable alone for high-stakes decisions about individuals (pp. 127–128, 129). Type I error by trait level is not reported.
 - **Key sections / equations / pages:** individual likelihood ratio Eq. 1 (p. 112); calibration bias and iterative purification (p. 113); mixture likelihood (p. 114, unnumbered); posterior odds Eq. 2 (p. 114); GRM and random model Eqs. 3–4 (p. 116); Eq. 5 (p. 117); Figures 2–3 (pp. 124–125), Table 1 (p. 125), Figures 4–5 (pp. 127–128); discussion (pp. 129–130).
 
+### [x] Qiu, Huang, Wang & Wang (2024) — Iterative purification for l_z
+- **File:** `sources/person_fit_irt/qiu_2024_iterative_purification_lz.pdf`
+- **Citation:** Qiu, X., Huang, S.-Y., Wang, W.-C., & Wang, Y.-G. (2024). An iterative scale purification procedure on l_z for the detection of aberrant responses. *Multivariate Behavioral Research, 59*(1), 62–77. https://doi.org/10.1080/00273171.2023.2211564
+- **Type & length:** Journal article (simulation study and empirical example); 17 PDF pages (cover + pp. 62–77).
+- **Used in:** planned person-fit function: whether to purify person and item estimates; contamination of estimates by aberrant persons.
+- **What to find here:**
+  - Purification removes single *item responses* of a person (squared standardized residual Z² > C; C = 1.64, 2.71, 3.84, called C80, C90, C95), re-estimates the person, repeats until the flagged set is unchanged twice or a maximum (text: say 10; Fig. 1: 30), then re-estimates item parameters and computes l_z on all items (pp. 65-66).
+  - Design: 40 dichotomous items, Rasch and 3PL; share of aberrant items (PIAR) 0-.4; difficult-item cheating, random cheating, guessing with success .2; known items (θ = -3 to 3) or estimated items, N = 1,000, share of aberrant persons (PEAR) .1-.5 (Rasch), .05-.2 (3PL); 100 replications; level .05 (pp. 66-67).
+  - Level with clean data and estimated items: l_z 4.8%; purified 5.3-5.8% (Rasch), 6.3-6.6% (3PL) (p. 71). Rasch with aberrant persons: mostly conservative, down to 0% (Table 2, p. 71). 3PL: purified rates reach 35.1% and l_z 8.4% at PEAR .2 (Table 3, p. 72).
+  - Power, known 3PL items, PIAR .1, θ = 0 (p. 68-69): difficult-item cheating l_z .305, C80 .914, C90 .693, C95 .483; random cheating .084, .473, .281, .168. Power depends strongly on θ, for difficult-item cheating down to near 0 for l_z at θ = 3 (Figs. 3-4, pp. 69-70).
+  - Power, estimated items, falls with the share of aberrant persons (Figs. 5-6, pp. 73-74, values read from the figures, approximate): Rasch, difficult-item cheating, PIAR .1, PEAR .1 to .5: l_z about .81 to .03, C80 about .94 to .09. 3PL, PEAR .05/.10/.15: l_z about .51/.04/.03, C95 about .90/.75/.48. Guessing at PIAR .1: about .05-.30 for all methods.
+  - Empirical example (26 items, N = 1,000, 3PL, level .05): flagged 5.5% (l_z), 6.1% (C95), 7.6% (C90), 8.1% (C80) (p. 74).
+- **Key sections / equations / pages:** Eqs. 1-5 (l_0, 3PL, l_z) pp. 63-64; Eq. 6 and the 7-step algorithm p. 65; flowchart p. 66; Fig. 2 (level by θ) p. 68; Tables 2-3 pp. 71-72; limits pp. 75-76.
+
 ### [x] Hong, Lin & Cheng (2021) — Corrected person fit for several factors and mixed item types
-- **File:** `sources/hong_2021_person_fit_multidimensional_mixed_items.pdf`
+- **File:** `sources/person_fit_irt/hong_2021_person_fit_multidimensional_mixed_items.pdf`
 - **Citation:** Hong, M., Lin, L., & Cheng, Y. (2021). Asymptotically corrected person fit statistics for multidimensional constructs with simple structure and mixed item types. *Psychometrika, 86*(2), 464–488. https://doi.org/10.1007/s11336-021-09756-3
 - **Type & length:** Journal article (derivation, simulation, real-data example); 26 PDF pages (pp. 464–488).
 - **Used in:** planned person-fit function: the one-statistic-over-all-factors alternative (corrected l_z for several factors, simple structure).
@@ -1263,7 +1660,7 @@ Synthesis for the planned function, with the formulas and open questions:
 - **Key sections / equations / pages:** l_z mixed format Eqs. 5–9 (pp. 466–467); summed l_zm Eq. 10 (p. 467); multidimensional Eqs. 11–18 (pp. 467–468); l\*_z Eqs. 19–29 (pp. 469–470); l\*_zm Eqs. 30–46 (pp. 471–473); Tables 2–7 (pp. 478–482); Appendix A Eqs. 63–71 (pp. 486–487).
 
 ### [x] Conijn, Emons & Sijtsma (2014) — l_z-based person fit for multiscale measures
-- **File:** `sources/conijn_2014_lz_person_fit_multiscale.pdf`
+- **File:** `sources/person_fit_irt/conijn_2014_lz_person_fit_multiscale.pdf`
 - **Citation:** Conijn, J. M., Emons, W. H. M., & Sijtsma, K. (2014). Statistic lz-based person-fit methods for noncognitive multiscale measures. *Applied Psychological Measurement, 38*(2), 122–136. https://doi.org/10.1177/0146621613497568
 - **Type & length:** Journal article (simulation study and three empirical applications); 15 PDF pages (pp. 122–136).
 - **Used in:** planned person-fit function: how to combine evidence over short subscales (overall, per factor, both with FDR).
@@ -1277,7 +1674,7 @@ Synthesis for the planned function, with the formulas and open questions:
 - **Key sections / equations / pages:** method definitions pp. 123–124 (no numbered equations; l_z formulas are in an online appendix, not in the PDF); Table 1 p. 126; Table 2 p. 129; General Discussion pp. 132–133.
 
 ### [x] Drasgow, Levine & McLaughlin (1991) — Appropriateness measurement for multidimensional batteries
-- **File:** `sources/drasgow_1991_appropriateness_multidimensional_batteries.pdf`
+- **File:** `sources/person_fit_irt/drasgow_1991_appropriateness_multidimensional_batteries.pdf`
 - **Citation:** Drasgow, F., Levine, M. V., & McLaughlin, M. E. (1991). Appropriateness measurement for some multidimensional test batteries. *Applied Psychological Measurement, 15*(2), 171–191. DOI not printed in the PDF.
 - **Type & length:** Journal article (simulation and real-data study); 21 PDF pages (pp. 171–191).
 - **Used in:** planned person-fit function: origin of the multitest statistic; evidence on squared-residual indices and pooling over factors.
@@ -1291,8 +1688,22 @@ Synthesis for the planned function, with the formulas and open questions:
   - Only correlation .8 and two subtests were studied (authors' limitation, p. 188).
 - **Key sections / equations / pages:** Eqs. 5–7 (p. 173), 8–12 (pp. 173–174), 13–19 (p. 174), likelihood ratio Eqs. 20–30 (pp. 175–176); Figures 1–2 (pp. 180–181), 3 (p. 185), 4–5 (pp. 186–187).
 
+### [x] Albers, Meijer & Tendeiro (2016) — l_z\* for tests with several subtests
+- **File:** `sources/person_fit_irt/albers_2016_multiple_subtests_person_fit.pdf`
+- **Citation:** Albers, C. J., Meijer, R. R., & Tendeiro, J. N. (2016). Derivation and applicability of asymptotic results for multiple subtests person-fit statistics. *Applied Psychological Measurement, 40*(4), 274–288. https://doi.org/10.1177/0146621615622832
+- **Type & length:** Journal article (derivation and simulation study); 15 PDF pages (pp. 274–288).
+- **Used in:** planned person-fit function: combining person fit over several factors with simple structure.
+- **What to find here:**
+  - Two statistics for S subtests with binary items: l_zm*(D), pooled and then standardized, ~ N(0, 1); l_zm*(C), the sum of the subtest l_z*, ~ N(0, S), S being the variance (pp. 279–280).
+  - Design (p. 280): 4 subtests of 10, 25, 50, 100 2PL items, latent correlations .4 to 1.0, ML scores, estimated item parameters (p. 281), 100 replications of 1,000 persons.
+  - Level at .05 (Table 1, p. 282): l_zm*(C) and (D) .036–.038 with 10 items per subtest, .040–.042 with 25 or more; independent of the correlation.
+  - One l_z* over all items ignoring the subtests (Table 1): .053–.056 with 10 items per subtest, but .096 at ρ = .4 with 100; acceptable for long subtests only at correlations above about .7–.8 (p. 286).
+  - Without the correction the level is down to less than half the nominal value (p. 283; Table 2 for moments).
+  - Limits: means stay above 0 (up to 0.34 for (D) at 10 items) and the distribution is skewed (pp. 281–282, 284); no numbers for level .01, no results by trait value.
+- **Key sections / equations / pages:** l_z* Eqs. 5–8 (pp. 276–277); l_zm Eqs. 9–11 (pp. 277–278); null distributions pp. 278–280; Table 1 (p. 282), Figure 3 (p. 285).
+
 ### [x] Hong, Monroe & Falk (2020) — Person fit under model misspecification
-- **File:** `sources/hong_2020_person_fit_model_misspecification.pdf`
+- **File:** `sources/person_fit_irt/hong_2020_person_fit_model_misspecification.pdf`
 - **Citation:** Hong, S. E., Monroe, S., & Falk, C. F. (2020). Performance of person-fit statistics under model misspecification. *Journal of Educational Measurement, 57*(3), 423–442. https://doi.org/10.1111/jedm.12207
 - **Type & length:** Journal article (simulation study and two empirical examples); 21 PDF pages (JSTOR cover + pp. 423–442).
 - **Used in:** planned person-fit function: why the level must be checked conditional on the trait and why model fit matters; documentation warning.
@@ -1306,7 +1717,7 @@ Synthesis for the planned function, with the formulas and open questions:
 - **Key sections / equations / pages:** Eqs. 1–5 (pp. 425–426); Tables 2–4 (pp. 429, 430, 436); Figures 2–5 (pp. 431, 432, 434, 435); resampling scheme in note 3 (p. 440).
 
 ### [x] Meijer & Tendeiro (2012) — l_z, l_z\* and model misspecification
-- **File:** `sources/meijer_2012_lz_model_misspecification.pdf`
+- **File:** `sources/person_fit_irt/meijer_2012_lz_model_misspecification.pdf`
 - **Citation:** Meijer, R. R., & Tendeiro, J. N. (2012). The use of the l_z and l_z\* person-fit statistics and problems derived from model misspecification. *Journal of Educational and Behavioral Statistics, 37*(6), 758–766. https://doi.org/10.3102/1076998612466144
 - **Type & length:** Journal article (short commentary with empirical examples); 10 PDF pages (JSTOR cover + pp. 758–766).
 - **Used in:** planned person-fit function: documentation warning to check model and item fit first; short-scale limits of asymptotic references.
@@ -1320,8 +1731,79 @@ Synthesis for the planned function, with the formulas and open questions:
   - Results are shown as density plots only; no rejection rates are tabulated.
 - **Key sections / equations / pages:** no equations. Item parameters Tables 1–2 (pp. 761–762); distributions Fig. 1 (p. 763), Fig. 2 (p. 764); "Interpretation of Misfit" (pp. 764–765).
 
+### [x] Zhang & Walker (2008) — Missing data, person fit and trait estimation
+- **File:** `sources/person_fit_irt/zhang_2008_missing_data_person_fit.pdf`
+- **Citation:** Zhang, B., & Walker, C. M. (2008). Impact of missing data on person-model fit and person trait estimation. *Applied Psychological Measurement, 32*(6), 466–479. https://doi.org/10.1177/0146621607307692
+- **Type & length:** Journal article (simulation study); 14 PDF pages (pp. 466–479).
+- **Used in:** planned person-fit function: what to do with missing responses (use the observed items, no zero-scoring or imputation).
+- **What to find here:**
+  - 2PL, dichotomous items, MCAR; 10/20/40 items, N = 500/1000/2000, 20% of persons with missing data at 15/30/50% nonresponse, 100 replications (p. 470). Item parameters from MULTILOG on the incomplete data (p. 471). Statistics H^T and D(θ) (pp. 469–470).
+  - Four treatments: pairwise deletion (statistic from observed items), missing = incorrect, hot-deck, expected-value imputation (pp. 470–471).
+  - No Type I error rates: the criterion is the ROC area between the statistic of fitting persons with and without missing data (.5 = same distribution) (p. 472).
+  - Missing = incorrect is worst: areas about .61–.88 (read from Figs. 1–2, pp. 473–474). Pairwise deletion is near .5–.6 at 15–30% but not exact at 50% (up to about .67 for H^T with 40 items); hot-deck is similar or closer to .5 for H^T.
+  - Power against simulated cheating (10% of 1000 persons) falls as missingness rises, most with 10 items; D(θ), pairwise, 10 items: area about .93 → .85 from 0% to 50% missing (Fig. 6, p. 478).
+  - Trait RMSE: missing = incorrect about 1.0 at 50% missing; omitted about .34–.60 (read from Fig. 3, p. 475).
+  - Limit: only MCAR (p. 477); no result for MAR or not-reached items.
+- **Key sections / equations / pages:** Eqs. 1–3 (H^T, D(θ)), p. 469; design pp. 470–472; Figs. 1–2 (model-fitting persons), pp. 473–474; Figs. 5–6 (power), pp. 477–478. All figure values are read from graphs, approximate.
+
+### [x] Karabatsos (2003) — Comparing thirty-six person-fit statistics
+- **File:** `sources/person_fit_irt/karabatsos_2003_thirty_six_person_fit_statistics.pdf`
+- **Citation:** Karabatsos, G. (2003). Comparing the aberrant response detection performance of thirty-six person-fit statistics. *Applied Measurement in Education, 16*(4), 277-298. https://doi.org/10.1207/S15324818AME1604_2
+- **Type & length:** Journal article (simulation study); 23 PDF pages (publisher cover page + pp. 277-298).
+- **Used in:** planned person-fit function: background on the ranking of statistics; no critical values or levels to take over.
+- **What to find here:**
+  - 11 nonparametric and 25 parametric statistics, dichotomous Rasch data; 60 data sets of 500 persons: 5 behaviours (cheating, creative, lucky guessing, careless, random) x 5/10/25/50% aberrant x 17/33/65 items (pp. 279-284). Parameters estimated from the contaminated data (p. 284).
+  - Criterion is the area under the ROC curve only; no nominal level, type I error or detection rate at a level (pp. 284-285). Results are given only as figures (pp. 286-289), no table of values.
+  - Overall order: H^T first; D(theta), C, MCI, U3 tied second; most of the rest tied third (p. 287). Read from Figure 4, approximate: H^T .81, D(theta) .78, C, MCI, U3 .76-.77, l_z .73, G .59, G* .57.
+  - Creative and cheating respondents are hardest, careless and random easiest (p. 285; Figure 1). Detection is similar at 5-25% aberrant and collapses at 50% (p. 286; Figure 2); it rises with test length (p. 287; Figure 3, H^T about .78 at 17 items and .84 at 65).
+  - "Optimal" cut-offs from the pooled ROC: H^T <= .22, D(theta) >= .55, C >= .53, MCI >= .26, U3 >= .25 (p. 288), recommended to practitioners (pp. 288-289).
+  - Limits stated: Rasch only, simulated data, no study of sample size (p. 291). Internal inconsistency: the text gives 40,000 simulated persons (pp. 287-289), while the design and the subgroup counts (6,000, 7,500, 10,000) give 30,000.
+- **Key sections / equations / pages:** design (pp. 282-284); Figures 1-4 (pp. 286-289); common form of C, MCI, U3, Eq. 2 (p. 289); formulas of all statistics, Appendices A and B (pp. 294-298).
+
+### [x] Emons, Sijtsma & Meijer (2005) — Global, local and graphical person fit with person-response functions
+- **File:** `sources/person_fit_irt/emons_2005_person_response_functions.pdf`
+- **Citation:** Emons, W. H. M., Sijtsma, K., & Meijer, R. R. (2005). Global, local, and graphical person-fit analysis using person-response functions. *Psychological Methods, 10*(1), 101-119. https://doi.org/10.1037/1082-989X.10.1.101
+- **Type & length:** Journal article (method proposal with a real-data example, no new simulation); 19 PDF pages (pp. 101-119).
+- **Used in:** planned person-fit function: follow-up of a flagged person (where on the difficulty scale the pattern departs).
+- **What to find here:**
+  - Three steps: flag with U3; plot the kernel-smoothed person-response function (PRF: probability of a correct answer against item difficulty 1 - pi_j); test local increases with the number of Guttman errors in an item subset (pp. 102, 108-111).
+  - U3 is used only descriptively (the top 5% are selected), because its theoretical sampling distribution did not always keep the nominal level (pp. 108-109).
+  - Kernel: standard normal; bandwidth tried .05, .09, .13; .05 was too noisy (many false alarms), .13 nearly linear, .09 a compromise (p. 110). The example used .08 and .09 and a 90% jackknife envelope (p. 112).
+  - Local test: the Wilcoxon rank-sum distribution gives an upper bound of the p-value under invariant item ordering (p. 111). The type I error is often .02-.03 at .05 according to an earlier simulation (Emons, 2003; cited on p. 111).
+  - Example: RAKIT, N = 1,641, four dichotomous subtests with 50, 50, 65 and 45 items, H^T .60-.74 (p. 111); six flagged cases with PRFs and local tests (Tables 1-2, pp. 112, 117; Figures 8-10, pp. 114-116).
+  - Limits: dichotomous items; needs non-intersecting item response functions (argued robust to mild violations, pp. 106-108); auxiliary information is needed to interpret the shape (pp. 104, 117-118).
+- **Key sections / equations / pages:** U3, Eqs. 3-4 (p. 108); PRF, Eqs. 5-8 (p. 109); discrete PRF, Eqs. 9-11 (p. 110); local Guttman count, Eq. 12 (p. 111); Figures 1 (p. 103), 9 (p. 115), 10 (p. 116).
+
+### [x] Emons (2008) — Nonparametric person fit for polytomous items
+- **File:** `sources/person_fit_irt/emons_2008_nonparametric_person_fit_polytomous.pdf`
+- **Citation:** Emons, W. H. M. (2008). Nonparametric person-fit analysis of polytomous item scores. *Applied Psychological Measurement, 32*(3), 224-247. https://doi.org/10.1177/0146621607302479
+- **Type & length:** Journal article (simulation study and real-data example); 24 PDF pages (pp. 224-247).
+- **Used in:** planned person-fit function: benchmark for ordinal items, power expected on short questionnaires, a simple descriptive alternative.
+- **What to find here:**
+  - Statistics: Guttman errors over item steps G^p, its normed form G^p_N, generalized U3^p, against the standardized log-likelihood l_z^p (pp. 227-232).
+  - Design: GRM, J = 12 or 24, 3 or 5 categories (M = 2 or 4), trait variance 1.0 or 1.6; random responding, extreme response style, reversed scoring on 6 to all items; parameters from 1,000 clean persons, then 3,000 clean and 3,000 aberrant persons (pp. 228-234). Critical values are quantiles of the clean sample for all four statistics (pp. 233-234), so the level holds by construction.
+  - Random responding, alpha .05, low discrimination, G^p / G^p_N / U3^p / l_z^p: J = 12, 6 items, 5 categories .49/.43/.41/.52; J = 24, 12 items .73/.68/.63/.80; J = 24, 18 items .90/.86/.81/.93 (Table 2, p. 236). l_z^p is ahead of G^p by .01-.11 (p. 234).
+  - Extreme response style, all 12 items, alpha .05, low discrimination: 3 categories .39/.47/.55/.47, 5 categories .57/.71/.73/.60 (Table 3, p. 237): the normed statistics beat l_z^p. With 6 of 12 items all four are at or below .32.
+  - Reversed scoring, 6 of 12 items, 5 categories, low discrimination, alpha .05: .40/.30/.25/.38; all 12 items: .22/.22/.19/.18 (Table 4, p. 239).
+  - G^p depends on the sum score, G^p_N and U3^p much less; patterns with scores near the extremes were discarded (p. 234; Figure 3, p. 235). Real data: 8 four-category items, 828 persons, 153 excluded for extreme scores; 44 flagged by at least one nonparametric statistic, 23 by all three (pp. 240-241).
+- **Key sections / equations / pages:** G^p Eq. 1 (p. 227); G^p_N Eq. 2 and U3^p Eq. 3 (p. 228); l_z^p Eq. 6 (p. 232); Table 1 item parameters (p. 233); Tables 2-4 (pp. 236, 237, 239); Appendix: recursion for the maxima (pp. 243-245).
+
+### [x] Tendeiro & Meijer (2014) — Usefulness of simple nonparametric statistics
+- **File:** `sources/person_fit_irt/tendeiro_2014_nonparametric_invalid_test_scores.pdf`
+- **Citation:** Tendeiro, J. N., & Meijer, R. R. (2014). Detection of invalid test scores: The usefulness of simple nonparametric statistics. *Journal of Educational Measurement, 51*(3), 239-259. (The article's DOI is not printed; the JSTOR copy gives the stable URL https://www.jstor.org/stable/24018123.)
+- **Type & length:** Journal article (review and simulation study); 22 PDF pages (JSTOR cover page + pp. 239-259).
+- **Used in:** planned person-fit function: comparison with l_z*, effect of test length and discrimination, how to obtain critical values, advice for the help page.
+- **What to find here:**
+  - Design: 3PLM, N = 1,000; 15, 25, 40 items; low, high or mixed discrimination; 5/10/25% aberrant persons; 20/40/50% aberrant items; spuriously low, high, mixed; scattered or consecutive items; 100 replications (pp. 248-249).
+  - Critical values of the nonparametric indices: 5% quantiles from a separate clean calibration set of 10,000 persons per condition (p. 249).
+  - False positives: nominal 5% kept, except l_z* about 2% and H^T about 6% (p. 250).
+  - Scattered misfit: H^T best, then U3, C*, U1; l_z* and the probability of exceedance (15 items only) below them; CUSUM far lower (pp. 250-252). Read from Figure 1 (p. 251), approximate, high discrimination: H^T .62-.68, l_z* about .38-.46; low discrimination: about .27-.30 against .17-.21.
+  - Discrimination and test length have large effects; the share of aberrant persons has no relevant effect on the nonparametric indices but lowers l_z* (pp. 250, 252).
+  - Consecutive aberrant items: CUSUM statistics are best, especially with low to moderate discrimination; H^T catches up with high discrimination (pp. 252-255; Figure 2, p. 253). No tables of detection rates, only figures and omega-squared.
+- **Key sections / equations / pages:** C (Eq. 1) and C* (p. 241); U1, U3, H^T (p. 242); probability of exceedance, Eq. 2 (p. 243); CUSUM (pp. 244-246); design (pp. 247-249); Figures 1-2 (pp. 251, 253); guidelines (pp. 254-256).
+
 ### [x] Tendeiro, Meijer & Niessen (2016) — `PerFit` R package
-- **File:** `sources/tendeiro_2016_perfit_r_package.pdf`
+- **File:** `sources/person_fit_irt/tendeiro_2016_perfit_r_package.pdf`
 - **Citation:** Tendeiro, J. N., Meijer, R. R., & Niessen, A. S. M. (2016). PerFit: An R package for person-fit analysis in IRT. *Journal of Statistical Software, 74*(5), 1–27 (page range taken from the PDF pagination). https://doi.org/10.18637/jss.v074.i05
 - **Type & length:** Software article; 27 PDF pages (printed page = PDF page).
 - **Used in:** planned person-fit function: model for the interface (result object, simulated cut-off, flagged cases, plots, missing data) and a possible comparison target for l_z.
@@ -1335,8 +1817,28 @@ Synthesis for the planned function, with the formulas and open questions:
   - Person fit rarely identifies the cause of misfit; follow up with interviews or covariates (p. 5); check IRT model fit first (p. 4).
 - **Key sections / equations / pages:** log-likelihood Eqs. 1–2 p. 6; C, C*, U3 Eqs. 3–5 p. 7; A/D/E, H^T Eqs. 6–7 p. 8; U3^p, G^p, G^p_n Eqs. 8–10 p. 9; arguments and missing data pp. 10–12; output object pp. 12–13; `PerFit.PFS`, `PerFit.SE` p. 14; `cutoff` pp. 15–16; `flagged.resp` pp. 16–18; `summary` p. 18; `PRFplot` pp. 19–20; `plot` pp. 20–21.
 
+---
+
+## F3. Careless responding and what to do with flagged persons
+
+Folder: `sources/careless_responding/`
+
+### [x] Meade & Craig (2012) — Identifying careless responses in survey data
+- **File:** `sources/careless_responding/meade_2012_identifying_careless_responses.pdf`
+- **Citation:** Meade, A. W., & Craig, S. B. (2012). Identifying careless responses in survey data. *Psychological Methods, 17*(3), 437–455. https://doi.org/10.1037/a0028085
+- **Type & length:** Journal article (empirical study and simulation study); 19 PDF pages (pp. 437–455).
+- **Used in:** planned person-fit function: what a distance statistic finds among other carelessness indices; share of careless respondents; help-page advice.
+- **What to find here:**
+  - Study 1: N = 386 students, 1-7 items, long web survey (mainly 300 IPIP items plus other scales and bogus items). Latent profile analysis: 89% careful, 9% inconsistent, 2% long strings of one answer (Table 6, p. 445). Factor mixture model: 45 careless against 336 (p. 446). Overall about 10-12% (p. 452).
+  - Distance here is the Mahalanobis distance of the raw items, computed per broad factor (60 items) and averaged (p. 442). It correlated -.57 with even-odd consistency and with psychometric synonyms, .39 with bogus items, .10 and .22 with average and maximum LongString (Table 4, p. 444). Mean distance: careful 53.09, inconsistent 100.20, long-string 69.84 (Table 6).
+  - Predicting the careless class (Table 8, p. 447), sensitivity: psychometric synonyms 73.3%, even-odd and bogus items 64.4%, distance 31.3%, LongString 4.4%. The classes were defined with several of these indices as covariates.
+  - Study 2: 100 items (5 factors of 20), graded response model, 7 categories, N = 1,000, 100 replications; 5-20% careless, all or about 25% of items random, uniform or normal random answers (pp. 447-448).
+  - Uniform random answers: distance near perfect when all items are random (sensitivity about 99.9%, specificity 100%); 75-87% when 25% are (Table 10, p. 449). Normal (midpoint-centred) answers on all items: sensitivity .38% at 5% prevalence and 0% above; on 25% of items: 23-49% (Table 11, p. 450). Classification is by logistic regression with one index as predictor, so the cutoff is fitted to the true labels (not usable in practice; inference).
+  - Recommendations (p. 452): instructed-response items (about one per 50-100 items, at most three), even-odd consistency, maximum LongString and Mahalanobis distance together; no single index is enough. Cutoffs need judgment.
+- **Key sections / equations / pages:** indices pp. 442-443; Tables 4-8 pp. 444-447; simulation Tables 10-13 pp. 449-451; recommendations p. 452. No numbered equations.
+
 ### [x] Niessen, Meijer & Tendeiro (2016) — Detecting careless respondents
-- **File:** `sources/niessen_2016_detecting_careless_respondents.pdf`
+- **File:** `sources/careless_responding/niessen_2016_detecting_careless_respondents.pdf`
 - **Citation:** Niessen, A. S. M., Meijer, R. R., & Tendeiro, J. N. (2016). Detecting careless respondents in web-based questionnaires: Which method to use? *Journal of Research in Personality, 63*, 1–11 (no issue printed). https://doi.org/10.1016/j.jrp.2016.04.010
 - **Type & length:** Journal article (experimental data with instructed careless responding + simulation); 11 PDF pages (printed page = PDF page).
 - **Used in:** planned person-fit function: what a Mahalanobis-type and person-fit statistics detect and miss; recommended handling of flagged cases.
@@ -1349,6 +1851,20 @@ Synthesis for the planned function, with the formulas and open questions:
   - Recommendation (p. 8): quick checks with longstring (extreme cases) and response time; person fit for inconsistency; G^p sum preferred for fewer restrictions. Overall sensitivity of all methods is low.
   - Handling (p. 10): do not blindly remove; report results on the full and cleaned data; say why cases were removed; preferably preregister statistics and cut-offs.
 - **Key sections / equations / pages:** method descriptions pp. 2–5; design and cut-offs pp. 4–6; Table 1 p. 6; Tables 2–3 p. 7; Table 4 p. 8; Fig. 1 p. 9; "How should we handle careless respondents?" p. 10; Guttman-error worked example, Appendix A, pp. 10–11. No equations.
+
+### [x] Hong, Steedle & Cheng (2020) — Methods of detecting insufficient effort responding
+- **File:** `sources/careless_responding/hong_2020_insufficient_effort_responding.pdf`
+- **Citation:** Hong, M., Steedle, J. T., & Cheng, Y. (2020). Methods of detecting insufficient effort responding: Comparisons and practical recommendations. *Educational and Psychological Measurement, 80*(2), 312–345. https://doi.org/10.1177/0013164419865316
+- **Type & length:** Journal article (simulation study and applied analysis); 34 PDF pages (pp. 312–345).
+- **Used in:** planned person-fit function: power of a distance statistic against l_z and simple indices on ordinal items; masking by the share of aberrant persons.
+- **What to find here:**
+  - Indices: mean absolute difference between positive and negative items (MAD), intraindividual SD (IRV), long string, psychometric antonyms, Mahalanobis distance (MD) of the raw items, l_z with the true IRT model (pp. 315-317). Design: three-factor graded response model, 6 categories, 27/54/108 items, N = 500 and 5,000, 10/20/30% aberrant persons, 25/50/100% of items affected; middle, uniform random, reversed and same-category answers; 100 replications (pp. 319-322). Tables show only 54 items, N = 5,000.
+  - MD did not follow chi-square: on 6-category data the variance was much larger, and the chi-square cutoff flagged almost half of a clean sample in some conditions; a parametric-bootstrap cutoff at .01 was used (71.59, 118.71, 206.35 for 27, 54, 108 items; Table 3, p. 320).
+  - Random answers, sensitivity at prevalence 10/20/30% (Table 5, p. 324): MD .194/.071/.020 (25% of items), .541/.195/.041 (50%), .804/.262/.024 (100%); l_z about .47, .87, .99 at each severity, unaffected by prevalence.
+  - Same-category answers: long string 1.000 everywhere; MD .000-.137; l_z .41-.55. Middle answers: MD at most .079; l_z .15-.50. Reversed answers: MD at most .023 (Table 5).
+  - Combining MAD, IRV, long string and l_z kept specificity at .955 or above; flagging by all six went down to .865 (Tables 4-5, pp. 323-324; p. 325). Under IER at 25/50/100% of items the combined sensitivity averaged .14/.40/.76 (p. 325).
+  - Real data (N = 48,448, 108 items): flagged .146 by long string, .136 IRV, .072 MAD, .004 l_z; removing all flagged dropped 36.1% and lowered the total-score correlation with GPA from .500 to .470 (Tables 6-7, pp. 336-337; p. 337). The text also says about 33.0% (p. 338).
+- **Key sections / equations / pages:** MD and l_z definitions p. 317; cutoffs Table 3 p. 320; specificity and sensitivity Tables 4-5 pp. 323-324; validity effects pp. 326-334; discussion pp. 338-340. No numbered equations.
 
 ---
 
@@ -1371,7 +1887,7 @@ lookup table above if it introduces a new topic:
 
 ```markdown
 ### [x] Author (Year) — Short title
-- **File:** `sources/<firstauthor>_<year>_<short_title>.pdf`
+- **File:** `sources/<folder>/<firstauthor>_<year>_<short_title>.pdf`
 - **Citation:** Full bibliographic reference (include DOI/ISBN if available).
 - **Type & length:** e.g., Journal article; N pages (pp. X–Y).
 - **Used in:** Relevant `lavDiag` functions or `R/` files.

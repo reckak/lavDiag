@@ -148,7 +148,8 @@ These follow the existing code; match the surrounding file when in doubt.
 ## Reference sources (`sources/` and `dev/sources.md`)
 
 - **Storage and ignore rules:** Keep downloaded papers, books and technical
-  notes in `sources/`. Both `.gitignore` and `.Rbuildignore` exclude
+  notes in the subfolders of `sources/` (one per section of `dev/sources.md`, see
+  "Folders" there). Both `.gitignore` and `.Rbuildignore` exclude
   `sources/`; never force-add PDFs to Git or bundle them into source tarballs.
   Track the inventory and summaries in `dev/sources.md` (in English).
 - **File naming:** Use lowercase ASCII `snake_case` matching
@@ -160,6 +161,11 @@ These follow the existing code; match the surrounding file when in doubt.
   `wood_2017_generalized_additive_models_2ed.pdf`). On Windows PowerShell,
   always use `-LiteralPath` when renaming or removing raw filenames that may
   contain `[` or `]`.
+- **Folders and links:** Store every file once, in the folder of the section that
+  fits best. File names stay unique across the folders. Only `dev/sources.md` gives
+  paths; everywhere else (code comments, docs, notes) cite author and year or the
+  bare file name, so that a file can move without breaking a reference. When you
+  move a file, change its path in `dev/sources.md` in the same task.
 - **Duplicates and deletions:** Check `sources/` and `dev/sources.md` for
   duplicates before adding a file (identical PDFs downloaded at different times
   can have different hashes due to watermarks). Never delete files in
@@ -177,10 +183,11 @@ These follow the existing code; match the surrounding file when in doubt.
   `dev/sources.md` and read the relevant equations/sections in `sources/`, then
   cite exact sections or equations in code comments, `dev/architecture.md` and
   roxygen docs.
-- **Consistency check:** After changing `sources/` or `dev/sources.md`, verify
-  that every file in `sources/` matches `^[a-z0-9_]+\.pdf$`, that `sources/`
-  and `dev/sources.md` match 1:1 (no unindexed files and no broken paths), and
-  that `git check-ignore -v sources/` still ignores `sources/`.
+- **Consistency check:** After changing `sources/` or `dev/sources.md`, run the
+  check in `dev/sources.md` ("Conventions") from the main checkout. Every file must
+  match `^[a-z0-9_]+/[a-z0-9_]+\.pdf$`, `sources/` and `dev/sources.md` must match 1:1
+  (no unindexed files, no broken paths), no file name may occur twice, and
+  `git check-ignore -v sources/` must still ignore `sources/`.
 
 ## Documentation
 

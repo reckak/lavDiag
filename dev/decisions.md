@@ -1985,11 +1985,12 @@ A function for the fit of single persons is planned. The literature is summarize
 `dev/research_notes/person_fit.md`; there is no simulation study yet. Open are:
 
 - **Which reference gives the p-values for ordinal and mixed items?** Candidates are persons simulated from
-  the fitted model, replicates at the score of each person, and chi-square, which flags too few persons
-  but is preferred by Mansolf & Reise (2018, p. 97). The level has to be compared by trait value, not only
-  overall.
+  the fitted model, only those of them with similar factor scores, replicates at the score of each person that
+  are scored again, and chi-square, which flags too few persons but is preferred by Mansolf & Reise (2018, p. 97).
+  Molenaar & Hoijtink (1990, p. 102) argue against the first one, because it confuses an unusual trait value with
+  an unusual pattern. The level has to be compared by trait value, not only overall.
 - **One statistic for all factors, or also one per factor?** Conijn et al. (2014, p. 127) recommend both, with a
-  correction within the person.
+  correction within the person. For independent clusters the statistic splits exactly (Ferrando, 2009, Eq. 5, p. 113).
 - **How are the p-values corrected over persons?** The articles do not settle this for hundreds of tests.
 - **What happens with continuous items that are not normal, and with missing data?** The chi-square
   reference assumes normal data; no article studies the residual distance with missing data.
