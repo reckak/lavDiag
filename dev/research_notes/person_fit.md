@@ -4,7 +4,8 @@ Notes for a function that tests how well the responses of single persons fit a l
 function does not exist yet and nothing here is decided; the open points are listed in
 `dev/decisions.md`, "Open questions". Single articles: `dev/sources.md`, sections F1 to F3.
 
-**How far this is checked.** Subagents read 52 articles in full in December 2026 (21, then 31 more). The
+**How far this is checked.** Subagents read 62 articles in full in December 2026. Block, Reise &
+Widaman (2025) was read in the Scite database, where the numbers of the tables are missing; it is not in `sources/`. The
 formulas and passages marked (checked) and a sample of the reported numbers were compared with the PDFs a
 second time. Before a formula goes into code, read it in the article. "(inference)" marks conclusions that no
 article states.
@@ -25,7 +26,9 @@ $$d_{fi}^2 = \hat f_i'\,\Omega_{\hat f}^{-1}\hat f_i, \qquad
   total distance mixes the two. Yuan, Fung & Reise (2004, p. 163) prefer $d_r$ for this reason. The case-wise
   likelihood is the total distance plus a constant (Coffman & Millsap, 2006, Eq. 16, p. 6), so it also flags
   persons who are only extreme.
-- Regression scores do not separate them (Yuan & Hayashi, 2010, p. 338, checked; Yuan & Zhong, 2008, p. 342).
+- Regression scores do not separate them (Yuan & Hayashi, 2010, p. 338, checked; Yuan & Zhong, 2008, p. 342). With one
+  factor, the distance of the residuals from regression scores equals the total distance (Schuster & Lübbe, 2020,
+  pp. 167-168).
 - With uncorrelated errors, $d_r^2$ is the statistic *lco* of Ferrando for one factor (2007, Eq. 10, p. 488; 2010,
   Eq. 11, p. 223; proof in Mansolf & Reise, 2018, pp. 99-100) and *M-lco* for several (2009, Eq. 4, p. 112).
 - Ordinal items: Mansolf & Reise (2018, Eq. 9, p. 89, checked) take the expected distance of the latent
@@ -36,7 +39,8 @@ with `type = "resid"` ($d_r^2$) and `type = "lv"` ($d_f^2$). Checked on 2026-12-
 the Holzinger-Swineford data: both agree with the equations above, and
 $d_r^2 + d_f^2 = (x-\mu)'\Sigma^{-1}(x-\mu)$, to 1e-13. For ordinal items its code averages the *squared*
 distance by Monte Carlo (`mdist_draws = 2000`); the notation of the article leaves open whether the distance
-or its square is averaged. The values depend on the random seed.
+or its square is averaged. The values depend on the random seed. The function has to fix `method = "ML"`: with
+`method = "regression"` lavaan 0.7-4 returned neither the residual nor the total distance for the same CFA (checked).
 
 ## Reference distribution
 
@@ -45,7 +49,9 @@ approximation (Yuan & Hayashi, 2010, p. 339, checked; derivation in Ferrando, 20
 pp. 132-133). For known parameters it holds exactly and for every trait value, because the Bartlett residuals
 do not depend on the factors (inference). In simulations with non-skewed 5-point items and N from 200 to 1,000,
 means and variances were close to theory also with estimated parameters (Ferrando, 2007, Tables 2-3, pp. 495-496;
-2009, Table 7, p. 124), but neither article reports a rejection rate.
+2009, Table 7, p. 124), but neither article reports a rejection rate. Block, Reise & Widaman (2025)
+simulated 100,000 persons per condition from a four-factor model of the 10 WAIS-IV subtests with known parameters: mean,
+variance and rejection rate at .05 agreed with chi-square. In the norm sample of 2,200 persons 6.5% were rejected.
 
 It breaks down for skewed items with few categories that are analysed as continuous: the SD of *lco* was up to 2
 to 3 times the expected one (Ferrando, 2010, Table 1, p. 230), 16.95 instead of 8.25 in real data (p. 231). With a
@@ -103,15 +109,24 @@ and 8; the text on p. 121, checked, calls the fit still acceptable).
 
 ## Missing data
 
-No article covers the residual distance with missing data. Zhang & Walker (2008) compared four treatments for two
-other statistics with binary items missing completely at random. Using only the observed items was best (p. 476,
-checked) and scoring missing answers as wrong was worst. Whatever the treatment, persons with incomplete answers
-were flagged more often (p. 478, checked). The article gives areas under ROC curves, no rejection rates.
+**Continuous items.** The distance over the observed items has $p_i - q$ degrees of freedom, which differ between persons.
+Block, Reise & Widaman (2025) used exactly this with `lavPredict(mdist = TRUE)` and simulated the missing patterns of real
+patients: with 6 to 10 of 10 subtests the distribution agreed with chi-square. With 6 or 7 subtests about 25% of the
+persons had no value, mostly because a factor with two indicators lacked data.
 
-For continuous items the distance over the observed items has $p_i - q$ degrees of freedom, which differ between
-persons, as long as the observed items still identify every factor (inference). A simulated reference would have to
-repeat the missing answers of the person (inference). What lavaan returns for `mdist` with missing data has not
-been checked.
+Checked on 2026-12-29 in lavaan 0.7-4 (three factors, nine items, 0 to 4 items missing completely at random, N = 4,000,
+FIML): if a person has at least one item of every factor, the values equal the equations above for the observed items, and
+5.2% were rejected at .05. **If all items of a factor are missing, lavaan returns the distance 0, not `NA`.** Such a person
+would look like a perfect fit. The function has to return `NA` for them, or compute the distance over the other factors
+itself.
+
+**Ordinal items.** No article found. A simulated reference would have to repeat the missing answers of the person
+(inference).
+
+**Other statistics.** Zhang & Walker (2008) compared four treatments of binary items missing completely at random. Using
+only the observed items was best (p. 476, checked) and scoring missing answers as wrong was worst. Whatever the treatment,
+persons with incomplete answers were flagged more often (p. 478, checked). The article gives areas under ROC curves, no
+rejection rates.
 
 ## Aberrant persons in the sample
 
@@ -130,6 +145,15 @@ been checked.
   p. 95) knew of no robust estimator for ordinal items. Removing flagged persons and fitting again is an old
   suggestion without a guarantee (Braeken & van Laar, 2026, p. 113). Removing single conspicuous answers helped
   $l_z$ for binary items, but let the level rise to .35 in some conditions (Qiu et al., 2024, Table 3, p. 72).
+- The best evidence for fitting again is Patton et al. (2019), for $l_z^*$ and 40 binary items: fit without the flagged
+  persons, test **all** persons again, repeat until the flags are stable. With 30% of persons answering at random, false
+  positives rose from .005 to .065 (level .05) and detection from .76 to above .99 (Table 1, p. 316, checked). With less
+  extreme carelessness detection reached only .44 to .46 (Table 2, p. 330, checked). With 10% careless persons the procedure
+  flagged too many. It has not been tried with $d_r$.
+- Whether removal helps depends on the kind of carelessness. It reduced the bias of alpha and of a validity correlation under
+  random answers, but usually not under faking or extreme responding (Zijlstra et al., 2011, Table 2, p. 203; p. 205). The
+  change in global fit
+  after removal is no evidence of correct detection (inference; compare Beck et al., 2019, p. 384).
 
 ## Power, and what the statistic misses
 
@@ -145,9 +169,16 @@ been checked.
 - The same answer to every item is another kind of carelessness. The raw-item distance found at most .14 of such
   persons, the longest string all of them (Hong, Steedle & Cheng, 2020, Table 5, p. 324). Its correlation with the
   longest string was -.4 in one study (Niessen et al., 2016, Table 4, p. 8) and .22 in another (Meade & Craig, 2012,
-  Table 4, p. 444). So $d_r$ should not be expected to find it (inference).
+  Table 4, p. 444). So a large $d_r$ should not be expected to show it (inference).
+- An unusually **small** distance may point to it. In real data small misfit overlapped with long strings (phi about .5; Jones
+  et al., 2023, Table 6, p. 380), but that is agreement with another index, not a detection rate, and in their simulation the
+  groups hardly differed (Table 5, p. 379: .11 to .15). It depends on the items being keyed in one direction (inference), and
+  very consistent attentive persons have small values too. The longest string found almost all of them (AUC .999, Figure 1,
+  p. 375), so the help page should point to it.
 - Reversed answers to all items and extreme response styles are hard to find with any of the statistics compared
   by Emons (2008, Tables 3-4, pp. 237-239).
+- In real data with one instructed item as the criterion, the areas under the curve were only .51 to .66 for all statistics
+  (Beck et al., 2019, p. 380; no residual distance among them).
 
 ## Alternatives
 
@@ -174,6 +205,10 @@ the fitted model, which is what the planned function is about (inference).
 pp. 162-164; Klauer & Rettig, 1990, Eq. 1, pp. 197-198). It has one degree of freedom per additional set. It needs a
 hypothesis about the sets and does not replace a global statistic.
 
+**Existing software.** The R package `semdiag` draws the plot of $d_r$ against $d_f$ and the Q-Q plot, with robust estimates
+(Yuan & Zhang, 2012, pp. 688-696). It needs EQS syntax or the package `sem`. The article does not mention ordinal items or
+missing data. New in lavDiag would be: lavaan fits, ordinal and mixed items, a simulated reference.
+
 ## Follow-up of a flagged person
 
 1. Standardized residuals of the items (Ferrando, 2010, Eqs. 21-22, p. 225; Yuan & Hayashi, 2010, p. 347). For ordinal
@@ -186,7 +221,7 @@ hypothesis about the sets and does not replace a global statistic.
 
 ## Consequences for the function and its help page
 
-1. Take $d_r^2$ from lavaan; no own statistic is needed.
+1. Take $d_r^2$ from lavaan with `method = "ML"`; no own statistic is needed, except for persons without any item of a factor.
 2. The plot of $d_r$ against $d_f$ (Yuan & Hayashi, 2010, p. 339) can use `type = "lv"` directly.
 3. For continuous items chi-square with $p - q$ degrees of freedom; for ordinal and mixed items a simulated reference
    in which every simulated person is scored again. Which one is open.
@@ -202,24 +237,30 @@ hypothesis about the sets and does not replace a global statistic.
   scores, replicates at the person's score that are scored again.
 - Level and power by number of items, categories and factors; overall statistic against one per factor.
 - Skewed items that are analysed as continuous; non-normal latent variables.
-- Mixed items, several groups and missing data: in no article for this statistic.
+- Mixed items, several groups, and missing data with ordinal items: in no article for this statistic.
 - Shares of aberrant persons from 0 to 30%, with the model estimated from the contaminated sample.
 - Several kinds of careless answers: uniform random, around the midpoint, reversed, the same category, on some or all
   items.
+- One-pass flags against fitting again without the flagged persons.
+
+Rupp (2013) reviews the designs of 2000-2010 and gives advice for ours: decide how many and which persons, how, how many and
+which items are aberrant (p. 12); estimate from the contaminated data (p. 12); vary the share of aberrant persons, which few
+studies did (p. 13); include short scales (p. 17) and non-normal traits (pp. 16-17); report by trait level (p. 19); set the
+cut-offs so that the level holds before comparing power (pp. 19-20).
 
 ## Works not yet in `sources/`
 
-Found in the reference lists of the articles; none has been read. All but Rupp (2013) exist in the Scite database; Rupp is on the page of the journal.
+The literature is sufficient to start the simulation study. One article is still to be downloaded:
 
-| Work | Why | Priority |
-|---|---|---|
-| Rupp (2013), *Psychol. Test Assess. Model.*, 55, 3-38 (no DOI), [issue page with a free PDF](https://www.psychologie-aktuell.com/journale/psychological-test-and-assessment-modeling/currently-available/inhaltlesen/2013-1-1.html) | review of the designs of simulation studies on person fit | high |
-| Patton, Cheng, Hong & Diao (2019), *J. Educ. Behav. Stat.*, 44, 309-341, https://doi.org/10.3102/1076998618825116 | removing flagged persons and estimating again | high |
-| Zijlstra, van der Ark & Sijtsma (2011), *J. Educ. Behav. Stat.*, 36, 186-212, https://doi.org/10.3102/1076998610366263 | outliers in questionnaires, whether to remove them | medium |
-| Woods (2006), *J. Psychopathol. Behav. Assess.*, 28, https://doi.org/10.1007/s10862-005-9004-7 | effect of careless persons on a one-factor CFA | medium |
-| Kim, Reise & Bentler (2018), *Struct. Equ. Modeling*, 25, 343-358, https://doi.org/10.1080/10705511.2017.1379881 | aberrant cases and robust estimation in SEM | medium |
-| Mavridis & Moustaki (2008), *Multivar. Behav. Res.*, 43, 453-475, https://doi.org/10.1080/00273170802285909 | masking in factor analysis, forward search | medium |
-| Sijtsma & Meijer (2001), https://doi.org/10.1007/bf02294835 | only for a plot of the person-response function | low |
-| Hong & Cheng (2019), https://doi.org/10.3758/s13428-018-1150-4 | only for robust estimation in IRT | low |
-| Huang et al. (2012), https://doi.org/10.1007/s10869-011-9231-8 | more indices of careless responding | low |
-| Drasgow, Levine & Williams (1985), https://doi.org/10.1111/j.2044-8317.1985.tb00817.x; Sinharay (2016), https://doi.org/10.1111/bmsp.12067 | only if $l_z^*$ is implemented | low |
+- **Block, Reise & Widaman (2025)**, *Educ. Psychol. Meas.*, 85, 1123-1151, https://doi.org/10.1177/00131644251339444 (open access).
+  The only article found that applies $d_r^2$ through lavaan and checks its distribution with missing data.
+
+Only if a special question comes up (none has been read):
+
+| Work | Question |
+|---|---|
+| Woods (2006), https://doi.org/10.1007/s10862-005-9004-7 | effect of careless persons on a one-factor CFA |
+| Kim, Reise & Bentler (2018), https://doi.org/10.1080/10705511.2017.1379881; Mavridis & Moustaki (2008), https://doi.org/10.1080/00273170802285909; Hong & Cheng (2019), https://doi.org/10.3758/s13428-018-1150-4 | robust estimation, masking |
+| Sijtsma & Meijer (2001), https://doi.org/10.1007/bf02294835 | plot of the person-response function |
+| Huang et al. (2012), https://doi.org/10.1007/s10869-011-9231-8 | more indices of careless responding |
+| Drasgow, Levine & Williams (1985), https://doi.org/10.1111/j.2044-8317.1985.tb00817.x; Sinharay (2016), https://doi.org/10.1111/bmsp.12067 | $l_z^*$ |

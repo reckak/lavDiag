@@ -1,7 +1,7 @@
 # lavDiag reference sources
 
 Map of methodological articles, textbooks, and technical documentation stored
-in subfolders of `sources/` (129 indexed PDFs). The `sources/` directory is listed in
+in subfolders of `sources/` (139 indexed PDFs). The `sources/` directory is listed in
 `.gitignore` and `.Rbuildignore`, so copyrighted PDFs and large books stay out
 of Git and out of built package tarballs, while this index stays tracked in the
 repository.
@@ -77,16 +77,17 @@ section; the quick lookup below names it under every topic.
 | Simulated reference without refitting, cumulative and generalized residuals: `resid_reference()`, `item_plot()` | Sánchez et al. (2009), Lin et al. (2002), Holst (2015), Haberman & Sinharay (2013), Sung et al. (2025) |
 | Rank-by-rank simulated reference for ordered statistics (parallel analysis): `resid_reference()`, `hopper_plot()` | Horn (1965), Buja & Eyuboglu (1992) |
 | Person-level residuals of observed variables and latent disturbances: `augment()` | Bollen & Arminger (1991), Sánchez et al. (2009), Ferrando (2010, item residuals of one person) |
-| Person fit, residual-based Mahalanobis distance (definition, chi-square reference, one or several factors, ordinal items as in `lavPredict(mdist = TRUE)`): planned person-fit function | Yuan & Hayashi (2010), Yuan & Zhong (2008), Mansolf & Reise (2018), Yuan, Fung & Reise (2004), Ferrando (2007, 2009, 2010), Ferrando et al. (2016) |
+| Person fit, residual-based Mahalanobis distance (definition, chi-square reference, one or several factors, ordinal items as in `lavPredict(mdist = TRUE)`): planned person-fit function | Yuan & Hayashi (2010), Yuan & Zhong (2008), Mansolf & Reise (2018), Yuan, Fung & Reise (2004), Ferrando (2007, 2009, 2010), Ferrando et al. (2016), Schuster & Lübbe (2020), Yuan & Zhang (2012, R package `semdiag`) |
 | Outliers, good and bad leverage cases, masking, robust estimation, distance plots | Yuan & Zhong (2008), Yuan & Hayashi (2010), Rousseeuw & van Zomeren (1990), Yuan & Bentler (2000), Reise et al. (2016) |
 | Person fit, standardized log-likelihood $l_z$ and its corrections for estimated scores and short tests | Snijders (2001), Magis et al. (2012, tutorial), Sinharay (2016a, 2018), Gorney (2024), Gorney, Sinharay & Eckerly (2024), Reise & Widaman (1999), Sinharay (2016c, `lzstarMix`) |
 | Person fit with several factors or subtests | Ferrando (2009), Conijn et al. (2014), Albers et al. (2016), Hong, Lin & Cheng (2021), Drasgow et al. (1991), Glas & Dagohoy (2007) |
 | Person fit, choice of the reference (population, replicates at the person's score, conditional on the score, posterior predictive), level by trait value | Molenaar & Hoijtink (1990), de la Torre & Deng (2008), van Krimpen-Stoop & Meijer (1999), Sinharay (2016b), Glas & Meijer (2003), Gelman et al. (1996), Hong, Monroe & Falk (2020), Tendeiro et al. (2016, `PerFit`) |
 | Person fit, targeted tests and follow-up of a flagged person (item residuals, person-response function, invariance over item subsets) | Ferrando & Lorenzo-Seva (2016), Emons et al. (2005), Glas & Dagohoy (2007), Klauer & Rettig (1990) |
-| Person fit, nonparametric statistics and comparisons of many statistics | Karabatsos (2003), Emons (2008), Tendeiro & Meijer (2014), Meijer & Sijtsma (2001) |
+| Person fit, nonparametric statistics and comparisons of many statistics | Karabatsos (2003), Emons (2008), Tendeiro & Meijer (2014), Meijer & Sijtsma (2001), Beck et al. (2019) |
 | Person fit with missing responses; uncertainty of the item parameters | Zhang & Walker (2008); Cheng & Yuan (2010) |
-| Careless responding, aberrant persons in the sample, what to do with flagged persons | Meade & Craig (2012), Hong, Steedle & Cheng (2020), Niessen et al. (2016), Braeken & van Laar (2026), Qiu et al. (2024), Reise et al. (2016), Meijer & Tendeiro (2012) |
-| Influence of single cases on estimates and model comparisons (not the same as person fit) | Pek & MacCallum (2011), Sterba & Pek (2012), Coffman & Millsap (2006, share of a case in the chi-square) |
+| Design of a simulation study on person fit | Rupp (2013) |
+| Careless responding, aberrant persons in the sample, what to do with flagged persons | Meade & Craig (2012), Hong, Steedle & Cheng (2020), Patton et al. (2019, refitting without flagged persons), Zijlstra et al. (2007, 2011), Jones et al. (2023), Niessen et al. (2016), Braeken & van Laar (2026), Qiu et al. (2024), Reise et al. (2016), Meijer & Tendeiro (2012) |
+| Influence of single cases on estimates and model comparisons (not the same as person fit) | Pek & MacCallum (2011), Sterba & Pek (2012), Lee & Wang (1996), Poon et al. (1999, ordinal items), Coffman & Millsap (2006, share of a case in the chi-square) |
 | Local misfit beyond global fit, causes of local dependence: `resid_cor()`, `hopper_plot()` | Kyriazos & Poga (2026), Black (2026), Thoemmes et al. (2018) |
 | Maximum-type tests, multiplier bootstrap, multiplicity control: `resid_reference()`, `hopper_plot()` | Guo & Tang (2021), Maydeu-Olivares & Liu (2015, pairwise z with Bonferroni/BH), Hothorn et al. (2008), Chernozhukov et al. (2013), Fan et al. (2018), Heiny et al. (2021), Leung & Drton (2018), Smith & Cribbie (2013) |
 | Visual LVM diagnostics (`hopper_plot()` origin, trail plots, disturbance-dependence, measurement & crosshair plots): `hopper_plot()`, `modification_plot()`, `item_plot()`, `plausible_values()` | Fife et al. (2023, `flexplavaan`), Buja et al. (2009, inference from plots) |
@@ -1394,6 +1395,62 @@ Synthesis of sections F1 to F3 for the planned function, with the formulas and o
   - Limits: FIML (casewise likelihood) required; masking by clumps of cases is not detected (p. 597); no thorough study of the approximation (p. 587, note 5; p. 597).
 - **Key sections / equations / pages:** Eqs. 1–3 casewise likelihood (p. 584); Eqs. 9–13 exact deletion (p. 586); Eqs. 14–17 indCHI (pp. 586–587); Eqs. 18–19 (p. 588); person fit versus influence (pp. 583, 596); causes of influence (pp. 592–595).
 
+### [x] Schuster & Lübbe (2020) — Residual distances from Thomson and Bartlett scores
+- **File:** `sources/person_fit_distances/schuster_2020_note_residual_m_distances.pdf`
+- **Citation:** Schuster, C., & Lübbe, D. (2020). A note on residual M-distances for identifying aberrant response patterns. *British Journal of Mathematical and Statistical Psychology, 73*(1), 164–169. https://doi.org/10.1111/bmsp.12161 (the issue number is only in the publisher's download stamp)
+- **Type & length:** Journal note (algebra and a small numerical example, no simulation); 6 PDF pages (pp. 164–169).
+- **Used in:** planned person-fit function: why the residual distance uses Bartlett and not regression scores.
+- **What to find here:**
+  - One-factor model with a standardized factor and diagonal Ψ (Eq. 1, p. 165). d_si is the distance of the raw vector from μ under the model-implied Σ (Eq. 2, p. 166); d_ri is the distance of the Bartlett residuals (p. 166).
+  - Result: d_si² equals the distance of the Thomson (regression) residuals with their own covariance ΨΣ⁻¹Ψ, which has full rank (Eqs. 3–5, pp. 167–168).
+  - Numerical example with 5 items, loadings .6, Ψ = I, one residual vector at factor values 0, 1, 2: d_s = 0.221, 0.805, 1.592, d_r = 0.219 each time (Table 1, p. 167; unsquared distances).
+  - No reference distribution, degrees of freedom or cut-off is given for either distance.
+  - Recommendation (pp. 168–169): d_s if normality of the factor is assumed and extreme trait values should count as untypical; Bartlett-based d_r if the normal prior is implausible or not wanted.
+  - States that the derivation of d_s carries over to several factors (p. 168); shows nothing for mixed, ordinal or incomplete data.
+- **Key sections / equations / pages:** §2 Eqs. 1–2 (pp. 165–166); §3 d_ri (p. 166); Table 1 (p. 167); §5 Eqs. 3–5 (pp. 167–168); §6 (pp. 168–169).
+
+### [x] Yuan & Zhang (2012) — SEM diagnostics with the R package semdiag
+- **File:** `sources/person_fit_distances/yuan_2012_sem_diagnostics_semdiag.pdf`
+- **Citation:** Yuan, K.-H., & Zhang, Z. (2012). Structural equation modeling diagnostics using R package semdiag and EQS. *Structural Equation Modeling: A Multidisciplinary Journal, 19*(4), 683–702. https://doi.org/10.1080/10705511.2012.713282
+- **Type & length:** Journal article (software tutorial with two simulated data sets); 21 PDF pages (cover sheet + pp. 683–702).
+- **Used in:** planned person-fit function: existing software, plot design, cut-offs.
+- **What to find here:**
+  - Two plots: d_r (vertical) against d_f (horizontal), and a QQ plot of the ordered d_r against χ quantiles with p−q df; plus case-profile plots of mean-centred values (`semdiag.cpp`, pp. 691–696, Figs. 4–8). Distances are unsquared (χ, not χ²).
+  - Cut-offs: dashed lines at the .01 critical values of χ_q (leverage) and χ_{p−q} (outlier); `alpha = .01` is the default in `semdiag.plot` and `semdiag.summary` (pp. 691, 702). No correction for multiple testing.
+  - Robust estimation: d_f from a two-stage robust fit (Huber-type weights on the raw-data distance, then ML on the robust moments), d_r from a direct robust fit that downweights large residual distances only; `varphi = .10` by default, .05–.25 said to work (pp. 688–690, Eqs. 2–3, p. 701).
+  - Software: models in EQS syntax (EQS 6.1 needed) or through the R package `sem`; installation from the authors' repository; prediction errors can count as factors or errors (pp. 687–688, 691, 697, 701).
+  - Demonstration (n = 100, 9 indicators, 3 factors; 15 cases altered in the second data set, pp. 690–695): no case flagged in the clean data; in the altered data all 10 cases with added errors lie above the d_r line (Figs. 6a, 7a). LR with 24 df: 91.68 ML, 45.64 two-stage robust, 36.82 direct robust (p. 700). One illustration, no rates.
+  - Scope: continuous indicators in all examples; ordinal items and missing data are not mentioned at all; for several known groups apply it to each sample separately (p. 697); no diagnostics for mixtures.
+- **Key sections / equations / pages:** elements and Figs. 1–3 (pp. 685–688); robust methods and distances (pp. 688–690); plots (pp. 691–695); advice (pp. 696–697); Appendix C, function arguments (pp. 701–702).
+
+### [x] Lee & Wang (1996) — Influence of cases in covariance structure models
+- **File:** `sources/person_fit_distances/lee_1996_sensitivity_analysis_sem.pdf`
+- **Citation:** Lee, S.-Y., & Wang, S. J. (1996). Sensitivity analysis of structural equation models. *Psychometrika, 61*(1), 93–108. (No DOI printed.)
+- **Type & length:** Journal article (method with illustrative examples); 16 PDF pages (pp. 93–108).
+- **Used in:** help page of the person-fit function: influence is a different question from person fit.
+- **What to find here:**
+  - Cook's (1986) local influence with case weights in the GLS function: the largest-curvature direction h_max, one element per case (Eqs. 6, 10–15, pp. 95–97).
+  - A generalized Cook's distance for deleting one case by a one-step approximation, without refitting; also given for ML (Eqs. 26–29, pp. 98–99).
+  - It is determined only by the part of the moment residual projected onto the tangent space of σ(θ), not by the orthogonal part (p. 99).
+  - Examples: open/closed book data (n = 88, 5 variables), case 81 is most influential; 99 normal cases plus 1 from another distribution, case 100 is found (pp. 100–104, Figs. 1–4). Case 36, one of the 99, also stands out in Figs. 3–4.
+  - No cut-off or reference distribution: cases are judged from index plots. Influential cases and outliers are said not to be the same (p. 102).
+  - Also sensitivity of parameters (which parameter changes the fit most), pp. 102–106. Continuous data, covariance structure only.
+- **Key sections / equations / pages:** §2–3 Eqs. 1–15 (pp. 94–97); §4 Eqs. 16–29 (pp. 97–99); relation to the empirical influence function Eqs. 30–36 (pp. 99–100); Figs. 1–4 (pp. 101–104).
+
+### [x] Poon, Wang & Lee (1999) — Influence analysis for polytomous SEM
+- **File:** `sources/person_fit_distances/poon_1999_influence_analysis_polytomous_sem.pdf`
+- **Citation:** Poon, W.-Y., Wang, S.-J., & Lee, S.-Y. (1999). Influence analysis of structural equation models with polytomous variables. *Psychometrika, 64*(4), 461–473. (No DOI printed.)
+- **Type & length:** Journal article (method with two real-data examples); 13 PDF pages (pp. 461–473).
+- **Used in:** help page / possible later influence diagnostic for ordinal items; not part of person fit.
+- **What to find here:**
+  - The unit is a cell of the contingency table (a response pattern), not a person: its frequency f_k is perturbed (Eq. 8, p. 464; reasons pp. 461–463).
+  - Three measures: influence on thresholds and polychoric correlations (Eq. 15, p. 465), on polychorics only (Eqs. 16–18, pp. 465–466), and on structural parameters after the GLS stage (Eqs. 22–29, pp. 466–467; a term of order n^(-1/2) is omitted).
+  - Example 1 (two 5-category variables, N = 1779): cell (5,5) is most influential; adding or removing 30 of its 305 persons moves the polychoric correlation from .4017 to .4183 or .3840 (Tables 1–3, pp. 468–469).
+  - Example 2 (four 3-category items, 81 cells, N = 739, two-factor CFA): cell (2,2,2,2) dominates for all unstructured parameters, cell (1,1,1,1) for polychorics and structural parameters (pp. 470–472, Figs. 1–3).
+  - No cut-off or reference distribution; index plots only. Developed for the estimator of Lee, Poon & Bentler (1995); for other multistage estimators the matrices have to be derived anew (p. 472).
+  - Warns that treating polytomous answers as continuous and weighting single persons may show little effect when many persons share the same values (p. 472).
+- **Key sections / equations / pages:** §2 Eqs. 4–8 (pp. 463–464); §3 Eqs. 9–18 (pp. 464–466); §4 Eqs. 19–29 (pp. 466–467); Tables 1–3 (pp. 468–469).
+
 ---
 
 ## F2. Person fit in IRT: statistics and their reference distributions
@@ -1817,6 +1874,20 @@ Folder: `sources/person_fit_irt/`
   - Person fit rarely identifies the cause of misfit; follow up with interviews or covariates (p. 5); check IRT model fit first (p. 4).
 - **Key sections / equations / pages:** log-likelihood Eqs. 1–2 p. 6; C, C*, U3 Eqs. 3–5 p. 7; A/D/E, H^T Eqs. 6–7 p. 8; U3^p, G^p, G^p_n Eqs. 8–10 p. 9; arguments and missing data pp. 10–12; output object pp. 12–13; `PerFit.PFS`, `PerFit.SE` p. 14; `cutoff` pp. 15–16; `flagged.resp` pp. 16–18; `summary` p. 18; `PRFplot` pp. 19–20; `plot` pp. 20–21.
 
+### [x] Rupp (2013) — Review of simulation designs in person-fit research
+- **File:** `sources/person_fit_irt/rupp_2013_review_person_fit_simulation_design.pdf`
+- **Citation:** Rupp, A. A. (2013). A systematic review of the methodology for person fit research in Item Response Theory: Lessons about generalizability of inferences from the design of simulation studies. *Psychological Test and Assessment Modeling, 55*(1), 3–38. (No DOI printed.)
+- **Type & length:** Journal article (systematic review of methodology); 36 PDF pages (pp. 3–38; printed page = PDF page + 2).
+- **Used in:** planned person-fit function: checklist for the design of the simulation study.
+- **What to find here:**
+  - Searches work from 2000 to 2010 on unidimensional parametric and nonparametric IRT (and some factor analysis): 44 peer-reviewed sources (p. 8), 25 in the simulation tables (p. 8), 29 applied sources (p. 21). Adaptive testing and multilevel regression are not analysed in detail (p. 8).
+  - Five questions that define the generation of aberrance: how many persons, which persons, how, to how many items, to which items (p. 12). Table 1 (pp. 10–11) gives each study's values.
+  - Share of aberrant persons manipulated in only five of the reviewed simulation papers; detection falls as the share grows; in Karabatsos, 5%, 10% and 25% gave similarly high rates, 50% clearly weaker power (p. 13). Share of affected items ranges from 8% to 100% (p. 14).
+  - Common design: N = 1,000 persons in about half of the studies; only about a third vary N (p. 16). Test length about 20–60 items (p. 17). Difficulties mostly about −2 to 2, discriminations about .75 to 2 (p. 17). Normal trait is usual, about a third also use non-normal (mostly uniform); only two studies use both (p. 16).
+  - No consensus on replications (p. 18). Type I level .05 in all but one study (p. 19). Best practice for power: empirical cut-offs that hold the nominal level (pp. 19–20).
+  - Limits: the review reports ranges and advice, no pooled power figures (p. 21); it gives no recommended number of replications, share of aberrant persons or test length.
+- **Key sections / equations / pages:** no equations. Table 1 (pp. 10–11, operationalizations), Table 2 (p. 15, generating models, trait distribution, item parameters, statistics), Table 3 (pp. 22–24, applied studies); five questions p. 12; design factors pp. 16–21; discussion pp. 27–31.
+
 ---
 
 ## F3. Careless responding and what to do with flagged persons
@@ -1865,6 +1936,78 @@ Folder: `sources/careless_responding/`
   - Combining MAD, IRV, long string and l_z kept specificity at .955 or above; flagging by all six went down to .865 (Tables 4-5, pp. 323-324; p. 325). Under IER at 25/50/100% of items the combined sensitivity averaged .14/.40/.76 (p. 325).
   - Real data (N = 48,448, 108 items): flagged .146 by long string, .136 IRV, .072 MAD, .004 l_z; removing all flagged dropped 36.1% and lowered the total-score correlation with GPA from .500 to .470 (Tables 6-7, pp. 336-337; p. 337). The text also says about 33.0% (p. 338).
 - **Key sections / equations / pages:** MD and l_z definitions p. 317; cutoffs Table 3 p. 320; specificity and sensitivity Tables 4-5 pp. 323-324; validity effects pp. 326-334; discussion pp. 338-340. No numbered equations.
+
+### [x] Patton, Cheng, Hong & Diao (2019) — Iterative cleansing of careless responders with l_z*
+- **File:** `sources/careless_responding/patton_2019_detection_treatment_careless_responses.pdf`
+- **Citation:** Patton, J. M., Cheng, Y., Hong, M., & Diao, Q. (2019). Detection and treatment of careless responses to improve item parameter estimation. *Journal of Educational and Behavioral Statistics, 44*(3), 309–341. https://doi.org/10.3102/1076998618825116
+- **Type & length:** Journal article (simulation study and real-data example); 34 PDF pages with the JSTOR cover (pp. 309–341; PDF page = printed page − 307).
+- **Used in:** planned person-fit function: what contamination of the calibration sample does to level, power and item parameters, and what refitting without flagged persons gains.
+- **What to find here:**
+  - Iterative procedure (p. 313): fit the 2PL by marginal ML, estimate every person's trait (ML or WL), flag l_z* < −1.65, refit without the flagged, score and test **all** persons again; stop when at most .01 of persons change class. The one-step version flags once and refits once (the text gives −1.64 for it). The critical value is from N(0,1); nothing is simulated.
+  - Design: 40 binary items (10, 20, 30 in Study 3), N = 500 or 3,000, 100 replications. Study 1: 10% or 30% of persons answer all items at random (p = .5). Study 2: of the 10% or 30% careless, 80% give 1–10 random answers and 20% give 30–40 (pp. 314, 322, 324).
+  - Study 1, one step → iterative, false-positive rate (nominal .05) and power: 10% careless .014 → .070 and .96 → >.99; 30% careless .005 → .065 and .76 → >.99 (Table 1, p. 316).
+  - Study 2: false positives .029 → .059 (10%) and .013 → .050 (30%); power for moderately careless .23 → .33 and .14 → .30, extremely careless .97 → .98 and .93 → .99, all careless .37 → .46 and .30 → .44 (Table 2, p. 330).
+  - Contamination lowers the discriminations, most for high ones: up to about −1.5 (10%) and −2.5 (30%) in Study 1, −.75 and −1.5 in Study 2 (mean true a = 1.76; pp. 318, 320, 324), and makes their empirical SEs too small. One step is enough at 10%; at 30% only the iterative version removes the bias. At 10% the iterative one over-flags and slightly over-corrects (pp. 318–322, 327).
+  - Limits: meant for 20 items or more (power much lower below); sparse categories can stop the iterations from converging; not meant for 50% or more careless persons; 2% (10% careless) and 5 of 100 (30%) Study 1 replications did not converge and were dropped (pp. 316, 320, 331, 334–335).
+  - Real data (19 items dichotomized, N = 6,457, 5 iterations): flagged 8.39% without cleansing, 13.11% after one step, 17.39% iteratively; several discriminations rise, one from 2.27 to 2.92 to 3.95 (pp. 332–333, Table 3).
+- **Key sections / equations / pages:** Eq. 1 (2PL, p. 311), Eq. 2 (l_z, p. 311), correction for l_z* (p. 312, unnumbered), algorithm p. 313, Tables 1 (p. 316), 2 (p. 330), 3 (p. 333), Figure 9 (l_z* against the trait estimate, p. 331), Discussion pp. 334–336.
+
+### [x] Zijlstra, van der Ark & Sijtsma (2007) — Outlier scores and discordancy tests for item data
+- **File:** `sources/careless_responding/zijlstra_2007_outlier_detection_questionnaire_data.pdf`
+- **Citation:** Zijlstra, W. P., van der Ark, L. A., & Sijtsma, K. (2007). Outlier detection in test and questionnaire data. *Multivariate Behavioral Research, 42*(3), 531–555. https://doi.org/10.1080/00273170701384340
+- **Type & length:** Journal article (method proposal, ten real data sets; no simulation); 26 PDF pages with the publisher's cover (pp. 531–555; PDF page = printed page − 529).
+- **Used in:** planned person-fit function: model-free comparison statistics, and how to judge whether flagged persons change results.
+- **What to find here:**
+  - Two scores without a latent variable model: O+ (how often a person picks unpopular categories, Eqs. 1–2, p. 535) and G+ (weighted Guttman errors, Eq. 4, p. 537).
+  - Suspected cases by Tukey's fences (above Q3 + 1.5 IQR); formal test by the generalized ESD with outward consecutive testing against masking and swamping, after a Box-Cox transformation (pp. 539–542, Eqs. 5–7).
+  - Ten data sets (6–60 items, 2–7 categories, N = 425–1,641): fences flagged 0% to 8.7%; ESD found none in 14 of the 20 cases (Table 3, p. 547; p. 549).
+  - The transformation reached normality (Shapiro–Wilk) in only 3 of 20 cases, because of few distinct values, one dominant value or a flat distribution (pp. 548–551).
+  - Removing flagged cases was compared with removing as many random cases (1,000 times, 2.5th–97.5th percentile; pp. 542–543). Removal by O+ mostly lowered alpha and scalability coefficients (cases from the tails of the total score), removal by G+ mostly raised them (Table 4, p. 550).
+  - Recommendation: inspect outliers; delete only if there is a reasonable explanation that the case is not from the population; otherwise consider that the model is wrong, or use robust estimation or a transformation (p. 552). Level and detection rates are unknown (real data; p. 551).
+- **Key sections / equations / pages:** Eqs. 1–2 (p. 535), 3 (p. 535), 4 (p. 537), 5–6 (ESD and its p-value bound, p. 540), 7 (Box-Cox, p. 541), Tables 3 (p. 547) and 4 (p. 550), Discussion pp. 550–552.
+
+### [x] Zijlstra, van der Ark & Sijtsma (2011) — Can outliers be detected and should they be removed?
+- **File:** `sources/careless_responding/zijlstra_2011_outliers_questionnaire_data_removal.pdf`
+- **Citation:** Zijlstra, W. P., van der Ark, L. A., & Sijtsma, K. (2011). Outliers in questionnaire data: Can they be detected and should they be removed? *Journal of Educational and Behavioral Statistics, 36*(2), 186–212. https://doi.org/10.3102/1076998610366263
+- **Type & length:** Journal article (four simulation studies and a real-data example); 28 PDF pages with the JSTOR cover (pp. 186–212; PDF page = printed page − 184).
+- **Used in:** planned person-fit function: level and detection of the raw-item Mahalanobis distance on 5-category items, and whether removing flagged persons reduces bias.
+- **What to find here:**
+  - Six statistics: MD² of the raw items, local outlier factor (LOF), O+, G+, variance of the person's answers, count of extreme answers; all tested with the ESD, critical value 2.5758, nominal specificity .99, outward testing with mean and SD recomputed at each step (pp. 190–196).
+  - Design: graded response model, 12 items, 5 categories, a = 1.3, N = 500, 1,000 replications; 5, 10, 20% extreme, uniformly random or faking respondents (pp. 196–198).
+  - Without contaminants, mean specificity: LOF .939, E+ .960, MD² .968, G+ .973, O+ .982, variance .993 (p. 197).
+  - Detection by MD² at 5/10/20%: random .775/.744/.618, extreme .519/.468/.340, faking .085/.051/.032; G+ random .788/.764/.651; LOF random .864/.837/.619 (Table 1, p. 199). The fall with the share is attributed to masking (p. 200).
+  - Effect of contaminants without removal at 5/10/20%: bias of alpha (.836 clean) random −.017/−.036/−.077, extreme −.001/−.002/−.005; bias of the validity correlation (.459 clean) random −.016/−.034/−.066 (Table 2, p. 203).
+  - Removal by MD² reduced the bias under random answering (alpha at 20%: −.077 → −.017; validity −.066 → −.028), made it larger under extreme responding (alpha −.005 → .015) and in clean data shifted percentile ranks (mean absolute difference 0.173) and alpha (+.008) (Table 2, p. 203).
+  - Recommendation: MD² and G+ best; removal helps for random answering, usually not for faking or extreme responding, and should be avoided in regular data; the researcher decides, and robust statistics are an alternative (pp. 205–210).
+- **Key sections / equations / pages:** MD² (p. 191, unnumbered), LOF Eqs. 1–3 (pp. 191–192), O+ Eqs. 4–5 (p. 193), G+ Eqs. 6–8 (pp. 193–194), ESD Eq. 9 (p. 195), Tables 1 (p. 199), 2 (p. 203), 4 (p. 209).
+
+### [x] Beck, Albano & Smith (2019) — Person fit as an index of inattentive responding
+- **File:** `sources/careless_responding/beck_2019_person_fit_inattentive_responding.pdf`
+- **Citation:** Beck, M. F., Albano, A. D., & Smith, W. M. (2019). Person-fit as an index of inattentive responding: A comparison of methods using polytomous survey data. *Applied Psychological Measurement, 43*(5), 374–387. https://doi.org/10.1177/0146621618798666
+- **Type & length:** Journal article (empirical study, no simulation); 14 PDF pages (pp. 374–387).
+- **Used in:** planned person-fit function: caution on power in real 5-point data and on removing flagged persons.
+- **What to find here:**
+  - Statistics: H^T, U3, normed Guttman errors, l_z (graded response model, EAP scores) and total response time (pp. 376–380). No Mahalanobis or residual distance.
+  - Data: 34 five-point attitude items in four factors (10, 7, 7, 10), two online low-stakes administrations, N = 1,368 and 3,831 (p. 379).
+  - Criterion for inattention: one instructed item ("choose Choice 4"), about two thirds through (p. 379). It is a proxy (p. 385).
+  - AUC in the two administrations: H^T .66/.66; l_z .59/.61; response time .61/.57; normed Guttman .51/.52; U3 .51/.51 (p. 380). All poor or worse by the authors' scale.
+  - CFA (four factors, ML, lavaan) fit is poor throughout; full data CFI .742/.730, RMSEA .065/.066, SRMR .064/.063; without instructed-item failures .770/.749, .062/.064, .057/.058; n 1,236 to 1,111 and 3,505 to 3,176 (Table 1, p. 382).
+  - Effect of removal depends on the cut-off (Tables 1–3, pp. 382–383): l_z raised CFI in all six comparisons (.752–.866); others sometimes lowered it (e.g. U3 .618 and Guttman .642 at the max-AUC cut-off, admin 1).
+- **Key sections / equations / pages:** Eqs. 1–2 (U3, p. 376), Eq. 3 (H^T, p. 377), Eq. 4 (l_z, p. 377); method pp. 379–380; Figure 1 (ROC, p. 381); Tables 1–3 (pp. 382–383), Table 4 (cut-offs, p. 384).
+
+### [x] Jones, Wind, Tsai & Ge (2023) — Person fit and traditional indices for careless patterns
+- **File:** `sources/careless_responding/jones_2023_person_fit_traditional_careless_indices.pdf`
+- **Citation:** Jones, E. A., Wind, S. A., Tsai, C.-L., & Ge, Y. (2023). Comparing person-fit and traditional indices across careless response patterns in surveys. *Applied Psychological Measurement, 47*(5-6), 365–385. https://doi.org/10.1177/01466216231194358
+- **Type & length:** Journal article (simulation and empirical study); 21 PDF pages (pp. 365–385).
+- **Used in:** planned person-fit function: what (too) low misfit can and cannot say about repeated identical answers.
+- **What to find here:**
+  - Indices: Rasch infit and outfit MSE, polytomous l_z (partial credit model), raw-item Mahalanobis D, LongString, validity items, completion time (pp. 370–372).
+  - Simulation: PCM, 30 items, 4 categories, N = 2,000, θ ~ N(0,1), difficulties N(0, .5); careless of each of two types 0, 5, 10, 20% (total up to 40%), on 50–100% of items; constant = one random category on a consecutive block; random = new random category on random items; 100 replications (pp. 372–373).
+  - AUC, constant responders, at 5/10/20%: LongString .999; infit .893/.899/.895; outfit .870/.874/.865; l_z .769/.768/.745; Mahalanobis .750/.803/.864 (Figure 1, p. 375; text p. 378).
+  - AUC, random responders: Mahalanobis .977/.977/.970; l_z .938/.915/.835; infit .925/.902/.813; outfit .927/.903/.809; LongString .649/.650/.650 (Figure 1, p. 375).
+  - Real data: 2,049 students, 4-point teaching survey, 29 items in 7 subdomains plus 3 validity items; 16% gave the same answer to the whole scale (pp. 373, 376).
+  - Limits: two patterns only, complete data, unidimensional Rasch, cut-offs not studied (p. 381).
+- **Key sections / equations / pages:** D (p. 368), infit, outfit, l_z (p. 369), all unnumbered; Table 1 (cut-offs, p. 371); bootstrap (pp. 373–374); Figure 1 (p. 375); Tables 3–6 (pp. 377–380).
 
 ---
 

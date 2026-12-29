@@ -2051,5 +2051,10 @@ A function for the fit of single persons is planned. The literature is summarize
 - **One statistic for all factors, or also one per factor?** Conijn et al. (2014, p. 127) recommend both, with a
   correction within the person. For independent clusters the statistic splits exactly (Ferrando, 2009, Eq. 5, p. 113).
 - **How are the p-values corrected over persons?** The articles do not settle this for hundreds of tests.
-- **What happens with continuous items that are not normal, and with missing data?** The chi-square
+- **What happens with continuous items that are not normal?** The chi-square reference assumes normal data.
+- **What happens with missing data?** For continuous items chi-square with the observed items minus the factors holds in
+  the simulation of Block, Reise & Widaman (2025). lavaan 0.7-4 returns the distance 0 for persons without any item of a
+  factor, so they need a rule of their own (`NA` or the other factors only). For ordinal items nothing is known.
+- **Are persons tested once, or is the model fitted again without the flagged ones?** Fitting again restored level and power
+  of another statistic with many careless persons, but flagged too many with few (Patton et al., 2019, Table 1, p. 316).
   reference assumes normal data; no article studies the residual distance with missing data.
