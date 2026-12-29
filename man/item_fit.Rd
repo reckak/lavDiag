@@ -149,12 +149,21 @@ estimated separately in each group. Under equality constraints, a rejection does
 in which group the item deviates: an item with a misfit in the first group only was also
 rejected in the second group, in 8 to 36\% of the datasets with ordinal and 3 to 15\% with
 continuous items.
-\item \strong{Missing data are supported, but the level of the test with missing data has not been
-verified by simulation.} Every simulated dataset gets the missing values of the observed
-data, in the same cells, and an item is judged on the cases in which it is observed. The
-pattern of missing values is thus taken as given and unrelated to the responses.
-With listwise deletion (lavaan's default), the fit holds complete cases only and nothing
-is imposed.
+\item \strong{With missing data the test keeps its level, except for ordinal items with values
+missing at random.} In a second study (\code{dev/simulations/item-fit-missing}; one factor with 4
+or 6 items), 3.9 to 6.3\% of the items of correct models were rejected with complete data and
+with 15 or 30\% of the values missing completely at random. With values missing depending on
+another item (missing at random) it was 5.4 to 5.6\% for continuous items fitted with
+\code{missing = "ml"}. For ordinal items fitted with \code{missing = "pairwise"} it was 5.0 to 5.2\% with
+300 cases, but 7.6 to 8.0\% with 1000.
+\item \strong{Missing values reduce the power.} With 6 items, 1000 cases and 30\% of the values missing
+completely at random it fell from .69 and .84 to .43 and .61 for continuous items, and from .63
+and .81 to .23 and .36 for items with three categories.
+\item \strong{How missing values enter the reference.} Every simulated dataset gets the missing
+values of the observed data, in the same cells, and an item is judged on the cases in
+which it is observed. The pattern of missing values is thus taken as given and unrelated
+to the responses. With listwise deletion (lavaan's default), the fit holds complete cases
+only and nothing is imposed.
 }
 
 The RMSD is not a test. It also contains sampling error, so it is above zero for a correct

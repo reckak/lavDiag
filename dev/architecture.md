@@ -746,7 +746,10 @@ The method and its evidence: `dev/simulations/item-fit-reference/README.md`; dec
   of `plausible_values(fit, n_draws, seed)`. `furrr_options(seed = TRUE)` then gives each replicate its
   own stream; a dataset that is drawn again continues the stream of its replicate.
 - **Missing data.** `.item_fit_simulate()` sets the cells that are missing in the data to `NA`, case by
-  case. The level of the test has not been simulated for missing data.
+  case. In `dev/simulations/item-fit-missing/` (`results_actions/summary.csv`) the test kept its level
+  with data missing completely at random, and for continuous items fitted with FIML also with data
+  missing at random. For ordinal items fitted with pairwise deletion, data missing at random and
+  N = 1000, it rejected about .08 instead of .05 of the items of correct models.
 
 Time with one process and the default settings (2026-12-29, lavaan 0.7-4, Windows desktop computer, two
 measurements): 37 and 45 seconds for one factor with 6 ordinal items (three categories, N = 300, 120

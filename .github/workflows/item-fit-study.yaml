@@ -1,11 +1,20 @@
-# Runs the simulation study dev/simulations/item-fit-reference on GitHub, started by
-# hand only. A job may take 6 hours at most, so the cells are divided into chunks of
-# datasets: `plan` lists them, `run` computes one chunk per job, `merge` puts them
-# together and summarises them. See "Running on GitHub Actions" in the README of the
-# study. Inputs reach the scripts through environment variables only.
+# Runs a simulation study of the fit of single items on GitHub, started by hand only:
+# dev/simulations/item-fit-reference (default) or dev/simulations/item-fit-missing, input
+# `study`. The latter ignores the inputs `reference` and `ml` and is run with `lavaan` =
+# cran. A job may take 6 hours at most, so the cells are divided into chunks of datasets:
+# `plan` lists them, `run` computes one chunk per job, `merge` puts them together and
+# summarises them. See "Running on GitHub Actions" in the README of the study. Inputs reach
+# the scripts through environment variables only.
 on:
   workflow_dispatch:
     inputs:
+      study:
+        description: Study, a directory under dev/simulations
+        type: choice
+        options:
+          - item-fit-reference
+          - item-fit-missing
+        default: item-fit-reference
       cells:
         description: Regular expression, cells whose id matches it
         type: string
@@ -49,6 +58,7 @@ env:
   # A package that the package manager serves as source instead of a binary is then built,
   # not refused (this failed one job of the first trial, for igraph)
   PKG_INCLUDE_LINKINGTO: "TRUE"
+  STUDY_DIR: dev/simulations/${{ inputs.study }}
 
 jobs:
   plan:
@@ -82,8 +92,8 @@ jobs:
           SIM_CHUNK: ${{ inputs.chunk }}
           SIM_OUT: ${{ inputs.out }}
         run: |
-          SIM_PLAN=table Rscript dev/simulations/item-fit-reference/chunk_plan.R
-          matrix=$(Rscript dev/simulations/item-fit-reference/chunk_plan.R)
+          SIM_PLAN=table Rscript "$STUDY_DIR/chunk_plan.R"
+          matrix=$(Rscript "$STUDY_DIR/chunk_plan.R")
           echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
         shell: bash
 
@@ -136,13 +146,13 @@ jobs:
           SIM_ML: ${{ inputs.ml }}
           SIM_OUT: ${{ inputs.out }}
           SIM_LAVAAN_REF: ${{ inputs.lavaan }}
-        run: Rscript dev/simulations/item-fit-reference/run_chunk.R
+        run: Rscript "$STUDY_DIR/run_chunk.R"
         shell: bash
 
       - uses: actions/upload-artifact@v4
         with:
           name: chunk-${{ matrix.cell }}-${{ matrix.from }}-${{ matrix.to }}
-          path: dev/simulations/item-fit-reference/${{ inputs.out }}/chunks/*.rds
+          path: ${{ env.STUDY_DIR }}/${{ inputs.out }}/chunks/*.rds
           if-no-files-found: error
           retention-days: 14
           overwrite: true
@@ -164,26 +174,28 @@ jobs:
         with:
           pattern: chunk-*
           merge-multiple: true
-          path: dev/simulations/item-fit-reference/${{ inputs.out }}/chunks
+          path: ${{ env.STUDY_DIR }}/${{ inputs.out }}/chunks
 
       - name: Merge the chunks and summarise the results
         env:
           SIM_OUT: ${{ inputs.out }}
         run: |
-          Rscript dev/simulations/item-fit-reference/merge_chunks.R
-          Rscript dev/simulations/item-fit-reference/summarise.R
+          Rscript "$STUDY_DIR/merge_chunks.R"
+          Rscript "$STUDY_DIR/summarise.R"
         shell: bash
 
       - uses: actions/upload-artifact@v4
         with:
+          # Files that a study does not write (datasets.csv, units.csv, paired.csv) are skipped
           name: item-fit-${{ inputs.out }}
           path: |
-            dev/simulations/item-fit-reference/${{ inputs.out }}/*.rds
-            dev/simulations/item-fit-reference/${{ inputs.out }}/summary.csv
-            dev/simulations/item-fit-reference/${{ inputs.out }}/datasets.csv
-            dev/simulations/item-fit-reference/${{ inputs.out }}/units.csv
-            dev/simulations/item-fit-reference/${{ inputs.out }}/chunks.csv
-            dev/simulations/item-fit-reference/${{ inputs.out }}/progress.log
+            ${{ env.STUDY_DIR }}/${{ inputs.out }}/*.rds
+            ${{ env.STUDY_DIR }}/${{ inputs.out }}/summary.csv
+            ${{ env.STUDY_DIR }}/${{ inputs.out }}/datasets.csv
+            ${{ env.STUDY_DIR }}/${{ inputs.out }}/units.csv
+            ${{ env.STUDY_DIR }}/${{ inputs.out }}/paired.csv
+            ${{ env.STUDY_DIR }}/${{ inputs.out }}/chunks.csv
+            ${{ env.STUDY_DIR }}/${{ inputs.out }}/progress.log
           if-no-files-found: error
           retention-days: 14
           overwrite: true
