@@ -1405,6 +1405,28 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
 - **Decided by:** the maintainer asked for the function and agreed to a converter without a library and
   to a button that an argument turns on; the details as stated.
 
+### 57. `plot_cfa()`: symmetric arcs, and `skew`
+
+- **Date:** 2026-12-29.
+- **Decision:** arcs are symmetric. Dragging a line along its direction lets it lean to one of its ends; the
+  list for `layout` has the optional column `skew` for this, from -0.5 to 0.5.
+- **Why:** the arcs of vis.js (`curvedCW`, `curvedCCW`) lean to one end, and how much depends only on the
+  curvature: with the curvature 0.35 the control point is at 0.58 of the way between the variables,
+  with 0.8 at 0.28 and with 1 at 0. This has no meaning in a path diagram, and dragging could not
+  change it.
+- **Alternatives:** symmetric arcs without `skew`. Not chosen by the maintainer: an arc sometimes has to
+  avoid something on one side.
+- **Consequences:** the default arcs change a little; their height for a given `curvature` does not. The
+  curves of covariances in the layouts `"auto"` and `"circle"` without `curvature` (`diagonalCross` of
+  vis.js) stay as they are until they are edited.
+- **Details of the implementation**, chosen by the implementer: a dragged line stops at the symmetric
+  form within a few pixels; a straight line has no skew.
+- **Evidence:** measured in headless Chrome: all control points of a tree are at 0.5 of the way, a dragged
+  line stays within 2 pixels of the pointer, and five edited diagrams, some with a skew, are the same
+  when they are drawn from their exported code. `test-plot_cfa.R` checks the formula in R and how
+  `skew` is read.
+- **Decided by:** the maintainer; the details as stated.
+
 ## Modification indices
 
 ### 40. `modification_indices()`: p-values, power and a decision for the modification indices of lavaan

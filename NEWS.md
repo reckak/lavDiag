@@ -77,7 +77,7 @@
 * New argument `direction` for the tree: the items are below the factors (`"down"`), above them
   (`"up"`), or to the right or left of them.
 * New argument `curvature` for the arcs of the covariances, separately for those between latent
-  variables (`factors`) and all others (`residuals`).
+  variables (`factors`) and all others (`residuals`). These arcs are symmetric.
 * New argument `variances`. `"loops"` draws the variances as double-headed arrows from a variable to
   itself. `"nodes"` draws the residual variances as circles, which the residual covariances then
   connect; the variances of exogenous variables stay loops.
@@ -94,7 +94,7 @@
   longer depends on the label; a wide label gets a smaller font instead.
 * A variable that is moved with the mouse takes its residual and its intercept along.
 * Lines can be edited with the mouse too: drag a value to move it along its line, a line to change its
-  curvature, and the loop of a variance to move it around the variable. A double click restores the
+  curvature or to let it lean to one of its ends, and the loop of a variance to move it around the variable. A double click restores the
   line. The diagram looks the same as before until something is dragged.
 * New argument `export`. `TRUE` adds two buttons, which save the diagram with all changes made with the
   mouse:

@@ -53,7 +53,8 @@
 #' @section Editing the lines with the mouse:
 #' What can be dragged is highlighted under the pointer:
 #' * The value of a line moves along the line.
-#' * The line itself changes its curvature. Close to a straight line, it becomes straight.
+#' * The line itself changes its curvature. Close to a straight line, it becomes straight. Moved
+#'   along its direction, it leans to one of its ends; close to the middle, it becomes symmetric.
 #' * The loop of a variance moves around its variable, in steps of 5 degrees.
 #'
 #' A click selects a line. It then has a small circle on it that changes the curvature too, which
@@ -83,6 +84,8 @@
 #'   `"y ~ x"`, `"x1 ~~ x2"`), and any of these columns, where `NA` stands for the default:
 #'     * `curvature`, from -1 to 1. Seen from the start of the line, positive values bend it to the
 #'       left. A covariance starts at the variable that is named first.
+#'     * `skew`, from -0.5 (the curve leans to the start of the line) to 0.5 (to its end). The
+#'       default 0 is a symmetric curve. Without effect on straight lines.
 #'     * `label`, the position of the value from 0 (start of the line) to 1 (end).
 #'     * `angle` of the loop of a variance (`"x1 ~~ x1"`) in degrees: 0 is right of the variable, 90
 #'       above it.

@@ -16,7 +16,8 @@
 #' JavaScript for editing the edges with the mouse
 #'
 #' - Dragging the value of an edge moves it along the edge.
-#' - Dragging the line changes its curvature. A click selects an edge, which then has a handle
+#' - Dragging the line across its direction changes its curvature, and along its direction its skew,
+#'   i.e. to which end the curve leans. A click selects an edge, which then has a handle
 #'   for the same purpose, because the value can cover most of a short line.
 #' - Dragging a loop, or its value, moves it around the variable.
 #' - A double click restores the edge.
@@ -27,7 +28,8 @@
 #'
 #' The function replaces the event listeners of this one network and calls the original ones for
 #' everything that does not belong to an edge. The curvature is written to the data of the edge in
-#' the form of `.set_curvature()`. vis.js draws the value always at the middle of the edge;
+#' the form of `.set_curvature()`. The curves `curvedCW` and `curvedCCW` of vis.js are not symmetric;
+#' `net.lavDiagVia()` replaces their control point in every edge, also without edits. vis.js draws the value always at the middle of the edge;
 #' `drawLabel()` of every edge therefore runs with another `getPoint(0.5)`.
 #'
 #' `net.lavDiagEdits` keeps the edits by variables and operator, not by the id of the edge, because
@@ -68,12 +70,36 @@
       out.lavDiagOriginal = item.lavDiagOriginal ||
         {smooth: item.smooth, selfReference: item.selfReference};
       if (edit.smooth) out.smooth = edit.smooth;
+      if (edit.skew !== undefined && typeof out.smooth === 'object') {
+        out.smooth = Object.assign({}, out.smooth, {skew: edit.skew});
+      }
       if (edit.angle !== undefined) {
         out.selfReference = Object.assign({}, item.selfReference, {angle: edit.angle});
       }
       return out;
     };
     // Curvature from -1 to 1, positive for 'curvedCW'
+    // Curves of vis.js lean to one of the variables, because the position of their control point is
+    // measured from the start of the line. Here it is above the middle, or moved from there by
+    // `skew`: -0.5 is above the start of the line and 0.5 above its end. The height is that of vis.js,
+    // as a share of the distance between the variables. See also .edge_points()
+    function heightOf(bend) { return (0.5 + Math.abs(bend) / 2) * Math.sin(bend * Math.PI / 2); }
+    net.lavDiagVia = function(from, to, smooth) {
+      var dx = to.x - from.x, dy = to.y - from.y, along = 0.5 + (smooth.skew || 0),
+          height = heightOf(smooth.type === 'curvedCCW' ? -smooth.roundness : smooth.roundness);
+      return {x: from.x + along * dx + height * dy, y: from.y + along * dy - height * dx};
+    };
+    function useVia(edge) {
+      var type = edge.edgeType, original = type._getViaCoordinates;
+      if (!original || type.lavDiagVia) return;
+      type.lavDiagVia = true;
+      type._getViaCoordinates = function() {
+        var smooth = type.options.smooth, edit = edits[edge.lavDiagKey];
+        if (smooth.type !== 'curvedCW' && smooth.type !== 'curvedCCW') return original.call(type);
+        return net.lavDiagVia(edge.from, edge.to, {type: smooth.type, roundness: smooth.roundness,
+                                                   skew: edit && edit.skew});
+      };
+    }
     function smoothOf(bend) {
       return {enabled: bend !== 0, type: bend < 0 ? 'curvedCCW' : 'curvedCW',
               roundness: Math.abs(bend)};
@@ -81,6 +107,7 @@
     (start.edits || []).forEach(function(given) {
       var edit = {};
       if (given.curvature !== undefined) edit.smooth = smoothOf(given.curvature);
+      if (given.skew !== undefined) edit.skew = given.skew;
       if (given.label !== undefined) edit.label = given.label;
       if (given.angle !== undefined) edit.angle = given.angle;
       edits[JSON.stringify([given.from, given.op, given.to])] = edit;
@@ -91,6 +118,7 @@
       edits[edge.lavDiagKey] = Object.assign({}, edits[edge.lavDiagKey], edit);
       if (edit.label === undefined) {
         data.edges.update(net.lavDiagEdited(data.edges.get(edge.id)));
+        useVia(edge);
       }
       redraw();
     }
@@ -98,6 +126,7 @@
       var original = data.edges.get(edge.id).lavDiagOriginal;
       delete edits[edge.lavDiagKey];
       if (original) data.edges.update(Object.assign({id: edge.id}, original));
+      useVia(edge);
       redraw();
     }
 
@@ -108,6 +137,7 @@
     }
     net.on('beforeDrawing', function() {
       Object.values(net.body.edges).forEach(function(edge) {
+        useVia(edge);
         if (edge.lavDiagKey) return;
         var item = data.edges.get(edge.id), drawLabel = edge.drawLabel;
         if (!item) return;
@@ -158,42 +188,18 @@
       return {along: ((point.x - a.x) * dx + (point.y - a.y) * dy) / (size * size),
               side: ((point.x - a.x) * dy - (point.y - a.y) * dx) / size};
     }
-    // Distance `side` of a line at the position `along`
-    function sideAt(edge, points, along) {
-      var a = relative(edge, points[0]), b;
-      for (var i = 1; i < points.length; i++, a = b) {
-        b = relative(edge, points[i]);
-        if (b.along >= along) {
-          return a.side + (b.side - a.side) * clamp((along - a.along) / (b.along - a.along || 1), 0, 1);
-        }
-      }
-      return a.side;
+    // Control point with which the line goes through a point at the position t
+    function viaFor(edge, t, point) {
+      var a = edge.edgeType.getPoint(0), b = edge.edgeType.getPoint(1), u = 1 - t;
+      return {x: (point.x - u * u * a.x - t * t * b.x) / (2 * t * u),
+              y: (point.y - u * u * a.y - t * t * b.y) / (2 * t * u)};
     }
-    // The line with another curvature, from -1 to 1 and positive for 'curvedCW'; see .edge_points()
-    function curve(edge, bend) {
-      var a = edge.edgeType.getPoint(0), b = edge.edgeType.getPoint(1), out = [],
-          dx = edge.to.x - edge.from.x, dy = edge.to.y - edge.from.y,
-          size = (0.5 + Math.abs(bend) / 2) * Math.hypot(dx, dy),
-          angle = Math.atan2(-dy, dx) + (0.5 + bend / 2) * Math.PI,
-          via = {x: edge.from.x + size * Math.sin(angle), y: edge.from.y + size * Math.cos(angle)};
-      for (var i = 0, t, u; i <= 40; i++) {
-        t = i / 40;
-        u = 1 - t;
-        out.push({x: u * u * a.x + 2 * t * u * via.x + t * t * b.x,
-                  y: u * u * a.y + 2 * t * u * via.y + t * t * b.y});
-      }
-      return out;
-    }
-    // Curvature with which the line has the distance `side` at the position `along`
-    function bendFor(edge, along, side) {
+    // Curvature for this height of the control point
+    function bendFor(height) {
       var low = -1, high = 1;
-      for (var i = 0; i < 12; i++) {
+      for (var i = 0; i < 20; i++) {
         var bend = (low + high) / 2;
-        if (sideAt(edge, curve(edge, bend), along) < side) {
-          low = bend;
-        } else {
-          high = bend;
-        }
+        if (heightOf(bend) < height) low = bend; else high = bend;
       }
       return round((low + high) / 2);
     }
@@ -306,8 +312,6 @@
     function loopAngle(edge, point) {
       return Math.atan2(edge.from.y - point.y, point.x - edge.from.x);
     }
-    // Near its ends, the line hardly moves with the curvature
-    function middle(edge, point) { return clamp(relative(edge, point).along, 0.2, 0.8); }
     function grab(target, point) {
       var edge = target.edge;
       drag = {key: edge.lavDiagKey, part: target.part};
@@ -320,8 +324,14 @@
         drag.low  = Math.max(0.05, free.length ? free[0] : 0);
         drag.high = Math.min(0.95, free.length ? free[free.length - 1] : 1);
       } else {
-        // The line follows the pointer, at the distance that it had at first
-        drag.offset = sideAt(edge, pointsOf(edge), middle(edge, point)) - relative(edge, point).side;
+        // The grabbed point of the line follows the pointer; near the ends, it could hardly move
+        var edit = edits[edge.lavDiagKey], p;
+        drag.at = clamp(closestAt(edge, point), 0.25, 0.75);
+        p = edge.edgeType.getPoint(drag.at);
+        drag.dx = p.x - point.x;
+        drag.dy = p.y - point.y;
+        // Other lines than these curves start symmetric
+        drag.skew = (edit && edit.skew || 0) - relative(edge, viaFor(edge, drag.at, p)).along;
       }
     }
     function move(point) {
@@ -336,9 +346,13 @@
             p = edge.edgeType.getPoint(at), m = edge.edgeType.getPoint(0.5);
         change(edge, {label: Math.hypot(p.x - m.x, p.y - m.y) < near ? 0.5 : round(at)});
       } else {
-        var side = relative(edge, point).side + drag.offset,
-            bend = Math.abs(side) < near ? 0 : bendFor(edge, middle(edge, point), side);
-        change(edge, {smooth: smoothOf(bend)});
+        // Across the line: its curvature. Along the line: its skew, with a stop at the symmetric curve.
+        var via = relative(edge, viaFor(edge, drag.at, {x: point.x + drag.dx, y: point.y + drag.dy})),
+            size = Math.hypot(edge.to.x - edge.from.x, edge.to.y - edge.from.y) || 1,
+            share = 2 * drag.at * (1 - drag.at), skew = clamp(via.along + drag.skew, -0.5, 0.5),
+            bend = Math.abs(via.side) * share < near ? 0 : bendFor(via.side / size);
+        if (bend === 0 || Math.abs(skew) * size * share < 2 * near) skew = 0;
+        change(edge, {smooth: smoothOf(bend), skew: round(skew)});
       }
     }
 
