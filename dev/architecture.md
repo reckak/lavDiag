@@ -917,7 +917,7 @@ builds a table with one row per point (`.hopper_plot_data()`, `.mi_plot_data()`)
 ### Interactive plots
 
 `hopper_plot()`, `modification_plot()` and `resid_qq()` have the arguments `interactive` and `labels`
-(`dev/decisions.md`, entry 56). The code is in `plot_interactive.R`. The plot is the same ggplot in both
+(`dev/decisions.md`, entry 57). The code is in `plot_interactive.R`. The plot is the same ggplot in both
 versions; only the layer of the points and the class of the result differ.
 
 1. `.plot_check_interactive()` runs with the checks of the arguments. It returns the labels
