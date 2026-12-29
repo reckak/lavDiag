@@ -68,6 +68,30 @@
   out
 }
 
+#' Check `colors` of plot_cfa()
+#'
+#' @return Hexadecimal codes with the names `positive` and `negative`.
+#' @noRd
+#' @keywords internal
+.check_colors <- function(colors) {
+  sides <- c("positive", "negative")
+  if (!is.character(colors) || length(colors) != 2L || anyNA(colors) ||
+      (!is.null(names(colors)) && !setequal(names(colors), sides))) {
+    rlang::abort(paste0(
+      "`colors` must be two colors, for positive and for negative values, without names or with ",
+      "the names \"positive\" and \"negative\"."
+    ))
+  }
+  if (is.null(names(colors))) names(colors) <- sides
+  # The browser does not know all color names of R
+  vapply(colors[sides], function(color) {
+    rgb <- tryCatch(grDevices::col2rgb(color), error = function(e) {
+      rlang::abort(paste0("`colors` contains \"", color, "\", which is not a color in R."))
+    })
+    grDevices::rgb(rgb[1], rgb[2], rgb[3], maxColorValue = 255)
+  }, character(1))
+}
+
 #' Check a TRUE/FALSE argument
 #' @noRd
 #' @keywords internal
@@ -173,6 +197,8 @@
       });
       (net.lavDiagGroups || []).forEach(function(group) {
         group.edges.forEach(function(edge) {
+          // With what was changed with the mouse
+          edge = net.lavDiagEdited(edge);
           var a = net.body.nodes[edge.from], b = net.body.nodes[edge.to], px, py;
           if (edge.hidden || !a || !b) return;
           if (a === b) {
@@ -328,7 +354,7 @@
     }
     // Later edges are drawn on top, so they win ties. edgeIndices has no hidden edges.
     function closest(distance, limit, point) {
-      var found;
+      var found = null;
       net.body.edgeIndices.forEach(function(id) {
         var edge = net.body.edges[id];
         if (!edge.connected) return;
@@ -341,18 +367,35 @@
       return found;
     }
 
+    function isCircle(node) { return node.options.shape === 'circle'; }
+    function isInCircle(node, point) {
+      return Math.hypot(point.x - node.x, point.y - node.y) < node.shape.radius;
+    }
+
+    // Also for .js_edit_edges(): the edge at a point, and whether it is its value or its line
+    net.lavDiagEdgeAt = function(point, limit) {
+      var edge = closest(toLabel, 3, point);
+      if (edge) return {edge: edge, part: 'label'};
+      edge = closest(toLine, limit, point);
+      return edge && {edge: edge, part: 'line'};
+    };
+    // nodeIndices has no hidden nodes
+    net.lavDiagNodeAt = function(point) {
+      var box = {left: point.x, right: point.x, top: point.y, bottom: point.y};
+      return net.body.nodeIndices.some(function(id) {
+        var node = net.body.nodes[id];
+        return isCircle(node) ? isInCircle(node, point) : node.isOverlappingWith(box);
+      });
+    };
+
     ['_checkShowPopup', '_checkHidePopup'].forEach(function(name) {
       var original = handler[name];
       handler[name] = function(pointer) {
         var point = net.canvas.DOMtoCanvas(pointer), edges = Object.values(net.body.edges),
-            circles = Object.values(net.body.nodes).filter(function(node) {
-              return node.options.shape === 'circle';
-            }),
-            target = closest(toLabel, 3, point) || closest(toLine, 10, point);
-        function isTarget() { return this === target; }
-        function inCircle() {
-          return Math.hypot(point.x - this.x, point.y - this.y) < this.shape.radius;
-        }
+            circles = Object.values(net.body.nodes).filter(isCircle),
+            target = net.lavDiagEdgeAt(point, 10);
+        function isTarget() { return target !== null && this === target.edge; }
+        function inCircle() { return isInCircle(this, point); }
         edges.forEach(function(edge) { edge.isOverlappingWith = isTarget; });
         circles.forEach(function(node) { node.isOverlappingWith = inCircle; });
         try {

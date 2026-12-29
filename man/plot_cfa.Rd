@@ -14,7 +14,8 @@ plot_cfa(
   variances = "none",
   covariances = TRUE,
   intercepts = FALSE,
-  groups = "separate"
+  groups = "separate",
+  colors = c("black", "black")
 )
 }
 \arguments{
@@ -49,6 +50,12 @@ one number for all covariances, or a named vector with \code{factors} and/or \co
 \item{groups}{How to show the groups of a multi-group model: \code{"separate"} (default), one
 diagram for each group, or \code{"tabs"}, one diagram with a tab for each group. Without effect
 for single-group models. See \emph{Groups}.}
+
+\item{colors}{Two colors for the lines of positive and of negative estimates, in this order or
+with the names \code{positive} and \code{negative}. They apply to loadings, weights of composites,
+regressions and covariances. Any color of R (see \code{\link[grDevices:colors]{grDevices::colors()}}) or hexadecimal code;
+transparency is ignored, because it shows the size of the estimate. Default
+\code{c("black", "black")}.}
 }
 \value{
 A list of \pkg{visNetwork} \code{htmlwidget}s:
@@ -110,6 +117,23 @@ intercept along, but not the variables it is connected with. A residual or an in
 also be moved alone and then keeps its new place next to the variable.
 }
 
+\section{Editing the lines with the mouse}{
+
+What can be dragged is highlighted under the pointer:
+\itemize{
+\item The value of a line moves along the line.
+\item The line itself changes its curvature. Close to a straight line, it becomes straight.
+\item The loop of a variance moves around its variable, in steps of 5 degrees.
+}
+
+A click selects a line. It then has a small circle on it that changes the curvature too, which
+helps with short lines that are mostly covered by their value. A double click restores a line.
+On a touch screen, tap a line to select it before you drag it.
+
+As with moved variables, these changes are only in the displayed diagram: they are not returned to
+R, and a new call of \code{plot_cfa()} starts again.
+}
+
 \section{Curvature}{
 
 In the tree, covariances and regressions between variables of the same row are arcs with the
@@ -144,7 +168,7 @@ tooltips. The model needs a mean structure.
 }
 
 All values follow \code{standardized}. The arrows of variances and intercepts have a constant
-width.
+width and are always black.
 }
 
 \section{Groups}{
@@ -156,8 +180,8 @@ variables of all groups.
 
 With \code{groups = "tabs"}, one diagram shows the groups in turn. The tabs above it change the
 group; with the keyboard, use the arrow keys, Home and End. The positions of the nodes, the
-zoom and the visible part of the diagram stay the same, and a node that was moved in one
-group is at the same place in all others. The separate diagrams of \code{groups = "separate"}
+zoom and the visible part of the diagram stay the same, and a node or a line that was changed
+in one group is the same in all others. The separate diagrams of \code{groups = "separate"}
 start with the same layout, but nodes are moved in each of them independently.
 }
 
@@ -180,6 +204,9 @@ plot_cfa(fit, standardized = "std.all", direction = "right",
 
 # Connected variables close to each other, instead of rows
 plot_cfa(fit, standardized = "std.all", layout = "auto")
+
+# Colors for positive and negative values
+plot_cfa(fit, standardized = "std.all", colors = c("steelblue4", "firebrick"))
 
 # Complete path diagram with residual variances and intercepts
 fit <- lavaan::cfa(

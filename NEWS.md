@@ -88,9 +88,15 @@
   tab for each group. Positions, zoom and pan stay when the group changes, and a node that is
   moved in one group moves in all others too. The default `"separate"` returns one diagram per
   group, as before.
+* New argument `colors`: two colors for the lines of positive and of negative loadings, regressions
+  and covariances, e.g. `c("steelblue4", "firebrick")`. Both are black by default.
 * The circles of all latent variables have the same size, a little larger than before. The size no
   longer depends on the label; a wide label gets a smaller font instead.
 * A variable that is moved with the mouse takes its residual and its intercept along.
+* Lines can be edited with the mouse too: drag a value to move it along its line, a line to change its
+  curvature, and the loop of a variance to move it around the variable. A double click restores the
+  line. The diagram looks the same as before until something is dragged. The changes are not
+  returned to R.
 * **The coordinates are now reproducible.** They were random and differed between two calls with the
   same model. `set.seed()` therefore no longer changes them, and `plot_cfa()` no longer uses random
   numbers of the session.

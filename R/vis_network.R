@@ -49,5 +49,8 @@
     # fallback only when x/y are missing
     g <- g |> visNetwork::visIgraphLayout()
   }
-  htmlwidgets::onRender(g, .js_edge_tooltips())
+  has_loops <- "selfReference.size" %in% names(edges)
+  g |>
+    htmlwidgets::onRender(.js_edge_tooltips()) |>
+    htmlwidgets::onRender(.js_edit_edges(), data = if (has_loops) .loop_angles())
 }

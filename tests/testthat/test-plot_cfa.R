@@ -82,7 +82,7 @@ pc_side <- function(w, edge) {
 
 # Data of the tabs: label, title, nodes and edges of every group
 pc_tabs <- function(w) {
-  lapply(w[[1]]$jsHooks$render[[2]]$data, function(g) {
+  lapply(w[[1]]$jsHooks$render[[3]]$data, function(g) {
     for (k in c("nodes", "edges")) {
       g[[k]] <- as.data.frame(lapply(g[[k]], unclass), check.names = FALSE)
     }
@@ -334,6 +334,10 @@ test_that("invalid arguments are errors", {
   expect_error(plot_cfa(fit, covariances = NA), "`covariances` must be TRUE or FALSE")
   expect_error(plot_cfa(fit, intercepts = "yes"), "`intercepts` must be TRUE or FALSE")
   expect_error(plot_cfa(fit, groups = "both"), "should be one of")
+  for (bad in list("red", c("red", NA), c(1, 2), c(plus = "red", minus = "blue"))) {
+    expect_error(plot_cfa(fit, colors = bad), "`colors` must be two colors")
+  }
+  expect_error(plot_cfa(fit, colors = c("red", "reddd")), "reddd")
 })
 
 test_that("a factor without indicators and circular loadings do not break the rows", {
@@ -375,9 +379,11 @@ test_that("tabs show the values of every group in one widget", {
   w <- pc_plot("groups", standardized = "std.all", layout = "tree", variances = "nodes",
                intercepts = TRUE, groups = "tabs")
   expect_length(w, 1)
-  # Both kinds of diagrams correct the tooltips of the edges (their effect needs a browser)
+  # Both kinds of diagrams correct the tooltips of the edges and let the user edit them (their
+  # effect needs a browser)
   for (p in c(sep, w)) {
     expect_identical(p$jsHooks$render[[1]]$code, .js_edge_tooltips(), ignore_attr = TRUE)
+    expect_identical(p$jsHooks$render[[2]]$code, .js_edit_edges(), ignore_attr = TRUE)
   }
   tabs <- pc_tabs(w)
   expect_identical(vapply(tabs, `[[`, "", "label"), lavaan::lavInspect(fit, "group.label"))
@@ -547,6 +553,23 @@ test_that("variances, intercepts and covariances do not change the rest", {
   expect_identical(sum(loops$op == "~~"), 12L)
 })
 
+test_that("colors show the sign of loadings, weights, regressions and covariances", {
+  skip_on_cran()
+  for (name in c("mimic", "composite", "cfa")) {
+    e <- pc_edges(pc_plot(name, colors = c("steelblue4", "#FF000080"), variances = "loops",
+                          intercepts = TRUE))
+    paths <- e$from != e$to & e$op != "~1"
+    expect_true(any(e$est[paths] < 0))
+    # steelblue4 is a color name of R that browsers do not know
+    expect_identical(e$color.color,
+                     ifelse(!paths, "#000000", ifelse(e$est < 0, "#FF0000", "#36648B")))
+  }
+  named <- c(negative = "#FF0000", positive = "steelblue4")
+  expect_identical(.check_colors(named), c(positive = "#36648B", negative = "#FF0000"))
+  # The default changes nothing in the data of the diagram
+  expect_false("color.color" %in% names(pc_edges(pc_plot("cfa"))))
+})
+
 test_that("attached nodes in the tree are on the free side and do not overlap", {
   skip_on_cran()
   for (d in c("down", "left")) {
@@ -581,6 +604,13 @@ test_that("loops point to the free side", {
   # The factor is above the items; vis.js measures the angle counterclockwise from the right
   expect_equal(sin(e["F2 ~~ F2", "selfReference.angle"]), 1)
   expect_equal(sin(e["c1 ~~ c1", "selfReference.angle"]), -1)
+  # Only diagrams with loops have the table of angles for dragging them: the same directions as
+  # asked for, in steps of 5 degrees, with full turns added
+  angles <- function(...) plot_cfa(pc_fit("small"), ...)[[1]]$jsHooks$render[[2]]$data
+  expect_null(angles())
+  for (a in angles(variances = "loops")) {
+    expect_equal((a * 180 / pi) %% 360, seq(0, 355, by = 5))
+  }
   # A loop next to residual nodes of other factors
   e <- pc_edges(pc_plot("second", layout = "tree", variances = "nodes"))
   expect_equal(sin(e["g ~~ g", "selfReference.angle"]), 1)
