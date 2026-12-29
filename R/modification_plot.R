@@ -81,7 +81,8 @@
 #'
 #' @return A `ggplot2` object. A caption describes the lines and the points; remove it with
 #'   `+ ggplot2::labs(caption = NULL)`. A model without parameters to show, for example a
-#'   saturated one, is an error.
+#'   saturated one, is an error. The *p* in the caption is italic unless you change the theme element
+#'   `plot.caption` or add a complete theme such as [ggplot2::theme_bw()].
 #'
 #'   With `interactive = TRUE`, an HTML widget of class `girafe`. Its tooltips show the numbers
 #'   of [modification_indices()] for the parameter: the index, the p-values, the EPC with its
@@ -172,8 +173,9 @@ modification_plot <- function(fit, y = c("mi", "epc"), op = NULL, n_max = 15, ti
   if (interactive) {
     df$tooltip <- .mi_tooltip(df, p_adjust, level, labels, multi_group = "group" %in% names(tab))
   }
-  p <- .mi_plot_draw(df, y, level, corrected = p_adjust != "none") +
-    ggplot2::labs(caption = .mi_plot_caption(df, tab, y, p_adjust, level))
+  p <- .mi_plot_draw(df, y, level, corrected = p_adjust != "none") |>
+    .plot_add_caption(.mi_plot_caption(df, tab, y, p_adjust, level),
+                      if (interactive) .tooltip_glossary(df$tooltip, p_adjust))
   if (!is.null(title)) p <- p + ggplot2::labs(title = title)
   if (interactive) .plot_widget(p, length(unique(df$group))) else p
 }

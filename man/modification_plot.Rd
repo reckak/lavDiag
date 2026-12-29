@@ -68,7 +68,8 @@ a label are shown by name only. Not used with \code{interactive = FALSE}.}
 \value{
 A \code{ggplot2} object. A caption describes the lines and the points; remove it with
 \code{+ ggplot2::labs(caption = NULL)}. A model without parameters to show, for example a
-saturated one, is an error.
+saturated one, is an error. The \emph{p} in the caption is italic unless you change the theme element
+\code{plot.caption} or add a complete theme such as \code{\link[ggplot2:theme_bw]{ggplot2::theme_bw()}}.
 
 With \code{interactive = TRUE}, an HTML widget of class \code{girafe}. Its tooltips show the numbers
 of \code{\link[=modification_indices]{modification_indices()}} for the parameter: the index, the p-values, the EPC with its
@@ -151,8 +152,9 @@ is an extension of this package, not their proposal.
 With \code{interactive = TRUE} the plot is an HTML widget, made with the package ggiraph. A
 tooltip appears when the mouse pointer is at a point. It shows the full names of the variables, their
 labels (argument \code{labels}), in multi-group models the group, and the rounded statistics
-of the point. The buttons below the plot zoom it and save it as a picture. The plot shrinks if
-the window is too low for it, so that all of it can be seen without scrolling.
+of the point. The text on the left below the plot explains the abbreviations in the tooltips.
+The buttons below it zoom the plot and save it as a picture. The plot shrinks if the window is
+too low for it, so that all of it can be seen without scrolling.
 \itemize{
 \item The tooltips need HTML output: the Viewer of RStudio, a web browser or an HTML
 report. Use \code{interactive = FALSE} for static formats such as PDF and Word.

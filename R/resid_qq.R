@@ -238,7 +238,8 @@
 #' @inheritParams hopper_plot
 #'
 #' @return A `ggplot2` object. With a reference, its data are the plotted points with the
-#'   median and the limits of the band.
+#'   median and the limits of the band. The *p* in the caption is italic unless you change the
+#'   theme element `plot.caption` or add a complete theme such as [ggplot2::theme_bw()].
 #'
 #'   With `interactive = TRUE`, an HTML widget of class `girafe`. Every point has a tooltip,
 #'   also those without a label in the plot. It shows the residual correlation, its standard
@@ -337,8 +338,9 @@ resid_qq <- function(fit, n = 5, title = NULL,
     }
     # panels in the order of the model
     if (multi_group) ref$group <- factor(ref$group, levels = .resid_ref_groups(fit))
-    p <- .resid_qq_plot_band(ref, n, multi_group) +
-      ggplot2::labs(caption = .resid_qq_caption(reference, level, ref$p_value[1], multi_group))
+    p <- .resid_qq_plot_band(ref, n, multi_group) |>
+      .plot_add_caption(.resid_qq_caption(reference, level, ref$p_value[1], multi_group),
+                        if (interactive) .tooltip_glossary(ref$tooltip, "holm"))
     if (!is.null(title)) p <- p + ggplot2::labs(title = title)
     return(if (interactive) .plot_widget(p, length(unique(ref$group))) else p)
   }
@@ -386,7 +388,8 @@ resid_qq <- function(fit, n = 5, title = NULL,
     }
 
     if (!is.null(title)) p <- p + ggplot2::labs(title = title)
-    return(if (interactive) .plot_widget(p, 1L) else p)
+    if (!interactive) return(p)
+    return(.plot_widget(.plot_add_caption(p, NULL, .tooltip_glossary(r2$tooltip, "holm")), 1L))
   }
 
   # multi-group, panels in the order of the model
@@ -419,5 +422,7 @@ resid_qq <- function(fit, n = 5, title = NULL,
   }
 
   if (!is.null(title)) p <- p + ggplot2::labs(title = title)
-  if (interactive) .plot_widget(p, nlevels(r2$group)) else p
+  if (!interactive) return(p)
+  .plot_add_caption(p, NULL, .tooltip_glossary(r2$tooltip, "holm")) |>
+    .plot_widget(nlevels(r2$group))
 }
