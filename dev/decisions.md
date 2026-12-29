@@ -1216,6 +1216,30 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
 - **Evidence:** `test-plot_cfa.R`, "arrows of regressions point from the predictor to the outcome".
 - **Decided by:** the maintainer.
 
+### 47. `plot_cfa()`: `groups = "tabs"`, variables that a group does not have
+
+- **Date:** 2026-12-29.
+- **Decision:**
+  - A new last argument `groups = "separate"` (default) or `"tabs"`. `"tabs"` returns a list with one
+    widget, with a tab for each group. A change of the group keeps positions, zoom and pan, and a node
+    has one position for all groups. For single-group models both values are the same.
+  - In both modes, a variable that the model of a group does not contain is left out in that group. A
+    custom layout must still contain the variables of all groups.
+  - htmlwidgets is a new dependency (Imports), for `htmlwidgets::onRender()`.
+- **Why:** separate diagrams are hard to compare. Variables of other groups were drawn as isolated nodes,
+  as if they belonged to the model of the group.
+- **Alternatives:**
+  - passing on manual moves between the separate widgets. Not wanted;
+  - returning the widget itself instead of a list with one element. Not chosen, so that the type of the
+    result does not depend on the argument.
+- **Consequences:** visNetwork imports htmlwidgets, so users install nothing new.
+- **Details of the implementation**, chosen by the implementer: the first view fits all groups, so the
+  first group can leave some space empty. Titles of visNetwork are HTML; group labels are escaped there.
+- **Evidence:** `test-plot_cfa.R` compares the data of the tabs with the separate diagrams and with
+  lavaan. Changing the group and dragging were tested with real mouse and keyboard input in a browser,
+  not by the package tests.
+- **Decided by:** the maintainer.
+
 ## Modification indices
 
 ### 40. `modification_indices()`: p-values, power and a decision for the modification indices of lavaan

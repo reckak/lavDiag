@@ -13,7 +13,8 @@ plot_cfa(
   curvature = NULL,
   variances = "none",
   covariances = TRUE,
-  intercepts = FALSE
+  intercepts = FALSE,
+  groups = "separate"
 )
 }
 \arguments{
@@ -43,12 +44,17 @@ one number for all covariances, or a named vector with \code{factors} and/or \co
 \item{covariances}{Logical; draw the covariances between different variables? Default \code{TRUE}.}
 
 \item{intercepts}{Logical; draw the intercepts? Default \code{FALSE}.}
+
+\item{groups}{How to show the groups of a multi-group model: \code{"separate"} (default), one
+diagram for each group, or \code{"tabs"}, one diagram with a tab for each group. Without effect
+for single-group models. See \emph{Groups}.}
 }
 \value{
 A list of \pkg{visNetwork} \code{htmlwidget}s:
 \itemize{
-\item length 1 for single-group models,
-\item one element per group for multi-group models.
+\item length 1 for single-group models, and for multi-group models with
+\code{groups = "tabs"},
+\item one element per group for other multi-group models.
 }
 }
 \description{
@@ -59,8 +65,9 @@ model (SEM) diagram(s) for a selected type of estimates:
 \item \code{"std.all"} – fully standardized estimates,
 \item \code{"std.lv"} – standardized by latent variances.
 }
-For multi-group models, one interactive widget is produced per group; for
-single-group models, a single widget is returned.
+For multi-group models, one interactive widget is produced per group, or one
+widget with a tab for each group; for single-group models, a single widget is
+returned.
 }
 \details{
 The diagram visualizes all latent and observed variables and connects them
@@ -91,8 +98,6 @@ predictors, have their own row beyond the factors. The model must have latent va
 the coordinates. The y axis points down: a larger \code{y} is further down. Other columns are
 ignored.
 }
-
-All groups of a multi-group model have the same layout.
 
 Nodes can be moved with the mouse in every layout. A variable takes its residual and its
 intercept along, but not the variables it is connected with. A residual or an intercept can
@@ -136,6 +141,20 @@ All values follow \code{standardized}. The arrows of variances and intercepts ha
 width.
 }
 
+\section{Groups}{
+
+All groups of a multi-group model have the same layout, and the widths of the arrows are on a
+common scale, so the groups can be compared. Variables that the model of a group does not
+contain are not drawn in that group. A data frame given as \code{layout} must contain the
+variables of all groups.
+
+With \code{groups = "tabs"}, one diagram shows the groups in turn. The tabs above it change the
+group; with the keyboard, use the arrow keys, Home and End. The positions of the nodes, the
+zoom and the visible part of the diagram stay the same, and a node that was moved in one
+group is at the same place in all others. The separate diagrams of \code{groups = "separate"}
+start with the same layout, but nodes are moved in each of them independently.
+}
+
 \examples{
 \donttest{
 HS.model <- '
@@ -160,6 +179,14 @@ fit <- lavaan::cfa(
   meanstructure = TRUE
 )
 plot_cfa(fit, layout = "tree", variances = "nodes", intercepts = TRUE)
+
+# Two groups in one diagram, with a tab for each group
+fit <- lavaan::cfa(
+  HS.model,
+  data = lavaan::HolzingerSwineford1939,
+  group = "school"
+)
+plot_cfa(fit, standardized = "std.all", layout = "tree", groups = "tabs")
 }
 
 }

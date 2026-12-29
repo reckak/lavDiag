@@ -50,7 +50,7 @@
 * `resid_qq()` now also shows the panels of a multi-group model in the order of the groups in the
   model. Nothing else in this plot changes.
 
-### `plot_cfa()`: layouts, curved covariances, variances and intercepts
+### `plot_cfa()`: layouts, curved covariances, variances, intercepts and tabs for groups
 
 * New argument `layout`. `"tree"` draws the usual path diagram: items in one row in the order of the
   model, factors above them, factors of a higher order and observed predictors in further rows.
@@ -66,14 +66,19 @@
 * New argument `intercepts`. `TRUE` draws the intercepts as triangles, except those that the model
   fixes to 0.
 * New argument `covariances`. `FALSE` leaves out the covariances between different variables.
+* New argument `groups`. `"tabs"` returns one diagram for all groups of a multi-group model, with a
+  tab for each group. Positions, zoom and pan stay when the group changes, and a node that is
+  moved in one group moves in all others too. The default `"separate"` returns one diagram per
+  group, as before.
 * A variable that is moved with the mouse takes its residual and its intercept along.
 * **The coordinates are now reproducible.** They were random and differed between two calls with the
   same model. `set.seed()` therefore no longer changes them, and `plot_cfa()` no longer uses random
   numbers of the session.
 * The common layout of a multi-group model now takes the paths of all groups into account, not only
   those of the first group.
-* With the default arguments, only the positions of the nodes change, and the direction of the
-  arrows of regressions (see "Bug fixes").
+* With the default arguments, only the positions of the nodes change, apart from the two bug fixes
+  below (arrows of regressions, variables that a group does not have).
+* New dependency: `htmlwidgets`, which visNetwork requires anyway.
 
 ### Reference band for residual correlations: `resid_reference()`, `hopper_plot()`
 
@@ -282,6 +287,10 @@
 * `plot_cfa()`: the arrows of regressions pointed from the outcome to the predictor. For `y ~ x` the
   arrow now points from `x` to `y`. **This changes the default diagram of every model with
   regressions.** The values, labels and tooltips were right and stay the same.
+* `plot_cfa()`: if the groups of a model have different variables (`group: 1`, `group: 2` in the model
+  syntax), the diagram of a group also showed the variables that only other groups have, as nodes
+  without connections. They are no longer drawn there.
+* `plot_cfa()`: group labels with characters such as `<` and `&` are shown as they are in the title.
 * `factor_scores()`: the re-scoring of cases without a finite ML score
   (`correct_extremes = TRUE`, the default) did not work with the development
   version of lavaan (0.7-4.3537, which becomes the release after 0.7-4) unless

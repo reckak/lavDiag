@@ -8,8 +8,9 @@
 #'   \item `"std.all"` – fully standardized estimates,
 #'   \item `"std.lv"` – standardized by latent variances.
 #' }
-#' For multi-group models, one interactive widget is produced per group; for
-#' single-group models, a single widget is returned.
+#' For multi-group models, one interactive widget is produced per group, or one
+#' widget with a tab for each group; for single-group models, a single widget is
+#' returned.
 #'
 #' @details
 #' The diagram visualizes all latent and observed variables and connects them
@@ -37,8 +38,6 @@
 #' * A data frame with the columns `id` (names of all variables of the model), `x` and `y` sets
 #'   the coordinates. The y axis points down: a larger `y` is further down. Other columns are
 #'   ignored.
-#'
-#' All groups of a multi-group model have the same layout.
 #'
 #' Nodes can be moved with the mouse in every layout. A variable takes its residual and its
 #' intercept along, but not the variables it is connected with. A residual or an intercept can
@@ -75,6 +74,18 @@
 #' All values follow `standardized`. The arrows of variances and intercepts have a constant
 #' width.
 #'
+#' @section Groups:
+#' All groups of a multi-group model have the same layout, and the widths of the arrows are on a
+#' common scale, so the groups can be compared. Variables that the model of a group does not
+#' contain are not drawn in that group. A data frame given as `layout` must contain the
+#' variables of all groups.
+#'
+#' With `groups = "tabs"`, one diagram shows the groups in turn. The tabs above it change the
+#' group; with the keyboard, use the arrow keys, Home and End. The positions of the nodes, the
+#' zoom and the visible part of the diagram stay the same, and a node that was moved in one
+#' group is at the same place in all others. The separate diagrams of `groups = "separate"`
+#' start with the same layout, but nodes are moved in each of them independently.
+#'
 #' @param fit A fitted \code{lavaan} or \code{blavaan} model object.
 #' @param standardized Either a logical scalar or one of
 #'   \code{c("none", "std.all", "std.lv")}.
@@ -93,12 +104,16 @@
 #'   `"loops"` or `"nodes"`. See *Variances, covariances and intercepts*.
 #' @param covariances Logical; draw the covariances between different variables? Default `TRUE`.
 #' @param intercepts Logical; draw the intercepts? Default `FALSE`.
+#' @param groups How to show the groups of a multi-group model: `"separate"` (default), one
+#'   diagram for each group, or `"tabs"`, one diagram with a tab for each group. Without effect
+#'   for single-group models. See *Groups*.
 #'
 #' @return
 #' A list of \pkg{visNetwork} \code{htmlwidget}s:
 #' \itemize{
-#'   \item length 1 for single-group models,
-#'   \item one element per group for multi-group models.
+#'   \item length 1 for single-group models, and for multi-group models with
+#'     `groups = "tabs"`,
+#'   \item one element per group for other multi-group models.
 #' }
 #'
 #' @seealso
@@ -128,6 +143,14 @@
 #'   meanstructure = TRUE
 #' )
 #' plot_cfa(fit, layout = "tree", variances = "nodes", intercepts = TRUE)
+#'
+#' # Two groups in one diagram, with a tab for each group
+#' fit <- lavaan::cfa(
+#'   HS.model,
+#'   data = lavaan::HolzingerSwineford1939,
+#'   group = "school"
+#' )
+#' plot_cfa(fit, standardized = "std.all", layout = "tree", groups = "tabs")
 #' }
 #'
 #' @export
@@ -139,7 +162,8 @@ plot_cfa <- function(fit,
                      curvature = NULL,
                      variances = "none",
                      covariances = TRUE,
-                     intercepts = FALSE) {
+                     intercepts = FALSE,
+                     groups = "separate") {
 
   # -- Basic checks ------------------------------------------------------------
   if (!inherits(fit, "lavaan")) {
@@ -173,6 +197,7 @@ plot_cfa <- function(fit,
   variances <- match.arg(variances, c("none", "loops", "nodes"))
   .check_flag(covariances, "covariances")
   .check_flag(intercepts, "intercepts")
+  groups <- match.arg(groups, c("separate", "tabs"))
 
   # -- Model info --------------------------------------------------------------
   info <- model_info(fit)
@@ -233,6 +258,11 @@ plot_cfa <- function(fit,
       `color.background` = "white",
       `color.border`     = "black"
     )
+
+  # Variables that the model of a group does not contain are not drawn there
+  if (!isTRUE(info$is_single_group)) {
+    nodes <- dplyr::semi_join(nodes, .group_variables(fit, node_labels), by = c("group", "id"))
+  }
 
   # -- (Residual) variances ----------------------------------------------------
   sigma <- pe |>
@@ -409,5 +439,11 @@ plot_cfa <- function(fit,
     dplyr::ungroup()
 
   # -- Build and return all panels --------------------------------------------
+  if (groups == "tabs" && !isTRUE(info$is_single_group)) {
+    return(list(.vis_tabs(
+      nested$nodes, nested$edges,
+      titles = nested$main, labels = info$group_labels[nested$group]
+    )))
+  }
   purrr::pmap(nested[c("nodes","edges","main")], .vis_network)
 }

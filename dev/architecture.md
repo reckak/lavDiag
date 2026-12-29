@@ -145,7 +145,7 @@ Two patterns recur everywhere:
 | `hopper_plot()` | `hopper_plot.R` | `.resid_ref_table()` (`resid_cor()`), `.hopper_plot_data()`, `plot_helpers.R`, `.is_single_group()`, `.reorder_within()`; with a reference `hopper_plot_band.R`, `.hopper_reference()` | ggplot | `test-hopper_plot.R` |
 | `resid_reference()` | `resid_reference.R` | `resid_reference_helpers.R` (`.hopper_reference()`), `.is_single_group()` | tibble | `test-resid_reference.R`, `test-resid_reference_helpers.R` |
 | `parameter_estimates()` | `parameter_estimates.R` | | data frame in the style of `lavaan::parameterEstimates()` | `test-parameter_estimates.R` |
-| `plot_cfa()` | `plot_cfa.R` | `parameter_estimates()`, `.fnum()`, `.ci()`, `.rescale()`, `compute_xy.R`, `plot_cfa_helpers.R`, `plot_cfa_attached.R`, `.generate_node_labels()`, `.vis_network()` | list of visNetwork widgets, one per group | `test-plot_cfa.R` |
+| `plot_cfa()` | `plot_cfa.R` | `parameter_estimates()`, `.fnum()`, `.ci()`, `.rescale()`, `compute_xy.R`, `plot_cfa_helpers.R`, `plot_cfa_attached.R`, `plot_cfa_tabs.R`, `.generate_node_labels()`, `.vis_network()` | list of visNetwork widgets, one per group, or one for all groups (`groups = "tabs"`) | `test-plot_cfa.R` |
 
 Shared internal helpers:
 
@@ -1054,7 +1054,8 @@ simulated.
 
 ## Path diagrams (`plot_cfa()`)
 
-1. `plot_cfa()` builds the nodes and edges of all groups from `parameter_estimates()`, plus hidden
+1. `plot_cfa()` builds the nodes and edges of all groups from `parameter_estimates()`. Each group has
+   only the variables of its own model (`.group_variables()`, from the parameter table). It adds hidden
    edges between neighboring items of a factor. They only influence the layout `"auto"`. Arrows go
    from `from` to `to`, so `from` is the left side of `=~` and `~~` but the right side of `~` (the
    predictor).
@@ -1099,8 +1100,20 @@ simulated.
      read `attached_to` and the positions at the start of every drag and keep nothing in between, so the
      nodes of the network may change between two drags. The tests cannot check this; it needs real
      mouse input in a browser.
-   - Both use internals of vis.js 9.1.0 (`body.nodes`, `body.edges`, `edgeType`). Check them when
+   - `.js_fit_arcs()` and `.js_drag_attached()` use internals of vis.js 9.1.0 (`body.nodes`, `body.edges`, `edgeType`). Check them when
      visNetwork moves to another version.
+7. With `groups = "tabs"`, `.vis_tabs()` (`plot_cfa_tabs.R`) makes one widget instead. It contains the
+   nodes of all groups; those that the shown group does not have are hidden. The nodes and edges of
+   every group are the data of an `htmlwidgets::onRender()` call (`.js_tabs()`):
+   - Changing the group replaces all edges, and updates the nodes with the columns of the new group and
+     their current positions. There is only one position per node, also for hidden ones, which
+     therefore move along with their variable.
+   - vis.js cuts the decimals of positions in the data, so the exact positions are set again after the
+     update.
+   - `.js_fit_arcs()` gets the edges of all groups through `net.lavDiagGroups` and fits the view to all
+     of them.
+   - Before a change, `myclick()` of visNetwork ends the highlighting of a clicked node. The highlighting
+     keeps changed colors and labels in the data, which would otherwise mix with the new group.
 
 ## Parallelism
 

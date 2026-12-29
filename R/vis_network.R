@@ -1,15 +1,19 @@
 #' Build a visNetwork widget with consistent styling
 #' @param nodes Data frame with at least: id, label; optional: x,y,shape,font.size,...
 #' @param edges Data frame with at least: from, to; optional: arrows,width,label,title,...
-#' @param main  Character title shown above the network.
+#' @param main  Character title shown above the network, as plain text.
+#' @param fit_arcs Fit the view to arcs, loops and hidden nodes too? By default with the columns
+#'   of .set_curvature() and .add_parts().
 #' @return htmlwidget (visNetwork)
 #' @noRd
 #' @keywords internal
-.vis_network <- function(nodes, edges, main) {
+.vis_network <- function(nodes, edges, main,
+                         fit_arcs = any(c("smooth.roundness", "selfReference.size") %in%
+                                          names(edges))) {
   has_xy <- all(c("x","y") %in% names(nodes)) &&
     all(is.finite(nodes$x)) && all(is.finite(nodes$y))
 
-  g <- visNetwork::visNetwork(nodes = nodes, edges = edges, main = main) |>
+  g <- visNetwork::visNetwork(nodes = nodes, edges = edges, main = .escape_html(main)) |>
     visNetwork::visPhysics(enabled = FALSE, stabilization = FALSE) |>
     visNetwork::visInteraction(dragNodes = TRUE, dragView = TRUE, zoomView = TRUE) |>
     visNetwork::visNodes(
@@ -31,8 +35,7 @@
     ) |>
     visNetwork::visOptions(highlightNearest = list(enabled = TRUE, degree = 0))
 
-  # Columns of .set_curvature() and .add_parts(): keep arcs and loops inside the view
-  if (any(c("smooth.roundness", "selfReference.size") %in% names(edges))) {
+  if (fit_arcs) {
     g <- g |> visNetwork::visEvents(type = "once", afterDrawing = .js_fit_arcs())
   }
   if ("attached_to" %in% names(nodes)) {

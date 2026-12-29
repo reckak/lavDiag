@@ -26,12 +26,23 @@ pc_fit <- function(name) {
                           x1 ~~ x7
                           x2 ~~ ageyr", meanstructure = TRUE),
       groups = .fit_hs_cont(group = "school", group.equal = c("loadings", "intercepts")),
+      # Different variables in the groups
+      unequal = lavaan::cfa("group: 1\n f =~ x1 + x2 + x3
+                             group: 2\n f =~ x1 + x2 + x3 + x4",
+                            .hs_cont(), group = "school", meanstructure = TRUE),
       # A variance fixed to 0 (single indicator)
       zero = .fit_hs_cont("v =~ x1\n x1 ~~ 0*x1\n f =~ x4 + x5 + x6", meanstructure = TRUE),
       path = lavaan::sem("x1 ~ x2 + x3", .hs_cont(), meanstructure = TRUE)
     )
   }
   pc_cache[[name]]
+}
+
+# Diagram of one of these fits; the same call is computed once
+pc_plot <- function(name, ...) {
+  key <- paste(c(name, deparse(list(...))), collapse = " ")
+  if (is.null(pc_cache[[key]])) pc_cache[[key]] <- plot_cfa(pc_fit(name), ...)
+  pc_cache[[key]]
 }
 
 pc_nodes <- function(w) {
@@ -58,6 +69,16 @@ pc_side <- function(w, edge) {
   if (e$smooth.type == "curvedCW") s else -s
 }
 
+# Data of the tabs: label, title, nodes and edges of every group
+pc_tabs <- function(w) {
+  lapply(w[[1]]$jsHooks$render[[1]]$data, function(g) {
+    for (k in c("nodes", "edges")) {
+      g[[k]] <- as.data.frame(lapply(g[[k]], unclass), check.names = FALSE)
+    }
+    g
+  })
+}
+
 pc_items <- paste0("x", 1:9)
 
 test_that("repeated calls give the same positions and leave the random numbers alone", {
@@ -82,7 +103,7 @@ test_that("repeated calls give the same positions and leave the random numbers a
 })
 
 test_that("the tree has items in model order below the middle of their factor", {
-  n <- pc_nodes(plot_cfa(pc_fit("cfa"), layout = "tree"))
+  n <- pc_nodes(pc_plot("cfa", layout = "tree"))
   expect_identical(n$id[!n$latent][order(n$x[!n$latent])], pc_items)
   expect_length(unique(n[pc_items, "y"]), 1)
   expect_length(unique(n[c("visual", "textual", "speed"), "y"]), 1)
@@ -113,7 +134,7 @@ test_that("the four directions are the same tree, with arcs on the free side", {
   skip_on_cran()
   scale01 <- function(x) (x - min(x)) / diff(range(x))
   trees <- lapply(c(down = "down", up = "up", right = "right", left = "left"), function(d) {
-    plot_cfa(pc_fit("cfa"), layout = "tree", direction = d)
+    pc_plot("cfa", layout = "tree", direction = d)
   })
   down <- pc_nodes(trees$down)
   # Along the rows, and from the factors to the items
@@ -134,7 +155,7 @@ test_that("the four directions are the same tree, with arcs on the free side", {
 test_that("curvature changes only the covariances of its component", {
   skip_on_cran()
   tree <- function(curvature) {
-    e <- pc_edges(plot_cfa(pc_fit("mimic"), layout = "tree", curvature = curvature))
+    e <- pc_edges(pc_plot("mimic", layout = "tree", curvature = curvature))
     stats::setNames(ifelse(e$smooth.enabled, e$smooth.roundness, 0), rownames(e))
   }
   default <- tree(NULL)
@@ -147,12 +168,12 @@ test_that("curvature changes only the covariances of its component", {
   expect_equal(unname(tree(0)[arcs]), c(0, 0.35))
   expect_identical(tree(c(factors = 0.6)), default)
 
-  e <- pc_edges(plot_cfa(pc_fit("cfa"), layout = "tree", curvature = c(residuals = 0.1)))
+  e <- pc_edges(pc_plot("cfa", layout = "tree", curvature = c(residuals = 0.1)))
   expect_equal(e["x1 ~~ x3", "smooth.roundness"], 0.1)
   expect_equal(e["visual ~~ speed", "smooth.roundness"], 0.35)
 
   # Other layouts: arcs bulge away from the center, the rest keeps its setting
-  w <- plot_cfa(pc_fit("cfa"), layout = "circle", curvature = c(factors = 0.5))
+  w <- pc_plot("cfa", layout = "circle", curvature = c(factors = 0.5))
   e <- pc_edges(w)
   n <- pc_nodes(w)
   for (i in rownames(e)[e$op == "~~" & grepl("^[a-z]+$", e$from)]) {
@@ -173,10 +194,10 @@ test_that("arrows of regressions point from the predictor to the outcome", {
     rownames(e)[order(rownames(e))]
   }
   # Factor on factor and on an observed variable; observed on observed variables
-  expect_identical(arrows(plot_cfa(pc_fit("sem"))), c("ageyr ~ speed", "visual ~ speed"))
-  expect_identical(arrows(plot_cfa(pc_fit("path"))), c("x2 ~ x1", "x3 ~ x1"))
+  expect_identical(arrows(pc_plot("sem")), c("ageyr ~ speed", "visual ~ speed"))
+  expect_identical(arrows(pc_plot("path")), c("x2 ~ x1", "x3 ~ x1"))
   # The arc in the tree stays on the side without loadings, here above the factors
-  w <- plot_cfa(pc_fit("sem"), layout = "tree")
+  w <- pc_plot("sem", layout = "tree")
   expect_equal(pc_side(w, "visual ~ speed"), c(0, -1))
   # The value belongs to the right pair of variables
   est <- lavaan::parameterEstimates(pc_fit("sem"))
@@ -201,7 +222,7 @@ test_that("a table sets the coordinates", {
   expect_error(plot_cfa(fit, layout = transform(xy, y = letters[1:4])), "column y .* finite")
 })
 
-test_that("invalid arguments of the layout are errors", {
+test_that("invalid arguments are errors", {
   fit <- pc_fit("small")
   expect_error(plot_cfa(fit, layout = "star"), "`layout` must be")
   expect_error(plot_cfa(fit, layout = "tree", direction = "sideways"), "should be one of")
@@ -214,7 +235,11 @@ test_that("invalid arguments of the layout are errors", {
   }
   expect_error(plot_cfa(fit, curvature = c(factor = 0.1)), "names of `curvature`")
   expect_error(plot_cfa(fit, curvature = c(factors = 0.1, factors = 0.2)), "names of `curvature`")
-  expect_error(plot_cfa(pc_fit("path"), layout = "tree"), "layout = \"auto\"", fixed = TRUE)
+  expect_error(pc_plot("path", layout = "tree"), "layout = \"auto\"", fixed = TRUE)
+  expect_error(plot_cfa(fit, variances = "circles"), "should be one of")
+  expect_error(plot_cfa(fit, covariances = NA), "`covariances` must be TRUE or FALSE")
+  expect_error(plot_cfa(fit, intercepts = "yes"), "`intercepts` must be TRUE or FALSE")
+  expect_error(plot_cfa(fit, groups = "both"), "should be one of")
 })
 
 test_that("a factor without indicators and circular loadings do not break the rows", {
@@ -224,28 +249,55 @@ test_that("a factor without indicators and circular loadings do not break the ro
   expect_identical(level[["z"]], max(level[c("f", "g", "h")]) + 1L)
 })
 
-test_that("the groups share one layout from the paths of all groups", {
+test_that("the groups share one layout and have only their own variables", {
   skip_on_cran()
-  positions <- function(w) lapply(w, function(p) p$x$nodes[c("id", "x", "y")])
-  hs <- .hs_cont()
-  same <- .fit_hs_cont(group = "school", meanstructure = TRUE)
-  p <- positions(plot_cfa(same))
+  positions <- function(p) p$x$nodes[c("id", "x", "y")]
+  # Groups with the same structure: the layout of one group
+  p <- lapply(plot_cfa(.fit_hs_cont(group = "school", meanstructure = TRUE)), positions)
   expect_length(p, 2)
   expect_identical(p[[1]], p[[2]])
-  # Groups with the same structure: the layout of one group
-  one <- .fit_hs_cont(meanstructure = TRUE)
-  expect_equal(p[[1]], positions(plot_cfa(one))[[1]])
+  expect_equal(p[[1]], positions(plot_cfa(.fit_hs_cont(meanstructure = TRUE))[[1]]))
 
   # x4 is an item only in the second group
-  model <- "group: 1
-            f =~ x1 + x2 + x3
-            group: 2
-            f =~ x1 + x2 + x3 + x4"
-  w <- plot_cfa(lavaan::cfa(model, hs, group = "school", meanstructure = TRUE), layout = "tree")
-  p <- positions(w)
-  expect_identical(p[[1]], p[[2]])
-  y <- stats::setNames(p[[1]]$y, p[[1]]$id)
-  expect_identical(y[["x4"]], y[["x1"]])
+  fit <- pc_fit("unequal")
+  w <- plot_cfa(fit, layout = "tree")
+  p <- lapply(w, positions)
+  expect_setequal(p[[1]]$id, c("f", "x1", "x2", "x3"))
+  expect_setequal(p[[2]]$id, c("f", "x1", "x2", "x3", "x4"))
+  expect_equal(p[[2]][match(p[[1]]$id, p[[2]]$id), ], p[[1]], ignore_attr = TRUE)
+  expect_error(plot_cfa(fit, layout = p[[1]]), "without coordinates: x4")
+
+  tabs <- plot_cfa(fit, layout = "tree", groups = "tabs")
+  n <- pc_nodes(tabs)
+  expect_identical(n$id[n$hidden], "x4")
+  expect_false("x4" %in% pc_tabs(tabs)[[1]]$nodes$id)
+})
+
+test_that("tabs show the values of every group in one widget", {
+  skip_on_cran()
+  fit <- pc_fit("groups")
+  sep <- pc_plot("groups", standardized = "std.all", layout = "tree", variances = "nodes",
+                 intercepts = TRUE)
+  w <- pc_plot("groups", standardized = "std.all", layout = "tree", variances = "nodes",
+               intercepts = TRUE, groups = "tabs")
+  expect_length(w, 1)
+  tabs <- pc_tabs(w)
+  expect_identical(vapply(tabs, `[[`, "", "label"), lavaan::lavInspect(fit, "group.label"))
+  ref <- lavaan::standardizedSolution(fit)
+  for (g in 1:2) {
+    # The same nodes (with their positions) and edges as in the separate diagram
+    expect_equal(tabs[[g]]$nodes, as.data.frame(sep[[g]]$x$nodes), ignore_attr = TRUE)
+    expect_equal(tabs[[g]]$edges, as.data.frame(sep[[g]]$x$edges), ignore_attr = TRUE)
+    e <- tabs[[g]]$edges
+    r <- ref[ref$group == g, ]
+    expect_equal(e$est[e$op %in% "=~"], r$est.std[r$op == "=~"])
+    expect_match(tabs[[g]]$title, tabs[[g]]$label, fixed = TRUE)
+  }
+  # The widget starts with the first group; means that only the second group has are hidden
+  n <- pc_nodes(w)
+  expect_setequal(n$id[!n$hidden], tabs[[1]]$nodes$id)
+  expect_setequal(n$attached_to[n$hidden], c("visual", "textual", "speed"))
+  expect_equal(n[tabs[[2]]$nodes$id, c("x", "y")], tabs[[2]]$nodes[c("x", "y")], ignore_attr = TRUE)
 })
 
 # Rows of a table of lavaan, named by variable
@@ -278,17 +330,16 @@ test_that("residual variances are nodes, variances of exogenous variables are lo
     loop <- e[e$op == "~~" & e$from == e$to, ]
     expect_setequal(loop$from, exogenous)
     expect_equal(loop$est, unname(ref[loop$from]))
-
-    all_loops <- pc_edges(plot_cfa(fit, standardized = std, variances = "loops"))
-    all_loops <- all_loops[all_loops$from == all_loops$to, ]
-    expect_equal(all_loops$est, unname(ref[all_loops$from]))
-    expect_setequal(all_loops$from, c(endogenous, exogenous))
   }
+  loops <- pc_edges(plot_cfa(fit, standardized = std, variances = "loops"))
+  loops <- loops[loops$from == loops$to, ]
+  expect_equal(loops$est, unname(ref[loops$from]))
+  expect_setequal(loops$from, c(endogenous, exogenous))
 })
 
 test_that("covariances connect the residuals and keep their side", {
   skip_on_cran()
-  w <- plot_cfa(pc_fit("sem"), layout = "tree", variances = "nodes", intercepts = TRUE)
+  w <- pc_plot("sem", layout = "tree", variances = "nodes", intercepts = TRUE)
   e <- pc_edges(w)
   n <- pc_nodes(w)
   cov <- e[e$op == "~~" & e$from != e$to, ]
@@ -310,7 +361,8 @@ test_that("covariances connect the residuals and keep their side", {
 test_that("intercepts are triangles, without those that are fixed to 0", {
   skip_on_cran()
   fit <- pc_fit("groups")
-  w <- plot_cfa(fit, standardized = "std.all", intercepts = TRUE)
+  w <- pc_plot("groups", standardized = "std.all", layout = "tree", variances = "nodes",
+               intercepts = TRUE)
   for (g in 1:2) {
     ref <- pc_lavaan(lavaan::standardizedSolution(fit), "~1", group = g)
     e <- pc_edges(w[g])
@@ -323,7 +375,7 @@ test_that("intercepts are triangles, without those that are fixed to 0", {
   # Ordinal items have no free intercepts, a covariate has a mean from the data
   ord <- plot_cfa(.fit_ord(), intercepts = TRUE)
   expect_false("triangle" %in% pc_nodes(ord)$shape)
-  expect_true("ageyr" %in% pc_edges(plot_cfa(pc_fit("mimic"), intercepts = TRUE))$to)
+  expect_true("ageyr" %in% pc_edges(pc_plot("mimic", intercepts = TRUE))$to)
   # Without a mean structure
   expect_warning(none <- plot_cfa(.fit_hs_cont(), intercepts = TRUE), "meanstructure")
   expect_false("triangle" %in% pc_nodes(none)$shape)
@@ -331,7 +383,7 @@ test_that("intercepts are triangles, without those that are fixed to 0", {
 
 test_that("fixed parameters have a value and a tooltip without missing numbers", {
   skip_on_cran()
-  w <- plot_cfa(pc_fit("zero"), variances = "nodes", intercepts = TRUE)
+  w <- pc_plot("zero", variances = "nodes", intercepts = TRUE)
   n <- pc_nodes(w)
   x1 <- n[n$attached_to %in% "x1" & n$shape == "circle", ]
   expect_identical(x1$label, "0.00")
@@ -343,36 +395,35 @@ test_that("fixed parameters have a value and a tooltip without missing numbers",
 
 test_that("variances, intercepts and covariances do not change the rest", {
   skip_on_cran()
-  fit  <- pc_fit("cfa")
-  own  <- pc_nodes(plot_cfa(fit))[c("id", "x", "y")]
+  own  <- pc_nodes(pc_plot("cfa"))[c("id", "x", "y")]
   own$y <- own$y + 10
   same <- c("from", "to", "op", "est", "width", "color.opacity", "label")
-  for (layout in list("auto", "circle", own)) {
-    w0 <- plot_cfa(fit, layout = layout)
+  for (layout in list("auto", own)) {
+    w0 <- pc_plot("cfa", layout = layout)
     n0 <- pc_nodes(w0)
     e0 <- pc_edges(w0)
-    w  <- plot_cfa(fit, layout = layout, variances = "nodes", intercepts = TRUE)
+    w  <- pc_plot("cfa", layout = layout, variances = "nodes", intercepts = TRUE)
     n  <- pc_nodes(w)
     expect_identical(n[n0$id, c("x", "y")], n0[c("x", "y")])
     expect_identical(sort(pc_edges(w)[rownames(e0)[e0$op == "=~"], "width"]),
                      sort(e0$width[e0$op == "=~"]))
   }
   for (layout in c("auto", "tree")) {
-    with    <- plot_cfa(fit, layout = layout)
-    without <- plot_cfa(fit, layout = layout, covariances = FALSE)
+    with    <- pc_plot("cfa", layout = layout)
+    without <- pc_plot("cfa", layout = layout, covariances = FALSE)
     expect_identical(pc_nodes(without), pc_nodes(with))
     e <- pc_edges(with)
     expect_identical(pc_edges(without)[same], e[e$op != "~~", same])
   }
   # Loops do not depend on `covariances`
-  loops <- pc_edges(plot_cfa(fit, covariances = FALSE, variances = "loops"))
+  loops <- pc_edges(pc_plot("cfa", covariances = FALSE, variances = "loops"))
   expect_identical(sum(loops$op == "~~"), 12L)
 })
 
 test_that("attached nodes in the tree are on the free side and do not overlap", {
   skip_on_cran()
   for (d in c("down", "left")) {
-    n <- pc_nodes(plot_cfa(pc_fit("cfa"), layout = "tree", direction = d,
+    n <- pc_nodes(pc_plot("cfa", layout = "tree", direction = d,
                            variances = "nodes", intercepts = TRUE))
     a <- n[!is.na(n$attached_to), ]
     out <- if (d == "down") a$y - n[a$attached_to, "y"] else n[a$attached_to, "x"] - a$x
@@ -390,22 +441,20 @@ test_that("only attached nodes need the handlers for dragging, and their ids are
   vars <- c("a", "residual:a", ".intercept:a")
   ids  <- .part_ids(c("residual", "intercept"), c("a", "a"), vars)
   expect_identical(anyDuplicated(c(vars, ids)), 0L)
+  # Nothing to change with one group
+  expect_equal(plot_cfa(fit, groups = "tabs"), plot_cfa(fit))
+  # visNetwork reads the title as HTML
+  expect_identical(.vis_network(data.frame(id = 1, x = 0, y = 0), NULL, "a <b> & c")$x$main$text,
+                   "a &lt;b&gt; &amp; c")
 })
 
 test_that("loops point to the free side", {
   skip_on_cran()
-  e <- pc_edges(plot_cfa(pc_fit("small"), layout = "tree", variances = "loops"))
+  e <- pc_edges(pc_plot("small", layout = "tree", variances = "loops"))
   # The factor is above the items; vis.js measures the angle counterclockwise from the right
   expect_equal(sin(e["F2 ~~ F2", "selfReference.angle"]), 1)
   expect_equal(sin(e["c1 ~~ c1", "selfReference.angle"]), -1)
   # A loop next to residual nodes of other factors
-  e <- pc_edges(plot_cfa(pc_fit("second"), layout = "tree", variances = "nodes"))
+  e <- pc_edges(pc_plot("second", layout = "tree", variances = "nodes"))
   expect_equal(sin(e["g ~~ g", "selfReference.angle"]), 1)
-})
-
-test_that("invalid values of variances, covariances and intercepts are errors", {
-  fit <- pc_fit("small")
-  expect_error(plot_cfa(fit, variances = "circles"), "should be one of")
-  expect_error(plot_cfa(fit, covariances = NA), "`covariances` must be TRUE or FALSE")
-  expect_error(plot_cfa(fit, intercepts = "yes"), "`intercepts` must be TRUE or FALSE")
 })

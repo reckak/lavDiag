@@ -130,6 +130,8 @@
 #' JavaScript that makes the view include arcs and loops
 #'
 #' vis.js fits the view to the nodes only, so arcs outside the outer nodes would be cut off.
+#' With tabs, the view includes the nodes, arcs and loops of all groups (`net.lavDiagGroups`, set
+#' by `.js_tabs()`), so that nothing is cut off after a change of the group.
 #' The function is an event handler for the first drawing (`this` is the network). It extends
 #' `fit()`, because visNetwork calls `fit()` again when the size of the widget changes.
 #' @noRd
@@ -144,7 +146,10 @@
       if (!canvas.clientWidth || !canvas.clientHeight) return;
       var x = [], y = [];
       Object.values(net.body.nodes).forEach(function(node) {
-        var box = node.shape.boundingBox;
+        // A hidden node (of another group) is not drawn and has no size
+        var box = node.options.hidden ?
+          {left: node.x - 45, right: node.x + 45, top: node.y - 40, bottom: node.y + 40} :
+          node.shape.boundingBox;
         x.push(box.left, box.right);
         y.push(box.top, box.bottom);
       });
@@ -160,6 +165,28 @@
         var top = edge.edgeType.getPoint(0.5);
         x.push(top.x - 25, top.x + 25);
         y.push(top.y - 15, top.y + 15);
+      });
+      (net.lavDiagGroups || []).forEach(function(group) {
+        group.edges.forEach(function(edge) {
+          var a = net.body.nodes[edge.from], b = net.body.nodes[edge.to], px, py;
+          if (edge.hidden || !a || !b) return;
+          if (a === b) {
+            // Approximate outer end of the loop with its value
+            px = a.x + 110 * Math.cos(edge.selfReference.angle);
+            py = a.y - 100 * Math.sin(edge.selfReference.angle);
+          } else if (edge.smooth && edge.smooth.enabled && edge.smooth.type !== 'diagonalCross') {
+            // Middle of the curve, as in .edge_points()
+            var bend = edge.smooth.roundness * (edge.smooth.type === 'curvedCW' ? 1 : -1),
+                size = (0.5 + Math.abs(bend) / 2) * Math.hypot(b.x - a.x, b.y - a.y),
+                angle = Math.atan2(a.y - b.y, b.x - a.x) + (0.5 + bend / 2) * Math.PI;
+            px = (a.x + b.x) / 4 + (a.x + size * Math.sin(angle)) / 2;
+            py = (a.y + b.y) / 4 + (a.y + size * Math.cos(angle)) / 2;
+          } else {
+            return;
+          }
+          x.push(px - 25, px + 25);
+          y.push(py - 15, py + 15);
+        });
       });
       var x0 = Math.min.apply(null, x), x1 = Math.max.apply(null, x),
           y0 = Math.min.apply(null, y), y1 = Math.max.apply(null, y);
