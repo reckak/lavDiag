@@ -6,7 +6,8 @@ Developer material, not part of the built package (`dev/` is in `.Rbuildignore`)
 with other response formats and with two groups (29 December, "Design", "Limits of validity"). Which
 cells ran where, and with how many datasets, is in "Results". Two decisions have been taken
 (`dev/decisions.md`): Q1 is the test and the RMSD the size of the misfit (entry 44), and the reference
-refits the model and uses 5 plausible values (entry 45). The other questions are listed there under
+refits the model and uses 5 plausible values (entry 45). `item_fit()` implements the test (entry 46: bins,
+correction, number of replicates, missing data). The other questions are listed there under
 "Open questions".
 
 ## Question

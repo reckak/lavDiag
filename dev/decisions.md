@@ -1442,12 +1442,12 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
 
 ### 44. The test for the fit of single items uses Q1; the RMSD is reported as the size of the misfit
 
-- **Date:** 2026-12-29. Not implemented yet.
+- **Date:** 2026-12-29. Implemented in `item_fit()` (entry 46).
 - **Decision:** the planned test for the fit of single items uses Q1, the sum of the squared
   standardized mean residuals over bins of cases, as its test statistic. The RMSD of the mean residuals
   is reported next to it as the size of the misfit, without a p-value of its own. The test will be a new
-  exported function, `item_fit()`. The reference and the scores are in entry 45; the other settings are
-  not decided (see "Open questions").
+  exported function, `item_fit()`. The reference and the scores are in entry 45; the other settings
+  are in entry 46.
 - **Why:** in most designs Q1 has more power with the same reference, and it keeps its level for any
   number of bins, but it has no unit. The RMSD is on the scale of the item.
 - **Alternatives:**
@@ -1456,7 +1456,7 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
   - p-values for both, that is two tests of the same question for every item;
   - an addition to `item_data()` instead of a function of its own.
 - **Consequences:** the two numbers can disagree: an item can be rejected with a small RMSD in a large
-  sample. Q1 is not finite in rare cases with ordinal items ("Open questions"). For items with two
+  sample. Q1 is not finite in rare cases with ordinal items (entry 46). For items with two
   categories split 80/20 the choice of Q1 costs some power if the item has a ceiling.
 - **Evidence:** `dev/simulations/item-fit-reference/`, refit reference, 5 plausible values:
   - Mean power with 10 bins, Q1 against the RMSD: .49 and .46 with continuous items, .63 and .53 with 6
@@ -1483,12 +1483,12 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
 
 ### 45. The reference of the item-fit test refits the model, and the scores are 5 plausible values
 
-- **Date:** 2026-12-29. Not implemented yet.
+- **Date:** 2026-12-29. Implemented in `item_fit()` (entry 46).
 - **Decision:** the p-values of the test of entry 44 come from datasets simulated from the fitted model,
   **with the model fitted again to each of them** and scores, predictions and statistics computed from
   that fit, as for the observed data. The scores are **5 plausible values**; the statistics are pooled
   over the draws (mean of Q1, root of the mean squared RMSD). The number of bins and the correction for
-  multiple testing are not decided (see "Open questions").
+  multiple testing are in entry 46.
 - **Why:** a reference with the parameters fixed at their estimates ignores that they were estimated
   from the same data, and the test then rejects far too rarely. ML scores of ordinal items on short
   scales are re-scored in many cases, and the test on them is conservative as well; one plausible value
@@ -1527,6 +1527,56 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
   Numbers of plausible values other than 1 and 5 were not studied. With two categories and short scales
   the test has almost no power with any scores ("Open questions").
 - **Decided by:** the maintainer (2026-12-29), after the runs with other response formats and two groups.
+
+### 46. `item_fit()`: interface, defaults, missing data and how the model is refitted
+
+- **Date:** 2026-12-29.
+- **Decision, defaults** (paths relative to `dev/simulations/item-fit-reference/`):
+  - **10 bins for all item types** (`n_bins`). Q1 has its highest mean power with 10 bins for
+    continuous items; for ordinal items 5 bins are .01 to .03 better with 6 items
+    (`variants.csv`, `variants_limits.csv`). One default is simpler than one per type.
+  - **Holm's correction within each group** (`p_adjust`), as in `resid_cor()` (entry 39) and
+    `modification_indices()`. The study corrected over items x groups (`holm_any`,
+    `results_actions_groups/summary.csv`), so its rates after the correction with two groups do not
+    describe this choice; the rates for one group do.
+  - **`n_sim`: just enough replicates for `p_adjusted < 0.05` with Holm's correction**, `max(99, 20 J)` for
+    J items of a group: 99 for up to 4 items, 100 for 5, 120 for 6, 240 for 12. The smallest corrected
+    p-value is then J / (20 J + 1) for 5 or more items (6/121 = .0496) and at most 4/100 for fewer. The
+    maintainer first chose the rule of the study, `max(99, 20 J - 1)`, with which the smallest corrected
+    p-value is exactly 0.05 for 5 or more items, so that `p_adjusted < 0.05` could never hold, and changed
+    it on the same day. The study rejected at p <= 0.05 with its rule. By arithmetic, not by simulation: with
+    20 J replicates and an exact reference, a single uncorrected p-value is <= 0.05 with probability
+    floor(0.05 (20 J + 1)) / (20 J + 1) = J / (20 J + 1) instead of 0.05, for example 6/121 = .0496, so
+    the level found in the study carries over.
+  - **Missing data are supported.** Every simulated dataset gets the missing cells of the observed data,
+    case by case within a group, and an item is judged on the cases in which it is observed. The level
+    has not been verified by simulation, and the help page says so.
+- **Decision, implementation:**
+  - **Refit from the parameter table and the options** of the fit, through the documented arguments
+    `slot_par_table` and `slot_options` of `lavaan::lavaan()`, without its estimates and without the
+    bounds that lavaan computed from the observed data. The model is first fitted again to the observed
+    data; if the standardized model-implied moments differ by more than 0.001, the function stops. Fits of
+    `sam()` are rejected by name, because this check cannot find them.
+  - **Values that are not finite** as in the study: a replicate whose Q1 is not finite counts as at least as
+    large as the observed one; an observed Q1 that is not a number gives `NA` with one warning, and the
+    correction covers the other items.
+  - **Improper solutions** (`post.check`) of the observed fit are an error, because the reference holds
+    proper solutions only, as in the study.
+  - **At most 100 datasets in a row** are drawn for one replicate (1000 in the study). With 23% unusable
+    datasets, the largest share in the study (`three09_ord_N300_crossload`), this limit is practically never reached;
+    a model for which it is reached has no usable reference.
+  - **Fits with sampling weights or `cluster`** are errors: the simulated data have neither.
+- **Alternatives:**
+  - another number of bins for ordinal items; correction over items x groups; more replicates by default;
+    the rule of the study for `n_sim` (above); an error for missing data until the level is known;
+  - evaluating the user's call again (`update()`): its arguments may no longer exist or may have changed;
+    lavaan's internal functions of the bootstrap: not exported; starting the refits at the estimates of the
+    fit: not what happens with the observed data.
+- **Evidence:** `tests/testthat/test-item_fit.R`: statistics against `plausible_values()` and `augment()`
+  by hand, refits against the user's own call for other data, moments of simulated data, p-values against a
+  loop. Defaults: the files named above.
+- **Decided by:** the maintainer (the defaults and missing data, 2026-12-29); the implementer (the part
+  "implementation").
 
 ## Dependencies
 
@@ -1637,70 +1687,51 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
 Nothing here is decided; the pull request that settles a question adds its entry
 above, with the evidence.
 
-The study `dev/simulations/item-fit-reference/` raises the following questions about the planned
-function `item_fit()` (entry 44). Paths are relative to that directory; its `README.md`, "Results",
-explains the numbers. The reference and the scores are decided (entry 45). The tables of the study use
-10 bins of cases ordered by the prediction, and Holm's correction; these two are a working form and not
-decided.
+The study `dev/simulations/item-fit-reference/` leaves the following questions about `item_fit()`
+(entries 44 to 46) open. Paths are relative to that directory; its `README.md`, "Results", explains the
+numbers.
 
 - **Is 5 the right number of plausible values, and can the reference be made faster?** Only 1 and 5
   draws were studied (entry 45). The refit reference took 25 to 102 seconds per dataset for 6 ordinal
   items and 119 replicates, and 92 to 407 for 12 items and 239 replicates, with one process
   (`results_actions_formats_*/chunks.csv`). Fewer draws in the replicates, or another number of
   replicates, have not been compared.
-- **What is returned when Q1 is not finite?** This happens when Var(y | scores) is 0 or almost 0 in a
-  bin. With 5 plausible values it concerns up to 0.4% of the observed statistics in the main design,
-  0.87% in `three09_ord_N300_crossload`, and with two categories 1.63% in `one04_ord2s_N300_correct` and
-  1.13% in `one06_ord2s_N300_quadratic` (`results*/summary.csv`, column `nonfinite`, largest share over
-  the forms). In one-factor models it occurred with two categories and N = 300 only, mostly on short
-  scales. In the study a value that is not a number gives no p-value, and Holm's correction runs over the
-  other items. Fewer bins make it rarer (`README.md`, "Datasets not analysed, and re-scored cases").
-  Leaving out the bin, or a missing value with a warning, have not been compared.
-- **How many bins, and bins or a window?** The mean power is highest with 10 bins for continuous and
-  with 5 for ordinal items; windows have less power than bins for continuous items (`variants.csv`).
-  With 6 and 12 items in the other response formats, 5 and 10 bins differ by at most .04 in the mean power
-  of Q1, and 20 bins have the lowest power in every format (`variants_limits.csv`); this supports 5 to 10
-  bins but does not decide between them. For 6 items 5 bins are slightly better in all formats, and they
-  give fewer values of Q1 that are not finite. Is the rule for `"auto"` (6 bins at N = 300, 20 at N = 1000) to be changed
-  or dropped?
-- **Which correction for multiple testing?** Only Holm's was studied. After it, .015 to .067 of the
-  datasets with a correct model have a rejection with Q1 and two or five categories, and
-  .037 to .057 with two groups (`holm_any`, `results_actions_formats_*/summary.csv`,
-  `results_actions_groups/summary.csv`; standard errors up to .022 and .013). With several groups, does it
-  run over items x groups, as in the study, or within each group, as in `resid_cor()` (entry 39)?
-- **How many replicates?** The study used the smallest number at which Holm's correction can reject
-  at all, 99 to 239 for 4 to 12 units (`README.md`, "Design"). The variation of p-values between seeds
-  and the gain in power from more replicates have not been studied.
-- **Missing data.** All datasets were complete. How to simulate and to bin with missing values is open.
+- **Are more replicates worthwhile?** The default of `item_fit()` is just enough for `p_adjusted < 0.05`
+  with Holm's correction (entry 46), 99 to 240 for 4 to 12 items. For 5 or more items, a rejection after
+  the correction then needs an item whose observed Q1 is above all simulated ones. The variation of
+  p-values between seeds and the gain in power from more replicates have not been studied.
+- **Does the test keep its level with missing data?** `item_fit()` supports them (entry 46), but all
+  datasets of the study were complete. The replicates take the missing cells as given, so values that are
+  missing depending on the responses are a case of its own.
 - **Do ties of the ordering variable need a tolerance?** Ties are defined by exact equality. ML
   scores of ordinal items that differ by 5e-11 or less make single p-values depend on the machine
   (`compare_platform.csv`, `compare_platform_ties.csv`) and may explain part of the dependence on
   the version of lavaan (`results_cran/compare_lavaan.csv`). A tolerance would change the
   statistic. Its effect on level and power has not been studied.
-- **What are users told about short scales with ordinal items?** With 4 items or 3 per factor the
-  power is .02 to .31 on plausible values (RMSD, refit), although the same misfit is found in .96
-  to 1.00 of the datasets with N = 1000 on the true latent values
-  (`results_actions_*/summary.csv`).
+- **Should `item_fit()` give a message for short scales with ordinal items?** The help page describes
+  their low power. With 4 items or 3 per factor the power is .02 to .31 on plausible values (RMSD,
+  refit), although the same misfit is found in .96 to 1.00 of the datasets with N = 1000 on the true
+  latent values (`results_actions_*/summary.csv`).
 - **Is the item to be judged against scores from the other items?** In a pilot (critical values from
   the correct model, no reference by simulation yet), Q1 with such scores had more power in all 12 cells
   with 4 or 6 ordinal items or 3 per factor, by .03 to .21, and less in most cells with continuous items,
   by up to .39 (`results_pilot/pilot_rest.csv`). Its level with a refit reference is not known.
-- **What are users told about items with two categories?** With 6 items Q1 finds the misfit in .03 to .13
+- **Should `item_fit()` give a message for items with two categories?** The help page says that the test
+  has almost no power for them on short scales. With 6 items Q1 finds the misfit in .03 to .13
   (50/50) and .02 to .05 (80/20) of the datasets, also at N = 1000, where the true latent values show it in
   .89 and 1.00 (50/50) and .67 and .42 (80/20). With 12 items at N = 1000 it is .64 and .78 (50/50), but .12
   and .28 with 80/20 (`results_actions_formats_*/summary.csv`). A test without a rejection says little
-  there. With 4 items the power was not studied. Is the test offered for such scales at all, or with a
-  message?
-- **What are users told about several groups?** The configural model gives the same statistics as separate
+  there. With 4 items the power was not studied.
+- **Should `item_fit()` give a message for several groups with equality constraints?** The help page
+  recommends the configural model first. The configural model gives the same statistics as separate
   analyses of the groups (`check_limits.R`, section 2, `check_limits_fork.log`), so the results for one
   group apply with the size of the group. Under equality constraints, an item that misfits in group 1 only
   is also rejected in group 2, in .08 to .36 of the datasets with ordinal and .03 to .15 with continuous
   items (Q1, `same_item_g2` in `results_actions_groups/summary.csv`). This is no false positive, because
   the shared parameters do not describe group 2 either, but the rejection does not say in which group the
-  item deviates. Note for the documentation of `item_fit()`, not a decision: examine item fit in the
-  configural model first. Whether the function says so in a message for constrained models is open.
-- **What are users told about omitted cross-loadings?** Ordering the cases by the item's own factor
-  does not show them: with the refit reference the item is rejected in at most .10 of the datasets,
-  with continuous and with ordinal items, over all forms and estimated scores (`results/summary.csv`,
+  item deviates. Whether the function says so in a message is open.
+- **Would another ordering variable show omitted cross-loadings?** The help page says that the test
+  does not detect them. With the cases ordered by the item's own factor and the refit reference, the
+  item is rejected in at most .10 of the datasets, with continuous and with ordinal items, over all forms and estimated scores (`results/summary.csv`,
   `results_actions_crossload/summary.csv`); with the exact test in at most .18 (`crossload_exact.csv`).
-  Would another ordering variable be of use? It has not been studied.
+  Another ordering variable has not been studied.

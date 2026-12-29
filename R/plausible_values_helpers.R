@@ -44,10 +44,11 @@
 #' @param fit lavaan object.
 #' @param info `model_info(fit)`.
 #' @param est `.pv_est_list(fit)`.
+#' @param fun Name of the exported function for the messages; item_fit() uses the checks too.
 #' @return Invisibly `NULL`; aborts for unsupported models.
 #' @noRd
 #' @keywords internal
-.pv_check_model <- function(fit, info, est) {
+.pv_check_model <- function(fit, info, est, fun = "plausible_values") {
   # Exogenous observed covariates are fixed predictors, not indicators with a
   # measurement model, and with conditional.x = TRUE the measurement model
   # holds conditionally on them.
@@ -55,7 +56,7 @@
   cond_x <- isTRUE(lavaan::lavInspect(fit, "options")$conditional.x)
   if (length(ov_x) || cond_x) {
     rlang::abort(paste0(
-      "plausible_values() does not support models with exogenous observed covariates",
+      fun, "() does not support models with exogenous observed covariates",
       if (length(ov_x)) paste0(" (", paste(ov_x, collapse = ", "), ")"),
       if (cond_x) " or with `conditional.x = TRUE`",
       ". Fit the measurement model without them."
@@ -68,7 +69,7 @@
   formative <- unique(c(lavaan::lavNames(fit, "lv.formative"), pt$lhs[pt$op == "<~"]))
   if (length(formative)) {
     rlang::abort(paste0(
-      "plausible_values() does not support formative or composite latent variables ",
+      fun, "() does not support formative or composite latent variables ",
       "(defined with `<~`): ", paste(formative, collapse = ", "), "."
     ))
   }
@@ -80,7 +81,7 @@
   phantom <- unique(unlist(lapply(est, function(e) intersect(ov, colnames(e$lambda)))))
   if (length(phantom)) {
     rlang::abort(paste0(
-      "plausible_values() does not support observed variables that enter a regression ",
+      fun, "() does not support observed variables that enter a regression ",
       "(lavaan represents them by phantom latent variables): ",
       paste(phantom, collapse = ", "), "."
     ))
@@ -93,9 +94,10 @@
 #' @param m Symmetric matrix with dimnames.
 #' @param what Description of the matrix for the message.
 #' @param where `""` or `" in group '<label>'"`.
+#' @param fun Name of the exported function for the messages.
 #' @noRd
 #' @keywords internal
-.pv_check_pd <- function(m, what, where = "") {
+.pv_check_pd <- function(m, what, where = "", fun = "plausible_values") {
   if (!all(is.finite(m))) {
     rlang::abort(paste0(what, where, " has non-finite elements; plausible values cannot be drawn."))
   }
@@ -105,7 +107,7 @@
     rlang::abort(paste0(
       what, where, " is not positive definite: zero or negative variance of ",
       paste0(rownames(m)[bad], " (", signif(v[bad], 4), ")", collapse = ", "),
-      " (a Heywood case). plausible_values() needs a proper model; fix it first."
+      " (a Heywood case). ", fun, "() needs a proper model; fix it first."
     ))
   }
   ev <- eigen(m, symmetric = TRUE, only.values = TRUE)$values
@@ -115,7 +117,7 @@
     rlang::abort(paste0(
       what, where, " is not positive definite (smallest eigenvalue ", signif(min(ev), 4),
       "), e.g. because of a correlation of 1 or more in absolute value. ",
-      "plausible_values() needs a proper model; fix it first."
+      fun, "() needs a proper model; fix it first."
     ))
   }
   invisible(NULL)
@@ -145,13 +147,15 @@
 #' @param ov_ord Names of the ordinal indicators.
 #' @param lv Names of the latent variables.
 #' @param where `""` or `" in group '<label>'"`, for messages.
+#' @param fun Name of the exported function for the messages.
 #' @return `list(L, nu, Theta, tau, ord, alpha, Phi)`: `L` (p x q), `nu` (p),
 #'   `Theta` (p x p), `tau` (list of p threshold vectors, `NULL` for
 #'   continuous items), `ord` (logical, p), `alpha` (q), `Phi` (q x q), in the
 #'   order of the columns of `dat` and of `lv`.
 #' @noRd
 #' @keywords internal
-.pv_group_params <- function(est, mean_lv, cov_lv, dat, ov_ord, lv, where = "") {
+.pv_group_params <- function(est, mean_lv, cov_lv, dat, ov_ord, lv, where = "",
+                             fun = "plausible_values") {
   ov  <- colnames(dat)
   lam <- unclass(est$lambda)
   th  <- unclass(est$theta)
@@ -214,8 +218,8 @@
   alpha <- as.numeric(mean_lv[lv])
   Phi   <- cov_lv[lv, lv, drop = FALSE]
 
-  .pv_check_pd(Theta, "The residual covariance matrix (Theta) of the indicators", where)
-  .pv_check_pd(Phi, "The model-implied covariance matrix of the latent variables (cov.lv)", where)
+  .pv_check_pd(Theta, "The residual covariance matrix (Theta) of the indicators", where, fun)
+  .pv_check_pd(Phi, "The model-implied covariance matrix of the latent variables (cov.lv)", where, fun)
 
   list(L = L, nu = nu, Theta = Theta, tau = tau, ord = ord, alpha = alpha, Phi = Phi)
 }

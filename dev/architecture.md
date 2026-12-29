@@ -60,6 +60,18 @@ fitted lavaan model (fit)
 |     |                                          by Rubin's rules (.item_data_pool())
 |     +-- item_plot(x, latent) ................ ggplot of model vs empirical curves
 |
++-- item_fit(fit) .............................. Q1 (test) and RMSD per item and group; one row each
+|     |                                          (item_fit_helpers.R; see "Fit of single items")
+|     +-- .item_fit_check_model()  .pv_check_model(), post.check; no weights, cluster, sam(), blavaan
+|     +-- .item_fit_params()       .pv_group_params() of every group
+|     +-- .item_fit_refit_spec()   parameter table and options for lavaan::lavaan()
+|     +-- .item_fit_check_refit()  the observed data fitted again must give the same model
+|     +-- .item_fit_statistics()   .pv_group_draws(), .item_fit_moments() (.ordinal_predict()),
+|     |                            .item_fit_bins(), pooled over the draws; observed data
+|     +-- .item_fit_replicate()    per simulated dataset (furrr): .item_fit_simulate(),
+|     |                            .item_fit_try() (.item_fit_refit()), .item_fit_statistics()
+|     +-- .item_fit_p_values(), .p_adjust_by_group()
+|
 +-- resid_cor(fit) ............................. lavaan::lavResiduals() as a tidy table
 |     |                                          (.resid_cor_table()), without its summary;
 |     |                                          `type` checked by .resid_type(), also in
@@ -137,6 +149,7 @@ Two patterns recur everywhere:
 | `prepare()` | `prepare.R` | `.prepare_continuous()`, `.prepare_ordinal()`, `prepare_helpers.R`, `ordinal_helpers.R`, `.set_future_plan()` | tibble | `test-prepare.R`, `test-ordinal.R`, `test-ordinal_codes.R` |
 | `item_data()` | `item_data.R` | `item_data_fit.R`, `item_data_helpers.R`, `.set_future_plan()` | list of class `lavdiag_item_data`: `original_data`, `metrics`, `new_data`; attribute `lavdiag_item_meta` | `test-item_data.R`, `test-ordinal_codes.R` |
 | `item_plot()` | `item_plot.R` | | ggplot | `test-item_plot.R` |
+| `item_fit()` | `item_fit.R` | `item_fit_helpers.R`, `plausible_values_helpers.R`, `.ordinal_predict()`, `.set_future_plan()`, `.p_adjust_by_group()` | tibble; attribute `lavdiag_item_fit_meta` | `test-item_fit.R` |
 | `resid_cor()` | `resid_cor.R` | `.resid_type()`, `.resid_cor_table()`, `.resid_cor_p_values()` | tibble | `test-resid_cor.R` |
 | `modification_indices()` | `modification_indices.R` | `.mi_epc_se()`, `.mi_power()`, `.mi_decision()`, `.p_adjust_by_group()`, `.mi_check_*()` | tibble | `test-modification_indices.R` |
 | `modification_plot()` | `modification_plot.R` | `modification_indices()`, `.mi_plot_data()`, `.mi_plot_draw()`, `.mi_plot_caption()`, `plot_helpers.R`, `.reorder_within()`, `.resid_ref_is_whole()` | ggplot | `test-modification_plot.R` |
@@ -159,7 +172,10 @@ Shared internal helpers:
   `.n_local_workers()` (number of local workers),
   `.is_sequential_plan()`, `.inner_plan()` (see Parallelism).
 - `.p_adjust_by_group()` (`p_adjust_by_group.R`): `stats::p.adjust()` within each group,
-  for `resid_cor()` and `modification_indices()`.
+  for `resid_cor()`, `modification_indices()` and `item_fit()`.
+- `.pv_check_model()`, `.pv_group_params()` and `.pv_group_draws()`
+  (`plausible_values_helpers.R`): checks, parameters and sampler of `plausible_values()`, also
+  used by `item_fit()`.
 - `plot_helpers.R`, for `hopper_plot()` and `modification_plot()`: `.plot_ranked()` (points ordered
   by size, with scales, legends, zero on the y axis and panels), `.plot_ranked_line()`,
   `.plot_significant()` (which points are filled), `.plot_points_caption()`, and
@@ -253,7 +269,8 @@ prefixes, all configurable through `augment()` arguments:
 CIs, ...) or `"by_item"` (each item's block together).
 
 The columns of `resid_cor()`, `resid_reference()` and `modification_indices()` are in snake_case
-without dots. `parameter_estimates()` keeps names in the style of lavaan (`ci.lower`, `ci.upper`,
+without dots. `item_fit()` has the anchor columns `.gid` and `.group`, then `item`, `n`, `n_bins`,
+`rmsd`, `q1`, `p_value` and `p_adjusted`. `parameter_estimates()` keeps names in the style of lavaan (`ci.lower`, `ci.upper`,
 `pvalue`).
 
 ## Return structures and attributes
@@ -320,6 +337,11 @@ without dots. `parameter_estimates()` keeps names in the style of lavaan (`ci.lo
   writes one line above the tibble (`.pv_note()`); it counts the draws and
   cases in the table, so that a filtered table is described correctly, and
   takes the sampler settings from the attribute.
+
+- `item_fit()` returns a plain tibble with the attribute `lavdiag_item_fit_meta`: `n_sim`,
+  `n_draws`, `n_bins`, `p_adjust`, `seed`, `redrawn` (named counts of the simulated datasets that
+  were drawn again, names in `.item_fit_reasons`) and `n_nonfinite` (values of Q1 of the replicates
+  that are not finite).
 
 ## Ordinal indicators
 
@@ -681,6 +703,42 @@ therefore tells users to compare items rather than read absolute sizes. With
 6 items the ML scores exaggerate the misfit of all items instead (with six
 linear items of this kind, about 11% of the cases were re-scored in a
 separate check).
+
+## Fit of single items (`item_fit()`)
+
+The method and its evidence: `dev/simulations/item-fit-reference/README.md`; decisions:
+`dev/decisions.md`, entries 44 to 46. The functions are in `item_fit_helpers.R`.
+
+- **Data.** `lavInspect(fit, "data")`, one matrix per group, ordinal items as codes 1..K. Everything
+  between simulation and refit stays on these codes; `.item_fit_statistics()` replaces them by the
+  category values of the observed fit (`info$ov_ordinal_scores`). The refits see the codes, so
+  `model_info()` of a refit must not be used.
+- **Refit.** `lavaan::lavaan(slot_par_table =, slot_options =, data =)` with the parameter table and the
+  options of `fit`. The call of the user is never evaluated. `.item_fit_refit_spec()` leaves out the
+  columns of results: with `est` in the table lavaan would start from the old estimates. It also
+  leaves out bounds that lavaan computed from the observed data (`bounds`, `efa()`), and takes
+  `free.unrotated` for rotated models. Standard errors, tests, baseline and (for most estimators) h1
+  are switched off. For other data the result equals the user's own call.
+- **Guards.** `.item_fit_check_refit()` fits the observed data again and compares the model-implied
+  moments; it finds what is not in the table and options, for example a weight matrix of the user. A
+  `sam()` fit passes this check for the wrong reason (its table holds the estimates and nothing is
+  estimated), so `.item_fit_check_model()` rejects it (`estimator` is `"none"`).
+- **Statistics.** The parameters come from `.pv_group_params()` and the plausible values from
+  `.pv_group_draws()` with the default `burnin` and `thin` of `plausible_values()`, without its table
+  and without `augment()`, which merges mixed models by `.rid` and therefore takes one draw at a
+  time. The values equal those of `plausible_values()` and `augment()` (`test-item_fit.R`).
+- **Random numbers.** The observed plausible values are drawn first, so that with a seed they are those
+  of `plausible_values(fit, n_draws, seed)`. `furrr_options(seed = TRUE)` then gives each replicate its
+  own stream; a dataset that is drawn again continues the stream of its replicate.
+- **Missing data.** `.item_fit_simulate()` sets the cells that are missing in the data to `NA`, case by
+  case. The level of the test has not been simulated for missing data.
+
+Time with one process and the default settings (2026-12-29, lavaan 0.7-4, Windows desktop computer, two
+measurements): 37 and 45 seconds for one factor with 6 ordinal items (three categories, N = 300, 120
+replicates), 152 for 12 such items (240 replicates, one measurement), and 13 and 17 for three factors with
+9 continuous items (N = 301, 180 replicates). They were measured with one replicate fewer, the default
+before it was changed on the same day. With ordinal items about 60% of the time goes into the Gibbs
+sampler and 30% into the refits.
 
 ## Version of lavaan
 
@@ -1142,6 +1200,7 @@ simulated.
 | `factor_scores()` | lavaan's own loop over the distinct response patterns (`lavaan::lavPredict(parallel = , ncpus = , cl = )`); only for models with ordinal items | no `future` plan: `.fs_parallel()` |
 | `.prepare_ordinal()` | `future.apply::future_lapply()` over (group x latent) tasks | `.set_future_plan(plan, workers, cluster)` in `prepare()` |
 | `item_data()` | `furrr::future_map()` over (draw x group x item) GAM fits | `.set_future_plan(plan, workers, cluster)` |
+| `item_fit()` | `furrr::future_map()` over the simulated datasets | `.set_future_plan(plan, workers, cluster)` |
 
 `factor_scores()` does not use `future`. `.fs_parallel(workers, has_ord,
 n_patterns)` returns the mode and the number of workers:
@@ -1171,7 +1230,7 @@ policy, issue #16):
   `_R_CHECK_LIMIT_CORES_`, job schedulers and cgroups (1 on CRAN). An explicit
   `workers` above `parallelly::availableCores()` is capped with a warning.
   `parallel::detectCores()` is never used. One worker means a sequential plan.
-- For `plan = "cluster"`, `item_data()` and `prepare()` validate an existing
+- For `plan = "cluster"`, `item_data()`, `item_fit()` and `prepare()` validate an existing
   cluster before computing scores. `.set_future_plan()` checks it again
   before calling `future::plan()`. Numeric counts and character host names
   would let the backend create new workers outside the local limit. The
@@ -1196,7 +1255,7 @@ policy, issue #16):
   simulate predictions replace `.fs_predict()` in lavDiag. The bindings in
   parallel and lavaan stay unchanged.
 
-The worker functions of `item_data()` and `.prepare_ordinal()` call lavDiag's
+The worker functions of `item_data()`, `item_fit()` and `.prepare_ordinal()` call lavDiag's
 internal helpers, so workers must load lavDiag itself: they get the installed
 version, not code loaded with `devtools::load_all()` (see
 `dev/development.md`). The workers of `factor_scores()` run lavaan's code

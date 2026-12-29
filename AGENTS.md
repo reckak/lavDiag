@@ -11,7 +11,8 @@ lavDiag is an R package with diagnostics and visualizations for latent variable
 models fitted with lavaan: factor-score prediction (`factor_scores()`),
 data augmentation with model predictions, residuals and delta-method SEs/CIs
 (`augment()`), model-based latent grids (`prepare()`), empirical (GAM) versus
-model-implied item curves (`item_data()`, `item_plot()`), residual diagnostics
+model-implied item curves (`item_data()`, `item_plot()`), a test of the fit of
+single items (`item_fit()`), residual diagnostics
 (`resid_cor()`, `resid_corrplot()`, `resid_qq()`, `hopper_plot()`,
 `resid_reference()`) and helpers
 (`model_info()`, `parameter_estimates()`, `plot_cfa()`).
