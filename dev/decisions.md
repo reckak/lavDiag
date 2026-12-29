@@ -1252,6 +1252,30 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
 - **Later change:** `hopper_plot()` got zero on the y axis, filled and open points and the argument for
   short names as well (entry 43).
 
+### 50. `modification_plot()` keeps Holm's correction; no reference band for the indices
+
+- **Date:** 2026-12-29.
+- **Decision:** `modification_plot()` marks parameters by `p_adjusted` of `modification_indices()`, with
+  Holm's correction as the default, as in entry 42. It gets neither a simulated reference band by rank,
+  like that of `hopper_plot()`, nor a test that uses the joint distribution of the indices.
+- **Why:** the band is no reliable improvement, and a point above it is not a test of that parameter.
+  Equivalent parameters have identical indices, but the limit of the band depends on the rank, so it can
+  flag one of them and not the other. The test of the maximum gains too little for what it needs.
+- **Alternatives:**
+  - a band of the 15 or 5 largest indices. Rejected: see above;
+  - a step-down test of the maximum. Rejected: it rejects a little more often than Holm's correction in
+    every cell with a misspecified model, but it needs draws, a seed and the joint distribution of the
+    indices, which the study computes with internal functions of lavaan.
+- **Consequences:** the correction ignores the dependence of the indices, which costs a little power. The
+  package is unchanged.
+- **Evidence:** `dev/simulations/modification-band/`, `README.md`, section "Results", and
+  `results/level.csv`, `power.csv` and `paired.csv`. Change of the rejection rate against Holm's
+  correction with misspecified models, N = 300: without the chain model +.002 on average for 15 ranks
+  (-.041 to +.057 per cell) and +.025 for 5 ranks (-.020 to +.056); for the test of the maximum +.006 to
+  +.066 over all models. Averaged by model, the bands flag 1.4 to 10 times as many parameters that were
+  not omitted.
+- **Decided by:** the maintainer, on the suggestion of the implementer.
+
 ## Fit of single items
 
 ### 44. The test for the fit of single items uses Q1; the RMSD is reported as the size of the misfit
@@ -1518,15 +1542,3 @@ decided.
   with continuous and with ordinal items, over all forms and estimated scores (`results/summary.csv`,
   `results_actions_crossload/summary.csv`); with the exact test in at most .18 (`crossload_exact.csv`).
   Would another ordering variable be of use? It has not been studied.
-
-The study `dev/simulations/modification-band/` raises a question about `modification_plot()`. The numbers
-are from its `README.md`, "Results", and `results/*.csv`.
-
-- **Does `modification_plot()` get a method that uses the joint distribution of the indices?** At present
-  it marks parameters after Holm's correction (entry 42). A reference band by rank is no reliable
-  improvement: without the chain model it changes the rejection rate by +.002 (15 ranks) or +.025 (5
-  ranks) on average, it flags 1.4 to 10 times as many parameters that were not omitted, and it treats
-  equivalent parameters with identical indices differently. A step-down test of the maximum rejects .006 to .066
-  more often than Holm in every cell and decides on single parameters. It would need draws, a seed and the
-  joint distribution of the indices, which the study computes with internal functions of lavaan. The
-  implementer suggests keeping Holm's correction.

@@ -2,8 +2,8 @@
 
 Developer material, not part of the built package (`dev/` is in `.Rbuildignore`).
 
-**Status: finished (2026-12-29).** The study informs a decision about
-`modification_plot()`; it does not make one, and the package is unchanged.
+**Status: finished (2026-12-29).** The study is the evidence for the decision
+that `modification_plot()` keeps Holm's correction (`dev/decisions.md`, entry 50). The package is unchanged.
 
 ## Question
 
@@ -233,14 +233,12 @@ the cells in which the difference is larger than two of its standard errors:
 | `band5` | +.025, -.020 to +.056 | 11 / 2 | +.014, -.065 to +.070 | 11 / 3 |
 
 - **The band against Holm.** With normal data the band does better with several small misspecifications in
-  the larger models
-  and worse with a single one: in `one_five20_normal_300` `band15` detects the omitted loading in .389 of
+  the larger models and worse with a single one: in `one_five20_normal_300` `band15` detects the omitted loading in .389 of
   the datasets, `holm` in .490. This fits its construction, which compares many ranks at once. With t(5)
   data and `five20` both bands reject less often than Holm.
 - **More flagged parameters.** The band also flags many more parameters that were not omitted: 4 to 10 times
   as many as `holm` for `band15`, 1.4 to 3.9 times for `band5`. Many of these may have real misfit caused
-  by the
-  omitted parameter, but they are not what a user should change.
+  by the omitted parameter, but they are not what a user should change.
 - **`chain9`.** The gain of the band is large here (rejection up to +.277), and it comes with a defect. The
   five parameters equivalent to `f3 ~ f1` have identical indices, but the limit of the band depends on the
   rank. In the cells with one omitted parameter, `band15` and `band5` flag some of these five and not the
@@ -250,14 +248,14 @@ the cells in which the difference is larger than two of its standard errors:
   ordinal data (rejection .502 against .436, detection .317 against .277). `maxt1` and `maxt` differ by at
   most .004 in detection.
 
-### What this suggests
+### What follows
 
-This is the view of the implementer; the decision is open (`dev/decisions.md`, "Open questions").
+The maintainer decided to keep Holm's correction (`dev/decisions.md`, entry 50):
 
 - No band in `modification_plot()`: no reliable gain, a weaker statement per point, and arbitrary marks for
   equivalent parameters.
-- `maxt` would be the better way to use the dependence. Its gain of about .02 in rejections has to be weighed
-  against draws, a seed and a joint distribution that at present needs internal functions of lavaan.
+- No `maxt` either. It would be the better way to use the dependence, but its gain of about .02 in rejections
+  does not justify draws, a seed and a joint distribution that at present needs internal functions of lavaan.
 
 ## Limitations
 
