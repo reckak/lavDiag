@@ -110,6 +110,23 @@ intercept along, but not the variables it is connected with. A residual or an in
 also be moved alone and then keeps its new place next to the variable.
 }
 
+\section{Editing the lines with the mouse}{
+
+What can be dragged is highlighted under the pointer:
+\itemize{
+\item The value of a line moves along the line.
+\item The line itself changes its curvature. Close to a straight line, it becomes straight.
+\item The loop of a variance moves around its variable, in steps of 5 degrees.
+}
+
+A click selects a line. It then has a small circle on it that changes the curvature too, which
+helps with short lines that are mostly covered by their value. A double click restores a line.
+On a touch screen, tap a line to select it before you drag it.
+
+As with moved variables, these changes are only in the displayed diagram: they are not returned to
+R, and a new call of \code{plot_cfa()} starts again.
+}
+
 \section{Curvature}{
 
 In the tree, covariances and regressions between variables of the same row are arcs with the
@@ -156,8 +173,8 @@ variables of all groups.
 
 With \code{groups = "tabs"}, one diagram shows the groups in turn. The tabs above it change the
 group; with the keyboard, use the arrow keys, Home and End. The positions of the nodes, the
-zoom and the visible part of the diagram stay the same, and a node that was moved in one
-group is at the same place in all others. The separate diagrams of \code{groups = "separate"}
+zoom and the visible part of the diagram stay the same, and a node or a line that was changed
+in one group is the same in all others. The separate diagrams of \code{groups = "separate"}
 start with the same layout, but nodes are moved in each of them independently.
 }
 

@@ -158,7 +158,7 @@ Two patterns recur everywhere:
 | `hopper_plot()` | `hopper_plot.R` | `.resid_ref_table()` (`resid_cor()`), `.hopper_plot_data()`, `plot_helpers.R`, `.is_single_group()`, `.reorder_within()`; with a reference `hopper_plot_band.R`, `.hopper_reference()` | ggplot | `test-hopper_plot.R` |
 | `resid_reference()` | `resid_reference.R` | `resid_reference_helpers.R` (`.hopper_reference()`), `.is_single_group()` | tibble | `test-resid_reference.R`, `test-resid_reference_helpers.R` |
 | `parameter_estimates()` | `parameter_estimates.R` | | data frame in the style of `lavaan::parameterEstimates()` | `test-parameter_estimates.R` |
-| `plot_cfa()` | `plot_cfa.R` | `parameter_estimates()`, `.fnum()`, `.ci()`, `.rescale()`, `compute_xy.R`, `plot_cfa_helpers.R`, `plot_cfa_attached.R`, `plot_cfa_tabs.R`, `.generate_node_labels()`, `.vis_network()` | list of visNetwork widgets, one per group, or one for all groups (`groups = "tabs"`) | `test-plot_cfa.R` |
+| `plot_cfa()` | `plot_cfa.R` | `parameter_estimates()`, `.fnum()`, `.ci()`, `.rescale()`, `compute_xy.R`, `plot_cfa_helpers.R`, `plot_cfa_attached.R`, `plot_cfa_edit.R`, `plot_cfa_tabs.R`, `.generate_node_labels()`, `.vis_network()` | list of visNetwork widgets, one per group, or one for all groups (`groups = "tabs"`) | `test-plot_cfa.R` |
 
 Shared internal helpers:
 
@@ -1177,9 +1177,21 @@ simulated.
      the widget. It replaces `_checkShowPopup()` and `_checkHidePopup()` of the `interactionHandler` of
      this one network, never the prototypes of vis.js, so other networks on the page stay as they are.
      It also lets the mouse pass through the box of the tooltip. The effect needs a browser too.
-   - `.js_fit_arcs()`, `.js_drag_attached()` and `.js_edge_tooltips()` use internals of vis.js 9.1.0
-     (`body.nodes`, `body.edges`, `edgeType`, `labelModule`, `interactionHandler`). Check them when
-     visNetwork moves to another version.
+   - `.js_edit_edges()` (`plot_cfa_edit.R`), a second `onRender()` call, lets the user drag values,
+     lines and loops. It replaces the entries of `body.eventListeners` of this network and passes on
+     everything that does not start on an edge. `net.lavDiagEdgeAt()` and `net.lavDiagNodeAt()` of
+     `.js_edge_tooltips()` say what is under the pointer.
+     - Curvature and angle are written to the data of the edge, in the form of `.set_curvature()` and
+       `.add_parts()`. The position of the value has no option in vis.js, which always takes
+       `getPoint(0.5)`; `drawLabel()` of each edge runs with another point.
+     - `net.lavDiagEdits` keeps the edits by variables and operator, because the tabs replace the edges:
+       `smooth`, `label` (0 to 1 along the edge) and `angle` (radians). `net.lavDiagEdited()` applies
+       them to the data of an edge.
+     - Loops get their angle from the table `.loop_angles()`, which is only in widgets with loops,
+       because `.loop_angle()` cannot be called in the browser.
+   - `.js_fit_arcs()`, `.js_drag_attached()`, `.js_edge_tooltips()` and `.js_edit_edges()` use internals
+     of vis.js 9.1.0 (`body.nodes`, `body.edges`, `body.eventListeners`, `edgeType`, `labelModule`,
+     `drawLabel`, `interactionHandler`). Check them when visNetwork moves to another version.
 7. With `groups = "tabs"`, `.vis_tabs()` (`plot_cfa_tabs.R`) makes one widget instead. It contains the
    nodes of all groups; those that the shown group does not have are hidden. The nodes and edges of
    every group are the data of an `htmlwidgets::onRender()` call (`.js_tabs()`):

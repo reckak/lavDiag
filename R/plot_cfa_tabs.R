@@ -92,7 +92,7 @@
         return Object.assign({}, group.nodes[id] || {id: id}, place[id],
                              {hidden: !group.nodes[id]});
       }));
-      edges.add(group.edges.map(function(edge) { return Object.assign({}, edge); }));
+      edges.add(group.edges.map(net.lavDiagEdited));
       Object.keys(place).forEach(function(id) {
         at[id].x = place[id].x;
         at[id].y = place[id].y;

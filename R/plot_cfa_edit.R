@@ -1,0 +1,372 @@
+# Editing the edges of plot_cfa() with the mouse: curvature, position of the value, side of loops.
+
+#' Angles of loops in steps of 5 degrees
+#'
+#' While a loop is dragged, its angle is only known in the browser, where `.loop_angle()` cannot
+#' be called. The browser therefore takes the angles from this table.
+#' @return List with the angles for circles and for boxes: element i is for 5 * (i - 1) degrees.
+#' @noRd
+#' @keywords internal
+.loop_angles <- function() {
+  angle <- seq(0, 355, by = 5) * pi / 180
+  list(circle = vapply(angle, .loop_angle, numeric(1), latent = TRUE),
+       box    = vapply(angle, .loop_angle, numeric(1), latent = FALSE))
+}
+
+#' JavaScript for editing the edges with the mouse
+#'
+#' - Dragging the value of an edge moves it along the edge.
+#' - Dragging the line changes its curvature. A click selects an edge, which then has a handle
+#'   for the same purpose, because the value can cover most of a short line.
+#' - Dragging a loop, or its value, moves it around the variable.
+#' - A double click restores the edge.
+#'
+#' What a drag does is decided where it starts. Nodes come first; everywhere else vis.js moves the
+#' view as before. With touch, only the selected edge can be edited, because there is no
+#' highlighting under the pointer that announces it.
+#'
+#' The function replaces the event listeners of this one network and calls the original ones for
+#' everything that does not belong to an edge. The curvature is written to the data of the edge in
+#' the form of `.set_curvature()`. vis.js draws the value always at the middle of the edge;
+#' `drawLabel()` of every edge therefore runs with another `getPoint(0.5)`.
+#'
+#' `net.lavDiagEdits` keeps the edits by variables and operator, not by the id of the edge, because
+#' the tabs of the groups replace the edges. `net.lavDiagEdited()` applies them to the data of an
+#' edge. It needs `net.lavDiagEdgeAt()` and `net.lavDiagNodeAt()` of `.js_edge_tooltips()`.
+#'
+#' The third argument in JavaScript is the result of `.loop_angles()`, or null without loops.
+#' @noRd
+#' @keywords internal
+.js_edit_edges <- function() {
+  "function(el, x, loopAngles) {
+    var net = document.getElementById('graph' + el.id).chart, canvas = net.canvas.frame.canvas,
+        listeners = net.body.eventListeners, handler = net.interactionHandler,
+        data = net.body.data, edits = {}, hover = null, selected = null, drag = null;
+    net.lavDiagEdits = edits;
+
+    function redraw() { net.body.emitter.emit('_requestRedraw'); }
+    function clamp(value, low, high) { return Math.min(high, Math.max(low, value)); }
+    function round(value) { return Math.round(value * 1000) / 1000; }
+    function isLoop(edge) { return edge.from === edge.to; }
+
+    // The variables of an edge, also if it ends at a residual
+    function owner(id) {
+      var node = data.nodes.get(id);
+      return node && node.attached_to || id;
+    }
+    function keyOf(item) { return JSON.stringify([owner(item.from), item.op, owner(item.to)]); }
+    function edgeOf(key) {
+      return key && net.body.edgeIndices.map(function(id) { return net.body.edges[id]; })
+        .find(function(edge) { return edge.lavDiagKey === key && edge.connected; });
+    }
+
+    net.lavDiagEdited = function(item) {
+      var edit = edits[keyOf(item)], out = Object.assign({}, item);
+      if (!edit) return out;
+      out.lavDiagOriginal = item.lavDiagOriginal ||
+        {smooth: item.smooth, selfReference: item.selfReference};
+      if (edit.smooth) out.smooth = edit.smooth;
+      if (edit.angle !== undefined) {
+        out.selfReference = Object.assign({}, item.selfReference, {angle: edit.angle});
+      }
+      return out;
+    };
+    function change(edge, edit) {
+      edits[edge.lavDiagKey] = Object.assign({}, edits[edge.lavDiagKey], edit);
+      if (edit.label === undefined) {
+        data.edges.update(net.lavDiagEdited(data.edges.get(edge.id)));
+      }
+      redraw();
+    }
+    function restore(edge) {
+      var original = data.edges.get(edge.id).lavDiagOriginal;
+      delete edits[edge.lavDiagKey];
+      if (original) data.edges.update(Object.assign({id: edge.id}, original));
+      redraw();
+    }
+
+    // Position of the value: 0 = start of the edge, 1 = end
+    function labelAt(edge) {
+      var edit = edits[edge.lavDiagKey];
+      return edit && edit.label !== undefined ? edit.label : 0.5;
+    }
+    net.on('beforeDrawing', function() {
+      Object.values(net.body.edges).forEach(function(edge) {
+        if (edge.lavDiagKey) return;
+        var item = data.edges.get(edge.id), drawLabel = edge.drawLabel;
+        if (!item) return;
+        edge.lavDiagKey = keyOf(item);
+        edge.drawLabel = function() {
+          var type = edge.edgeType, getPoint = type.getPoint, at = labelAt(edge);
+          if (at === 0.5 || isLoop(edge)) return drawLabel.apply(edge, arguments);
+          type.getPoint = function(t, via) { return getPoint.call(type, t === 0.5 ? at : t, via); };
+          try {
+            return drawLabel.apply(edge, arguments);
+          } finally {
+            delete type.getPoint;
+          }
+        };
+      });
+    });
+
+    // Points on the line as it is drawn, and the position closest to a point
+    function pointsOf(edge, steps) {
+      var out = [];
+      steps = steps || 40;
+      for (var i = 0; i <= steps; i++) out.push(edge.edgeType.getPoint(i / steps));
+      return out;
+    }
+    // Is a point hidden by one of the variables of the edge? Some lines start at their centers.
+    function isCovered(edge, p, margin) {
+      var box = {left: p.x - margin, right: p.x + margin, top: p.y - margin, bottom: p.y + margin};
+      return edge.from.isOverlappingWith(box) || edge.to.isOverlappingWith(box);
+    }
+    function closestAt(edge, point) {
+      var points = pointsOf(edge), best = 0, distance = Infinity;
+      for (var i = 1; i < points.length; i++) {
+        var a = points[i - 1], dx = points[i].x - a.x, dy = points[i].y - a.y,
+            t = clamp(((point.x - a.x) * dx + (point.y - a.y) * dy) / (dx * dx + dy * dy || 1), 0, 1),
+            d = Math.hypot(a.x + t * dx - point.x, a.y + t * dy - point.y);
+        if (d < distance) {
+          distance = d;
+          best = (i - 1 + t) / (points.length - 1);
+        }
+      }
+      return best;
+    }
+
+    // Position relative to the straight line between the variables: `along` from 0 to 1, and the
+    // distance `side`, positive on the side of 'curvedCW'
+    function relative(edge, point) {
+      var a = edge.from, dx = edge.to.x - a.x, dy = edge.to.y - a.y, size = Math.hypot(dx, dy) || 1;
+      return {along: ((point.x - a.x) * dx + (point.y - a.y) * dy) / (size * size),
+              side: ((point.x - a.x) * dy - (point.y - a.y) * dx) / size};
+    }
+    // Distance `side` of a line at the position `along`
+    function sideAt(edge, points, along) {
+      var a = relative(edge, points[0]), b;
+      for (var i = 1; i < points.length; i++, a = b) {
+        b = relative(edge, points[i]);
+        if (b.along >= along) {
+          return a.side + (b.side - a.side) * clamp((along - a.along) / (b.along - a.along || 1), 0, 1);
+        }
+      }
+      return a.side;
+    }
+    // The line with another curvature, from -1 to 1 and positive for 'curvedCW'; see .edge_points()
+    function curve(edge, bend) {
+      var a = edge.edgeType.getPoint(0), b = edge.edgeType.getPoint(1), out = [],
+          dx = edge.to.x - edge.from.x, dy = edge.to.y - edge.from.y,
+          size = (0.5 + Math.abs(bend) / 2) * Math.hypot(dx, dy),
+          angle = Math.atan2(-dy, dx) + (0.5 + bend / 2) * Math.PI,
+          via = {x: edge.from.x + size * Math.sin(angle), y: edge.from.y + size * Math.cos(angle)};
+      for (var i = 0, t, u; i <= 40; i++) {
+        t = i / 40;
+        u = 1 - t;
+        out.push({x: u * u * a.x + 2 * t * u * via.x + t * t * b.x,
+                  y: u * u * a.y + 2 * t * u * via.y + t * t * b.y});
+      }
+      return out;
+    }
+    // Curvature with which the line has the distance `side` at the position `along`
+    function bendFor(edge, along, side) {
+      var low = -1, high = 1;
+      for (var i = 0; i < 12; i++) {
+        var bend = (low + high) / 2;
+        if (sideAt(edge, curve(edge, bend), along) < side) {
+          low = bend;
+        } else {
+          high = bend;
+        }
+      }
+      return round((low + high) / 2);
+    }
+
+    // Handle of the selected edge: on the line, where it is clear of the value, otherwise beside
+    // the value
+    function handleOf(edge) {
+      if (!edge || isLoop(edge)) return;
+      var radius = 6 / net.getScale(), shown = edge.labelModule.visible(),
+          box = shown && edge.labelModule.getSize(), type = edge.edgeType,
+          a = type.getPoint(0), b = type.getPoint(1), found;
+      [0.5, 0.4, 0.6, 0.3, 0.7, 0.2, 0.8].some(function(t) {
+        var p = type.getPoint(t);
+        if (isCovered(edge, p, 2 * radius)) return false;
+        if (box && Math.hypot(Math.max(box.left - p.x, 0, p.x - box.left - box.width),
+                              Math.max(box.top - p.y, 0, p.y - box.top - box.height)) < radius + 2) {
+          return false;
+        }
+        found = {x: p.x, y: p.y, radius: radius};
+        return true;
+      });
+      if (found) return found;
+      var m = type.getPoint(0.5), dx = b.x - a.x, dy = b.y - a.y, size = Math.hypot(dx, dy) || 1,
+          sign = relative(edge, m).side < 0 ? -1 : 1, nx = sign * dy / size, ny = -sign * dx / size,
+          out = radius + 4;
+      if (box) out += Math.abs(nx) * box.width / 2 + Math.abs(ny) * box.height / 2;
+      return {x: m.x + nx * out, y: m.y + ny * out, radius: radius};
+    }
+
+    // What is under the pointer: {edge, part}
+    function pick(point) {
+      var edge = edgeOf(selected), handle = handleOf(edge);
+      if (handle && Math.hypot(handle.x - point.x, handle.y - point.y) <= 1.5 * handle.radius) {
+        return {edge: edge, part: 'line'};
+      }
+      if (net.lavDiagNodeAt(point)) return null;
+      return net.lavDiagEdgeAt(point, 7 / net.getScale());
+    }
+
+    // Highlighting
+    net.on('afterDrawing', function(ctx) {
+      var scale = net.getScale(), active = drag || hover;
+      [selected, active && active.key].forEach(function(key, i, keys) {
+        var edge = edgeOf(key);
+        if (!edge || i === 1 && key === keys[0]) return;
+        ctx.save();
+        ctx.setLineDash([]);
+        ctx.strokeStyle = 'rgba(43, 124, 233, 0.35)';
+        ctx.lineWidth = edge.options.width + 6 / scale;
+        ctx.beginPath();
+        if (isLoop(edge)) {
+          var circle = edge.edgeType._getCircleData();
+          ctx.arc(circle[0], circle[1], circle[2], 0, 2 * Math.PI);
+        } else {
+          // Not over the value and the variables, at whose center some edges start
+          var box = edge.labelModule.visible() && edge.labelModule.getSize(), gap = true;
+          pointsOf(edge, 100).forEach(function(p) {
+            if (box && p.x > box.left && p.x < box.left + box.width && p.y > box.top &&
+                p.y < box.top + box.height || isCovered(edge, p, 0)) {
+              gap = true;
+              return;
+            }
+            if (gap) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y);
+            gap = false;
+          });
+        }
+        ctx.stroke();
+        ctx.restore();
+      });
+      ctx.save();
+      ctx.setLineDash([]);
+      ctx.strokeStyle = '#2B7CE9';
+      ctx.lineWidth = 1.5 / scale;
+      var edge = active && active.part === 'label' && edgeOf(active.key);
+      if (edge && edge.labelModule.visible()) {
+        var box = edge.labelModule.getSize(), out = 2 / scale;
+        ctx.strokeRect(box.left - out, box.top - out, box.width + 2 * out, box.height + 2 * out);
+      }
+      var handle = handleOf(edgeOf(selected));
+      if (handle) {
+        ctx.fillStyle = '#FFFFFF';
+        ctx.beginPath();
+        ctx.arc(handle.x, handle.y, handle.radius, 0, 2 * Math.PI);
+        ctx.fill();
+        ctx.stroke();
+      }
+      ctx.restore();
+    });
+    function setHover(target) {
+      var next = target ? {key: target.edge.lavDiagKey, part: target.part} : null, cursor = '';
+      if (target) {
+        var dx = Math.abs(target.edge.to.x - target.edge.from.x),
+            dy = Math.abs(target.edge.to.y - target.edge.from.y);
+        cursor = target.part === 'label' || isLoop(target.edge) ? 'grab' :
+          dx > dy ? 'ns-resize' : 'ew-resize';
+      }
+      canvas.style.cursor = cursor;
+      if (JSON.stringify(next) === JSON.stringify(hover)) return;
+      hover = next;
+      redraw();
+    }
+
+    // Dragging
+    function pointOf(event, back) {
+      return net.canvas.DOMtoCanvas(handler.getPointer(back ?
+        {x: event.center.x - event.deltaX, y: event.center.y - event.deltaY} : event.center));
+    }
+    function loopAngle(edge, point) {
+      return Math.atan2(edge.from.y - point.y, point.x - edge.from.x);
+    }
+    // Near its ends, the line hardly moves with the curvature
+    function middle(edge, point) { return clamp(relative(edge, point).along, 0.2, 0.8); }
+    function start(target, point) {
+      var edge = target.edge;
+      drag = {key: edge.lavDiagKey, part: target.part};
+      if (isLoop(edge)) {
+        drag.offset = edge.options.selfReference.angle - loopAngle(edge, point);
+      } else if (target.part === 'label') {
+        drag.offset = labelAt(edge) - closestAt(edge, point);
+        var free = pointsOf(edge, 100).map(function(p, i) { return isCovered(edge, p, 0) ? -1 : i / 100; })
+          .filter(function(t) { return t >= 0; });
+        drag.low  = Math.max(0.05, free.length ? free[0] : 0);
+        drag.high = Math.min(0.95, free.length ? free[free.length - 1] : 1);
+      } else {
+        // The line follows the pointer, at the distance that it had at first
+        drag.offset = sideAt(edge, pointsOf(edge), middle(edge, point)) - relative(edge, point).side;
+      }
+    }
+    function move(point) {
+      var edge = edgeOf(drag.key), near = 5 / net.getScale();
+      if (!edge) return;
+      if (isLoop(edge)) {
+        var step = Math.round((loopAngle(edge, point) + drag.offset) * 36 / Math.PI),
+            angles = loopAngles[edge.from.options.shape === 'circle' ? 'circle' : 'box'];
+        change(edge, {angle: angles[(step % 72 + 72) % 72]});
+      } else if (drag.part === 'label') {
+        var at = clamp(closestAt(edge, point) + drag.offset, drag.low, drag.high),
+            p = edge.edgeType.getPoint(at), m = edge.edgeType.getPoint(0.5);
+        change(edge, {label: Math.hypot(p.x - m.x, p.y - m.y) < near ? 0.5 : round(at)});
+      } else {
+        var side = relative(edge, point).side + drag.offset,
+            bend = Math.abs(side) < near ? 0 : bendFor(edge, middle(edge, point), side);
+        change(edge, {smooth: {enabled: bend !== 0, type: bend < 0 ? 'curvedCCW' : 'curvedCW',
+                               roundness: Math.abs(bend)}});
+      }
+    }
+
+    function replace(name, listener) {
+      var original = listeners[name];
+      listeners[name] = function(event) { listener(event, original); };
+    }
+    replace('onDragStart', function(event, original) {
+      var point = pointOf(event, true), target = event.srcEvent.shiftKey ? null : pick(point);
+      if (target && event.pointerType === 'touch' && target.edge.lavDiagKey !== selected) target = null;
+      if (!target) {
+        setHover(null);
+        return original(event);
+      }
+      net.body.emitter.emit('hidePopup');
+      start(target, point);
+      canvas.style.cursor = 'grabbing';
+      move(pointOf(event));
+    });
+    replace('onDrag', function(event, original) {
+      if (drag) move(pointOf(event)); else original(event);
+    });
+    replace('onDragEnd', function(event, original) {
+      if (!drag) return original(event);
+      drag = null;
+      setHover(event.pointerType === 'touch' ? null : pick(pointOf(event)));
+      redraw();
+    });
+    replace('onMouseMove', function(event, original) {
+      if (drag) return;
+      original(event);
+      if (event.buttons) return;
+      setHover(pick(net.canvas.DOMtoCanvas(handler.getPointer({x: event.clientX, y: event.clientY}))));
+    });
+    canvas.addEventListener('mouseleave', function() { if (!drag) setHover(null); });
+
+    net.on('click', function(event) {
+      var target = pick(event.pointer.canvas), key = target ? target.edge.lavDiagKey : null;
+      if (key === selected) return;
+      selected = key;
+      redraw();
+    });
+    net.on('doubleClick', function(event) {
+      var target = pick(event.pointer.canvas);
+      if (target) restore(target.edge);
+    });
+  }"
+}

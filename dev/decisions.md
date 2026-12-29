@@ -1301,6 +1301,36 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
   is not in the repository). The diagrams were looked at in a browser.
 - **Decided by:** the maintainer asked for both fixes; the details as stated.
 
+### 53. `plot_cfa()`: lines, values and loops can be dragged
+
+- **Date:** 2026-12-29.
+- **Decision:** without a new argument, in every diagram:
+  - dragging a value moves it along its line; dragging a line changes its curvature; dragging a loop
+    moves it around the variable. Where the drag starts decides which of these it is;
+  - what can be dragged is highlighted under the pointer. A click selects a line, which then has a
+    handle for the curvature. A double click restores the line;
+  - the wheel still zooms, also with a selected line;
+  - an edit holds for all groups of `groups = "tabs"`, like a moved variable.
+- **Why:** the automatic arcs and the places of the values cannot suit every model.
+- **Alternatives:**
+  - the wheel for the position of the value. Not chosen: it already zooms, and dragging also works
+    with a touchpad;
+  - a key (Ctrl or Shift) that switches between value and curvature. Not chosen: nobody would find it
+    in a diagram sent as an HTML file, touch screens have none, Shift already selects a rectangle, and
+    Ctrl with a click opens the context menu on a Mac;
+  - one drag of the value for both. Not chosen: it is hard to change only one of the two.
+- **Consequences:** a drag that starts on a line no longer moves the view. The changes are lost when
+  the diagram is drawn again; exporting them to R was discussed as a separate step.
+- **Details of the implementation**, chosen by the implementer: values snap to the middle and lines to
+  straight within 5 pixels, loops move in steps of 5 degrees, and with touch only the selected line
+  can be dragged, so that moving the view does not bend lines by accident.
+- **Evidence:** tested with mouse and touch input in headless Chrome by scripts that are not in the
+  repository: all three kinds of drags, the layouts `"tree"` and `"auto"`, short lines, change of the
+  group, double click, and that variables and the view can still be moved. The package tests only
+  check that the code and the table of angles are in the widget.
+- **Decided by:** the maintainer asked for the function and agreed to the proposal discussed before it;
+  the details as stated.
+
 ## Modification indices
 
 ### 40. `modification_indices()`: p-values, power and a decision for the modification indices of lavaan
