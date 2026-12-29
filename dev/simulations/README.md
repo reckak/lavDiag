@@ -18,6 +18,7 @@ of the index are its entries.
 | Versions of lavaan | Which is the oldest version of lavaan with which lavDiag works? Not a simulation: the test suite and 175 calls of the exported functions with lavaan 0.6-19 to 0.7-4. All tests pass with 0.7-4 only; one test fails with 0.7-3, 110 of 270 with 0.7-2 and 127 or 128 with 0.6. | `lavaan-versions/` (with its own `README.md`) | 36 |
 | Category labels in `lavPredict(newdata = )` | For which codings of ordinal items does the re-scoring of `factor_scores()` fail with the development version of lavaan (0.7-4.3537), which matches `newdata` to the labels of the fitted data? Not a simulation: 21 fixed data sets, both versions of lavaan, before and after the change. Before, 12 data sets were not re-scored and 2 were re-scored with the scores of other response patterns; after, all 21 give the results of lavaan 0.7-4. | `newdata-labels/` (with its own `README.md`) | 38 |
 | Reference for the fit of single items | Does a test of the binned residuals of an item, with a reference simulated from the fitted model, hold its level with fixed or with refitted parameters, how much power does it have, and with which scores and which form of the statistic? Does this hold for two and five categories and for two groups with equality constraints? | `item-fit-reference/` (with its own `README.md`) | 44, 45, 46 |
+| `item_fit()` with missing data | Does `item_fit()` with its defaults keep its level when data are missing completely at random or at random, and how much power is lost compared with complete data? Not yet run. | `item-fit-missing/` (with its own `README.md`) | none yet (open question) |
 | Error rates and power of modification indices | Do the p-values of `modification_indices()` hold their level under a correct model, without and with Holm's correction, and does its `power` match the actual rejection rate? Yes, if the estimator suits the data; plain ML with heavy-tailed data rejects far too often, also after the correction. | `modification-indices/` (with its own `README.md`) | 40 |
 | Reference band or Holm's correction for modification indices | Would a reference band by rank in `modification_plot()` detect misspecified models more often than Holm's correction? Not reliably; a step-down test of the maximum gains a little in every cell. | `modification-band/` (with its own `README.md`) | 50 |
 
@@ -216,6 +217,19 @@ the stored runs. In short:
   reference refits the model, and the scores are 5 plausible values (entry 45). The number of bins and
   the correction are still open there.
 - **Workflow:** `.github/workflows/item-fit-study.yaml` runs the study on GitHub, started by hand.
+
+## item_fit() with missing data
+
+`item-fit-missing/README.md` describes the design, the commands and the checks of the code. In short:
+
+- **Question:** does `item_fit()`, called with its defaults, keep its level with missing data, and how
+  much power is lost? The study above used complete data and its own code for the statistic.
+- **Design:** one factor with 6 continuous or ordinal items or 4 ordinal items, N = 300 and 1000, a
+  correct model or one misfitting item as in the study above; complete data, 15% or 30% missing
+  completely at random, or missing depending on item 1. The four kinds of missingness use the same
+  complete datasets. 56 cells, 300 datasets with a correct model and 150 with a misfitting item.
+- **Main results:** not yet run.
+- **Workflow:** the same as above, with `study=item-fit-missing`.
 
 ## Error rates and power of modification indices
 

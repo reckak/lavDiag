@@ -1354,8 +1354,9 @@ gh workflow run item-fit-study.yaml --ref <branch> \
   -f cells='one06_ord_N300_correct' -f datasets=20 -f chunk=10 -f out=results_actions
 ```
 
-`--ref` names the branch whose code is used. The workflow can be started in this way only once its
-file is on the default branch
+`--ref` names the branch whose code is used. The input `study` is the directory of the study, by
+default this one; `item-fit-missing` runs `../item-fit-missing/`. The workflow can be started in
+this way only once its file is on the default branch
 (<https://docs.github.com/en/actions/how-tos/manage-workflow-runs/manually-run-a-workflow>, read on
 2026-12-26). The input `lavaan` is a reference for the package pak, or `cran` for the CRAN release.
 The default is the commit of the fork described in "Another lavaan". The input `ml` is `SIM_ML`: `1`

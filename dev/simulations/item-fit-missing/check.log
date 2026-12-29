@@ -1,0 +1,78 @@
+lavaan 0.7.4 - lavDiag 0.2.0.9000 - R version 4.6.2 (2026-10-29 ucrt)
+
+1. Shares of missing cells, 200000 cases
+   PASS  56 cells with different ids, 24 with the correct model
+   PASS  one seed of the complete data per base cell, own seeds of missingness and item_fit() per cell
+   PASS  cont none   by item: 0.000 0.000 0.000 0.000 0.000 0.000
+   PASS  cont mcar15 by item: 0.150 0.151 0.151 0.150 0.150 0.151
+   PASS  cont mcar30 by item: 0.300 0.301 0.299 0.301 0.300 0.300
+   PASS  cont mar    by item: 0.000 0.000 0.250 0.251 0.250 0.251
+   PASS  cont mar    items 3-6 by third of item 1: 0.100 0.250 0.401
+   PASS  cont mar    largest correlation of the indicators within a third: 0.008
+   PASS  ord  none   by item: 0.000 0.000 0.000 0.000 0.000 0.000
+   PASS  ord  mcar15 by item: 0.151 0.153 0.150 0.150 0.150 0.148
+   PASS  ord  mcar30 by item: 0.301 0.300 0.300 0.298 0.301 0.300
+   PASS  ord  mar    by item: 0.000 0.000 0.249 0.251 0.249 0.250
+   PASS  ord  mar    items 3-6 by third of item 1: 0.100 0.251 0.400
+   PASS  ord  mar    largest correlation of the indicators within a third: 0.009
+
+2. The kinds of missingness delete cells from the same complete data
+   PASS  one06_cont_N300_correct, datasets 1-3
+   PASS  one06_cont_N300_quadratic, datasets 1-3
+   PASS  one06_cont_N300_ceiling, datasets 1-3
+   PASS  one06_cont_N1000_correct, datasets 1-3
+   PASS  one06_cont_N1000_quadratic, datasets 1-3
+   PASS  one06_cont_N1000_ceiling, datasets 1-3
+   PASS  one06_ord_N300_correct, datasets 1-3
+   PASS  one06_ord_N300_quadratic, datasets 1-3
+   PASS  one06_ord_N300_ceiling, datasets 1-3
+   PASS  one06_ord_N1000_correct, datasets 1-3
+   PASS  one06_ord_N1000_quadratic, datasets 1-3
+   PASS  one06_ord_N1000_ceiling, datasets 1-3
+   PASS  one04_ord_N300_correct, datasets 1-3
+   PASS  one04_ord_N1000_correct, datasets 1-3
+
+3. Reproducibility (n_sim = 19)
+   PASS  one06_ord_N300_mar_correct, dataset 2 computed twice
+   PASS  one chunk with 1 worker and two chunks with 2 workers, 4 datasets
+   PASS  the chunk and the main process, dataset 2
+
+4. The stored table against a direct call of item_fit()
+   PASS  one06_cont_N300_mcar15_quadratic, n_sim = 120 (default): table, metadata, cases per item, share of missing cells, cases used
+   PASS  defaults of item_fit(): 120 datasets for 6 items, 5 draws, 10 bins, Holm
+   PASS  one06_ord_N300_mcar15_quadratic, n_sim = 19: table, metadata, cases per item, share of missing cells, cases used
+
+5. Complete data: the fit with `missing` against the fit without it
+   PASS  one06_cont_N300_none_correct: largest difference of 18 estimates 2.2e-16
+   PASS  one06_cont_N1000_none_ceiling: largest difference of 18 estimates 2.2e-16
+   PASS  one06_ord_N300_none_correct: largest difference of 18 estimates 0.0e+00
+   PASS  one04_ord_N1000_none_correct: largest difference of 12 estimates 0.0e+00
+
+6. Datasets that cannot be analysed are recorded with the reason
+   PASS  missing category: items: y6
+   PASS  fit error: lavaan->lav_data_full(): some variables have no values (only missings) or no variance
+   PASS  improper solution: (no message)
+   PASS  the warning of lavaan is kept: lavaan->lav_object_post_check(): some estimated ov variances are negative
+   PASS  item_fit error: `n_sim` must be NULL or a single whole number of at least 1.
+
+7. merge_chunks.R and summarise.R against a computation by hand
+   PASS  results_tiny: summary.csv, 4 cells
+   PASS  results_tiny: paired.csv, 2 rows
+   PASS  results_invented: summary.csv, 12 cells
+   PASS  results_invented: paired.csv, 9 rows
+
+8. merge_chunks.R refuses incomplete or mixed cells
+   PASS  a chunk is missing
+   PASS  another version of lavaan
+   PASS  other code
+   PASS  one chunk and two chunks merge to the same cell
+
+9. Estimates of the correct model with 200000 cases (information, no limit for ordinal items)
+   PASS  cont none   largest error: loadings 0.003, intercepts 0.003
+   PASS  cont mcar30 largest error: loadings 0.005, intercepts 0.004
+   PASS  cont mar    largest error: loadings 0.002, intercepts 0.004
+   PASS  ord  none   largest error: loadings 0.007, thresholds 0.008
+   PASS  ord  mcar30 largest error: loadings 0.005, thresholds 0.009
+    INFO  ord  mar    largest error: loadings 0.018, thresholds 0.067
+
+All checks passed (4.1 minutes).

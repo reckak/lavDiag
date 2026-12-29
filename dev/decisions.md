@@ -1702,7 +1702,9 @@ numbers.
   p-values between seeds and the gain in power from more replicates have not been studied.
 - **Does the test keep its level with missing data?** `item_fit()` supports them (entry 46), but all
   datasets of the study were complete. The replicates take the missing cells as given, so values that are
-  missing depending on the responses are a case of its own.
+  missing depending on the responses are a case of its own. The study
+  `dev/simulations/item-fit-missing/` is set up to answer this for data missing completely at random
+  and at random; it has not been run yet.
 - **Do ties of the ordering variable need a tolerance?** Ties are defined by exact equality. ML
   scores of ordinal items that differ by 5e-11 or less make single p-values depend on the machine
   (`compare_platform.csv`, `compare_platform_ties.csv`) and may explain part of the dependence on
