@@ -1,0 +1,13 @@
+"id","lavaan","R","datasets","analysed","not_analysed","with_warnings","fixed","refit","fixed_redrawn","refit_redrawn","rescored_share","rescore_failed_obs","rescore_failed_fixed","rescore_failed_refit","sec_per_dataset","sec_ml_scores","sec_pv_draws","sec_refit_fit","sec_refit_ml_scores","sec_refit_pv_draws","patterns_scored"
+"one06g2_cont_N600_correct","0.7.4.3533",239,300,300,"",0,0,300,0,"",NA,NA,NA,NA,30.95,NA,NA,18.8,NA,3.62,NA
+"one06g2_cont_N600_quadratic","0.7.4.3533",239,150,150,"",0,0,150,0,"",NA,NA,NA,NA,31.53,NA,NA,18.97,NA,3.76,NA
+"one06g2_cont_N600_ceiling","0.7.4.3533",239,150,150,"",0,0,150,0,"",NA,NA,NA,NA,29.49,NA,NA,17.95,NA,3.4,NA
+"one06g2_cont_N1000_correct","0.7.4.3533",239,300,300,"",0,0,300,0,"",NA,NA,NA,NA,30.94,NA,NA,18.35,NA,3.78,NA
+"one06g2_cont_N1000_quadratic","0.7.4.3533",239,150,150,"",0,0,150,0,"",NA,NA,NA,NA,27.88,NA,NA,16.51,NA,3.38,NA
+"one06g2_cont_N1000_ceiling","0.7.4.3533",239,150,150,"",0,0,150,0,"",NA,NA,NA,NA,36.5,NA,NA,22.07,NA,4.37,NA
+"one06g2_ord_N600_correct","0.7.4.3533",239,300,300,"",0,0,300,0,"improper solution: 2",NA,NA,NA,NA,127.63,NA,NA,46.05,NA,69.01,NA
+"one06g2_ord_N600_quadratic","0.7.4.3533",239,150,150,"",0,0,150,0,"",NA,NA,NA,NA,134.12,NA,NA,48.19,NA,72.58,NA
+"one06g2_ord_N600_ceiling","0.7.4.3533",239,150,150,"",0,0,150,0,"",NA,NA,NA,NA,129.26,NA,NA,47.19,NA,69.46,NA
+"one06g2_ord_N1000_correct","0.7.4.3533",239,300,300,"",0,0,300,0,"",NA,NA,NA,NA,210.4,NA,NA,63.11,NA,129.7,NA
+"one06g2_ord_N1000_quadratic","0.7.4.3533",239,150,150,"",0,0,150,0,"",NA,NA,NA,NA,169.36,NA,NA,49.55,NA,105.38,NA
+"one06g2_ord_N1000_ceiling","0.7.4.3533",239,150,150,"",0,0,150,0,"",NA,NA,NA,NA,198.77,NA,NA,57.85,NA,124.35,NA

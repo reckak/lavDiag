@@ -1,0 +1,44 @@
+lavaan 0.7.4.3533 (SIM_LAVAAN_LIB) - R version 4.6.2 (2026-10-29 ucrt)
+
+1. Conditional mean m and variance v of an item given the other items, against brute force
+   Ordinal: cases simulated from a fitted model, grouped by the responses to the other items.
+   Largest difference, and the differences of the means in standard errors:
+   one04_ord_N1000, 10e6 cases, 4 items x 27 patterns (75780 to 1251328 cases each): mean 0.0054, variance 0.0024; z: SD 1.12, largest 2.52
+   three09_ord_N1000, 20e6 cases, 3 items x 8 patterns (44253 to 143901 cases each): mean 0.0056, variance 0.0062; z: SD 1.21, largest 2.43
+   Continuous: regression of the item on the other items, 1e6 simulated cases. Largest difference
+   of the fitted values from m (in 1000 cases) and of the residual variance from v:
+   one04_cont_N300: 0.0073, 0.0013
+   three09_cont_N300: 0.0101, 0.0015
+
+2. Correct model with the true parameters, 1e6 cases: mean residual overall and in 10 bins, in
+   standard errors, largest over the items. Control: the residual y - E[y | score], with the mean
+   of p(eta | other items) as the score, i.e. a score without the item plugged into the curve:
+   one04   cont 1e+06 cases: overall 1.67, bins 2.56; largest mean residual in a bin 0.0069
+   one04   ord  1e+06 cases: overall 1.47, bins 2.11; largest mean residual in a bin 0.0055; control, item 4: 91, largest mean residual in a bin 0.106
+   one12   cont 1e+06 cases: overall 1.83, bins 2.73; largest mean residual in a bin 0.0065
+   one12   ord  1e+05 cases: overall 2.42, bins 2.55; largest mean residual in a bin 0.0194
+   three09 cont 1e+06 cases: overall 2.06, bins 2.45; largest mean residual in a bin 0.0065
+   three09 ord  1e+06 cases: overall 2.29, bins 3.18; largest mean residual in a bin 0.0078
+
+3. rest_stats() against item_bin_stat() on y - m, v and m; one dataset, all items, 16 variants
+   one04_ord_N300    largest relative difference 6.7e-16; equal patterns have equal m: TRUE
+   one12_ord_N300    largest relative difference 1.1e-15; equal patterns have equal m: TRUE
+   three09_ord_N300  largest relative difference 6.7e-16; equal patterns have equal m: TRUE
+   one06_cont_N300   largest relative difference 6.7e-16; equal patterns have equal m: TRUE
+
+4. Nodes of the grid: largest absolute difference of m and v and largest relative difference of the
+   statistics in 5 and 10 bins from a finer grid (three factors: 41 nodes, |z| <= 6; one factor: 401
+   nodes, |z| <= 8); seconds for one dataset
+   one12_ord_N1000     31 nodes, |z| <= 6: m 2.2e-06, v 1.7e-06, statistics 7.0e-06; 0.4 s
+   one12_ord_N1000     61 nodes, |z| <= 6: m 1.2e-08, v 7.6e-09, statistics 2.2e-08; 0.4 s
+   one12_ord_N1000    121 nodes, |z| <= 6: m 1.8e-08, v 1.1e-08, statistics 3.2e-08; 0.4 s (used)
+   three09_ord_N300    11 nodes, |z| <= 5: m 2.2e-02, v 1.3e-02, statistics 8.1e-01; 0.3 s
+   three09_ord_N300    15 nodes, |z| <= 5: m 6.5e-04, v 3.4e-04, statistics 4.2e-01; 0.8 s
+   three09_ord_N300    21 nodes, |z| <= 5: m 1.4e-06, v 9.9e-07, statistics 2.3e-06; 1.6 s (used)
+   three09_ord_N300    25 nodes, |z| <= 5: m 1.7e-06, v 8.8e-07, statistics 5.3e-06; 2.8 s
+   three09_ord_N300    25 nodes, |z| <= 6: m 1.4e-06, v 9.9e-07, statistics 1.6e-06; 2.5 s
+   three09_ord_N1000   15 nodes, |z| <= 5: m 4.1e-05, v 3.2e-05, statistics 1.7e-04; 1.9 s
+   three09_ord_N1000   21 nodes, |z| <= 5: m 1.2e-06, v 6.6e-07, statistics 3.9e-06; 4.8 s (used)
+   three09_ord_N1000   25 nodes, |z| <= 5: m 1.6e-06, v 8.8e-07, statistics 5.4e-06; 7.8 s
+
+All checks passed.

@@ -6,11 +6,13 @@
 #   SIM_WORKERS          worker processes (default 1)
 #   SIM_DATASETS         datasets per cell with the correct model (default 300)
 #   SIM_DATASETS_MISFIT  datasets per cell with a misfitting item (default 150)
-#   SIM_R                replicates of the reference (default: by the number of items,
-#                        fi_default_R(): 99, 119, 179, 239 for 4, 6, 9, 12 items)
+#   SIM_R                replicates of the reference (default: by the number of items, or of items
+#                        times groups, fi_default_R(): 99, 119, 179, 239 for 4, 6, 9, 12)
 #   SIM_BLOCK            largest number of datasets per worker between two saves (default 8)
 #   SIM_CELLS            regular expression: only the cells whose id matches it
 #   SIM_REFERENCE        references to compute: "fixed,refit" (default), "fixed" or "refit"
+#   SIM_ML               1 (default) or 0: without ML scores, observed and in the references; the
+#                        results for the other scores are the same
 #   SIM_LAVAAN_LIB       path of a library with another lavaan (README.md, "Another lavaan");
 #                        empty: the lavaan of the default library
 #   SIM_MODE=smoke       write to results_smoke/ instead of results/
@@ -19,11 +21,11 @@
 #
 # Every worker loads the code of the working tree (fi_load()); do not change R/ or common.R
 # while a run is in progress. Output: one .rds per cell (not tracked in git) with a list of
-# `cell`, `R`, `lavaan` (version, and whether it came from SIM_LAVAAN_LIB) and `datasets`
-# (results of fi_one_dataset()), and progress.log. A run started again with the same settings
+# `cell`, `R`, `lavaan` (version, and whether it came from SIM_LAVAAN_LIB), `ml` (SIM_ML) and
+# `datasets` (results of fi_one_dataset()), and progress.log. A run started again with the same settings
 # continues with the datasets that are missing. A run with more datasets adds to the file; a run
-# with another R, other sizes of the misfit or another version of lavaan than a stored cell stops
-# before it computes anything.
+# with another R, SIM_ML, other sizes of the misfit or another version of lavaan than a stored cell
+# stops before it computes anything.
 #
 # Stopping a run: stop the main process (Ctrl+C) at any time. The file of a cell is written
 # after every block of datasets, and only the block in progress is lost. The first block of a
@@ -53,6 +55,7 @@ refs      <- trimws(strsplit(Sys.getenv("SIM_REFERENCE", paste(FI_REFS, collapse
 if (!length(refs) || !all(refs %in% FI_REFS)) {
   stop("SIM_REFERENCE must be one or both of: ", paste(FI_REFS, collapse = ","), ".", call. = FALSE)
 }
+ml        <- fi_ml()
 out_dir   <- fi_out_dir()
 dir.create(out_dir, showWarnings = FALSE)
 say <- function(...) {
@@ -64,16 +67,17 @@ say <- function(...) {
 cells <- fi_cells()
 cells <- cells[grepl(Sys.getenv("SIM_CELLS", "."), cells$id), ]
 if (!nrow(cells)) stop("SIM_CELLS matches no cell.", call. = FALSE)
-cells$R <- if (nzchar(Sys.getenv("SIM_R"))) env_int("SIM_R", 99L) else fi_default_R(cells$J)
+cells$R <- if (nzchar(Sys.getenv("SIM_R"))) env_int("SIM_R", 99L) else fi_default_R(fi_units(cells))
 cells$n <- ifelse(cells$cond == "correct", n_true, n_misfit)
 
 lav <- fi_lavaan()
 
 read_cell <- function(cell) {
   file <- file.path(out_dir, paste0(cell$id, ".rds"))
-  if (!file.exists(file)) return(list(cell = cell, R = cell$R, lavaan = lav, datasets = list()))
+  if (!file.exists(file)) return(list(cell = cell, R = cell$R, lavaan = lav, ml = ml, datasets = list()))
   x <- readRDS(file)
   x$lavaan <- fi_cell_lavaan(x)
+  x$ml     <- fi_cell_ml(x)
   if (x$R != cell$R || !identical(x$cell$size, cell$size)) {
     stop(file, " was computed with R = ", x$R, " and misfit size ", x$cell$size,
          "; move it away or use the same settings.", call. = FALSE)
@@ -83,14 +87,18 @@ read_cell <- function(cell) {
          lav$version, " (", lav$source, "). One cell must not mix versions: use the same lavaan ",
          "(SIM_LAVAAN_LIB), or another directory (SIM_OUT).", call. = FALSE)
   }
+  if (x$ml != ml) {
+    stop(file, " was computed with SIM_ML = ", as.integer(x$ml), ", this run has SIM_ML = ", as.integer(ml),
+         ". Use the same setting, or another directory (SIM_OUT).", call. = FALSE)
+  }
   x
 }
 for (i in seq_len(nrow(cells))) read_cell(cells[i, ])     # stop now, not after hours
 
 cl <- fi_cluster(workers)
-say(sprintf("START: %d cells, %d datasets, references %s, %d workers, lavaan %s (%s), %s", nrow(cells),
-            sum(cells$n), paste(refs, collapse = " and "), workers, lav$version, lav$source,
-            R.version.string))
+say(sprintf("START: %d cells, %d datasets, references %s%s, %d workers, lavaan %s (%s), %s", nrow(cells),
+            sum(cells$n), paste(refs, collapse = " and "), if (ml) "" else ", no ML scores", workers,
+            lav$version, lav$source, R.version.string))
 for (i in seq_len(nrow(cells))) {
   cell <- cells[i, ]
   file <- file.path(out_dir, paste0(cell$id, ".rds"))
@@ -115,9 +123,9 @@ for (i in seq_len(nrow(cells))) {
     size  <- if (length(sec)) max(1, min(max_block, floor(60 * block_min / mean(sec)))) else 1
     block <- utils::head(left, size * workers)
     left  <- utils::tail(left, -length(block))
-    new <- parallel::clusterApplyLB(cl, block, function(rep, cell, R, todo) {
-      fi_one_dataset(cell, rep, R, references = todo[[rep]])
-    }, cell = cell, R = cell$R, todo = todo)
+    new <- parallel::clusterApplyLB(cl, block, function(rep, cell, R, todo, ml) {
+      fi_one_dataset(cell, rep, R, references = todo[[rep]], ml = ml)
+    }, cell = cell, R = cell$R, todo = todo, ml = ml)
     for (d in new) {
       if (d$status == "ok") sec <- c(sec, d$sec[["total"]])
       at <- match(d$rep, vapply(x$datasets, `[[`, 0L, "rep"))

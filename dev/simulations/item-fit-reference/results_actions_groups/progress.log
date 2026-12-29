@@ -1,0 +1,12 @@
+2026-12-29 04:41:55  one06g2_cont_N600_correct: R = 239, no ML scores, 300 datasets merged from 3 chunks (30.9 s each), lavaan 0.7.4.3533, 0 not analysed
+2026-12-29 04:41:56  one06g2_cont_N600_quadratic: R = 239, no ML scores, 150 datasets merged from 2 chunks (31.5 s each), lavaan 0.7.4.3533, 0 not analysed
+2026-12-29 04:41:56  one06g2_cont_N600_ceiling: R = 239, no ML scores, 150 datasets merged from 2 chunks (29.5 s each), lavaan 0.7.4.3533, 0 not analysed
+2026-12-29 04:41:56  one06g2_cont_N1000_correct: R = 239, no ML scores, 300 datasets merged from 3 chunks (30.9 s each), lavaan 0.7.4.3533, 0 not analysed
+2026-12-29 04:41:56  one06g2_cont_N1000_quadratic: R = 239, no ML scores, 150 datasets merged from 2 chunks (27.9 s each), lavaan 0.7.4.3533, 0 not analysed
+2026-12-29 04:41:56  one06g2_cont_N1000_ceiling: R = 239, no ML scores, 150 datasets merged from 2 chunks (36.5 s each), lavaan 0.7.4.3533, 0 not analysed
+2026-12-29 04:41:56  one06g2_ord_N600_correct: R = 239, no ML scores, 300 datasets merged from 3 chunks (127.6 s each), lavaan 0.7.4.3533, 0 not analysed
+2026-12-29 04:41:56  one06g2_ord_N600_quadratic: R = 239, no ML scores, 150 datasets merged from 2 chunks (134.1 s each), lavaan 0.7.4.3533, 0 not analysed
+2026-12-29 04:41:56  one06g2_ord_N600_ceiling: R = 239, no ML scores, 150 datasets merged from 2 chunks (129.3 s each), lavaan 0.7.4.3533, 0 not analysed
+2026-12-29 04:41:56  one06g2_ord_N1000_correct: R = 239, no ML scores, 300 datasets merged from 3 chunks (210.4 s each), lavaan 0.7.4.3533, 0 not analysed
+2026-12-29 04:41:56  one06g2_ord_N1000_quadratic: R = 239, no ML scores, 150 datasets merged from 2 chunks (169.4 s each), lavaan 0.7.4.3533, 0 not analysed
+2026-12-29 04:41:56  one06g2_ord_N1000_ceiling: R = 239, no ML scores, 150 datasets merged from 2 chunks (198.8 s each), lavaan 0.7.4.3533, 0 not analysed

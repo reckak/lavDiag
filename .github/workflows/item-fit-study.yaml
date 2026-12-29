@@ -26,6 +26,10 @@ on:
         description: References to compute (refit, fixed or fixed,refit)
         type: string
         default: refit
+      ml:
+        description: ML scores as well (1), or plausible values and true scores only (0)
+        type: string
+        default: '1'
       lavaan:
         description: Source of lavaan (pak reference), or cran for the CRAN release
         type: string
@@ -129,6 +133,7 @@ jobs:
           SIM_FROM: ${{ matrix.from }}
           SIM_TO: ${{ matrix.to }}
           SIM_REFERENCE: ${{ inputs.reference }}
+          SIM_ML: ${{ inputs.ml }}
           SIM_OUT: ${{ inputs.out }}
           SIM_LAVAAN_REF: ${{ inputs.lavaan }}
         run: Rscript dev/simulations/item-fit-reference/run_chunk.R
@@ -176,6 +181,7 @@ jobs:
             dev/simulations/item-fit-reference/${{ inputs.out }}/*.rds
             dev/simulations/item-fit-reference/${{ inputs.out }}/summary.csv
             dev/simulations/item-fit-reference/${{ inputs.out }}/datasets.csv
+            dev/simulations/item-fit-reference/${{ inputs.out }}/units.csv
             dev/simulations/item-fit-reference/${{ inputs.out }}/chunks.csv
             dev/simulations/item-fit-reference/${{ inputs.out }}/progress.log
           if-no-files-found: error
