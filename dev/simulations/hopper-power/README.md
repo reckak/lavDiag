@@ -2,8 +2,8 @@
 
 Developer material, not part of the built package (`dev/` is in `.Rbuildignore`).
 
-**Status: proposed (2026-12-30).** The code is checked and a smoke run of the cells with N = 200 and
-500 passed. The full run waits for the maintainer. Only the asymptotic map below has results.
+**Status: proposed (2026-12-30).** The code is checked, and trial runs on Windows and on GitHub
+passed. The full run waits for the maintainer. Only the asymptotic map below has results.
 
 ## Question
 
@@ -114,6 +114,12 @@ gh workflow run item-fit-study.yaml --ref <branch> -f study=hopper-power -f lava
 ```
 
 - This is the full run: 168 jobs with four processes each (`chunk_plan.R` lists them).
+- Expected time: about 30 minutes, if GitHub runs 20 jobs at a time (21 hours of process time, extrapolated
+  from the trial run 52636580320 with 20 replicates in 27 cells).
+- The results do not match those of another computer digit by digit. In 135 replicates computed on Windows
+  and on GitHub, the residuals and the p-values of `srmr`, `holm`, `chisq` and `chisq_sb` agreed, and those
+  of the other simulated tests differed by .037 at most and by less than .01 on average. The signs of the
+  eigenvectors behind the draws depend on the platform, so these are other draws from the same distribution.
 - `lavaan=cran` is needed because the default of the workflow is the fork of an earlier study.
 - `power.csv` needs the correct models with the same data and N = 500 in the same results directory for
   `reject_adj`.
