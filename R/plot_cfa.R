@@ -43,6 +43,8 @@
 #' * A data frame with the columns `id` (names of all variables of the model), `x` and `y` sets
 #'   the coordinates. The y axis points down: a larger `y` is further down. Other columns are
 #'   ignored.
+#' * A list sets positions and lines, starting from one of the other layouts. See *Saving an edited
+#'   diagram*.
 #'
 #' Nodes can be moved with the mouse in every layout. A variable takes its residual and its
 #' intercept along, but not the variables it is connected with. A residual or an intercept can
@@ -58,8 +60,27 @@
 #' helps with short lines that are mostly covered by their value. A double click restores a line.
 #' On a touch screen, tap a line to select it before you drag it.
 #'
-#' As with moved variables, these changes are only in the displayed diagram: they are not returned to
-#' R, and a new call of `plot_cfa()` starts again.
+#' As with moved variables, these changes are only in the displayed diagram, and a new call of
+#' `plot_cfa()` starts again, unless you save them.
+#'
+#' @section Saving an edited diagram:
+#' With `export = TRUE`, the button *R code* shows the current layout as R code. Copy it to your
+#' script and draw the diagram with `layout = my_layout`. Keep the other arguments of the call. The
+#' code is a list with these elements, all of them optional:
+#' * `type`: the layout to start from, `"tree"`, `"circle"`, `"auto"`, or `"table"` if `nodes`
+#'   contains all variables. Without it, the default layout is used.
+#' * `nodes`: a data frame with `id`, `x` and `y`. Besides the variables, `id` can be a residual, e.g.
+#'   `"x1 ~~ x1"`, or an intercept, e.g. `"x1 ~1"`. Without a row, these follow their variable.
+#' * `edges`: a data frame with `edge`, the parameter in the syntax of lavaan (`"f =~ x1"`,
+#'   `"y ~ x"`, `"x1 ~~ x2"`), and any of these columns, where `NA` stands for the default:
+#'     * `curvature`, from -1 to 1. Seen from the start of the line, positive values bend it to the
+#'       left. A covariance starts at the variable that is named first.
+#'     * `label`, the position of the value from 0 (start of the line) to 1 (end).
+#'     * `angle` of the loop of a variance (`"x1 ~~ x1"`) in degrees: 0 is right of the variable, 90
+#'       above it.
+#'
+#' The list can be written or changed by hand, and used for a similar model: names that the model
+#' does not have are ignored with a warning.
 #'
 #' @section Curvature:
 #' In the tree, covariances and regressions between variables of the same row are arcs with the
@@ -111,9 +132,9 @@
 #' @param include_r2 Logical; if \code{TRUE}, include \eqn{R^2} values for
 #'   dependent variables in node tooltips (computed from raw estimates via
 #'   \code{\link[lavaan]{parameterEstimates}(rsquare = TRUE)}). Default \code{TRUE}.
-#' @param layout Positions of the variables: `"tree"` (default), `"circle"`, `"auto"`, or a data
-#'   frame with the columns `id`, `x` and `y`. If it is not given and the model has no latent
-#'   variables, `"auto"` is used. See *Layouts*.
+#' @param layout Positions of the variables: `"tree"` (default), `"circle"`, `"auto"`, a data
+#'   frame with the columns `id`, `x` and `y`, or a list from the button of `export`. If it is not
+#'   given and the model has no latent variables, `"auto"` is used. See *Layouts*.
 #' @param direction Direction from the factors to the items in the tree: `"down"` (default),
 #'   `"up"`, `"right"` or `"left"`. Ignored with a warning in the other layouts.
 #' @param curvature Curvature of the covariances, from 0 (straight line) to 1: `NULL` (default),
@@ -131,6 +152,8 @@
 #'   regressions and covariances. Any color of R (see [grDevices::colors()]) or hexadecimal code;
 #'   transparency is ignored, because it shows the size of the estimate. Default
 #'   `c("black", "black")`.
+#' @param export Logical; add a button that shows the layout, with all changes made with the mouse,
+#'   as R code? Default `FALSE`. See *Saving an edited diagram*.
 #'
 #' @return
 #' A list of \pkg{visNetwork} \code{htmlwidget}s:
@@ -166,6 +189,17 @@
 #' # Colors for positive and negative values
 #' plot_cfa(fit, standardized = "std.all", colors = c("steelblue4", "firebrick"))
 #'
+#' # Move variables and lines with the mouse, then save the layout with the button "R code"
+#' plot_cfa(fit, export = TRUE)
+#'
+#' # The saved code, here shortened to what was changed
+#' my_layout <- list(
+#'   type  = "tree",
+#'   edges = data.frame(edge = c("visual ~~ textual", "speed =~ x9"),
+#'                      curvature = c(0.5, NA), label = c(NA, 0.7))
+#' )
+#' plot_cfa(fit, layout = my_layout)
+#'
 #' # Complete path diagram with residual variances and intercepts
 #' fit <- lavaan::cfa(
 #'   HS.model,
@@ -194,7 +228,8 @@ plot_cfa <- function(fit,
                      covariances = TRUE,
                      intercepts = FALSE,
                      groups = "separate",
-                     colors = c("black", "black")) {
+                     colors = c("black", "black"),
+                     export = FALSE) {
 
   # -- Basic checks ------------------------------------------------------------
   if (!inherits(fit, "lavaan")) {
@@ -210,12 +245,24 @@ plot_cfa <- function(fit,
 
   # Arguments of the layout
   layout_given <- !missing(layout)
+  given <- NULL
+  if (is.list(layout) && !is.data.frame(layout)) {
+    given  <- .check_layout_list(layout)
+    layout <- given$type
+    layout_given <- !is.null(layout)
+    if (is.null(layout)) layout <- "tree"
+    if (layout == "table") {
+      layout <- stats::setNames(given$nodes, c("id", "x", "y"))
+      # Without the residuals and intercepts
+      layout <- layout[!grepl("~", layout$id, fixed = TRUE), ]
+    }
+  }
   if (!is.data.frame(layout) &&
       (!is.character(layout) || length(layout) != 1L ||
        !layout %in% c("tree", "circle", "auto"))) {
     rlang::abort(paste0(
-      "`layout` must be \"tree\", \"circle\", \"auto\", or a data frame with the columns ",
-      "id, x and y."
+      "`layout` must be \"tree\", \"circle\", \"auto\", a data frame with the columns ",
+      "id, x and y, or a list with the elements type, nodes and edges."
     ))
   }
   direction_given <- !missing(direction)
@@ -228,6 +275,7 @@ plot_cfa <- function(fit,
   .check_flag(intercepts, "intercepts")
   groups <- match.arg(groups, c("separate", "tabs"))
   colors <- .check_colors(colors)
+  .check_flag(export, "export")
 
   # -- Model info --------------------------------------------------------------
   info <- model_info(fit)
@@ -259,6 +307,10 @@ plot_cfa <- function(fit,
 
   # -- Estimates: only one type (raw or standardized) --------------------------
   pe <- .complete_estimates(parameter_estimates(fit, standardized = std_type))
+
+  if (!is.null(given)) {
+    given <- .match_layout(given, c(info$latent_variables, info$observed_variables), pe)
+  }
 
   # -- R2 (compute from raw PE regardless of chosen display type) --------------
   r2 <- NULL
@@ -443,6 +495,8 @@ plot_cfa <- function(fit,
     nodes <- full$nodes
     edges <- full$edges
   }
+  if (!is.null(given)) nodes <- .move_nodes(nodes, given)
+  edits <- if (!is.null(given)) .edits_data(given$edits, info$latent_variables)
 
   # Black is the color of the network (.vis_network())
   if (any(colors != "#000000")) {
@@ -481,10 +535,20 @@ plot_cfa <- function(fit,
 
   # -- Build and return all panels --------------------------------------------
   if (groups == "tabs" && !isTRUE(info$is_single_group)) {
-    return(list(.vis_tabs(
+    widgets <- list(.vis_tabs(
       nested$nodes, nested$edges,
-      titles = nested$main, labels = info$group_labels[nested$group]
-    )))
+      titles = nested$main, labels = info$group_labels[nested$group], edits = edits
+    ))
+  } else {
+    widgets <- purrr::pmap(nested[c("nodes","edges","main")], .vis_network, edits = edits)
   }
-  purrr::pmap(nested[c("nodes","edges","main")], .vis_network)
+  if (export) {
+    data <- list(
+      type   = if (is.data.frame(layout)) "table" else layout,
+      placed = I(paste(given$attached$id, given$attached$op,
+                       ifelse(given$attached$op == "~~", given$attached$id, "")) |> trimws())
+    )
+    widgets <- lapply(widgets, htmlwidgets::onRender, jsCode = .js_export(), data = data)
+  }
+  widgets
 }

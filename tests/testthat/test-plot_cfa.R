@@ -315,6 +315,104 @@ test_that("a table sets the coordinates", {
   expect_error(plot_cfa(fit, layout = transform(xy, y = letters[1:4])), "column y .* finite")
 })
 
+# Edits that the widget passes to the browser, with the names "from op to"
+pc_edits <- function(w) {
+  edits <- w[[1]]$jsHooks$render[[2]]$data$edits
+  names(edits) <- vapply(edits, function(e) paste(e$from, e$op, e$to), "")
+  edits
+}
+
+test_that("a list sets positions, curvatures, places of values and angles of loops", {
+  before <- pc_nodes(pc_plot("sem", variances = "nodes", intercepts = TRUE))
+  layout <- list(
+    type  = "tree",
+    nodes = data.frame(id = c("speed", "x1", "x2 ~1", "x3 ~~ x3"), x = c(7, 10, 20, 30),
+                       y = c(-400, 15, 25, 35)),
+    edges = data.frame(
+      # A covariance in the order of the model (x1 ~~ x7) and in the other one
+      edge = c("x7~~x1", "ageyr ~~ x2", "speed ~ visual", "visual =~ x2", "x1 ~1", "x1 ~~ x1",
+               "visual ~~ visual"),
+      curvature = c(0.5, NA, 0.4, NA, -0.2, 0.3, NA),
+      label = c(0.2, 0.3, NA, 0.7, NA, NA, NA),
+      angle = c(NA, NA, NA, NA, NA, NA, 90)
+    )
+  )
+  w <- plot_cfa(pc_fit("sem"), layout = layout, variances = "nodes", intercepts = TRUE)
+  n <- pc_nodes(w)
+  at <- function(n, id) unname(unlist(n[id, c("x", "y")]))
+  expect_equal(at(n, "speed"), c(7, -400))
+  expect_equal(at(n, "intercept:x2"), c(20, 25))
+  expect_equal(at(n, "residual:x3"), c(30, 35))
+  # Attached nodes without a place follow their variable; all others stay
+  expect_equal(at(n, "residual:x1") - at(n, "x1"), at(before, "residual:x1") - at(before, "x1"))
+  expect_equal(at(n, "x2"), at(before, "x2"))
+
+  edits <- pc_edits(w)
+  # The curvature is positive to the left of the way from the start to the end
+  expect_equal(edits[["x1 ~~ x7"]][c("curvature", "label")], list(curvature = -0.5, label = 0.8))
+  cov <- lavaan::parameterEstimates(pc_fit("sem"))
+  first <- cov$lhs[cov$op == "~~" & cov$lhs != cov$rhs & (cov$lhs == "ageyr" | cov$rhs == "ageyr")]
+  expect_equal(edits[[grep("^(x2 ~~ ageyr|ageyr ~~ x2)$", names(edits))]]$label,
+               if (first == "ageyr") 0.3 else 0.7)
+  # From the predictor to the outcome
+  expect_equal(edits[["visual ~ speed"]]$curvature, 0.4)
+  expect_equal(edits[["visual =~ x2"]]$label, 0.7)
+  expect_equal(edits[["x1 ~1 x1"]]$curvature, -0.2)
+  expect_equal(edits[["x1 residual x1"]]$curvature, 0.3)
+  expect_equal(sin(edits[["visual ~~ visual"]]$angle), 1)
+  # The edges keep their defaults in the data, which a double click restores
+  expect_equal(pc_edges(w), pc_edges(pc_plot("sem", variances = "nodes", intercepts = TRUE)))
+})
+
+test_that("a list can be incomplete, and unknown names are left out with a warning", {
+  skip_on_cran()
+  fit <- pc_fit("small")
+  expect_equal(plot_cfa(fit, layout = list()), plot_cfa(fit))
+  expect_equal(plot_cfa(fit, layout = list(type = "circle")), plot_cfa(fit, layout = "circle"))
+  expect_equal(plot_cfa(pc_fit("path"), layout = list()), pc_plot("path"))
+  xy <- data.frame(id = c("c1", "c2", "c3", "F2"), x = c(10, 20, 30, 20), y = c(5, 5, 5, 0))
+  expect_equal(plot_cfa(fit, layout = list(type = "table", nodes = xy)), plot_cfa(fit, layout = xy))
+  expect_error(plot_cfa(fit, layout = list(type = "table", nodes = xy[-1, ])), "coordinates: c1")
+
+  expect_warning(
+    w <- plot_cfa(fit, layout = list(nodes = data.frame(id = c("zz", "c1"), x = 1, y = 2),
+                                     edges = data.frame(edge = c("F2 =~ zz", "F2 =~ c2"), label = 0.2))),
+    "ignored: zz, F2 =~ zz"
+  )
+  expect_equal(pc_nodes(w)["c1", "x"], 1)
+  expect_named(pc_edits(w), "F2 =~ c2")
+  # In the model, but not in the diagram
+  expect_no_warning(plot_cfa(fit, layout = list(edges = data.frame(edge = "c1 ~~ c1", angle = 5))))
+
+  edge <- function(...) list(edges = data.frame(...))
+  expect_error(plot_cfa(fit, layout = list(1)), "elements type, nodes and edges")
+  expect_error(plot_cfa(fit, layout = list(type = "star")), "layout$type", fixed = TRUE)
+  expect_error(plot_cfa(fit, layout = list(nodes = xy[c("id", "x")])), "Missing: y")
+  expect_error(plot_cfa(fit, layout = edge(edge = "F2 =~ c1", bend = 1)), "Unknown: bend")
+  expect_error(plot_cfa(fit, layout = edge(edge = "F2 =~ c1", curvature = 2)), "from -1 to 1")
+  expect_error(plot_cfa(fit, layout = edge(edge = "F2 =~ c1", label = "a")), "must contain numbers")
+  expect_error(plot_cfa(fit, layout = edge(edge = c("F2 =~ c1", "F2=~c1"), label = 0.2)),
+               "more than one row for: F2=~c1")
+})
+
+test_that("export adds the button to every diagram", {
+  skip_on_cran()
+  hook <- function(w) w$jsHooks$render[[length(w$jsHooks$render)]]
+  expect_false(identical(c(hook(pc_plot("small")[[1]])$code), .js_export()))
+  # What the code of the button needs from R: the layout, and places that are not the default
+  layout <- list(type = "circle", nodes = data.frame(id = c("x1 ~1", "x2 ~~ x2"), x = 1, y = 2))
+  for (groups in c("separate", "tabs")) {
+    for (w in plot_cfa(pc_fit("groups"), layout = layout, groups = groups, variances = "nodes",
+                       intercepts = TRUE, export = TRUE)) {
+      expect_identical(c(hook(w)$code), .js_export())
+      expect_identical(hook(w)$data$type, "circle")
+      expect_identical(c(hook(w)$data$placed), c("x1 ~1", "x2 ~~ x2"))
+    }
+  }
+  xy <- pc_nodes(pc_plot("small"))[c("id", "x", "y")]
+  expect_identical(hook(plot_cfa(pc_fit("small"), layout = xy, export = TRUE)[[1]])$data$type, "table")
+})
+
 test_that("invalid arguments are errors", {
   fit <- pc_fit("small")
   expect_error(plot_cfa(fit, layout = "star"), "`layout` must be")
@@ -338,6 +436,7 @@ test_that("invalid arguments are errors", {
     expect_error(plot_cfa(fit, colors = bad), "`colors` must be two colors")
   }
   expect_error(plot_cfa(fit, colors = c("red", "reddd")), "reddd")
+  expect_error(plot_cfa(fit, export = NA), "`export` must be TRUE or FALSE")
 })
 
 test_that("a factor without indicators and circular loadings do not break the rows", {
@@ -606,7 +705,7 @@ test_that("loops point to the free side", {
   expect_equal(sin(e["c1 ~~ c1", "selfReference.angle"]), -1)
   # Only diagrams with loops have the table of angles for dragging them: the same directions as
   # asked for, in steps of 5 degrees, with full turns added
-  angles <- function(...) plot_cfa(pc_fit("small"), ...)[[1]]$jsHooks$render[[2]]$data
+  angles <- function(...) plot_cfa(pc_fit("small"), ...)[[1]]$jsHooks$render[[2]]$data$angles
   expect_null(angles())
   for (a in angles(variances = "loops")) {
     expect_equal((a * 180 / pi) %% 360, seq(0, 355, by = 5))

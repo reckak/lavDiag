@@ -34,11 +34,13 @@
 #' the tabs of the groups replace the edges. `net.lavDiagEdited()` applies them to the data of an
 #' edge. It needs `net.lavDiagEdgeAt()` and `net.lavDiagNodeAt()` of `.js_edge_tooltips()`.
 #'
-#' The third argument in JavaScript is the result of `.loop_angles()`, or null without loops.
+#' The third argument in JavaScript has `angles`, the result of `.loop_angles()` or null without
+#' loops, and `edits`, those of a list given as `layout` (`.edits_data()`) or null. They are applied
+#' like edits with the mouse, so a double click restores the default.
 #' @noRd
 #' @keywords internal
 .js_edit_edges <- function() {
-  "function(el, x, loopAngles) {
+  "function(el, x, start) {
     var net = document.getElementById('graph' + el.id).chart, canvas = net.canvas.frame.canvas,
         listeners = net.body.eventListeners, handler = net.interactionHandler,
         data = net.body.data, edits = {}, hover = null, selected = null, drag = null;
@@ -71,6 +73,20 @@
       }
       return out;
     };
+    // Curvature from -1 to 1, positive for 'curvedCW'
+    function smoothOf(bend) {
+      return {enabled: bend !== 0, type: bend < 0 ? 'curvedCCW' : 'curvedCW',
+              roundness: Math.abs(bend)};
+    }
+    (start.edits || []).forEach(function(given) {
+      var edit = {};
+      if (given.curvature !== undefined) edit.smooth = smoothOf(given.curvature);
+      if (given.label !== undefined) edit.label = given.label;
+      if (given.angle !== undefined) edit.angle = given.angle;
+      edits[JSON.stringify([given.from, given.op, given.to])] = edit;
+    });
+    if (start.edits) data.edges.update(data.edges.get().map(net.lavDiagEdited));
+
     function change(edge, edit) {
       edits[edge.lavDiagKey] = Object.assign({}, edits[edge.lavDiagKey], edit);
       if (edit.label === undefined) {
@@ -290,7 +306,7 @@
     }
     // Near its ends, the line hardly moves with the curvature
     function middle(edge, point) { return clamp(relative(edge, point).along, 0.2, 0.8); }
-    function start(target, point) {
+    function grab(target, point) {
       var edge = target.edge;
       drag = {key: edge.lavDiagKey, part: target.part};
       if (isLoop(edge)) {
@@ -311,7 +327,7 @@
       if (!edge) return;
       if (isLoop(edge)) {
         var step = Math.round((loopAngle(edge, point) + drag.offset) * 36 / Math.PI),
-            angles = loopAngles[edge.from.options.shape === 'circle' ? 'circle' : 'box'];
+            angles = start.angles[edge.from.options.shape === 'circle' ? 'circle' : 'box'];
         change(edge, {angle: angles[(step % 72 + 72) % 72]});
       } else if (drag.part === 'label') {
         var at = clamp(closestAt(edge, point) + drag.offset, drag.low, drag.high),
@@ -320,8 +336,7 @@
       } else {
         var side = relative(edge, point).side + drag.offset,
             bend = Math.abs(side) < near ? 0 : bendFor(edge, middle(edge, point), side);
-        change(edge, {smooth: {enabled: bend !== 0, type: bend < 0 ? 'curvedCCW' : 'curvedCW',
-                               roundness: Math.abs(bend)}});
+        change(edge, {smooth: smoothOf(bend)});
       }
     }
 
@@ -337,7 +352,7 @@
         return original(event);
       }
       net.body.emitter.emit('hidePopup');
-      start(target, point);
+      grab(target, point);
       canvas.style.cursor = 'grabbing';
       move(pointOf(event));
     });
