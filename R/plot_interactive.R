@@ -296,6 +296,12 @@
 #' the filling have a meaning. While knitr runs, ggiraph takes the size of the figures of the
 #' chunk. The random positions of the labels of ggrepel are drawn here and not when the plot is
 #' printed; the random number generator of the session is left as it was.
+#'
+#' ggiraph makes the plot as wide as the page, so its bottom can be below the window. The width is
+#' therefore limited by the height of the window, which keeps the aspect ratio. The browser applies
+#' the limit again when the window changes its size. ggiraph removes `width` and `height` of the
+#' element, but not `max-width`. The 55 pixels are the padding above and below (10 each) and the
+#' toolbar (33), rounded up. The minimum keeps the plot visible in a very low window.
 #' @param p A ggplot object.
 #' @param n_panels Number of panels.
 #' @return A `girafe` object.
@@ -303,7 +309,7 @@
 #' @noRd
 .plot_widget <- function(p, n_panels) {
   size <- if (!isTRUE(getOption("knitr.in.progress"))) .plot_widget_size(n_panels)
-  withr::with_preserve_seed(ggiraph::girafe(
+  w <- withr::with_preserve_seed(ggiraph::girafe(
     ggobj      = p,
     width_svg  = size[1],
     height_svg = size[2],
@@ -318,8 +324,15 @@
       # In a row of its own below the plot. A floating toolbar covers points or labels of
       # resid_qq(): at the top right the highest ones, at the bottom left the lowest ones of a
       # narrow widget without a caption.
-      ggiraph::opts_toolbar(position = "bottomleft", fixed = TRUE)
+      ggiraph::opts_toolbar(position = "bottomleft", fixed = TRUE),
+      # The other two values are those of ggiraph
+      htmlwidgets::sizingPolicy(padding = 10, knitr.figure = TRUE, browser.fill = FALSE)
     )
+  ))
+  # x.ratio: width / height of the plot
+  htmlwidgets::onRender(w, paste0(
+    "function(el, x) {",
+    " el.style.maxWidth = 'max(200px, calc((100vh - 55px) * ' + x.ratio + '))'; }"
   ))
 }
 

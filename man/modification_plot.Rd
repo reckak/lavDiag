@@ -151,7 +151,8 @@ is an extension of this package, not their proposal.
 With \code{interactive = TRUE} the plot is an HTML widget, made with the package ggiraph. A
 tooltip appears when the mouse pointer is at a point. It shows the full names of the variables, their
 labels (argument \code{labels}), in multi-group models the group, and the rounded statistics
-of the point. The buttons below the plot zoom it and save it as a picture.
+of the point. The buttons below the plot zoom it and save it as a picture. The plot shrinks if
+the window is too low for it, so that all of it can be seen without scrolling.
 \itemize{
 \item The tooltips need HTML output: the Viewer of RStudio, a web browser or an HTML
 report. Use \code{interactive = FALSE} for static formats such as PDF and Word.

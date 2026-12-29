@@ -940,7 +940,10 @@ versions; only the layer of the points and the class of the result differ.
 4. `.plot_widget()` calls `ggiraph::girafe()`. Hovering changes the width of the outline only, because
    colour and filling have a meaning. The size depends on the number of panels, or on the options of
    the chunk while knitr runs. ggiraph draws the plot at once, and ggrepel then uses random numbers;
-   the state of the generator is restored.
+   the state of the generator is restored. ggiraph makes a widget as wide as the page and derives its
+   height from the ratio, so a `max-width` that depends on the height of the window (`100vh`), set by
+   `htmlwidgets::onRender()`, keeps all of it visible. Its 55 pixels are the toolbar and the padding of
+   the page, which the sizing policy sets to 10 pixels.
 
 ## Reference for the largest residual correlations
 

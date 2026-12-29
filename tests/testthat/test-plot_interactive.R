@@ -295,6 +295,10 @@ test_that("the size of the widget follows the panels, or the chunk while knitr r
   skip_if_not_installed("ggiraph")
   expect_identical(.plot_widget_size(1), c(8, 5))
   expect_identical(.plot_widget_size(4), c(10, 8.5))   # two rows of two panels
+  # the width is limited by the height of the window times the ratio of the plot
+  w <- .plot_widget(ggplot2::ggplot(), 4)
+  expect_equal(w$x$ratio, 10 / 8.5)
+  expect_match(w$jsHooks$render[[1]]$code, "maxWidth.*100vh.*x[.]ratio")
   local_mocked_bindings(girafe = function(...) list(...), .package = "ggiraph")
   size <- function() .plot_widget(ggplot2::ggplot(), 4)[c("width_svg", "height_svg")]
   withr::local_options(knitr.in.progress = NULL)

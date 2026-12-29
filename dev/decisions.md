@@ -1179,6 +1179,8 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
     tooltip appears within 20 pixels of a point, as the points of `resid_qq()` are small.
   - The toolbar has a row of its own below the plot, because a floating one covers points or labels of
     `resid_qq()`.
+  - The plot is at most as wide as the height of the window allows, so that its bottom, with the caption
+    and the toolbar, is not cut off (reported by the maintainer). It keeps its aspect ratio.
 - **Evidence:** `test-plot_interactive.R` compares the tooltips with `resid_cor()` and
   `modification_indices()` for the same point. plotly: `R/layers2traces.R` and `R/ggplotly.R` of version
   4.12.1 (read on GitHub, 2026-12-29) mention neither `repel` nor `caption`, and
