@@ -18,7 +18,7 @@ of the index are its entries.
 | Versions of lavaan | Which is the oldest version of lavaan with which lavDiag works? Not a simulation: the test suite and 175 calls of the exported functions with lavaan 0.6-19 to 0.7-4. All tests pass with 0.7-4 only; one test fails with 0.7-3, 110 of 270 with 0.7-2 and 127 or 128 with 0.6. | `lavaan-versions/` (with its own `README.md`) | 36 |
 | Category labels in `lavPredict(newdata = )` | For which codings of ordinal items does the re-scoring of `factor_scores()` fail with the development version of lavaan (0.7-4.3537), which matches `newdata` to the labels of the fitted data? Not a simulation: 21 fixed data sets, both versions of lavaan, before and after the change. Before, 12 data sets were not re-scored and 2 were re-scored with the scores of other response patterns; after, all 21 give the results of lavaan 0.7-4. | `newdata-labels/` (with its own `README.md`) | 38 |
 | Reference for the fit of single items | Does a test of the binned residuals of an item, with a reference simulated from the fitted model, hold its level with fixed or with refitted parameters, how much power does it have, and with which scores and which form of the statistic? Does this hold for two and five categories and for two groups with equality constraints? | `item-fit-reference/` (with its own `README.md`) | 44, 45, 46 |
-| `item_fit()` with missing data | Does `item_fit()` with its defaults keep its level when data are missing completely at random or at random, and how much power is lost compared with complete data? Not yet run. | `item-fit-missing/` (with its own `README.md`) | none yet (open question) |
+| `item_fit()` with missing data | Does `item_fit()` with its defaults keep its level when data are missing completely at random or at random, and how much power is lost compared with complete data? The level is kept, except for ordinal items (pairwise deletion) with data missing at random and N = 1000; power falls with the share of missing values. | `item-fit-missing/` (with its own `README.md`) | none yet (open question) |
 | Error rates and power of modification indices | Do the p-values of `modification_indices()` hold their level under a correct model, without and with Holm's correction, and does its `power` match the actual rejection rate? Yes, if the estimator suits the data; plain ML with heavy-tailed data rejects far too often, also after the correction. | `modification-indices/` (with its own `README.md`) | 40 |
 | Reference band or Holm's correction for modification indices | Would a reference band by rank in `modification_plot()` detect misspecified models more often than Holm's correction? Not reliably; a step-down test of the maximum gains a little in every cell. | `modification-band/` (with its own `README.md`) | 50 |
 
@@ -228,7 +228,14 @@ the stored runs. In short:
   correct model or one misfitting item as in the study above; complete data, 15% or 30% missing
   completely at random, or missing depending on item 1. The four kinds of missingness use the same
   complete datasets. 56 cells, 300 datasets with a correct model and 150 with a misfitting item.
-- **Main results:** not yet run.
+- **Main results** (nominal level 0.05; `results_actions/summary.csv`): with complete data and data
+  missing completely at random .039 to .063 of the items of correct models are rejected, with data
+  missing at random .054 and .056 for continuous items (FIML). For ordinal items (pairwise deletion)
+  with data missing at random it is .050 and .052 with N = 300, but .076 and .080 with N = 1000. This
+  is consistent with the inconsistency of pairwise deletion under MAR, but the study does not prove
+  that this is the cause. With 30% missing completely at random and N = 1000 the power falls from .84
+  and .69 to .61 and .43 for continuous and from .63 and .81 to .23 and .36 for ordinal items.
+- **Decision:** none; the questions that stay open are in `dev/decisions.md`, "Open questions".
 - **Workflow:** the same as above, with `study=item-fit-missing`.
 
 ## Error rates and power of modification indices

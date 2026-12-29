@@ -1793,9 +1793,10 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
     20 J replicates and an exact reference, a single uncorrected p-value is <= 0.05 with probability
     floor(0.05 (20 J + 1)) / (20 J + 1) = J / (20 J + 1) instead of 0.05, for example 6/121 = .0496, so
     the level found in the study carries over.
-  - **Missing data are supported.** Every simulated dataset gets the missing cells of the observed data,
-    case by case within a group, and an item is judged on the cases in which it is observed. The level
-    has not been verified by simulation, and the help page says so.
+  - **Missing data are supported.** Every simulated dataset gets the missing cells of the observed
+    data, case by case within a group, and an item is judged on the cases in which it is observed. The
+    level had not been verified by simulation at the time of the decision;
+    `dev/simulations/item-fit-missing/` studies it.
 - **Decision, implementation:**
   - **Refit from the parameter table and the options** of the fit, through the documented arguments
     `slot_par_table` and `slot_options` of `lavaan::lavaan()`, without its estimates and without the
@@ -1945,11 +1946,18 @@ numbers.
   with Holm's correction (entry 46), 99 to 240 for 4 to 12 items. For 5 or more items, a rejection after
   the correction then needs an item whose observed Q1 is above all simulated ones. The variation of
   p-values between seeds and the gain in power from more replicates have not been studied.
-- **Does the test keep its level with missing data?** `item_fit()` supports them (entry 46), but all
-  datasets of the study were complete. The replicates take the missing cells as given, so values that are
-  missing depending on the responses are a case of its own. The study
-  `dev/simulations/item-fit-missing/` is set up to answer this for data missing completely at random
-  and at random; it has not been run yet.
+- **Can the test keep its level for ordinal items with data missing at random?** A second study,
+  `dev/simulations/item-fit-missing/` (one factor with 4 or 6 items; numbers from its
+  `results_actions/summary.csv`), used `item_fit()` with missing data. With 15 and 30% of the values
+  missing completely at random the level is kept (.039 to .063 of the items of correct models rejected,
+  complete data included), and also for continuous items fitted with FIML and values missing depending on
+  another item (.054 and .056). For ordinal items fitted with pairwise deletion and such values it is
+  .050 and .052 with N = 300, but .076 and .080 with N = 1000. This is consistent with the inconsistency
+  of pairwise deletion under MAR (`check.log` there, section 9), but no consistent estimator was run, and
+  the replicates take the missing cells as given, unrelated to the responses, so the cause is not proven.
+  Open: whether another estimator or another way to give missing cells to the replicates keeps the level,
+  and whether `item_fit()` should warn. Not studied: values missing depending on the unobserved response
+  itself (MNAR), listwise deletion, more than one factor or group, and other numbers of categories.
 - **Do ties of the ordering variable need a tolerance?** Ties are defined by exact equality. ML
   scores of ordinal items that differ by 5e-11 or less make single p-values depend on the machine
   (`compare_platform.csv`, `compare_platform_ties.csv`) and may explain part of the dependence on

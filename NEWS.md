@@ -12,8 +12,10 @@
   for more, which is just enough for Holm's correction to reject at the level 0.05.
 * In simulations with complete data the test kept its level. It has little power for short
   ordinal scales, almost none for short scales of items with two categories, and it does not
-  detect an omitted cross-loading. Missing data are supported, but the level of the test has
-  not been verified for them. See the help page.
+  detect an omitted cross-loading. With missing data it also kept its level, except for ordinal
+  items fitted with `missing = "pairwise"` and values missing at random, where it rejected about 8%
+  of the items of correct models with 1000 cases; missing values reduce the power. See the help
+  page.
 
 ### Modification indices with p-values and power: `modification_indices()`
 
