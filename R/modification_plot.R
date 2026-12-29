@@ -100,7 +100,8 @@
 #' Modeling, 16*(4), 561-582. \doi{10.1080/10705510903203433}
 #'
 #' @seealso [modification_indices()] for the numbers as a table, with power and a decision;
-#'   [hopper_plot()] for the largest residual correlations.
+#'   [plot_cfa_mi()] for the indices in the path diagram of the model; [hopper_plot()] for the
+#'   largest residual correlations.
 #' @family lavDiag-visualization
 #' @importFrom rlang .data
 #'
@@ -152,12 +153,7 @@ modification_plot <- function(fit, y = c("mi", "epc"), op = NULL, n_max = 15, ti
   labels <- .plot_check_interactive(fit, interactive, labels)
 
   tab <- modification_indices(fit, op = op, p_adjust = p_adjust, level = level, delta = delta)
-  if (nrow(tab) == 0L) {
-    rlang::abort(paste0(
-      "There is nothing to plot: the model has no fixed parameter that could be freed",
-      if (!is.null(op)) " with an operator in `op`", "."
-    ))
-  }
+  .mi_check_rows(tab, op)
   df <- .mi_plot_data(tab, y, n_max, level, short)
   if (nrow(df) == 0L) {
     rlang::abort(if (y == "mi") {
@@ -179,6 +175,22 @@ modification_plot <- function(fit, y = c("mi", "epc"), op = NULL, n_max = 15, ti
   if (!is.null(title)) p <- p + ggplot2::labs(title = title)
   if (interactive) .plot_widget(p, length(unique(df$group))) else p
 }
+
+#' Error for a table without rows
+#' @param tab Tibble from [modification_indices()].
+#' @param op Argument of the plot functions.
+#' @keywords internal
+#' @noRd
+.mi_check_rows <- function(tab, op) {
+  if (nrow(tab) > 0L) return(invisible(NULL))
+  rlang::abort(paste0(
+    "There is nothing to plot: the model has no fixed parameter that could be freed",
+    if (!is.null(op)) " with an operator in `op`", "."
+  ))
+}
+
+# Sentence of the captions for fits whose index has no known distribution
+.mi_no_tests <- "No tests: the index of this fit does not have a chi-square distribution"
 
 #' Rows and columns that modification_plot() draws
 #'
@@ -292,7 +304,7 @@ modification_plot <- function(fit, y = c("mi", "epc"), op = NULL, n_max = 15, ti
              "% confidence intervals, not corrected for multiple testing")
     },
     if (y == "epc" && !all(is.na(df$delta))) "Horizontal marks: smallest change that matters (delta)",
-    if (is.null(points)) "No tests: the index of this fit does not have a chi-square distribution",
+    if (is.null(points)) .mi_no_tests,
     points
   ), collapse = "\n")
 }

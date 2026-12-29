@@ -129,6 +129,7 @@ item_plot(idata_mg, latent = 'visual', facet = 'grid', sort = 'r2')
 
 Other lavDiag-visualization:
 \code{\link[=hopper_plot]{hopper_plot()}},
-\code{\link[=modification_plot]{modification_plot()}}
+\code{\link[=modification_plot]{modification_plot()}},
+\code{\link[=plot_cfa_mi]{plot_cfa_mi()}}
 }
 \concept{lavDiag-visualization}

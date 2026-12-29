@@ -247,6 +247,7 @@ p-value, \code{\link[=resid_cor]{resid_cor()}} for all residuals with their p-va
 
 Other lavDiag-visualization:
 \code{\link[=item_plot]{item_plot()}},
-\code{\link[=modification_plot]{modification_plot()}}
+\code{\link[=modification_plot]{modification_plot()}},
+\code{\link[=plot_cfa_mi]{plot_cfa_mi()}}
 }
 \concept{lavDiag-visualization}

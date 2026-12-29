@@ -185,7 +185,8 @@
 #' }
 #'
 #' @seealso
-#' \code{\link{model_info}}, \code{\link{parameter_estimates}},
+#' \code{\link{plot_cfa_mi}} for the diagram with modification indices,
+#' \code{\link{model_info}}, \code{\link{parameter_estimates}}
 #'
 #' @examples
 #' \donttest{
@@ -252,6 +253,41 @@ plot_cfa <- function(fit,
                      groups = "separate",
                      colors = c("black", "black"),
                      export = FALSE) {
+  .plot_cfa(fit, standardized = standardized, include_r2 = include_r2, layout = layout,
+            direction = direction, curvature = curvature, variances = variances,
+            covariances = covariances, intercepts = intercepts, groups = groups,
+            colors = colors, export = export,
+            layout_given = !missing(layout), direction_given = !missing(direction))
+}
+
+#' Diagrams of plot_cfa() and plot_cfa_mi()
+#'
+#' @param fit,standardized,include_r2,layout,direction,curvature,variances,covariances,intercepts,groups,colors,export
+#'   Arguments of [plot_cfa()], with the same defaults: `plot_cfa_mi()` passes on only those that
+#'   the user gives.
+#' @param layout_given,direction_given Did the user give these arguments?
+#' @param mi Result of `.mi_layer()`: the lines of the modification indices, or `NULL` for none.
+#' @return See [plot_cfa()].
+#' @noRd
+#' @keywords internal
+.plot_cfa <- function(fit,
+                      standardized = "none",
+                      include_r2 = TRUE,
+                      layout = "tree",
+                      direction = "down",
+                      curvature = NULL,
+                      variances = "none",
+                      covariances = TRUE,
+                      intercepts = FALSE,
+                      groups = "separate",
+                      colors = c("black", "black"),
+                      export = FALSE,
+                      layout_given = !missing(layout),
+                      direction_given = !missing(direction),
+                      mi = NULL) {
+  # Before anything is assigned to `layout` and `direction`
+  force(layout_given)
+  force(direction_given)
 
   # -- Basic checks ------------------------------------------------------------
   if (!inherits(fit, "lavaan")) {
@@ -266,7 +302,6 @@ plot_cfa <- function(fit,
   }
 
   # Arguments of the layout
-  layout_given <- !missing(layout)
   given <- NULL
   if (is.list(layout) && !is.data.frame(layout)) {
     given  <- .check_layout_list(layout)
@@ -287,7 +322,6 @@ plot_cfa <- function(fit,
       "id, x and y, or a list with the elements type, nodes and edges."
     ))
   }
-  direction_given <- !missing(direction)
   direction <- match.arg(direction, c("down", "up", "right", "left"))
   curvature <- .check_curvature(curvature)
 
@@ -331,7 +365,7 @@ plot_cfa <- function(fit,
   pe <- .complete_estimates(parameter_estimates(fit, standardized = std_type))
 
   if (!is.null(given)) {
-    given <- .match_layout(given, c(info$latent_variables, info$observed_variables), pe)
+    given <- .match_layout(given, c(info$latent_variables, info$observed_variables), pe, mi$table)
   }
 
   # -- R2 (compute from raw PE regardless of chosen display type) --------------
@@ -517,6 +551,11 @@ plot_cfa <- function(fit,
     nodes <- full$nodes
     edges <- full$edges
   }
+  # From the default places, like the arcs of the model; they change nothing of the model
+  mi_edges <- if (!is.null(mi)) {
+    .mi_edges(mi$lines, nodes, edges, coords, info$latent_variables, curvature,
+              tree = identical(layout, "tree"), group_labels = info$group_labels)
+  }
   if (!is.null(given)) nodes <- .move_nodes(nodes, given)
   edits <- if (!is.null(given)) .edits_data(given$edits, info$latent_variables)
 
@@ -526,6 +565,7 @@ plot_cfa <- function(fit,
     sign <- ifelse(edges$est < 0, "negative", "positive")
     edges$`color.color` <- ifelse(is_path & !is.na(sign), colors[sign], "#000000")
   }
+  if (!is.null(mi)) edges <- .mi_add_edges(edges, mi_edges, mi$data$y)
 
   # -- Nest per-group and prepare panel labels ---------------------------------
   nested_nodes <- nodes |>
@@ -564,12 +604,14 @@ plot_cfa <- function(fit,
   } else {
     widgets <- purrr::pmap(nested[c("nodes","edges","main")], .vis_network, edits = edits)
   }
+  if (!is.null(mi)) widgets <- lapply(widgets, htmlwidgets::onRender, .js_mi(), data = mi$data)
   if (export) {
     data <- list(
       type   = if (is.data.frame(layout)) "table" else layout,
       placed = I(paste(given$attached$id, given$attached$op,
                        ifelse(given$attached$op == "~~", given$attached$id, "")) |> trimws())
     )
+    if (!is.null(mi)) data$both <- I(.mi_in_model(mi$lines, pe))
     # With tabs, the browser knows which group is shown
     labels <- if (length(widgets) > 1L) as.character(info$group_labels[nested$group]) else ""
     widgets <- Map(function(widget, label) {

@@ -71,7 +71,10 @@ models, returning tidy `tibble` outputs ready for plotting or downstream analysi
   `model_info()` and `parameter_estimates()` — consistent schema for metadata and estimates.
 
 * 🔹 **CFA visualization**
-  `plot_cfa()` — clean diagrams using `visNetwork`.
+
+  * `plot_cfa()` — clean diagrams using `visNetwork`
+  * `plot_cfa_mi()` — the same diagram with the modification indices as additional lines, and
+    buttons that switch between the model and the indices
 
 ---
 

@@ -176,6 +176,15 @@
   dplyr::bind_rows(out, loops)[c("id", "part", "x", "y", "angle", "choice")]
 }
 
+#' Height of the control point of an arc as a share of the distance between its ends
+#'
+#' The curve reaches half of this height. The formula is that of vis.js and of `heightOf()` in
+#' `.js_edit_edges()`.
+#' @param bend Curvature from -1 to 1, positive for `curvedCW`.
+#' @noRd
+#' @keywords internal
+.bend_height <- function(bend) (0.5 + abs(bend) / 2) * sin(bend * pi / 2)
+
 #' Points on edges
 #'
 #' Arcs are computed like in `net.lavDiagVia()` of `.js_edit_edges()`: quadratic curves whose control
@@ -193,7 +202,7 @@
     ifelse(is_arc, edges$smooth.roundness, 0) * ifelse(edges$smooth.type == "curvedCW", 1, -1)
   }
   # Control point of the curve; in the middle of the line without bend
-  height <- (0.5 + abs(bend) / 2) * sin(bend * pi / 2)
+  height <- .bend_height(bend)
   via_x  <- (a$x + b$x) / 2 + height * (b$y - a$y)
   via_y  <- (a$y + b$y) / 2 - height * (b$x - a$x)
   t <- seq(0, 1, by = 0.025)

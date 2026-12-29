@@ -1546,6 +1546,55 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
 - **Decided by:** the maintainer asked for all four, and for a grid that is not saved and has a button; the
   details as stated.
 
+### 60. `plot_cfa_mi()`: modification indices as a layer of the path diagram
+
+- **Date:** 2026-12-29.
+- **Decision:** a new exported function `plot_cfa_mi(fit, y, op, p_adjust, level, delta, ...)`:
+  - the modification indices are lines over the diagram of `plot_cfa()`, with a switch between *Model*,
+    *Model + MI* and *MI* in the diagram;
+  - indices that are not significant are pale, and a button hides them;
+  - width and value show the index or the standardized EPC, also switchable in the diagram;
+  - `y`, `op`, `p_adjust`, `level` and `delta` have the names, defaults and meaning of
+    `modification_plot()`. `...` takes the arguments of `plot_cfa()`, whose interface does not change.
+- **Why:** the plots and tables of the indices name parameters; the diagram shows where they are in the
+  model.
+- **Alternatives:**
+  - an argument `show_mi` of `plot_cfa()`, with `...` for `modification_indices()`. Rejected: the settings of
+    the indices would be hidden in `...`, and misspelled arguments would need a check of their own;
+  - only the layer, without a switch. Rejected: the diagram can be too full;
+  - only a switch between the model and the indices. Rejected: the two could not be seen together;
+  - drawing only the N largest indices, or only those with p < .05 without a correction. Rejected in
+    favour of drawing all and marking the significant ones.
+- **Consequences:** the view *Model* leaves room for the arcs of the indices, so it can be a little
+  smaller than the diagram of `plot_cfa()`. Positions and lines are the same.
+- **Details of the implementation**, chosen by the implementer:
+  - The colors are those of `modification_plot()`. Opacity: 1 for significant lines, 0.2 for others, 0.5
+    for all where there are no tests (ULS, DWLS), which then have no values and no button.
+  - Widths from 1 to 5, one scale for all groups and per statistic, separate from that of the model.
+  - Only lines between two variables are drawn. The caption names other parameters that are significant.
+    The correction covers the whole table in any case.
+  - Lines between the same two variables get different curvatures; the lines of the model keep theirs.
+    Outside the tree, covariances are arcs with the curvature 0.2 unless `curvature` is given.
+  - In trees to the right or left, arcs are higher than those of the model, so that they pass beside
+    the boxes. The alternative, more space between the boxes, would change the layout of the model.
+  - The values of added loadings and regressions are at 0.7 of the line, not at its middle, where
+    they covered the values of the model's loadings.
+  - In the exported R code, a fixed parameter that has two lines gets the mark `[MI]` for the line of
+    its index. `plot_cfa()` ignores it, like the other added lines, with the warning about unknown names.
+  - Arguments in `...` must have the full names of the arguments of `plot_cfa()`.
+  - The buttons of `export = TRUE` move into the row of the controls, so they cover nothing.
+- **Evidence:** `test-plot_cfa_mi.R` compares values, signs and p-values with `lavaan::modindices()` and the
+  nodes and lines of the model with `plot_cfa()`, and checks that lines between the same variables do
+  not coincide. The data of the widgets of `plot_cfa()` were identical before and after the change in 196
+  calls (14 models, 14 combinations of arguments). Real mouse and keyboard input in headless Chrome:
+  switching the view, the statistic, the pale lines and the group keeps positions, zoom and edits;
+  hidden lines have no tooltip; dragging and double click work for the added lines; an edited diagram
+  drawn again from its R code was the same within 3 units and gave the same code. With 30 items (495
+  added lines), a switch took 30 to 75 ms. The scripts are not in the repository. blavaan was not
+  installed, and other browsers and the viewer of RStudio were not tried.
+- **Decided by:** the maintainer: the layer with a switch, pale lines with a button that hides them, both
+  statistics, and an own function. The details: the implementer.
+
 ## Modification indices
 
 ### 40. `modification_indices()`: p-values, power and a decision for the modification indices of lavaan

@@ -68,11 +68,13 @@
   if (nrow(several)) ggplot2::geom_line(ggplot2::aes(group = 1), data = several)
 }
 
+# Colours of the sign: the first two of ggplot2
+.sign_colours <- c(Negative = "#F8766D", Positive = "#00BFC4")
+
 #' Plot of ordered points with their sign and significance
 #'
-#' The colours and shapes have names, so that they do not depend on the levels that occur; the
-#' colours are the first two of ggplot2. The y axis includes zero in every panel, so that heights
-#' can be compared.
+#' The colours and shapes have names, so that they do not depend on the levels that occur. The y axis
+#' includes zero in every panel, so that heights can be compared.
 #' @param df Data frame with one row per point and the columns `group` (factor, one panel per
 #'   level), `rank` (within the group), `position` (factor for the x axis, one level per row),
 #'   `label` (for the axis), `height`, `sign` (`"Negative"` or `"Positive"`) and `significant`
@@ -107,7 +109,7 @@
     layers +
     points +
     ggplot2::expand_limits(y = 0) +
-    ggplot2::scale_colour_manual(values = c(Negative = "#F8766D", Positive = "#00BFC4")) +
+    ggplot2::scale_colour_manual(values = .sign_colours) +
     ggplot2::scale_x_discrete(labels = function(x) unname(x_labels[x])) +
     ggplot2::guides(colour = ggplot2::guide_legend(order = 1)) +
     ggplot2::labs(x = x, y = y, colour = colour) +
@@ -136,10 +138,12 @@
 #' @param group Group of each p-value, or `NULL` for a single group.
 #' @param p_adjust One of `stats::p.adjust.methods`.
 #' @param level 1 minus the significance level.
+#' @param marks Names of what is significant (`Yes`) and of what is not (`No`).
 #' @return Single string, or `NULL` if there is no test.
 #' @keywords internal
 #' @noRd
-.plot_points_caption <- function(significant, p_value, group, p_adjust, level) {
+.plot_points_caption <- function(significant, p_value, group, p_adjust, level,
+                                 marks = c(Yes = "Filled points", No = "Open points")) {
   if (all(is.na(significant))) return(NULL)
   n     <- range(tapply(!is.na(p_value), if (is.null(group)) rep(1, length(p_value)) else group, sum))
   tests <- paste0(
@@ -148,7 +152,8 @@
     if (!is.null(group)) " in each group"
   )
   paste0(
-    if ("Yes" %in% significant) "Filled points: p < " else "Open points: p >= ", format(1 - level),
+    if ("Yes" %in% significant) paste0(marks[["Yes"]], ": p < ") else paste0(marks[["No"]], ": p >= "),
+    format(1 - level),
     if (p_adjust == "none") {
       paste0(", not corrected for multiple testing (", tests, ")")
     } else {
