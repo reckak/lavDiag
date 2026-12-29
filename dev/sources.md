@@ -1,7 +1,7 @@
 # lavDiag reference sources
 
 Map of methodological articles, textbooks, and technical documentation stored
-locally in `sources/` (77 indexed PDFs). The `sources/` directory is listed in
+locally in `sources/` (98 indexed PDFs). The `sources/` directory is listed in
 `.gitignore` and `.Rbuildignore`, so copyrighted PDFs and large books stay out
 of Git and out of built package tarballs, while this index stays tracked in the
 repository.
@@ -41,7 +41,11 @@ repository.
 | Practical size of local misfit (.10 and .15 reference values, limits of fixed cut-offs): `hopper_plot(cutoff = )`, `resid_cor()` | Shi et al. (2018), Kline (2024), McNeish (2025), McNeish & Wolf (2023), Nason & DeMars (2025), Meyer (2025) |
 | Simulated reference without refitting, cumulative and generalized residuals: `resid_reference()`, `item_plot()` | Sánchez et al. (2009), Lin et al. (2002), Holst (2015), Haberman & Sinharay (2013), Sung et al. (2025) |
 | Rank-by-rank simulated reference for ordered statistics (parallel analysis): `resid_reference()`, `hopper_plot()` | Horn (1965), Buja & Eyuboglu (1992) |
-| Person-level residuals of observed variables and latent disturbances: `augment()` | Bollen & Arminger (1991), Sánchez et al. (2009) |
+| Person-level residuals of observed variables and latent disturbances: `augment()` | Bollen & Arminger (1991), Sánchez et al. (2009), Ferrando (2010, item residuals of one person) |
+| Person fit, residual-based Mahalanobis distance (definition, chi-square reference, plot against the distance of the factor scores, ordinal items as in `lavPredict(mdist = TRUE)`): planned person-fit function | Yuan & Hayashi (2010), Mansolf & Reise (2018), Yuan, Fung & Reise (2004), Ferrando (2010), Ferrando et al. (2016) |
+| Person fit, standardized log-likelihood $l_z$ and its corrections for estimated scores, several factors | Snijders (2001), Sinharay (2016a), Gorney (2024), Hong, Lin & Cheng (2021), Drasgow et al. (1991), Conijn et al. (2014), Reise & Widaman (1999) |
+| Person fit, simulated or posterior predictive reference, level by trait value | Sinharay (2016b), Glas & Meijer (2003), Hong, Monroe & Falk (2020), Tendeiro et al. (2016, `PerFit`) |
+| Person fit in practice (contaminated estimates, careless responding, influence, what to do with flagged persons) | Meijer & Sijtsma (2001), Meijer & Tendeiro (2012), Braeken & van Laar (2026), Niessen et al. (2016), Pek & MacCallum (2011) |
 | Local misfit beyond global fit, causes of local dependence: `resid_cor()`, `hopper_plot()` | Kyriazos & Poga (2026), Black (2026), Thoemmes et al. (2018) |
 | Maximum-type tests, multiplier bootstrap, multiplicity control: `resid_reference()`, `hopper_plot()` | Guo & Tang (2021), Maydeu-Olivares & Liu (2015, pairwise z with Bonferroni/BH), Hothorn et al. (2008), Chernozhukov et al. (2013), Fan et al. (2018), Heiny et al. (2021), Leung & Drton (2018), Smith & Cribbie (2013) |
 | Visual LVM diagnostics (`hopper_plot()` origin, trail plots, disturbance-dependence, measurement & crosshair plots): `hopper_plot()`, `modification_plot()`, `item_plot()`, `plausible_values()` | Fife et al. (2023, `flexplavaan`), Buja et al. (2009, inference from plots) |
@@ -1030,12 +1034,333 @@ repository.
 
 ---
 
+## F. Person fit and case diagnostics
+
+Synthesis for the planned function, with the formulas and open questions:
+`dev/research_notes/person_fit.md`.
+
+### [x] Meijer & Sijtsma (2001) — Methodology review of person fit
+- **File:** `sources/meijer_2001_methodology_review_person_fit.pdf`
+- **Citation:** Meijer, R. R., & Sijtsma, K. (2001). Methodology review: Evaluating person fit. *Applied Psychological Measurement, 25*(2), 107–135. DOI not printed in the PDF.
+- **Type & length:** Journal article (narrative methodological review, no new data); 29 PDF pages (pp. 107–135; PDF page = printed page − 106).
+- **Used in:** planned person-fit function: map of person-fit statistics, their null distributions and limits; background for documentation.
+- **What to find here:**
+  - Taxonomy (Table 1, p. 108): group-based/nonparametric, Rasch, 2PLM/3PLM and CAT statistics. Almost all are weighted sums of item residuals (Eqs. 16–18, pp. 114–115). Mostly dichotomous items.
+  - l_z (Eqs. 27–30, pp. 116–117) is standard normal only with true θ. With estimated θ its variance is too small and the test conservative, especially for about 50 items or fewer (p. 117). Snijders' correction was satisfactory at α = .05 and .10 (8 and 15 items, 2PLM) but liberal at smaller α (p. 118).
+  - Detection depends on the type of misfit, test length and θ level (pp. 126, 130). Longer tests, wider difficulty spread and higher discrimination help (pp. 113, 126). One study found at most 67% of misfitting patterns detected (Li & Olejnik, p. 125); optimal indices beat practical ones by 50–200% for average θ (p. 125).
+  - Contamination: misfitting persons in the calibration sample bias the parameters and lower detection; iterative removal and re-estimation helped (Meijer, 1996, p. 113). Studies disagree on how serious this is (6–7% vs. 20% misfitting, p. 126).
+  - Removing misfitting persons changed validity little (pp. 129); it improved item fit to the Rasch model (pp. 127–128). In one simulation about 40% of misfitting patterns stayed in the sample even in the best case (p. 129).
+  - Diagnosis: person response function (PRF) over difficulty-ordered item subsets (pp. 121–123) and tests against a specified alternative (pp. 120–121), which are more powerful and easier to interpret than global statistics (p. 129).
+  - Actions after flagging (Smith, 1985; p. 130): report several subtest-based θ estimates, edit the pattern and re-estimate, retest, or accept if the impact is small.
+- **Key sections / equations / pages:** Table 1 p. 108; general form Eqs. 16–18 pp. 114–115; residual statistics U, W Eqs. 19–23 p. 115; l_0, l_z Eqs. 27–30 pp. 116–117; l_zm Eq. 34 p. 118; PRF Eqs. 56–62 p. 122; research on detection pp. 124–128; "Discussion and Conclusions" pp. 129–131.
+
+### [x] Yuan, Fung & Reise (2004) — Three Mahalanobis distances and unidimensionality
+- **File:** `sources/yuan_2004_three_mahalanobis_distances.pdf`
+- **Citation:** Yuan, K.-H., Fung, W. K., & Reise, S. P. (2004). Three Mahalanobis distances and their role in assessing unidimensionality. *British Journal of Mathematical and Statistical Psychology, 57*, 151–165. https://doi.org/10.1348/000711004849231 *(DOI not printed in the PDF; scan without a text layer.)*
+- **Type & length:** Journal article (method and three real-data illustrations; no simulation); 15 PDF pages (pp. 151–165; scan without text layer).
+- **Used in:** planned person-fit function: the original derivation of the residual-based distance and why it is preferred to the total distance.
+- **What to find here:**
+  - Compares d_c (saturated μ, Σ), d_s (structured covariance) and d_r (Bartlett residuals) in a one-factor model (pp. 153–155).
+  - d_s grows with an extreme factor score or with deviation from the model; only d_r isolates the latter (pp. 154–155).
+  - Distances are used as Huber-type case weights in iteratively reweighted least squares, not as a test (pp. 156–157).
+  - Data: six spatial tests (N = 145), six NEO extraversion facets (N = 830), 12 somatization items scored 1–4 (N = 419); φ = .05–.20 (pp. 158–163).
+  - Downweighting by d_r always reduced the mean absolute standardized residual, e.g. ×10 from .421 to .363 in example 1 (Table 1, p. 159); d_c and d_s did not do so consistently.
+  - d_r downweighted 38, 191 and 222 cases at φ = .2 (pp. 160–161). The authors do not know whether flagged cases are true outliers (p. 163).
+- **Key sections / equations / pages:** eqs. 1–2 (d_c, one-factor model, p. 153); eqs. 3–5 (d_s, p. 154); d_r (p. 155); weights and IRLS, eq. 6 (p. 156); reliability, eqs. 7–9 (p. 157); Tables 1–3 (pp. 159–162); limits (p. 163).
+
+### [x] Yuan & Hayashi (2010) — SEM diagnosis using two scatter plots
+- **File:** `sources/yuan_2010_diagnosis_two_scatter_plots.pdf`
+- **Citation:** Yuan, K.-H., & Hayashi, K. (2010). Fitting data to model: Structural equation modeling diagnosis using two scatter plots. *Psychological Methods, 15*(4), 335–351. https://doi.org/10.1037/a0020140
+- **Type & length:** Journal article (method and two real-data illustrations; no simulation study); 17 PDF pages (pp. 335–351; PDF page = printed page − 334).
+- **Used in:** planned person-fit function: the optional plot of residual distance against factor-score distance, its cut-off lines, and the extension to structural models.
+- **What to find here:**
+  - Plot 1: d_r (vertical) against d_f (horizontal) with .01 chi critical lines; four quadrants: normal cases, good leverage, outliers, bad leverage (both) (p. 339).
+  - Plot 2: ordered d_r against quantiles of chi with p − q df; potential outliers are read as isolated clusters, not only as points over a line (p. 340).
+  - Bartlett rather than regression scores: regression-score residuals mix outliers with leverage (p. 338; Appendix A, p. 350).
+  - All parameters are estimated robustly (Huber-type weights) to avoid masking; φ = .05 even for near-normal data; .05–.20 makes little difference (pp. 338, 341, 347).
+  - Data set 1 (Mardia et al., n = 88, 5 tests): case 81 is a good leverage case under two factors (cut-offs x = 3.035, y = 3.368) and an outlier under one factor (d_r = 4.845) (pp. 342–344; Table 6, p. 348).
+  - Data set 2 (n = 335, 10 variables, SEM, df = 29): T_ML falls from 48.960 to 32.431 after removing 19 cases (about 6%) (Table 4, p. 346).
+  - Advice: judge clusters by the change in T_ML; do not keep removing past about 10% of cases, respecify the model or use multiple-group or mixture models (pp. 346–347).
+- **Key sections / equations / pages:** eqs. 3–5 (Bartlett score, residual, p. 337); eqs. 6–8, 10 (distances, Huber weights, p. 338); eqs. 11–12 (residual distance, p. 339); two plots (pp. 339–340); eqs. 13–17 and LISREL mapping (pp. 340–341); Figs. 2–3 (pp. 342–343), 5–6 (pp. 345–346).
+
+### [x] Mansolf & Reise (2018) — Mahalanobis distances of cases for ordered categorical data
+- **File:** `sources/mansolf_2018_case_diagnostics_ordered_categorical.pdf`
+- **Citation:** Mansolf, M., & Reise, S. P. (2018). Case diagnostics for factor analysis of ordered categorical data with applications to person-fit measurement. *Structural Equation Modeling: A Multidisciplinary Journal, 25*(1), 86–100. https://doi.org/10.1080/10705511.2017.1367926
+- **Type & length:** Journal article (method, small illustrative simulation, real data); 16 PDF pages (cover + pp. 86–100; PDF page = printed page − 84).
+- **Used in:** planned person-fit function: the residual-based distance for ordinal items (expected d_r over the latent responses) and its chi-square calibration.
+- **What to find here:**
+  - Four distances (saturated d_c, model-implied d_s, factor-score d_f, residual d_r) and their Monte Carlo versions d_c\*, d_s\*, d_f\*, d_r\* for ordinal data (pp. 88–89).
+  - d_r equals Ferrando's lco when residuals are locally independent; d_r also allows correlated residuals (p. 90; proof pp. 99–100).
+  - Simulation: parameters of the 10-item, 4-category Rosenberg scale (one factor, DWLS in lavaan, N = 46,546); 10,000 simulated persons; 5, 10 and 40 items; true and estimated traits (p. 92).
+  - The standardized d_rz\* is centred near 0 but has variance below 1 in all conditions; skewed with 5 items, near normal in shape with 10 or 40 (pp. 92–93, Figs. 1–2). Only histograms; no means, variances or rejection rates are tabulated.
+  - d_rz\* and z_h correlate below −.95 in all conditions (p. 94); both are nearly unrelated to trait level, with better fit for extreme trait values (p. 94, Figs. 3–4).
+  - Real data, 99% chi critical values: 5.7% flagged by continuous d_r vs. 3.6% by d_r\* (unidimensional model); r = .95 (p. 96). Of d_r flags 61.2% are also d_r\* flags; of d_r\* flags 99% are d_r flags (p. 96).
+  - Limits: one instrument, no factorial design, missing data deleted (p. 92), no multigroup or mixed-item evaluation.
+- **Key sections / equations / pages:** Eqs. 1–7 (distances, p. 88); eqs. 8–9 (ordinal expectation, p. 89); eqs. 10–14 (lco, log-likelihood, d_r\*, p. 90); eqs. 15–18 (z_h comparison, pp. 90–91); eq. 19 (normal transform, p. 92); Table 2 (loadings, p. 96); discussion of critical values (p. 97); appendix (pp. 99–100).
+
+### [x] Ferrando (2010) — Person-fit statistics for continuous-response models
+- **File:** `sources/ferrando_2010_person_fit_continuous_response.pdf`
+- **Citation:** Ferrando, P. J. (2010). Some statistics for assessing person-fit based on continuous-response models. *Applied Psychological Measurement, 34*(4), 219–237. https://doi.org/10.1177/0146621609343288
+- **Type & length:** Journal article (method, simulations, empirical example); 19 PDF pages (pp. 219–237).
+- **Used in:** planned person-fit function: the chi-square form of the residual statistic for continuous items, and item-level follow-up statistics.
+- **What to find here:**
+  - Global statistic lco = sum of squared Bartlett-score residuals over error variances, asymptotically χ²(n−1); lcz is its normal approximation (Eqs. 11–12, p. 223). Both also for Samejima's continuous response model (Eqs. 13–14).
+  - Follow-up measures: jackknife relative variance of the score (Eqs. 15–18, p. 224), standardized item residual (Eqs. 20–22, p. 225), change of the score when an item is deleted (Eqs. 25–29, p. 226). Outlying and influential item responses are kept apart.
+  - Simulations: one factor, N = 500, ULS, parameters estimated (p. 227). With 5-point items treated as continuous the lco mean stays at its expectation, but the SD exceeds it for skewed, discriminating items, more so in longer tests (p. 228; Table 1, p. 230): e.g., 30 items, linear model, strong skew, SD 14.09–20.48 against 7.62 expected.
+  - Flag rates, symmetric items, linear model, α = 5% (Table 2, p. 231): consistent respondents 4.4–5.1%; inconsistent respondents (6% of the sample, random on 20% of items) 9.1% (10 items, a = 0.75), 23.4% (10 items, a = 1.33), 18.6% (30 items, a = 0.75), 41.5% (30 items, a = 1.33).
+  - Real data (35-item Extraversion scale, 5-point, N = 426): lco mean 33.83 (expected 34), SD 16.95 (expected 8.25), both tails heavy; very low values came from respondents using only adjacent categories (pp. 231, 233).
+  - The author advises screening use, not strict tests (p. 235).
+- **Key sections / equations / pages:** model and two-stage setup (pp. 220–222, Eqs. 1–8); Bartlett score variance Eq. 10 (p. 223); Eqs. 11–12 (p. 223); Eqs. 21–22 (p. 225); Study 3, Tables 1–2 (pp. 228–231); Figure 1 (p. 232).
+
+### [x] Ferrando, Vigil-Colet & Lorenzo-Seva (2016) — Practical person fit in linear factor analysis
+- **File:** `sources/ferrando_2016_practical_person_fit_linear_fa.pdf`
+- **Citation:** Ferrando, P. J., Vigil-Colet, A., & Lorenzo-Seva, U. (2016). Practical person-fit assessment with the linear FA model: New developments and a comparative study. *Frontiers in Psychology, 7*, Article 1973. https://doi.org/10.3389/fpsyg.2016.01973
+- **Type & length:** Journal article (simulation study); 14 PDF pages (13 article pages plus a licence page).
+- **Used in:** planned person-fit function: a mean-square version of the residual statistic, cut-offs, and evidence on power.
+- **What to find here:**
+  - New weighted mean-square lico (Eq. 8, p. 4), standardized licz (Wilson–Hilferty, Eq. 12, p. 4, with a variance the authors propose to obtain by simulation); compared with Bollen's a_ii, personal correlation r_pg and its model-based version r_pm (pp. 2–5).
+  - Design: one factor, 5-point items, loadings .3–.8, intercepts 1.5–4.5, N = 500/1000, n = 20/40/60, 5/15/25% inconsistent respondents, 5/10/20/30% items affected, seven inconsistency types, 500 replications, known vs. sample-calibrated (ULS) item parameters (pp. 5–6).
+  - Sample calibration: lico mean/SD 0.940/0.268 for consistent and 1.397/0.614 for inconsistent respondents (g = 1.35, vs. 1.99 with known parameters); licz −0.088/0.890; r_pg g = 1.77 (Table 1, p. 7).
+  - AUC at 20 items: lico 0.74, r_pg 0.76; at 60 items both 0.82 (p. 7). At 5% inconsistent respondents lico 0.90 vs. r_pg 0.82; at 30% inconsistent items lico 0.76 vs. r_pg 0.98 (p. 7; Figs. 4–6, pp. 9–10).
+  - Recommendation: flag with lico plus r_pg as an auxiliary; cut-off 1 + 2/√n for lico (Eq. 11, p. 4); expected to work well with at least about 25 items and under about 10% inconsistent respondents (p. 10). No strict cut-offs claimed (pp. 10–11).
+  - Example: balanced dogmatism scale, N = 346, 6-point items; the cut-off 1.47 flagged 55 respondents (16%), which the authors find possibly too sensitive (pp. 8, 10–11). The text says both 18 and 11 items; 1.47 matches 18 (inference).
+  - Limits: unidimensional only; type I error rates are not reported. Figure 2B (p. 8) gives a higher lico AUC for sample calibration (.886) than Figure 2A for known parameters (.791), which conflicts with Table 1 and the text.
+- **Key sections / equations / pages:** Eqs. 5, 7 (pp. 2–3); Eqs. 8–12 (p. 4); Eqs. 13–15 (p. 5); Table 1 (p. 7); Table 2 cut-offs (p. 10).
+
+### [x] Reise & Widaman (1999) — Person fit under IRT and covariance structure models
+- **File:** `sources/reise_1999_fit_measurement_models_individual_level.pdf`
+- **Citation:** Reise, S. P., & Widaman, K. F. (1999). Assessing the fit of measurement models at the individual level: A comparison of item response theory and covariance structure approaches. *Psychological Methods, 4*(1), 3–21. DOI not printed in this PDF (the reference list of Ferrando et al., 2016, gives 10.1037/1082-989X.4.1.3).
+- **Type & length:** Journal article (real-data study with one simulated data set per scale); 19 PDF pages (pp. 3–21).
+- **Used in:** planned person-fit function: background for case-wise likelihood indices and for using a simulated reference instead of a theoretical one.
+- **What to find here:**
+  - INDCHI = a case's contribution to the model chi-square: −2 × (case log-likelihood under the one-factor model minus that under the saturated model) (p. 8, p. 10; case log-likelihood Eq. 10, p. 7). The IRT comparator is the standardized log-likelihood Z_l (Eqs. 3–6, p. 6).
+  - Data: N = 3,245, three MPQ scales as 9, 10 and 10 parcels with 3 or 4 categories (p. 9); graded response model vs. linear one-factor ML model. Simulated data were generated from the IRT estimates, one set of 3,245 per scale (p. 10).
+  - In the simulated data INDCHI has mean .008–.016, SD .179–.283, kurtosis 2.4–6.6 (Table 4, p. 13); in real data mean about .22–.28 and SD about 1.15–1.20 (Table 3, p. 12).
+  - Z_l is not standard normal even in simulated data: mean about 0, SD about 1, but skew −0.65 to −0.97 (Table 4, p. 13).
+  - INDCHI and Z_l correlate only −.17 to −.20; both are nearly uncorrelated with the trait estimate (|r| ≤ .17), raw log-likelihoods are not (Table 6, p. 16). Only 7 of the 25 worst cases are shared (p. 18; Table 7, p. 17).
+  - Advice: do not run formal tests with Z_l or INDCHI; judge values against simulations, or set aside a fixed percentage (e.g., 1%) for inspection (p. 19).
+  - Limits: unidimensional scales, parcels, no aberrant respondents simulated, so no type I error or power results.
+- **Key sections / equations / pages:** Eqs. 3–6 (p. 6); Eqs. 7–10 (p. 7); definition of INDCHI (pp. 8, 10); Tables 3–4 (pp. 12–13); Table 6 (p. 16); Tables 7–8 (pp. 17–18); recommendation (p. 19).
+
+### [x] Pek & MacCallum (2011) — Case influence in SEM
+- **File:** `sources/pek_2011_sensitivity_analysis_cases_influence.pdf`
+- **Citation:** Pek, J., & MacCallum, R. C. (2011). Sensitivity analysis in structural equation models: Cases and their influence. *Multivariate Behavioral Research, 46*(2), 202–228. https://doi.org/10.1080/00273171.2011.561068
+- **Type & length:** Journal article (method illustration on two real data sets); 28 PDF pages (cover plus pp. 202–228).
+- **Used in:** planned person-fit function: interpretation and documentation; poor person fit, outlyingness and influence are different things.
+- **What to find here:**
+  - Deletion measures: change in χ² (Eq. 4, p. 206), generalized Cook's distance (Eq. 6) and standardized change of one parameter (Eq. 7, p. 207); all need N refits.
+  - Outlyingness is model-free: Mahalanobis distance from sample mean and covariance, χ²(p) under multivariate normality (Eq. 9, p. 208). Influence is defined by the effect on a fitted model (p. 209).
+  - "Good" cases worsen fit when removed, "bad" cases improve it (pp. 204, 214); the label depends on the model.
+  - Holzinger–Swineford two-factor CFA, subsample N = 100 built to contain the 10 largest distances (p. 211): case 92 had little effect on χ² but the largest effect on the estimates and the factor correlation (pp. 216–217).
+  - Industrialization–democracy SEM, N = 75: the case most influential on fit was not an outlier (case 74: Δχ² = −4.282, MD = 10.868; p. 221); one deletion could change the outcome of the exact-fit test (pp. 220–221).
+  - Advice: do not delete outliers before fitting; study influence with several measures (pp. 225–226).
+  - Limits: two illustrations, no simulation, no cut-offs or error rates; influence shrinks as N grows (p. 226).
+- **Key sections / equations / pages:** Eqs. 1–5 (pp. 205–206); Eqs. 6–8 (p. 207); Eqs. 9–11 (pp. 208–209); Figures 1–4 (pp. 214–218); discussion (pp. 225–226).
+
+### [x] Snijders (2001) — Null distribution of person-fit statistics with an estimated person parameter
+- **File:** `sources/snijders_2001_null_distribution_person_fit.pdf`
+- **Citation:** Snijders, T. A. B. (2001). Asymptotic null distribution of person fit statistics with estimated person parameter. *Psychometrika, 66*(3), 331–342. (DOI not printed in the PDF; Gorney 2024 lists it as 10.1007/BF02294437.)
+- **Type & length:** Journal article (theory + small simulation); 12 PDF pages (pp. 331–342).
+- **Used in:** planned person-fit function: basis of the $l_z^*$ alternative (correction for an estimated trait value).
+- **What to find here:**
+  - Dichotomous items, one trait, item parameters treated as known (p. 332). Any linear statistic; estimator must solve $r_0(\hat\theta)+\sum_i (X_i-p_i(\hat\theta))r_i(\hat\theta)=0$: ML, Warm's WLE, posterior mode (p. 333).
+  - Estimating $\theta$ shrinks the null variance, so uncorrected $l_z$ with N(0,1) is conservative; this does not vanish with more items (pp. 335, 340).
+  - 2PL simulation, ML, 100,000 runs per $\theta\in\{0,.5,1,1.5,2\}$, n = 8, 15 (Table 1, p. 339), 50, 100 (Table 2, p. 340). Variance ratio $\tau^2/\sigma^2$: .857 to .457 (n = 8), .954 to .525 (n = 15).
+  - Type I error at nominal .05, $\theta=0\to2$ (Table 1, p. 339): n = 8 uncorrected .045→.019, corrected .053→.069; n = 15 uncorrected .050→.024, corrected .053→.061.
+  - Corrected statistic is liberal in the far tail because of skewness: at nominal .01, .021–.023 (n = 8), .017–.025 (n = 15) (p. 339; conclusion p. 341).
+  - All-0/all-1 patterns (ML infinite) were scored 0, i.e. not misfitting; 18.9 % of patterns at $\theta=2$, n = 8 (p. 339).
+  - Extends to any bounded items by replacing $p_i(1-p_i)$ with $\mathrm{Var}_\theta(X_i)$ (p. 341; stated, not simulated).
+- **Key sections / equations / pages:** linear statistic and estimator, eqs. (1)–(6), pp. 332–333; corrected weights and moments, eqs. (7)–(14), p. 334; $l_z$, p. 335; Theorem 1 with regularity conditions, pp. 335–337; Corollary 1, eq. (21), pp. 337–338; Tables 1–2, pp. 339–340.
+
+### [x] Sinharay (2016a) — Correct standardization of l_z for polytomous items
+- **File:** `sources/sinharay_2016_asymptotically_correct_person_fit.pdf`
+- **Citation:** Sinharay, S. (2016). Asymptotically correct standardization of person-fit statistics beyond dichotomous items. *Psychometrika, 81*(4), 992–1013. https://doi.org/10.1007/s11336-015-9465-x
+- **Type & length:** Journal article (theory, simulation, real data); 22 PDF pages (pp. 992–1013).
+- **Used in:** planned person-fit function: formulas for polytomous and mixed dichotomous/polytomous $l_z^*$.
+- **What to find here:**
+  - Extends Snijders' $l_z^*$ to polytomous and mixed-format tests; ML, WLE and MAP; common models (PCM, GPCM, GRM) meet the conditions for bounded item parameters (pp. 997–1003). Item parameters known, no missing scores (pp. 993, 997 footnote 3).
+  - Simulation: GPCM, 12/36/72 items, one third each with 3, 4, 5 categories; 100,000 examinees at each of nine $\theta$ from −2 to 2 (pp. 1004–1005); ML bounded to ±4.
+  - 12 items, nominal .05 (Table 2, p. 1006): $l_z$ .000–.042, $l_z^*$ .044–.056. Variance ratio .95 at $\theta=0$, .24–.26 at $\theta=\pm2$.
+  - 12 items, nominal .01: $l_z$ .000–.012, $l_z^*$ .010–.020 (liberal; tail heavier than normal, p. 1007).
+  - Power at .05 with 12 items is low for lack of motivation: .08–.19 (1/6 of items), .09–.36 (1/3) (Tables 3–4, p. 1008). Item disclosure 1/6: 1.0 at $\theta=-2$, .47 at 0, .10 at 2 (Table 5, p. 1009). $l_z^*$ power ≥ $l_z$ in all cells.
+  - Results for ML and WLE very similar (p. 1006); tests mixing dichotomous and polytomous items gave similar results (not tabulated, p. 1008).
+  - NEO neuroticism, three 16-item subtests, N = 1,168, flagged at 5 %: $l_z$ 10.0–11.0 %, $l_z^*$ 11.4–11.6 % (p. 1011).
+- **Key sections / equations / pages:** review of Snijders, eqs. (1)–(15), pp. 993–995; polytomous $l_z$, eqs. (16)–(24), pp. 995–996; estimating equation and $s_0$ for ML/MAP/WLE, eqs. (28)–(30), p. 998; correction, eqs. (32)–(41), pp. 999–1000; theorems pp. 1001–1003; side-by-side formula table, Table 1, p. 1004; Table 2, p. 1006; Tables 3–6, pp. 1008–1009.
+
+### [x] Gorney (2024) — Skewness corrections of person-fit statistics for polytomous items
+- **File:** `sources/gorney_2024_corrections_person_fit_polytomous.pdf`
+- **Citation:** Gorney, K. (2024). Three new corrections for standardized person-fit statistics for tests with polytomous items. *British Journal of Mathematical and Statistical Psychology, 77*(3), 634–650. https://doi.org/10.1111/bmsp.12342 (issue number from the Wiley download stamp in the margin).
+- **Type & length:** Journal article (method + simulation, real data); 17 PDF pages (pp. 634–650). Appendices A–C are referred to but are not in the PDF.
+- **Used in:** planned person-fit function: skewness corrections of $l_z^*$ for short ordinal scales.
+- **What to find here:**
+  - Uncorrected $l_z$ with 10 items and estimated $\theta$: mean .20, variance .66, skewness −.68; $l_z^*$: .16, .95, −.59 (Table 1, p. 637).
+  - Adds Cornish–Fisher, χ² and Edgeworth skewness corrections on top of $l_z^*$ (pp. 639–641); implemented in the R package `aberrance` (p. 640).
+  - Simulation: GPCM, 10/20/40 items × 3/4/5 categories, one million patterns per condition, $\theta\sim N(0,1)$, known item parameters, WL/ML/MAP (p. 641).
+  - 10 items, nominal .05, values read approximately from Figure 2 (p. 643): $l_z$ about .025–.033, $l_z^*$ about .045–.047, three new ones about .031–.039. Nominal .01: $l_z^*$ about .013–.014 (inflated), new ones about .006–.008.
+  - By trait quintile (4 categories, Figure 3, p. 644): $l_z$ is very conservative in quintiles 1 and 5; corrected statistics are roughly flat. Number of categories matters little for corrected statistics.
+  - Power, 10 items, 4 categories, .05 (Table 3, p. 645), $l_z$ / $l_z^*$ / CF: motivation 10 % of items .084/.128/.115; 30 % .210/.285/.263; disclosure 10 % .198/.280/.258; 30 % .481/.576/.554.
+  - With estimated item parameters, means rise, variances fall, Type I error and power drop (p. 649, Appendix C not available).
+- **Key sections / equations / pages:** class of statistics, eqs. (2)–(8), pp. 636–637; $l_z^*$ correction and ML/MAP/WL terms, eqs. (9)–(13), pp. 638–639; skewness, eqs. (14)–(15), pp. 639–640; three corrections, eqs. (16)–(19), pp. 640–641; Figures 1–3, pp. 642–644; Tables 2–3, p. 645.
+
+### [x] Sinharay (2016b) — Person fit with resampling-based references
+- **File:** `sources/sinharay_2016_person_fit_resampling.pdf`
+- **Citation:** Sinharay, S. (2016). Assessment of person fit using resampling-based approaches. *Journal of Educational Measurement, 53*(1), 63–85. (No DOI is printed in this PDF; it is a JSTOR copy, stable URL https://www.jstor.org/stable/43940604. The reference list of Braeken & van Laar gives 10.1111/jedm.12101.)
+- **Type & length:** Journal article (two simulation studies and three real data sets); 24 PDF pages (JSTOR cover + pp. 63–85).
+- **Used in:** planned person-fit function: how to build a simulated reference for a statistic computed at an estimated trait (which θ to simulate from, re-estimation per replicate, level by θ).
+- **What to find here:**
+  - A generalized scheme: estimate θ, compute statistic S, then N times draw θ_n, simulate y_rep, re-estimate θ from y_rep and recompute S; p = share of replicated S ≤ observed S (p. 68). θ_n comes from a normal approximation of the person's posterior (MC), is fixed at the person's estimate (parametric bootstrap), or comes from MCMC draws of the person's posterior (pp. 67–68). No variant draws from the population distribution.
+  - Design: dichotomous items only, 3PL, item parameters known and equal to the true ones; 10, 30, 50 items; true θ on 11 points from −2.5 to 2.5 with 100,000 examinees each; N = 1,000 replicates; levels 1% and 5% (pp. 68–70).
+  - Overall type I error of l_z\* (weighted by the standard normal density over the 11 θ points, Eq. 6): .010–.012 at 1% and .049–.057 at 5% for all five approaches (Table 2, p. 72). For comparison, l_z\* against N(0, 1) with 10 items at 1% and θ = 1.0 has .023 (p. 73).
+  - By trait level the level is not exact for short tests: with 10 items it moves away from nominal toward |θ| = 2.5, in opposite directions for different approaches (at 5% roughly .025 to .075, read from Figure 1, p. 71); with 30 and especially 50 items the curves are close to nominal.
+  - Power at 5% (Table 3, p. 72) is nearly the same for all approaches and depends on the misfit type and length: cheating on 30% of items .39–.45 (10 items) to .88–.89 (50); cheating on 10% .16–.18 to .61–.62; guessing on 10% .09–.12 to .21; speeding on 30% .03–.04, below the level. Power also varies strongly with θ (Figures 2–3, pp. 74–75).
+  - Choice of ability estimate (WMLE, MLE, EAP, corrected EAP) and resampling method matters little (pp. 73, 76, 81). Real data: 4.8–6.6% flagged at 5% (Table 5, p. 73).
+  - Limits: known item parameters, no polytomous items, one dimension, no missing data (pp. 64, 82).
+- **Key sections / equations / pages:** l, E(l), Var(l) Eqs. 1–3 (p. 64); l_z Eq. 4 and l_z\* Eq. 5 (p. 65); corrected EAP and the CTAD steps (p. 66); generalized steps (p. 68); design (pp. 68–70); EAP and MCMC settings (p. 70); Figure 1 and Eq. 6 (p. 71); Tables 2–4 (p. 72); Table 5 (p. 73).
+
+### [x] Glas & Meijer (2003) — Bayesian (posterior predictive) person fit
+- **File:** `sources/glas_2003_bayesian_person_fit.pdf`
+- **Citation:** Glas, C. A. W., & Meijer, R. R. (2003). A Bayesian approach to person fit analysis in item response theory models. *Applied Psychological Measurement, 27*(3), 217–233. https://doi.org/10.1177/0146621603252216
+- **Type & length:** Journal article (method and simulation studies); 17 PDF pages (pp. 217–233).
+- **Used in:** planned person-fit function: the alternative that carries uncertainty of θ and item parameters; evidence on calibration sample size and on contamination of the estimates.
+- **What to find here:**
+  - Posterior predictive check: MCMC (Gibbs) draws of item and person parameters from their posterior; at each kept draw the statistic is computed for the observed and for a replicated pattern at the same parameter values; p = share of draws with T(y_rep, ξ) ≥ T(y, ξ) (Eq. 17, pp. 223–224). θ is not re-estimated; item parameters are not fixed. 4,000 iterations, 1,000 burn-in, every 5th kept = 600 draws (p. 224).
+  - Design: dichotomous 3-parameter normal ogive; k = 30 or 60 items; n = 100, 400, 1,000; θ from N(0, 1); random or fixed item parameters (γ = .20); 100 replications for type I error, 50 for detection; α = .05 (pp. 224–227).
+  - Type I error (Tables 1–2, p. 225): far too high for n = 100 (.07–.26 with random and .08–.26 with fixed item parameters); for n = 400 and 1,000 it is .00–.09, mostly at or below .05 (e.g. l and W .02–.04; UB .00–.04). The authors summarize about .03 at nominal .05 (p. 231). Not reported by trait level.
+  - 10% aberrant persons kept in the calibration (n = 400, 1,000). Detection of guessing (Table 3, p. 228) **falls** as more items are affected: for l, .47/.50 at 1/6 of 30 items and .19/.18 at 1/2; θ error of aberrant persons grows to 1.75–1.95 (MAE, 1/3 and 1/2 corrupted) against .73–1.01 at 1/6.
+  - Item disclosure (Table 5, p. 229): detection rises with the share of affected items, ζ2 best (.84–.87 with 60 items and 1/3–1/2). Local dependence between adjacent items (Table 7, p. 230): power is negligible, except T1 (.07–.37), whose false alarms also rise.
+  - False alarms among normal persons are mostly .01–.05 (Tables 4, 6, 8), with exceptions such as T1 under disclosure with 30 items (.27–.29).
+  - Contamination also affects the normal persons' θ: MAE .31–.36 (k = 30) and .25–.35 (k = 60) under guessing (Table 3), against .30 and .22–.23 without aberrant persons (Table 2). (inference: the comparison with Table 2 is mine; the authors compare with Table 1, p. 227.)
+- **Key sections / equations / pages:** 3PNO model Eq. 1 and general statistic V(θ) Eq. 2; W Eq. 3, UB Eq. 4, ζ1\*, ζ2\* Eqs. 5–6 (p. 219); l, l_z Eqs. 7–11 (p. 220); Tlag model Eq. 12 (p. 221); Gibbs sampler Eqs. 13–16 (pp. 222–223); Bayes p Eq. 17 (p. 223); Tables 1–2 (p. 225), 3–4 (p. 228), 5–6 (p. 229), 7–8 (p. 230); discussion (pp. 230–231).
+
+### [x] Braeken & van Laar (2026) — Calibration bias and a mixture expansion
+- **File:** `sources/braeken_2026_calibration_bias_mixture_person_fit.pdf`
+- **Citation:** Braeken, J., & van Laar, S. (2026). Reducing calibration bias for person fit assessment by mixture model expansion. *Educational and Psychological Measurement, 86*(1), 111–134. https://doi.org/10.1177/00131644251364252
+- **Type & length:** Journal article (method and simulation study); 24 PDF pages (pp. 111–134). Copyright line 2025, issue 2026.
+- **Used in:** planned person-fit function: size of the bias in item parameters when random responders stay in the calibration sample, and what a remedy buys.
+- **What to find here:**
+  - Person fit as a mixture: a graded response model for typical persons plus a class with uniform random answers (probability 1/K per category, fixed); one extra parameter, the class proportion; a person is flagged if the posterior probability of the random class exceeds that of the typical class (pp. 114–117).
+  - Design: 8 items, 4 categories; random responders 0, 10, 20%; n = 1,000 or 4,000; loadings .4 or .7; skewed, modal or uniform thresholds; 36 conditions, 100 replications; Mplus, marginal ML (pp. 118–122). Comparison: individual likelihood ratio with a cut at the 95% quantile from the conditions without random responders (p. 118).
+  - Calibration bias of the plain GRM (pp. 123–125): with 10–20% random responders, discriminations are underestimated by about 13% on average (about .07 on the loading scale) and thresholds are biased by about 7% toward a more even category distribution; the bias grows with prevalence and does not noticeably depend on n. Exception: skewed thresholds with loading .4, where loadings are overestimated (Figure 2). The mixture model has near-zero bias.
+  - Test information is distorted: down to about 46% (modal) and 58% (uniform thresholds) of the true value on average; with skewed thresholds it can be overestimated (p. 126).
+  - Classification: positive predictive value 80% (mixture) vs 75% (likelihood ratio) on p. 127, but 79% vs 74% on p. 129; at 10% prevalence 78% vs 65% (p. 128); negative predictive value 94% for both. False positive rate without random responders 6% (range 5–10%) for the likelihood ratio (p. 127); the mixture flagged nobody in 90% of replications, else at most 2.5% (p. 126).
+  - Prevalence: mixture about −3%; likelihood ratio +6% at zero prevalence to −6% at higher prevalence (p. 126, Figure 4).
+  - Limits: only uniform random responding over the whole scale; the aberrant model must be specified in advance (pp. 118, 130). Not suitable alone for high-stakes decisions about individuals (pp. 127–128, 129). Type I error by trait level is not reported.
+- **Key sections / equations / pages:** individual likelihood ratio Eq. 1 (p. 112); calibration bias and iterative purification (p. 113); mixture likelihood (p. 114, unnumbered); posterior odds Eq. 2 (p. 114); GRM and random model Eqs. 3–4 (p. 116); Eq. 5 (p. 117); Figures 2–3 (pp. 124–125), Table 1 (p. 125), Figures 4–5 (pp. 127–128); discussion (pp. 129–130).
+
+### [x] Hong, Lin & Cheng (2021) — Corrected person fit for several factors and mixed item types
+- **File:** `sources/hong_2021_person_fit_multidimensional_mixed_items.pdf`
+- **Citation:** Hong, M., Lin, L., & Cheng, Y. (2021). Asymptotically corrected person fit statistics for multidimensional constructs with simple structure and mixed item types. *Psychometrika, 86*(2), 464–488. https://doi.org/10.1007/s11336-021-09756-3
+- **Type & length:** Journal article (derivation, simulation, real-data example); 26 PDF pages (pp. 464–488).
+- **Used in:** planned person-fit function: the one-statistic-over-all-factors alternative (corrected l_z for several factors, simple structure).
+- **What to find here:**
+  - One corrected log-likelihood statistic l\*_zm over all items of a multidimensional graded response model with simple structure; reduces to Sinharay's l\*_z (one factor) and to Albers et al. (dichotomous) (p. 473). Corrections for ML (main text), MAP and WLE (Appendix A, pp. 486–487).
+  - Simulation: 2–5 categories, 1–5 traits, 16/32/64 items per trait, θ ∈ {−2,…,2}, ML bounded to [−3, 3], **item parameters known**, 100,000 replications (pp. 476–477). Only ML was simulated; factor correlation was not a design factor.
+  - Type I error of l\*_zm at α = .05 (θ = 0 only): .027–.058 with 16 items per trait, .030–.054 with 32, .033–.052 with 64; at α = .01: .006–.013 (Tables 2–4, pp. 478–479). Uncorrected l_zm is conservative, down to .000 for dichotomous items with ≥ 2 traits.
+  - l\*_zm tends to get more conservative with more traits and more categories, mainly in short scales; the pattern is not monotone (Tables 2–4).
+  - Power (50 % random responses, θ = 0, α = .05, 16 items per trait; Table 5, p. 481): 2 categories .254 (1 trait), .530 (2), .869 (3); 5 categories .316 (1), .555 (2), .908 (5). More items per trait raise power (Tables 6–7, pp. 481–482).
+  - Big Five data (5 × 10 items, 5 categories; 15,000 calibration, rest tested): l\*_zm flags .165 overall, l\*_z .104–.132 per subscale (Table 8, p. 483); indicators of flags correlate on average .258 between subscales and .490 with the overall flag (pp. 483–484).
+  - Limits: simple structure only, known item parameters, no missing data, no continuous items.
+- **Key sections / equations / pages:** l_z mixed format Eqs. 5–9 (pp. 466–467); summed l_zm Eq. 10 (p. 467); multidimensional Eqs. 11–18 (pp. 467–468); l\*_z Eqs. 19–29 (pp. 469–470); l\*_zm Eqs. 30–46 (pp. 471–473); Tables 2–7 (pp. 478–482); Appendix A Eqs. 63–71 (pp. 486–487).
+
+### [x] Conijn, Emons & Sijtsma (2014) — l_z-based person fit for multiscale measures
+- **File:** `sources/conijn_2014_lz_person_fit_multiscale.pdf`
+- **Citation:** Conijn, J. M., Emons, W. H. M., & Sijtsma, K. (2014). Statistic lz-based person-fit methods for noncognitive multiscale measures. *Applied Psychological Measurement, 38*(2), 122–136. https://doi.org/10.1177/0146621613497568
+- **Type & length:** Journal article (simulation study and three empirical applications); 15 PDF pages (pp. 122–136).
+- **Used in:** planned person-fit function: how to combine evidence over short subscales (overall, per factor, both with FDR).
+- **What to find here:**
+  - Five strategies (pp. 123–124): l_z on all items as one dimension; l_z per subscale (any significant); sum of subscale l_z values (l_zm); all subsets of subscales; "selection" = overall sum plus each single subscale. p-values by parametric bootstrap; multiple tests controlled by Benjamini–Hochberg.
+  - Design (p. 125): graded response model, 5 categories, 5 subscales of 6 or 12 items, factor correlation .4/.6/.8, 10 % or 30 % aberrant persons (random responding), parameters estimated from the contaminated data; 10,000 persons, 50 replications; plus a bifactor condition.
+  - Type I error (nominal .05): .01–.05 with 10 % aberrant persons, .00–.01 with 30 % (pp. 125, 127; Table 1, p. 126). Cause: slopes underestimated by 0.13 and 0.32. With true item parameters: .05 (per subscale), .05 (sum), .03 (subsets), .04 (selection) (p. 127).
+  - Detection (Table 1, 30 items, 10 % aberrant, r = .6): 40 % random items everywhere: sum .84, per subscale .70, selection .76; one subscale 100 % random: per subscale .56, sum .32, selection .55. With 60 items and one subscale 100 % random: .88 vs .54 vs .87.
+  - Sum best for global misfit, per-subscale best for local misfit, selection the recommended compromise (p. 127). Factor correlation and bifactor structure had little effect (pp. 125, 127).
+  - Real data (IPIP-50, BSI, BSI-18): 4.5–17.3 % flagged (Table 2, p. 129); removing them changed model fit only slightly (e.g. IPIP RMSEA .115 → .109–.113).
+- **Key sections / equations / pages:** method definitions pp. 123–124 (no numbered equations; l_z formulas are in an online appendix, not in the PDF); Table 1 p. 126; Table 2 p. 129; General Discussion pp. 132–133.
+
+### [x] Drasgow, Levine & McLaughlin (1991) — Appropriateness measurement for multidimensional batteries
+- **File:** `sources/drasgow_1991_appropriateness_multidimensional_batteries.pdf`
+- **Citation:** Drasgow, F., Levine, M. V., & McLaughlin, M. E. (1991). Appropriateness measurement for some multidimensional test batteries. *Applied Psychological Measurement, 15*(2), 171–191. DOI not printed in the PDF.
+- **Type & length:** Journal article (simulation and real-data study); 21 PDF pages (pp. 171–191).
+- **Used in:** planned person-fit function: origin of the multitest statistic; evidence on squared-residual indices and pooling over factors.
+- **What to find here:**
+  - Multitest versions of six standardized indices (z3, zp, T2, T4, F1, F2) by summing numerators, means and variances over unidimensional subtests; plus an optimal likelihood-ratio index that uses the trait correlation (pp. 173–176).
+  - Data: two subtests of 30 and 50 four-option items (ASVAB), trait correlation .8; spuriously high (answers made correct) or low (random) on 15 % or 30 % of items (pp. 177–178). Study 2: real data.
+  - Pooling helps: very low ability, 15 % spuriously high, 5 % false positives: optimal index .46 (30 items), .57 (50 items), .72 (both) (p. 179).
+  - Practical indices fall clearly short of the optimal one in the multitest case (at 1 % false positives, 30 % spuriously high: best practical/optimal = .85; .47 in the low-average range) (p. 182).
+  - Standardization over trait levels (real data, Figure 3, p. 185; text p. 184): z_p, F1 and the regression residual are not consistently well standardized; z3 reasonably, F2 fairly, T2 and T4 well except at very high ability.
+  - Real data give more extreme values among ordinary persons than simulated data: z3 < −2 in 3.4 % vs 1.6 % (p. 184).
+  - Only correlation .8 and two subtests were studied (authors' limitation, p. 188).
+- **Key sections / equations / pages:** Eqs. 5–7 (p. 173), 8–12 (pp. 173–174), 13–19 (p. 174), likelihood ratio Eqs. 20–30 (pp. 175–176); Figures 1–2 (pp. 180–181), 3 (p. 185), 4–5 (pp. 186–187).
+
+### [x] Hong, Monroe & Falk (2020) — Person fit under model misspecification
+- **File:** `sources/hong_2020_person_fit_model_misspecification.pdf`
+- **Citation:** Hong, S. E., Monroe, S., & Falk, C. F. (2020). Performance of person-fit statistics under model misspecification. *Journal of Educational Measurement, 57*(3), 423–442. https://doi.org/10.1111/jedm.12207
+- **Type & length:** Journal article (simulation study and two empirical examples); 21 PDF pages (JSTOR cover + pp. 423–442).
+- **Used in:** planned person-fit function: why the level must be checked conditional on the trait and why model fit matters; documentation warning.
+- **What to find here:**
+  - Unidimensional, 40 dichotomous items; 1PL/2PL/3PL generating with equal or simpler analysis model (2PL–1PL, 3PL–1PL, 3PL–2PL); two parameter sets; calibration N = 5,000; 5,000 persons overall and at each θ = −2(.5)2; l\*_z and ζ\*_2, MAP/WLE, normal or person-specific resampling reference (pp. 427–428).
+  - Correct model: conditional rates .03–.07 at α = .05 and .005–.020 at α = .01 (p. 431; Figures 2–3); resampling controls α = .01 better than N(0,1) (p. 430).
+  - Misspecified, overall: rates only modestly raised, at most .080 at α = .05 and .023 at α = .01 (3PL–1PL; Table 3, p. 430).
+  - Misspecified, conditional: about .02 to .27 at α = .05 (3PL–1PL, simulated parameters; p. 433). Approximate values from Figures 4–5 (pp. 434–435): 3PL–1PL, θ = −2: .14–.27 (α = .05), up to about .11 (α = .01); 2PL–1PL, θ = +2: about .15 (α = .05), .03–.05 (α = .01), conservative at low θ for the empirical parameters; 3PL–2PL, θ = −2: about .11–.13 (α = .05), .03–.05 (α = .01). Middle range (−.5 to .5) fairly accurate.
+  - 3PL–2PL inflates the rates at extreme θ although global fit hardly shows it (Table 2, p. 429; p. 438).
+  - No statistic, estimator or reference distribution was robust to the misspecification (pp. 433, 438). Recommendation: compare conditional rejection rates across alternative models, e.g. by sum score (Figures 6–7, pp. 436–439).
+- **Key sections / equations / pages:** Eqs. 1–5 (pp. 425–426); Tables 2–4 (pp. 429, 430, 436); Figures 2–5 (pp. 431, 432, 434, 435); resampling scheme in note 3 (p. 440).
+
+### [x] Meijer & Tendeiro (2012) — l_z, l_z\* and model misspecification
+- **File:** `sources/meijer_2012_lz_model_misspecification.pdf`
+- **Citation:** Meijer, R. R., & Tendeiro, J. N. (2012). The use of the l_z and l_z\* person-fit statistics and problems derived from model misspecification. *Journal of Educational and Behavioral Statistics, 37*(6), 758–766. https://doi.org/10.3102/1076998612466144
+- **Type & length:** Journal article (short commentary with empirical examples); 10 PDF pages (JSTOR cover + pp. 758–766).
+- **Used in:** planned person-fit function: documentation warning to check model and item fit first; short-scale limits of asymptotic references.
+- **What to find here:**
+  - Check model and item fit before person fit: misfit of a pattern may come from the model, not the person, and model misfit changes the statistic's distribution (p. 759).
+  - Data: two dichotomized NPV-J personality scales, N = 866, 28 and 13 items, 2PLM with good S-X² and local-dependence fit (pp. 760–762). l_z has a too light left tail (conservative); l_z\* is close to N(0,1), e.g. at l_z\* < −1.65 (p. 762).
+  - With 6-item scales both l_z and l_z\* are far from normal (p. 763, Fig. 2 p. 764); exact enumeration is an alternative, but it is doubtful whether short tests carry enough information (p. 763).
+  - Fitting a wrong model (all discriminations fixed at 1.29) thickens the left tail of both statistics (pp. 763–764, Fig. 1C).
+  - Little spread in item difficulties gives poor conditions for detection (p. 762).
+  - Interpretation is the main problem: little evidence that person-fit values mean something psychologically; external information such as interviews is needed; withholding a score on statistics alone is problematic (pp. 759–760, 764).
+  - Results are shown as density plots only; no rejection rates are tabulated.
+- **Key sections / equations / pages:** no equations. Item parameters Tables 1–2 (pp. 761–762); distributions Fig. 1 (p. 763), Fig. 2 (p. 764); "Interpretation of Misfit" (pp. 764–765).
+
+### [x] Tendeiro, Meijer & Niessen (2016) — `PerFit` R package
+- **File:** `sources/tendeiro_2016_perfit_r_package.pdf`
+- **Citation:** Tendeiro, J. N., Meijer, R. R., & Niessen, A. S. M. (2016). PerFit: An R package for person-fit analysis in IRT. *Journal of Statistical Software, 74*(5), 1–27 (page range taken from the PDF pagination). https://doi.org/10.18637/jss.v074.i05
+- **Type & length:** Software article; 27 PDF pages (printed page = PDF page).
+- **Used in:** planned person-fit function: model for the interface (result object, simulated cut-off, flagged cases, plots, missing data) and a possible comparison target for l_z.
+- **What to find here:**
+  - 18 statistics in version 1.4 (Table 2, p. 6): group-based (Guttman errors, U3, H^T and others, polytomous G^p, G^p_n, U3^p) and parametric l_z, l_z^p (polytomous), l_z\* (dichotomous only). Each has a stated misfit tail.
+  - Input is an N × I matrix of 0…m−1 scores, same number of categories for all items; defaults 2PLM with ML θ (dichotomous), graded response model with EAP (polytomous) (pp. 10–12). No factor models, no multidimensionality, no groups.
+  - `cutoff()` (p. 15): simulates `Nreps` = 1000 model-fitting vectors (parametric or nonparametric; abilities or total scores resampled from the sample; parameters not re-estimated in the description), then bootstraps the quantile `Blvl` = .05 (`Breps` = 1000); cut-off = median, with SE and CI. The cut-off varies between runs.
+  - Missing data (pp. 11–12): pairwise, hot-deck, nonparametric-model or parametric-model imputation; with many missing values better not to compute the statistic. The text calls both "Pairwise" and "NPModel" the default; the printed signatures show "Pairwise".
+  - PRF (`PRFplot()`, pp. 19–20): dichotomous only; Gaussian kernel over item difficulty 1 − π_i, bandwidth h = .09 (0.07–0.11 advised), jackknife variability bands.
+  - Claims simple group-based statistics (H^T, U3) do as well as or better than most model-based ones (p. 9, citing Karabatsos, 2003; Tendeiro & Meijer, 2014); no own simulation.
+  - Person fit rarely identifies the cause of misfit; follow up with interviews or covariates (p. 5); check IRT model fit first (p. 4).
+- **Key sections / equations / pages:** log-likelihood Eqs. 1–2 p. 6; C, C*, U3 Eqs. 3–5 p. 7; A/D/E, H^T Eqs. 6–7 p. 8; U3^p, G^p, G^p_n Eqs. 8–10 p. 9; arguments and missing data pp. 10–12; output object pp. 12–13; `PerFit.PFS`, `PerFit.SE` p. 14; `cutoff` pp. 15–16; `flagged.resp` pp. 16–18; `summary` p. 18; `PRFplot` pp. 19–20; `plot` pp. 20–21.
+
+### [x] Niessen, Meijer & Tendeiro (2016) — Detecting careless respondents
+- **File:** `sources/niessen_2016_detecting_careless_respondents.pdf`
+- **Citation:** Niessen, A. S. M., Meijer, R. R., & Tendeiro, J. N. (2016). Detecting careless respondents in web-based questionnaires: Which method to use? *Journal of Research in Personality, 63*, 1–11 (no issue printed). https://doi.org/10.1016/j.jrp.2016.04.010
+- **Type & length:** Journal article (experimental data with instructed careless responding + simulation); 11 PDF pages (printed page = PDF page).
+- **Used in:** planned person-fit function: what a Mahalanobis-type and person-fit statistics detect and miss; recommended handling of flagged cases.
+- **What to find here:**
+  - Design: 100-item IPIP Big Five (5 × 20 items, 5 categories recoded to 4), 266 students: 196 honest, 70 told to respond quickly without care (pp. 4–6). Compared: self-report "use my data", bogus and instructed items, response time, maximum longstring, even-odd index, Mahalanobis distance over all observed items, and subscale-summed Guttman errors (G^p_m) and l^p_zm (PerFit).
+  - Rational cut-offs, sensitivity/specificity (Table 2, p. 7): use-me .49/.86; instructed item .81/.29; bogus .51/.60; response time (< 6 min) .21/.97; longstring (> 7) .19/.94; even-odd (< .30) .20/.95.
+  - Empirical cut-offs, sensitivity at 5/10/20% careless (Table 3, p. 7; level equals that share, so specificity .95/.90/.80 by design; .90/.90/.80 for time and longstring): response time .46/.46/.51; longstring .31/.31/.36; even-odd .20/.25/.30; Mahalanobis .12/.22/.43; G^p_m .31/.33/.40; l^p_zm .32/.36/.39.
+  - Correlations (Table 4, p. 8): Mahalanobis with G^p_m .8, with l^p_zm −.7, with maximum longstring −.4; longstring with G^p_m −.1.
+  - Simulation (random answers on 10/25/50% of items, 5/10/20% random persons; Fig. 1, p. 9): person-fit detection rises to about 1.0 at 50% random items; at 10% items it is about .1–.45. Mahalanobis is lower, especially at 5% random persons (about .1 even with 50% random items; read from the figure). Uniform random answering is much easier to detect than real careless answering (p. 8).
+  - Recommendation (p. 8): quick checks with longstring (extreme cases) and response time; person fit for inconsistency; G^p sum preferred for fewer restrictions. Overall sensitivity of all methods is low.
+  - Handling (p. 10): do not blindly remove; report results on the full and cleaned data; say why cases were removed; preferably preregister statistics and cut-offs.
+- **Key sections / equations / pages:** method descriptions pp. 2–5; design and cut-offs pp. 4–6; Table 1 p. 6; Tables 2–3 p. 7; Table 4 p. 8; Fig. 1 p. 9; "How should we handle careless respondents?" p. 10; Guttman-error worked example, Appendix A, pp. 10–11. No equations.
+
+---
+
 ## Optional / not yet downloaded
 
 The reference below has not been checked against a database, and the book has not
 been read.
 
 - **Bollen, K. A. (1989).** *Structural Equations with Latent Variables.* Wiley. *(Classic reference for LISREL matrix algebra, residual definitions, and delta-method derivations.)*
+
+Candidates on person fit, with reasons and priorities: `dev/research_notes/person_fit.md`,
+"Works not yet in `sources/`".
 
 ---
 

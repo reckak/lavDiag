@@ -1980,3 +1980,16 @@ numbers.
   item is rejected in at most .10 of the datasets, with continuous and with ordinal items, over all forms and estimated scores (`results/summary.csv`,
   `results_actions_crossload/summary.csv`); with the exact test in at most .18 (`crossload_exact.csv`).
   Another ordering variable has not been studied.
+
+A function for the fit of single persons is planned. The literature is summarized in
+`dev/research_notes/person_fit.md`; there is no simulation study yet. Open are:
+
+- **Which reference gives the p-values for ordinal and mixed items?** Candidates are persons simulated from
+  the fitted model, replicates at the score of each person, and chi-square, which flags too few persons
+  but is preferred by Mansolf & Reise (2018, p. 97). The level has to be compared by trait value, not only
+  overall.
+- **One statistic for all factors, or also one per factor?** Conijn et al. (2014, p. 127) recommend both, with a
+  correction within the person.
+- **How are the p-values corrected over persons?** The articles do not settle this for hundreds of tests.
+- **What happens with continuous items that are not normal, and with missing data?** The chi-square
+  reference assumes normal data; no article studies the residual distance with missing data.
