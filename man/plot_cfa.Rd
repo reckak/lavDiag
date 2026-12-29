@@ -128,7 +128,8 @@ also be moved alone and then keeps its new place next to the variable.
 What can be dragged is highlighted under the pointer:
 \itemize{
 \item The value of a line moves along the line.
-\item The line itself changes its curvature. Close to a straight line, it becomes straight.
+\item The line itself changes its curvature. Close to a straight line, it becomes straight. Moved
+along its direction, it leans to one of its ends; close to the middle, it becomes symmetric.
 \item The loop of a variance moves around its variable, in steps of 5 degrees.
 }
 
@@ -163,6 +164,8 @@ contains all variables. Without it, the default layout is used.
 \itemize{
 \item \code{curvature}, from -1 to 1. Seen from the start of the line, positive values bend it to the
 left. A covariance starts at the variable that is named first.
+\item \code{skew}, from -0.5 (the curve leans to the start of the line) to 0.5 (to its end). The
+default 0 is a symmetric curve. Without effect on straight lines.
 \item \code{label}, the position of the value from 0 (start of the line) to 1 (end).
 \item \code{angle} of the loop of a variance (\code{"x1 ~~ x1"}) in degrees: 0 is right of the variable, 90
 above it.

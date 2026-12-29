@@ -1226,13 +1226,18 @@ simulated.
        `.add_parts()`. The position of the value has no option in vis.js, which always takes
        `getPoint(0.5)`; `drawLabel()` of each edge runs with another point.
      - `net.lavDiagEdits` keeps the edits by variables and operator, because the tabs replace the edges:
-       `smooth`, `label` (0 to 1 along the edge) and `angle` (radians). `net.lavDiagEdited()` applies
+       `smooth`, `skew`, `label` (0 to 1 along the edge) and `angle` (radians). `net.lavDiagEdited()` applies
        them to the data of an edge.
+     - The curves `curvedCW` and `curvedCCW` of vis.js lean to one end, because their control point is
+       turned around the start of the line. `net.lavDiagVia()` puts it above the middle at the same
+       height, moved along the line by `skew`. It replaces `_getViaCoordinates()` of the `edgeType` of
+       every edge, also without edits. vis.js makes a new `edgeType` when a straight line becomes a
+       curve, so this is repeated before every drawing. `.edge_points()` has the same formula in R.
      - Loops get their angle from the table `.loop_angles()`, which is only in widgets with loops,
        because `.loop_angle()` cannot be called in the browser.
    - `.js_fit_arcs()`, `.js_drag_attached()`, `.js_edge_tooltips()`, `.js_edit_edges()` and
      `.js_svg()` use internals of vis.js 9.1.0 (`body.nodes`, `body.edges`, `body.eventListeners`,
-     `body.view`, `canvas`, `renderer`, `edgeType`, `labelModule`, `drawLabel`, `interactionHandler`). Check them when visNetwork moves to another version.
+     `body.view`, `canvas`, `renderer`, `edgeType`, `labelModule`, `drawLabel`, `_getViaCoordinates`, `interactionHandler`). Check them when visNetwork moves to another version.
    - A list given as `layout` (`plot_cfa_export.R`) is a layout plus edits. `.check_layout_list()` checks
      its form, `.match_layout()` finds its names in the parameter table. Steps 2 to 5 run for its
      `type`; only then `.move_nodes()` moves the nodes, so that arcs and default places are those of

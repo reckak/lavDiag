@@ -2,7 +2,7 @@
 # the button of `export = TRUE`, and read again by the argument `layout`.
 #   type   layout that was edited: "tree", "circle", "auto" or "table" (coordinates from `nodes`)
 #   nodes  data frame: id, x, y
-#   edges  data frame: edge, and any of curvature, label, angle
+#   edges  data frame: edge, and any of curvature, skew, label, angle
 # Parameters have their names in lavaan syntax: "x1 ~~ x2", "f =~ x1", "y ~ x", "x1 ~1". In `nodes`,
 # "x1 ~~ x1" is the residual and "x1 ~1" the intercept of x1.
 
@@ -64,8 +64,8 @@
   list(
     type  = type,
     nodes = table("nodes", "id", c("x", "y"), needed = c("x", "y")),
-    edges = table("edges", "edge", c("curvature", "label", "angle"), needed = character(),
-                  limits = list(curvature = c(-1, 1), label = c(0, 1)))
+    edges = table("edges", "edge", c("curvature", "skew", "label", "angle"), needed = character(),
+                  limits = list(curvature = c(-1, 1), skew = c(-0.5, 0.5), label = c(0, 1)))
   )
 }
 
@@ -77,8 +77,8 @@
 #' @param ids Names of all variables of the model.
 #' @param pe Table of `parameter_estimates()`.
 #' @return List with `variables` (`id`, `x`, `y`), `attached` (`id`, `op` with `"~~"` or `"~1"`,
-#'   `x`, `y`) and `edits` (`from`, `op`, `to` as in the edges of the diagram, `curvature`, `label`,
-#'   `angle` in radians).
+#'   `x`, `y`) and `edits` (`from`, `op`, `to` as in the edges of the diagram, `curvature`, `skew`,
+#'   `label`, `angle` in radians).
 #' @noRd
 #' @keywords internal
 .match_layout <- function(layout, ids, pe) {
@@ -121,23 +121,25 @@
   edges$rhs <- known$rhs[row]
   # Against the direction of the line, the other side is the positive one
   edges$curvature <- ifelse(turned, -edges$curvature, edges$curvature)
+  edges$skew      <- ifelse(turned, -edges$skew, edges$skew)
   edges$label     <- ifelse(turned, 1 - edges$label, edges$label)
   edges <- edges[!is.na(row), ]
   against <- edges$op %in% c("~", "<~")
   edits <- tibble::tibble(
     from = ifelse(against, edges$rhs, edges$lhs), op = edges$op,
     to = ifelse(against | edges$op == "~1", edges$lhs, edges$rhs),
-    curvature = edges$curvature, label = edges$label, angle = edges$angle * pi / 180
+    curvature = edges$curvature, skew = edges$skew, label = edges$label, angle = edges$angle * pi / 180
   )
   # A variance is a loop, or a line from the residual to the variable
   variance  <- edits$op == "~~" & edits$from == edits$to
-  residuals <- edits[variance & !is.na(edits$curvature), ]
+  residuals <- edits[variance & !(is.na(edits$curvature) & is.na(edits$skew)), ]
   residuals$op    <- rep("residual", nrow(residuals))
   residuals$label <- residuals$angle <- rep(NA_real_, nrow(residuals))
-  edits$curvature[variance] <- edits$label[variance] <- NA
+  edits$curvature[variance] <- edits$skew[variance] <- edits$label[variance] <- NA
   edits$angle[!variance]    <- NA
   edits <- dplyr::bind_rows(edits, residuals)
-  edits <- edits[!is.na(edits$curvature) | !is.na(edits$label) | !is.na(edits$angle), ]
+  given <- !is.na(edits[c("curvature", "skew", "label", "angle")])
+  edits <- edits[rowSums(given) > 0L, ]
   list(variables = variables, attached = parts, edits = edits)
 }
 
@@ -255,13 +257,17 @@
               label: edit.label,
               curvature: edit.smooth &&
                 edit.smooth.roundness * (edit.smooth.type === 'curvedCCW' ? -1 : 1),
+              skew: edit.skew || undefined,
               angle: edit.angle === undefined ? undefined :
                 (Math.round(edit.angle * 180 / Math.PI) % 360 + 360) % 360
             },
             same = edges.find(function(other) { return other.edge === row.edge; });
         // The loop and the residual of a variable that is exogenous in one group only
         if (same) {
-          if (same.curvature === undefined) same.curvature = row.curvature;
+          if (same.curvature === undefined) {
+            same.curvature = row.curvature;
+            same.skew = row.skew;
+          }
           if (same.angle === undefined) same.angle = row.angle;
         } else {
           edges.push(row);
@@ -277,7 +283,7 @@
       if (edges.length) {
         parts.push(table('edges', [
           column('edge', edges.map(function(edge) { return string(edge.edge); }))
-        ].concat(['curvature', 'label', 'angle'].filter(function(name) {
+        ].concat(['curvature', 'skew', 'label', 'angle'].filter(function(name) {
           return edges.some(function(edge) { return edge[name] !== undefined; });
         }).map(function(name) {
           return column(name, edges.map(function(edge) { return number(edge[name]); }));

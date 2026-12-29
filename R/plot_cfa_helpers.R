@@ -207,11 +207,9 @@
             py = a.y - 100 * Math.sin(edge.selfReference.angle);
           } else if (edge.smooth && edge.smooth.enabled && edge.smooth.type !== 'diagonalCross') {
             // Middle of the curve, as in .edge_points()
-            var bend = edge.smooth.roundness * (edge.smooth.type === 'curvedCW' ? 1 : -1),
-                size = (0.5 + Math.abs(bend) / 2) * Math.hypot(b.x - a.x, b.y - a.y),
-                angle = Math.atan2(a.y - b.y, b.x - a.x) + (0.5 + bend / 2) * Math.PI;
-            px = (a.x + b.x) / 4 + (a.x + size * Math.sin(angle)) / 2;
-            py = (a.y + b.y) / 4 + (a.y + size * Math.cos(angle)) / 2;
+            var via = net.lavDiagVia(a, b, edge.smooth);
+            px = (a.x + b.x) / 4 + via.x / 2;
+            py = (a.y + b.y) / 4 + via.y / 2;
           } else {
             return;
           }

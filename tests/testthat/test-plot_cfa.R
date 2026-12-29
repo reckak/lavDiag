@@ -298,6 +298,22 @@ test_that("the tabs contain the arrows of composites", {
   }
 })
 
+test_that("arcs are symmetric, on the side of their type and higher with more curvature", {
+  arcs <- data.frame(smooth.enabled = TRUE, smooth.type = c("curvedCW", "curvedCCW", "curvedCW"),
+                     smooth.roundness = c(0.35, 0.35, 1))
+  # From left to right; the y axis points down
+  p <- .edge_points(arcs, data.frame(x = rep(0, 3), y = 0), data.frame(x = rep(100, 3), y = 0))
+  p$edge <- rep(1:3, length.out = nrow(p))
+  for (i in 1:3) {
+    line <- p[p$edge == i, ]
+    expect_equal(line$x, 100 - rev(line$x))
+    expect_equal(line$y, rev(line$y))
+  }
+  # The curve reaches half the height of its control point
+  middle <- p$y[p$t == 0.5]
+  expect_equal(middle, 100 * c(-1, 1, -1) * c(rep(0.675 * sin(0.35 * pi / 2), 2), 1) / 2)
+})
+
 test_that("a table sets the coordinates", {
   fit <- pc_fit("small")
   xy <- data.frame(id = c("c1", "c2", "c3", "F2"), x = c(10, 20, 30, 20), y = c(5, 5, 5, 0),
@@ -333,6 +349,7 @@ test_that("a list sets positions, curvatures, places of values and angles of loo
       edge = c("x7~~x1", "ageyr ~~ x2", "speed ~ visual", "visual =~ x2", "x1 ~1", "x1 ~~ x1",
                "visual ~~ visual"),
       curvature = c(0.5, NA, 0.4, NA, -0.2, 0.3, NA),
+      skew = c(0.1, NA, -0.2, NA, NA, 0.25, NA),
       label = c(0.2, 0.3, NA, 0.7, NA, NA, NA),
       angle = c(NA, NA, NA, NA, NA, NA, 90)
     )
@@ -349,16 +366,17 @@ test_that("a list sets positions, curvatures, places of values and angles of loo
 
   edits <- pc_edits(w)
   # The curvature is positive to the left of the way from the start to the end
-  expect_equal(edits[["x1 ~~ x7"]][c("curvature", "label")], list(curvature = -0.5, label = 0.8))
+  expect_equal(edits[["x1 ~~ x7"]][c("curvature", "skew", "label")],
+               list(curvature = -0.5, skew = -0.1, label = 0.8))
   cov <- lavaan::parameterEstimates(pc_fit("sem"))
   first <- cov$lhs[cov$op == "~~" & cov$lhs != cov$rhs & (cov$lhs == "ageyr" | cov$rhs == "ageyr")]
   expect_equal(edits[[grep("^(x2 ~~ ageyr|ageyr ~~ x2)$", names(edits))]]$label,
                if (first == "ageyr") 0.3 else 0.7)
   # From the predictor to the outcome
-  expect_equal(edits[["visual ~ speed"]]$curvature, 0.4)
+  expect_equal(edits[["visual ~ speed"]][c("curvature", "skew")], list(curvature = 0.4, skew = -0.2))
   expect_equal(edits[["visual =~ x2"]]$label, 0.7)
   expect_equal(edits[["x1 ~1 x1"]]$curvature, -0.2)
-  expect_equal(edits[["x1 residual x1"]]$curvature, 0.3)
+  expect_equal(edits[["x1 residual x1"]][c("curvature", "skew")], list(curvature = 0.3, skew = 0.25))
   expect_equal(sin(edits[["visual ~~ visual"]]$angle), 1)
   # The edges keep their defaults in the data, which a double click restores
   expect_equal(pc_edges(w), pc_edges(pc_plot("sem", variances = "nodes", intercepts = TRUE)))
@@ -390,6 +408,7 @@ test_that("a list can be incomplete, and unknown names are left out with a warni
   expect_error(plot_cfa(fit, layout = list(nodes = xy[c("id", "x")])), "Missing: y")
   expect_error(plot_cfa(fit, layout = edge(edge = "F2 =~ c1", bend = 1)), "Unknown: bend")
   expect_error(plot_cfa(fit, layout = edge(edge = "F2 =~ c1", curvature = 2)), "from -1 to 1")
+  expect_error(plot_cfa(fit, layout = edge(edge = "F2 =~ c1", skew = 1)), "from -0.5 to 0.5")
   expect_error(plot_cfa(fit, layout = edge(edge = "F2 =~ c1", label = "a")), "must contain numbers")
   expect_error(plot_cfa(fit, layout = edge(edge = c("F2 =~ c1", "F2=~c1"), label = 0.2)),
                "more than one row for: F2=~c1")
