@@ -73,11 +73,12 @@
 #' although its RMSD is small.
 #'
 #' @section Number of simulated datasets:
-#' The smallest possible p-value is 1 / (`n_sim` + 1). The default is the smallest number at
-#' which Holm's correction can reject an item at the level 0.05 at all, `max(99, 20 J - 1)`
-#' for \eqn{J} items: 99 for up to 5 items, 119 for 6 and 239 for 12. The smallest possible
-#' corrected p-value is then exactly 0.05 for 5 or more items, so **compare `p_adjusted <=
-#' 0.05`**, not `< 0.05`. A larger `n_sim` gives p-values that vary less between seeds.
+#' The smallest possible p-value is 1 / (`n_sim` + 1). The default is just
+#' large enough for Holm's correction to reject an item at the level 0.05, `max(99, 20 J)` for
+#' \eqn{J} items: 99 for up to 4 items, 100 for 5, 120 for 6 and 240 for 12. For 5 or more
+#' items, the smallest possible corrected p-value is then just below 0.05, so a rejection after
+#' the correction needs an item whose observed Q1 is above all simulated ones. A larger `n_sim`
+#' gives p-values that vary less between seeds.
 #'
 #' The time is proportional to `n_sim`. With the default settings, about 300 cases and one
 #' process, a desktop computer needs about 15 seconds for 9 continuous items, about 40 seconds
@@ -159,10 +160,10 @@
 #' \donttest{
 #' fit <- lavaan::cfa('textual =~ x4 + x5 + x6', data = lavaan::HolzingerSwineford1939,
 #'                    meanstructure = TRUE)
-#' # 59 instead of the default 99 simulated datasets, to save time
-#' res <- item_fit(fit, n_sim = 59, seed = 1, plan = "sequential")
+#' # 60 instead of the default 99 simulated datasets, to save time
+#' res <- item_fit(fit, n_sim = 60, seed = 1, plan = "sequential")
 #' res
-#' res[res$p_adjusted <= 0.05, ]
+#' res[res$p_adjusted < 0.05, ]
 #'
 #' # Settings and simulated datasets that were drawn again
 #' str(attr(res, "lavdiag_item_fit_meta"))

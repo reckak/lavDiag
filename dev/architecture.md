@@ -734,9 +734,10 @@ The method and its evidence: `dev/simulations/item-fit-reference/README.md`; dec
   case. The level of the test has not been simulated for missing data.
 
 Time with one process and the default settings (2026-12-29, lavaan 0.7-4, Windows desktop computer, two
-measurements): 37 and 45 seconds for one factor with 6 ordinal items (three categories, N = 300, 119
-replicates), 152 for 12 such items (239 replicates, one measurement), and 13 and 17 for three factors with
-9 continuous items (N = 301, 179 replicates). With ordinal items about 60% of the time goes into the Gibbs
+measurements): 37 and 45 seconds for one factor with 6 ordinal items (three categories, N = 300, 120
+replicates), 152 for 12 such items (240 replicates, one measurement), and 13 and 17 for three factors with
+9 continuous items (N = 301, 180 replicates). They were measured with one replicate fewer, the default
+before it was changed on the same day. With ordinal items about 60% of the time goes into the Gibbs
 sampler and 30% into the refits.
 
 ## Version of lavaan

@@ -105,14 +105,15 @@ test_that("arguments and unsupported models give clear errors", {
 
 test_that("the default number of replicates lets Holm's correction reject", {
   expect_identical(.item_fit_n_sim(3), 99L)
-  expect_identical(.item_fit_n_sim(6), 119L)
-  expect_identical(.item_fit_n_sim(12), 239L)
-  # The smallest p-value of one item, corrected for all items, is not above 0.05 (rounding)
-  J <- 5:200
+  expect_identical(.item_fit_n_sim(5), 100L)
+  expect_identical(.item_fit_n_sim(6), 120L)
+  expect_identical(.item_fit_n_sim(12), 240L)
+  # The smallest p-value of one item, corrected for all items, is below 0.05
+  J <- 1:200
   smallest <- vapply(J, function(j) {
     stats::p.adjust(c(1 / (.item_fit_n_sim(j) + 1), rep(1, j - 1)), "holm")[1]
   }, 0)
-  expect_true(all(smallest <= 0.05))
+  expect_true(all(smallest < 0.05))
 })
 
 test_that("p-values: replicates at least as large, values that are not finite", {

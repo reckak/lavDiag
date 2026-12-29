@@ -8,8 +8,8 @@
   the RMSD shows the size of the misfit on the scale of the item.
 * The p-values come from datasets that are simulated from the fitted model and to which the
   model is fitted again. They are corrected for multiple testing (Holm by default, within each
-  group). `n_sim` defaults to the smallest number of datasets at which Holm's correction can
-  reject; compare `p_adjusted <= 0.05`.
+  group). `n_sim`, the number of datasets, defaults to 99 for up to 4 items and to 20 per item
+  for more, which is just enough for Holm's correction to reject at the level 0.05.
 * In simulations with complete data the test kept its level. It has little power for short
   ordinal scales, almost none for short scales of items with two categories, and it does not
   detect an omitted cross-loading. Missing data are supported, but the level of the test has

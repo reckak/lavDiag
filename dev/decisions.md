@@ -1353,9 +1353,15 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
     `modification_indices()`. The study corrected over items x groups (`holm_any`,
     `results_actions_groups/summary.csv`), so its rates after the correction with two groups do not
     describe this choice; the rates for one group do.
-  - **`n_sim`: the smallest number at which Holm's correction can reject**, `max(99, 20 J - 1)` for J items
-    of a group: 99 for up to 5 items, 119 for 6, 239 for 12. The smallest corrected p-value is then exactly
-    0.05 for 5 or more items, so the help page tells users to compare `p_adjusted <= 0.05`.
+  - **`n_sim`: just enough replicates for `p_adjusted < 0.05` with Holm's correction**, `max(99, 20 J)` for
+    J items of a group: 99 for up to 4 items, 100 for 5, 120 for 6, 240 for 12. The smallest corrected
+    p-value is then J / (20 J + 1) for 5 or more items (6/121 = .0496) and at most 4/100 for fewer. The
+    maintainer first chose the rule of the study, `max(99, 20 J - 1)`, with which the smallest corrected
+    p-value is exactly 0.05 for 5 or more items, so that `p_adjusted < 0.05` could never hold, and changed
+    it on the same day. The study rejected at p <= 0.05 with its rule. By arithmetic, not by simulation: with
+    20 J replicates and an exact reference, a single uncorrected p-value is <= 0.05 with probability
+    floor(0.05 (20 J + 1)) / (20 J + 1) = J / (20 J + 1) instead of 0.05, for example 6/121 = .0496, so
+    the level found in the study carries over.
   - **Missing data are supported.** Every simulated dataset gets the missing cells of the observed data,
     case by case within a group, and an item is judged on the cases in which it is observed. The level
     has not been verified by simulation, and the help page says so.
@@ -1376,7 +1382,7 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
   - **Fits with sampling weights or `cluster`** are errors: the simulated data have neither.
 - **Alternatives:**
   - another number of bins for ordinal items; correction over items x groups; more replicates by default;
-    an error for missing data until the level is known;
+    the rule of the study for `n_sim` (above); an error for missing data until the level is known;
   - evaluating the user's call again (`update()`): its arguments may no longer exist or may have changed;
     lavaan's internal functions of the bootstrap: not exported; starting the refits at the estimates of the
     fit: not what happens with the observed data.
@@ -1504,10 +1510,10 @@ numbers.
   items and 119 replicates, and 92 to 407 for 12 items and 239 replicates, with one process
   (`results_actions_formats_*/chunks.csv`). Fewer draws in the replicates, or another number of
   replicates, have not been compared.
-- **Are more replicates worthwhile?** The default is the smallest number at which Holm's correction can
-  reject at all (entry 46), 99 to 239 for 4 to 12 items (`README.md`, "Design"). A corrected p-value of
-  0.05 then needs an observed Q1 above all simulated ones. The variation of p-values between seeds and
-  the gain in power from more replicates have not been studied.
+- **Are more replicates worthwhile?** The default of `item_fit()` is just enough for `p_adjusted < 0.05`
+  with Holm's correction (entry 46), 99 to 240 for 4 to 12 items. For 5 or more items, a rejection after
+  the correction then needs an item whose observed Q1 is above all simulated ones. The variation of
+  p-values between seeds and the gain in power from more replicates have not been studied.
 - **Does the test keep its level with missing data?** `item_fit()` supports them (entry 46), but all
   datasets of the study were complete. The replicates take the missing cells as given, so values that are
   missing depending on the responses are a case of its own.

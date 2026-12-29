@@ -24,12 +24,12 @@
 
 #' Default number of replicates of item_fit()
 #'
-#' The smallest number of at least 99 at which Holm's correction for `n_items` tests can
-#' reject at the level 0.05: the smallest possible p-value, 1 / (n_sim + 1), must not
-#' exceed 0.05 / n_items = 1 / (20 n_items).
+#' At least 99, and enough for Holm's correction for `n_items` tests to reject at the level 0.05:
+#' with 20 n_items replicates, the smallest possible p-value, 1 / (n_sim + 1), times n_items is
+#' below 0.05, so that `p_adjusted < 0.05` can hold. One replicate fewer would give exactly 0.05.
 #' @noRd
 #' @keywords internal
-.item_fit_n_sim <- function(n_items) max(99L, 20L * as.integer(n_items) - 1L)
+.item_fit_n_sim <- function(n_items) max(99L, 20L * as.integer(n_items))
 
 # Checks of the model and data ----------------------------------------------------
 
