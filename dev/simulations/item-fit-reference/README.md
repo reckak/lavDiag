@@ -4,9 +4,10 @@ Developer material, not part of the built package (`dev/` is in `.Rbuildignore`)
 
 **Status: the study has run**: the 52 cells of the main design (25 to 29 December 2026) and the 68 cells
 with other response formats and with two groups (29 December, "Design", "Limits of validity"). Which
-cells ran where, and with how many datasets, is in "Results". One decision has been taken, for Q1 as the test and the RMSD as the
-size of the misfit (`dev/decisions.md`, entry 44); the other questions are listed there under "Open
-questions".
+cells ran where, and with how many datasets, is in "Results". Two decisions have been taken
+(`dev/decisions.md`): Q1 is the test and the RMSD the size of the misfit (entry 44), and the reference
+refits the model and uses 5 plausible values (entry 45). The other questions are listed there under
+"Open questions".
 
 ## Question
 

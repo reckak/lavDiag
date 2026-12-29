@@ -1260,7 +1260,8 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
 - **Decision:** the planned test for the fit of single items uses Q1, the sum of the squared
   standardized mean residuals over bins of cases, as its test statistic. The RMSD of the mean residuals
   is reported next to it as the size of the misfit, without a p-value of its own. The test will be a new
-  exported function, `item_fit()`. The other settings are not decided (see "Open questions").
+  exported function, `item_fit()`. The reference and the scores are in entry 45; the other settings are
+  not decided (see "Open questions").
 - **Why:** in most designs Q1 has more power with the same reference, and it keeps its level for any
   number of bins, but it has no unit. The RMSD is on the scale of the item.
 - **Alternatives:**
@@ -1293,6 +1294,53 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
   - Level with 5, 10 and 20 bins, continuous items: Q1 .048, .051 and .050; RMSD .046, .043 and .035
     (`variants.csv`).
 - **Decided by:** the maintainer.
+
+### 45. The reference of the item-fit test refits the model, and the scores are 5 plausible values
+
+- **Date:** 2026-12-29. Not implemented yet.
+- **Decision:** the p-values of the test of entry 44 come from datasets simulated from the fitted model,
+  **with the model fitted again to each of them** and scores, predictions and statistics computed from
+  that fit, as for the observed data. The scores are **5 plausible values**; the statistics are pooled
+  over the draws (mean of Q1, root of the mean squared RMSD). The number of bins and the correction for
+  multiple testing are not decided (see "Open questions").
+- **Why:** a reference with the parameters fixed at their estimates ignores that they were estimated
+  from the same data, and the test then rejects far too rarely. ML scores of ordinal items on short
+  scales are re-scored in many cases, and the test on them is conservative as well; one plausible value
+  has less power than five.
+- **Alternatives:**
+  - the reference with fixed parameters. It needs no refit and is faster, but is conservative in every
+    design in which it was computed;
+  - ML scores (`factor_scores()`), which need no draws;
+  - one plausible value.
+- **Consequences:** the test takes as long as fitting the model and drawing plausible values once for
+  every replicate. A replicate that lacks a category, does not converge or has an improper solution is
+  drawn again, so the reference is conditional on a usable fit, as the analysis of the data is.
+- **Evidence:** `dev/simulations/item-fit-reference/`, 10 bins, rates at the level 0.05
+  (`results*/summary.csv`; `results/summary.csv` holds the cells with both references):
+  - Level, fixed against refit, 5 plausible values: 0.25 to 1.1% of the items of correct models are
+    rejected with fixed parameters (10 designs, Q1 and RMSD alike), 4.4 to 5.9% (Q1) and 3.2 to 5.3%
+    (RMSD) with the refit reference (16 designs).
+  - Power, fixed against refit, 5 plausible values, means over the 20 cells with a misfit (no
+    cross-loading) that have both references: .31 against .49 (Q1, refit higher in all 20) and .29
+    against .44 (RMSD, higher in 19).
+  - Level with the refit reference in the later runs, Q1: 4.1 to 6.1% with two and five categories (24
+    designs with 4, 6 and 12 items, `results_actions_formats_*/summary.csv`) and 4.5 to 5.0% with two
+    groups under equality constraints (`results_actions_groups/summary.csv`). These runs had no fixed
+    reference and no ML scores.
+  - ML scores with the refit reference: 0.3 to 1.8% of the items are rejected with 4 ordinal items or 3
+    per factor (Q1 and RMSD), where about an eighth (4 items) or half (3 per factor) of the cases are
+    re-scored (`rescored_share` in `results_actions_*/datasets.csv`). Mean power over the 16 cells with
+    continuous and the 16 with ordinal items, Q1: .33 and .28 with ML scores against .49 and .40 with 5
+    plausible values; ML scores are ahead in no cell.
+  - One plausible value against five, Q1, mean power: .28 against .49 (continuous) and .25 against .40
+    (ordinal) in the main design, .31 against .47 in the 32 cells with other response formats, .22
+    against .47 with two groups.
+  - With ML scores of ordinal items, single p-values depend on the machine and on the version of lavaan
+    (`compare_platform.csv`, `results_cran/compare_lavaan.csv`).
+- **Limits of this evidence:** complete data, normal latent variables, one size per kind of misfit.
+  Numbers of plausible values other than 1 and 5 were not studied. With two categories and short scales
+  the test has almost no power with any scores ("Open questions").
+- **Decided by:** the maintainer (2026-12-29), after the runs with other response formats and two groups.
 
 ## Dependencies
 
@@ -1405,26 +1453,15 @@ above, with the evidence.
 
 The study `dev/simulations/item-fit-reference/` raises the following questions about the planned
 function `item_fit()` (entry 44). Paths are relative to that directory; its `README.md`, "Results",
-explains the numbers. The working form is the refit reference, 5 plausible values pooled, 10 bins of
-cases ordered by the prediction, and Holm's correction. None of these is decided.
+explains the numbers. The reference and the scores are decided (entry 45). The tables of the study use
+10 bins of cases ordered by the prediction, and Holm's correction; these two are a working form and not
+decided.
 
-- **Which reference?** Datasets simulated with the parameters
-  fixed at their estimates, or with the model refitted to each of them? The fixed reference rejects
-  .003 to .011 of the items of correct models at the level 0.05, the refit one .032 to .053 (5
-  plausible values, RMSD, 10 bins; `results*/summary.csv`). The refit one takes more time
-  (`results_timing/timing.csv`, `timing_fork.csv`). The new runs speak for the refit reference: with
-  Q1 it rejects .041 to .061 with two and five categories (4, 6 and 12 items) and .045 to .050 with two
-  groups (`results_actions_formats_*/summary.csv`, `results_actions_groups/summary.csv`). They did not
-  include the fixed one. Against it speaks the time per dataset with one process: 25 to 102 seconds for 6
-  ordinal items and 119 replicates, 92 to 407 for 12 items and 239 replicates
-  (`results_actions_formats_*/chunks.csv`).
-- **Which scores: plausible values or ML scores?** And how many plausible values? With the refit
-  reference, ML scores reject .003 to .012 with 4 ordinal items or 3 per factor, where about half
-  (3 per factor) or an eighth (4 items) of the cases are re-scored; one plausible value has less
-  power than five (`results*/summary.csv`, `results*/datasets.csv`). The new runs agree on one against
-  five plausible values, for example .28 against .78 for Q1 (`one12_ord2_N1000_ceiling`,
-  `results_actions_formats_one12_n1000/summary.csv`). They had no ML scores, and no number of plausible
-  values other than 1 and 5 has been studied.
+- **Is 5 the right number of plausible values, and can the reference be made faster?** Only 1 and 5
+  draws were studied (entry 45). The refit reference took 25 to 102 seconds per dataset for 6 ordinal
+  items and 119 replicates, and 92 to 407 for 12 items and 239 replicates, with one process
+  (`results_actions_formats_*/chunks.csv`). Fewer draws in the replicates, or another number of
+  replicates, have not been compared.
 - **What is returned when Q1 is not finite?** This happens when Var(y | scores) is 0 or almost 0 in a
   bin. With 5 plausible values it concerns up to 0.4% of the observed statistics in the main design,
   0.87% in `three09_ord_N300_crossload`, and with two categories 1.63% in `one04_ord2s_N300_correct` and

@@ -17,7 +17,7 @@ of the index are its entries.
 | Computing time of the residual functions | How much time do calls and errors save if lavaan computes only what lavDiag reads? With 30 indicators, `resid_cor()` takes about 40% less, calls with a reference 9-21% less, their errors 45-84% less. | `reference-timing/` (with its own `README.md`) | 34 |
 | Versions of lavaan | Which is the oldest version of lavaan with which lavDiag works? Not a simulation: the test suite and 175 calls of the exported functions with lavaan 0.6-19 to 0.7-4. All tests pass with 0.7-4 only; one test fails with 0.7-3, 110 of 270 with 0.7-2 and 127 or 128 with 0.6. | `lavaan-versions/` (with its own `README.md`) | 36 |
 | Category labels in `lavPredict(newdata = )` | For which codings of ordinal items does the re-scoring of `factor_scores()` fail with the development version of lavaan (0.7-4.3537), which matches `newdata` to the labels of the fitted data? Not a simulation: 21 fixed data sets, both versions of lavaan, before and after the change. Before, 12 data sets were not re-scored and 2 were re-scored with the scores of other response patterns; after, all 21 give the results of lavaan 0.7-4. | `newdata-labels/` (with its own `README.md`) | 38 |
-| Reference for the fit of single items | Does a test of the binned residuals of an item, with a reference simulated from the fitted model, hold its level with fixed or with refitted parameters, how much power does it have, and with which scores and which form of the statistic? Does this hold for two and five categories and for two groups with equality constraints? | `item-fit-reference/` (with its own `README.md`) | 44 |
+| Reference for the fit of single items | Does a test of the binned residuals of an item, with a reference simulated from the fitted model, hold its level with fixed or with refitted parameters, how much power does it have, and with which scores and which form of the statistic? Does this hold for two and five categories and for two groups with equality constraints? | `item-fit-reference/` (with its own `README.md`) | 44, 45 |
 | Error rates and power of modification indices | Do the p-values of `modification_indices()` hold their level under a correct model, without and with Holm's correction, and does its `power` match the actual rejection rate? Yes, if the estimator suits the data; plain ML with heavy-tailed data rejects far too often, also after the correction. | `modification-indices/` (with its own `README.md`) | 40 |
 
 ## Share of re-scored cases
@@ -211,8 +211,9 @@ the stored runs. In short:
     group, so this is no false positive, but a rejection does not say in which group the item deviates.
   - With ML scores of ordinal items, p-values can depend on the machine and the version of lavaan
     (`compare_platform.csv`, `results_cran/compare_lavaan.csv`).
-- **Decision:** Q1 is the test, the RMSD the size of the misfit (`dev/decisions.md`, entry 44). The
-  reference, the scores, the number of bins and the correction are still open there.
+- **Decision:** Q1 is the test, the RMSD the size of the misfit (`dev/decisions.md`, entry 44); the
+  reference refits the model, and the scores are 5 plausible values (entry 45). The number of bins and
+  the correction are still open there.
 - **Workflow:** `.github/workflows/item-fit-study.yaml` runs the study on GitHub, started by hand.
 
 ## Error rates and power of modification indices
