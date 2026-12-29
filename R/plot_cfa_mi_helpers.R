@@ -18,7 +18,7 @@
 #' An index that is numerically zero (see `.mi_epc_se()`) gets no line. The widths of each statistic
 #' are on one scale for all groups.
 #' @param tab Tibble from [modification_indices()].
-#' @param y,p_adjust,level Arguments of [plot_cfa_mi()].
+#' @param y,op,p_adjust,level Arguments of [plot_cfa_mi()].
 #' @return List with
 #'   - `table`: `tab`;
 #'   - `lines`: one row per line, the weakest index first, with `lhs`, `op`, `rhs`, `group` (label),
@@ -27,7 +27,7 @@
 #'   - `data`: for `.js_mi()`: `y`, `tests` (are there any?) and `caption` (HTML).
 #' @keywords internal
 #' @noRd
-.mi_layer <- function(tab, y, p_adjust, level) {
+.mi_layer <- function(tab, y, op, p_adjust, level) {
   index <- if (.mi_plot_scaled(tab)) tab$mi_scaled else tab$mi
   significant <- rep_len(unname(.plot_significant(tab$p_adjusted, level)), nrow(tab))
   drawn <- .mi_is_line(tab) & is.finite(index) & index > .Machine$double.eps
@@ -59,7 +59,7 @@
     lines = lines[order(index[drawn]), ],
     data  = list(
       y = y, tests = !all(is.na(significant)),
-      caption = .mi_layer_caption(tab, index, significant, drawn, tooltip, p_adjust, level)
+      caption = .mi_layer_caption(tab, index, significant, drawn, tooltip, op, p_adjust, level)
     )
   )
 }
@@ -72,7 +72,7 @@
 #' @return HTML, one line per topic. Names of variables and groups are escaped.
 #' @keywords internal
 #' @noRd
-.mi_layer_caption <- function(tab, index, significant, drawn, tooltip, p_adjust, level) {
+.mi_layer_caption <- function(tab, index, significant, drawn, tooltip, op, p_adjust, level) {
   group  <- tab[["group"]]
   colour <- function(sign) {
     paste0("<b style=\"color:", .sign_colours[[sign]], "\">\u2501\u2501</b> ", tolower(sign))
@@ -95,13 +95,30 @@
   italic <- function(x, pattern) gsub(paste0("(", pattern, ")"), "<i>\\1</i>", x, perl = TRUE)
   paste(c(
     paste0("Added lines: ", colour("Positive"), ", ", colour("Negative"), " expected change (EPC) of a ",
-           "fixed parameter if it were free. Width and value: MI = ",
+           "fixed parameter if it were free", .mi_op_text(op), ". Width and value: MI = ",
            if (.mi_plot_scaled(tab)) "scaled ", "modification index, Std. EPC = standardized change"),
     # "<" of the text is escaped after the search for the italic p
     paste(c(gsub("< ", "&lt; ", italic(tests %||% .mi_no_tests, .caption_italic), fixed = TRUE),
             if (!is.null(absent)) .escape_html(absent)), collapse = ". "),
     italic(.escape_html(.tooltip_glossary(tooltip, p_adjust)), .symbol_italic)
   ), collapse = "<br>")
+}
+
+#' Which parameters did `op` select?
+#' @param op Argument of [plot_cfa_mi()].
+#' @return Second half of a sentence, or `""` if `op` leaves out nothing.
+#' @keywords internal
+#' @noRd
+.mi_op_text <- function(op) {
+  # The words of the help of modification_indices(), in the order of .mi_operators
+  kinds <- c("=~" = "loadings", "~~" = "covariances", "~" = "regressions", "~1" = "intercepts",
+             "|" = "thresholds", "~*~" = "response scales")
+  chosen <- .mi_operators[.mi_operators %in% op]
+  if (is.null(op) || length(chosen) == length(.mi_operators)) return("")
+  text <- paste0(kinds[chosen], " (", chosen, ")")
+  last <- length(text)
+  if (last > 1L) text <- paste(toString(text[-last]), "and", text[last])
+  paste0("; only ", text, " are included")
 }
 
 # Edges ----------------------------------------------------------------------------------------

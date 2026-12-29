@@ -53,8 +53,8 @@
 #' layout can be used in both functions; [plot_cfa()] ignores the added lines with a warning.
 #'
 #' A model with many items has hundreds of added lines. Hide the ones that are not significant, choose
-#' operators with `op`, or zoom in. The variables of a path model are close to each other in the
-#' default layout; `layout = "circle"` gives the lines more room.
+#' operators with `op` (the text below the diagram then names them), or zoom in. The variables of a path
+#' model are close to each other in the default layout; `layout = "circle"` gives the lines more room.
 #'
 #' @section Caution:
 #' * **Modification indices are exploratory.** They show where the data disagree with the model, not
@@ -141,7 +141,7 @@ plot_cfa_mi <- function(fit, y = c("mi", "epc"), op = NULL, p_adjust = "holm", l
   .mi_check_rows(tab, op)
   # The abbreviations that modification_indices() accepted
   p_adjust <- match.arg(p_adjust, stats::p.adjust.methods)
-  .plot_cfa(fit, ..., mi = .mi_layer(tab, y, p_adjust, level))
+  .plot_cfa(fit, ..., mi = .mi_layer(tab, y, op, p_adjust, level))
 }
 
 #' Check the names of the arguments that plot_cfa_mi() passes on
