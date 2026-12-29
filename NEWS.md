@@ -65,6 +65,17 @@
 * `resid_qq()` now also shows the panels of a multi-group model in the order of the groups in the
   model. Nothing else in this plot changes.
 
+### Interactive plots with tooltips: `hopper_plot()`, `modification_plot()`, `resid_qq()`
+
+* New argument `interactive`. `TRUE` returns an HTML widget instead of a `ggplot2` object. A
+  tooltip at each point shows the full names of the variables, the group and the rounded
+  statistics of `resid_cor()` or `modification_indices()`, with a reference band also its median
+  and limits. The default, `FALSE`, returns the same plots as before.
+* New argument `labels` for the labels of the variables in the tooltips: a data frame whose
+  columns have the attribute `"label"` (as in data imported with haven), or a named character
+  vector.
+* The interactive version needs the package ggiraph, which is only suggested.
+
 ### `plot_cfa()`: tree as the default, curved covariances, variances, intercepts and tabs for groups
 
 * **The default diagram of `plot_cfa()` looks different now.** It is the usual tree of a CFA, with the
