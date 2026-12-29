@@ -110,6 +110,12 @@ test_that("the tree has items in model order below the middle of their factor", 
   expect_lt(n["visual", "y"], n["x1", "y"])
   expect_equal(n["visual", "x"], mean(n[c("x1", "x2", "x3"), "x"]))
   expect_equal(n["speed", "x"], mean(n[c("x7", "x8", "x9"), "x"]))
+  # Circles of one size for all factors, whatever their label; it gets smaller if it is wide
+  size <- n[["widthConstraint.minimum"]]
+  expect_identical(size, ifelse(n$latent, .factor_diameter - 10, NA))
+  expect_identical(n$font.size[n$latent], rep(40L, 3))
+  expect_identical(.factor_font(c("g", "F1", "\u010dtn")), rep(40L, 3))
+  expect_true(all(.factor_font(c("WWW", "MMM")) < 30))
 })
 
 test_that("the tree has rows for higher-order factors and observed predictors", {

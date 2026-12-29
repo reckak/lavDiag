@@ -1095,6 +1095,10 @@ simulated.
    - Attached nodes have ids that no variable has (`.part_ids()`) and the column `attached_to` with the
      name of their variable.
 6. `.vis_network()` draws one panel.
+   - vis.js sizes a circle by its label. The latent variables have the column `widthConstraint.minimum`
+     instead, so that all have the diameter `.factor_diameter`, which `.place_parts()` and
+     `.loop_angle()` use too. `.factor_font()` chooses a font size with which the label stays inside,
+     from a table of character widths; a wider text would enlarge the circle.
    - With the columns of step 3 or with loops, `.js_fit_arcs()` extends `fit()` of the network: vis.js
      fits the view to the nodes and would cut off arcs and loops outside them.
    - With attached nodes, `.js_drag_attached()` moves them together with their variable. The handlers
@@ -1102,7 +1106,7 @@ simulated.
      nodes of the network may change between two drags. The tests cannot check this; it needs real
      mouse input in a browser.
    - `.js_edge_tooltips()` decides which edge gets the tooltip: the one whose label is under the pointer,
-     otherwise the nearest line as drawn. It is an `htmlwidgets::onRender()` call, not part of the data of
+     otherwise the nearest line as drawn. Nodes come first, circles only where they are drawn. It is an `htmlwidgets::onRender()` call, not part of the data of
      the widget. It replaces `_checkShowPopup()` and `_checkHidePopup()` of the `interactionHandler` of
      this one network, never the prototypes of vis.js, so other networks on the page stay as they are.
      It also lets the mouse pass through the box of the tooltip. The effect needs a browser too.

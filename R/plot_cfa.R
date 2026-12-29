@@ -254,7 +254,10 @@ plot_cfa <- function(fit,
       latent = .data$id %in% info$latent_variables,
       label  = purrr::map2_chr(.data$id, .data$latent, .generate_node_labels),
       shape  = dplyr::if_else(.data$latent, "circle", "box"),
-      `font.size` = dplyr::if_else(.data$latent, 40L, 30L),
+      `font.size` = dplyr::if_else(.data$latent, .factor_font(.data$label), 30L),
+      # Circles of one size: vis.js adds 5 units on each side. Without a maximum, it does not
+      # break the label into lines.
+      `widthConstraint.minimum` = dplyr::if_else(.data$latent, .factor_diameter - 10, NA),
       `color.background` = "white",
       `color.border`     = "black"
     )

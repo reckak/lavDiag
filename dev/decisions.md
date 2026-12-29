@@ -1240,6 +1240,24 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
   not by the package tests.
 - **Decided by:** the maintainer.
 
+### 50. `plot_cfa()`: circles of latent variables have one size
+
+- **Date:** 2026-12-29.
+- **Decision:** all latent variables are circles with a diameter of 88 units, in every layout and group.
+  The font size of the label is 40 as before, or smaller if the label would not fit. Boxes, residuals and
+  triangles do not change.
+- **Why:** vis.js made the circle as large as its label, so factors of the same model had different sizes
+  (52 to 74 units for `txt` and `spd`), which suggests a difference that does not exist.
+- **Alternatives:** measuring the text in the browser. Not chosen by the implementer: a table of character
+  widths in R is enough for labels of at most three characters, and it can be tested.
+- **Consequences:** the default diagram changes. The positions of the variables do not. In the layout
+  `"auto"`, larger circles can cover a little more of the short lines.
+- **Details of the implementation**, chosen by the implementer: the exact diameter, and the distance of
+  at least 5 units between text and border.
+- **Evidence:** `test-plot_cfa.R` (the same size for all labels, a smaller font for wide ones). The
+  diameters were measured in a browser for names from `g` to `WWW`, not by the package tests.
+- **Decided by:** the maintainer.
+
 ## Modification indices
 
 ### 40. `modification_indices()`: p-values, power and a decision for the modification indices of lavaan

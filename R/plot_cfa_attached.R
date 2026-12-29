@@ -83,8 +83,8 @@
 
   # Approximate sizes of the variables, and of the parts: distance of the middle from the
   # border of the variable, and radius with some space
-  half_x <- ifelse(coords$id %in% latent, 38, 50)
-  half_y <- ifelse(coords$id %in% latent, 38, 20)
+  half_x <- ifelse(coords$id %in% latent, .factor_diameter / 2, 50)
+  half_y <- ifelse(coords$id %in% latent, .factor_diameter / 2, 20)
   far    <- c(residual = 75, loop = 15, intercept = 75)
   radius <- c(residual = 27, loop = 34, intercept = 25)
 
@@ -325,8 +325,9 @@
 #' interval that depends on the angle and covers the circle more than three times. For some
 #' angles and sizes of nodes it finds the wrong end, or none, and an arrowhead is drawn inside
 #' the node. The loop is the same after full turns, but the interval is not. The function
-#' repeats the search of vis.js (9.1.0, `_findBorderPositionCircle()`) for nodes of usual sizes
-#' and returns the angle plus the number of full turns that works for most of them.
+#' repeats the search of vis.js (9.1.0, `_findBorderPositionCircle()`) for the circles of the
+#' latent variables or for boxes of usual sizes, and returns the angle plus the number of full
+#' turns that works for most of them.
 #' @param angle Angle in radians.
 #' @param latent Is the node a circle (or a box)?
 #' @param size Radius of the loop.
@@ -334,7 +335,7 @@
 #' @keywords internal
 .loop_angle <- function(angle, latent, size = 28) {
   nodes <- if (latent) {
-    data.frame(w = seq(46, 110, by = 0.25), h = NA)
+    data.frame(w = .factor_diameter, h = NA)
   } else {
     expand.grid(w = seq(60, 180, by = 1), h = c(36, 40, 44))
   }

@@ -70,14 +70,16 @@
   tab for each group. Positions, zoom and pan stay when the group changes, and a node that is
   moved in one group moves in all others too. The default `"separate"` returns one diagram per
   group, as before.
+* The circles of all latent variables have the same size, a little larger than before. The size no
+  longer depends on the label; a wide label gets a smaller font instead.
 * A variable that is moved with the mouse takes its residual and its intercept along.
 * **The coordinates are now reproducible.** They were random and differed between two calls with the
   same model. `set.seed()` therefore no longer changes them, and `plot_cfa()` no longer uses random
   numbers of the session.
 * The common layout of a multi-group model now takes the paths of all groups into account, not only
   those of the first group.
-* With the default arguments, only the positions of the nodes change, apart from the two bug fixes
-  below (arrows of regressions, variables that a group does not have).
+* With the default arguments, only the positions of the nodes and the size of the circles change, apart
+  from the bug fixes below (arrows of regressions, variables that a group does not have, tooltips).
 * New dependency: `htmlwidgets`, which visNetwork requires anyway.
 
 ### Reference band for residual correlations: `resid_reference()`, `hopper_plot()`

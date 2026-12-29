@@ -148,7 +148,7 @@
       Object.values(net.body.nodes).forEach(function(node) {
         // A hidden node (of another group) is not drawn and has no size
         var box = node.options.hidden ?
-          {left: node.x - 45, right: node.x + 45, top: node.y - 40, bottom: node.y + 40} :
+          {left: node.x - 45, right: node.x + 45, top: node.y - 45, bottom: node.y + 45} :
           node.shape.boundingBox;
         x.push(box.left, box.right);
         y.push(box.top, box.bottom);
@@ -200,6 +200,42 @@
   }"
 }
 
+#' Diameter of the circles of the latent variables in plot_cfa()
+#' @noRd
+#' @keywords internal
+.factor_diameter <- 88
+
+#' Font size with which a label fits into the circle of a latent variable
+#'
+#' vis.js makes a circle larger if its label is wider than the diameter minus 5 units on each
+#' side. The text stays within a circle that is smaller by this margin, so all circles keep the
+#' same size. The widths of the characters are those of Arial, the font of vis.js, rounded up in
+#' groups, with a reserve for similar fonts.
+#' @param label Labels of the latent variables.
+#' @return Integer vector, at most 40.
+#' @noRd
+#' @keywords internal
+.factor_font <- function(label) {
+  # Widths as parts of the font size; characters that are not listed count as 1
+  groups <- c("fijltI.,:;'|!/ " = 0.28, "r-()" = 0.34, "abcdeghknopqsuvxyz0123456789_J" = 0.56,
+              "FLTZ" = 0.62, "ABEKPSVXY" = 0.67, "CDHNRUw" = 0.73, "GOQ" = 0.78, "Mm" = 0.84)
+  chars  <- strsplit(names(groups), "")
+  widths <- stats::setNames(rep(unname(groups), lengths(chars)), unlist(chars))
+
+  width <- vapply(strsplit(label, ""), function(ch) {
+    w <- unname(widths[ch])
+    # Latin letters with diacritics, without the wide ones; Greek letters
+    latin <- grepl("[\u00c0-\u017f]", ch) & !grepl("[\u00c6\u00e6\u0152\u0153\u0174]", ch)
+    w[latin] <- ifelse(ch == tolower(ch), 0.62, 0.78)[latin]
+    w[grepl("[\u0370-\u03ff]", ch)] <- 0.84
+    sum(ifelse(is.na(w), 1, w))
+  }, numeric(1))
+
+  # Corners of the text, whose letters are up to 0.4 above and below its middle
+  corner <- sqrt((1.05 * width / 2)^2 + 0.4^2)
+  as.integer(pmin(40, floor((.factor_diameter / 2 - 5) / corner)))
+}
+
 #' Tooltip of a parameter
 #'
 #' Shows the estimate, and the confidence interval, the standard error and the test only where
@@ -225,7 +261,8 @@
 #' JavaScript for the tooltips of the edges
 #'
 #' A tooltip belongs to the edge whose label is under the pointer, otherwise to the nearest edge
-#' within 10 units, the limit of vis.js. Nodes come first, as in vis.js. vis.js itself
+#' within 10 units, the limit of vis.js. Nodes come first, as in vis.js, but a circle only where it
+#' is drawn: vis.js takes the square around it, also over labels beside the circle. vis.js itself
 #' - ignores the labels and measures the distance to a curve between the centers of the nodes, but
 #'   draws the curve between their borders, so the label of an arc can be too far away;
 #' - takes the last one of several near edges and keeps its tooltip on the label of another edge.
@@ -282,13 +319,20 @@
       var original = handler[name];
       handler[name] = function(pointer) {
         var point = net.canvas.DOMtoCanvas(pointer), edges = Object.values(net.body.edges),
+            circles = Object.values(net.body.nodes).filter(function(node) {
+              return node.options.shape === 'circle';
+            }),
             target = closest(toLabel, 3, point) || closest(toLine, 10, point);
         function isTarget() { return this === target; }
+        function inCircle() {
+          return Math.hypot(point.x - this.x, point.y - this.y) < this.shape.radius;
+        }
         edges.forEach(function(edge) { edge.isOverlappingWith = isTarget; });
+        circles.forEach(function(node) { node.isOverlappingWith = inCircle; });
         try {
           return original.apply(handler, arguments);
         } finally {
-          edges.forEach(function(edge) { delete edge.isOverlappingWith; });
+          edges.concat(circles).forEach(function(item) { delete item.isOverlappingWith; });
         }
       };
     });
