@@ -114,8 +114,8 @@ The value of an added loading or regression is at 0.7 of the line by default, no
 layout can be used in both functions; \code{\link[=plot_cfa]{plot_cfa()}} ignores the added lines with a warning.
 
 A model with many items has hundreds of added lines. Hide the ones that are not significant, choose
-operators with \code{op}, or zoom in. The variables of a path model are close to each other in the
-default layout; \code{layout = "circle"} gives the lines more room.
+operators with \code{op} (the text below the diagram then names them), or zoom in. The variables of a path
+model are close to each other in the default layout; \code{layout = "circle"} gives the lines more room.
 }
 
 \section{Caution}{

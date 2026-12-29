@@ -200,6 +200,14 @@ test_that("the caption explains the lines and names what is significant but not 
   expect_match(text, "Tooltips: MI", fixed = TRUE)
   expect_no_match(text, "not drawn")
 
+  # What `op` selected: the lines and the tests
+  expect_no_match(text, "included")
+  loadings <- caption("cfa", op = "=~")
+  expect_match(loadings, "if it were free; only loadings (=~) are included. Width", fixed = TRUE)
+  expect_match(loadings, "correction for 18 tests", fixed = TRUE)
+  expect_match(caption("cfa", op = c("~~", "=~", "~~")),
+               "; only loadings (=~) and covariances (~~) are included.", fixed = TRUE)
+
   ref <- lavaan::modindices(pm_fit("variance"))
   mi  <- ref$mi[ref$lhs == "x1" & ref$rhs == "x1"]
   expect_match(caption("variance"), sprintf("not drawn as a line: x1 ~~ x1 (MI = %.2f)", mi), fixed = TRUE)
@@ -208,7 +216,10 @@ test_that("the caption explains the lines and names what is significant but not 
   # By group; labels are text, not HTML
   tab <- modification_indices(pm_fit("variance"))
   tab <- rbind(cbind(tab, group = "a <b>"), cbind(tab, group = "c"))
-  expect_match(.mi_layer(tab, "mi", "holm", 0.95)$data$caption, "a &lt;b&gt;: x1 ~~ x1 (MI", fixed = TRUE)
+  text <- function(op) .mi_layer(tab, "mi", op, "holm", 0.95)$data$caption
+  expect_match(text(NULL), "a &lt;b&gt;: x1 ~~ x1 (MI", fixed = TRUE)
+  expect_match(text(c("|", "~", "=~")), "only loadings (=~), regressions (~) and thresholds (|) are", fixed = TRUE)
+  expect_identical(text(.mi_operators), text(NULL))
 })
 
 test_that("a layout can contain lines of the indices", {

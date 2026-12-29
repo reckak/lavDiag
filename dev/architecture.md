@@ -1335,6 +1335,7 @@ browser. With `mi = NULL`, `.plot_cfa()` does what `plot_cfa()` did before (`dev
 
 - **Which rows are lines.** `lhs` and `rhs` are two variables (`=~`, `~`, `~~`), and the tested index is
   above the machine precision, as in `.mi_epc_se()`. Other significant rows are named in the caption.
+  So are the kinds of parameters that `op` selected (`.mi_op_text()`), unless it leaves out none.
   Variables that a group does not have get no lines.
 - **Order.** `.mi_edges()` runs after steps 1 to 5 above and before the nodes are moved to the places of
   a given layout; `.mi_add_edges()` adds the result after the colors of the model. Nothing of the model
