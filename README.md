@@ -42,7 +42,7 @@ models, returning tidy `tibble` outputs ready for plotting or downstream analysi
 * 🔹 **Fit of single items**
   `item_fit()` — a test for every item of whether its responses follow the item curve of the model,
   with p-values from simulated datasets to which the model is fitted again, and the RMSD as the size
-  of the misfit.
+  of the misfit. `item_fit_plot()` shows where an item deviates, with a band from the same datasets.
 
 * 🔹 **Residual diagnostics**
 
@@ -118,7 +118,9 @@ it <- item_data(fit)
 item_plot(it)
 
 # Test the fit of single items (simulates datasets and fits the model to each of them)
-item_fit(fit, seed = 1)
+fit_items <- item_fit(fit, seed = 1)
+fit_items
+item_fit_plot(fit_items)
 
 # Residual correlation plot
 resid_corrplot(fit, type = "cor.bentler")

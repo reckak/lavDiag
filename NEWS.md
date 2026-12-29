@@ -16,6 +16,13 @@
   items fitted with `missing = "pairwise"` and values missing at random, where it rejected about 8%
   of the items of correct models with 1000 cases; missing values reduce the power. See the help
   page.
+* New function `item_fit_plot()`. It shows where an item deviates: the mean residuals of the item in
+  the bins of cases, one panel per item and group, with the p-values above. The band comes from the
+  simulated datasets of `item_fit()`, so nothing is computed again. By default it covers all bins of a
+  panel at once (`band = "simultaneous"`); `band = "pointwise"` covers one bin at a time. The band and the
+  p-value are different tests and can disagree. `common_x = TRUE` gives all panels the same x axis, for
+  items with the same response scale. The result of `item_fit()` keeps the mean residuals in the
+  attribute `lavdiag_item_fit_bins`.
 
 ### Modification indices with p-values and power: `modification_indices()`
 

@@ -1,4 +1,4 @@
-# Text below hopper_plot(), modification_plot() and resid_qq() ------------------------------------
+# Text below hopper_plot(), modification_plot(), resid_qq() and item_fit_plot() -------------------
 #
 # ggplot2 draws a caption in one font. The theme element of this file draws the same caption with
 # an italic p before a relation sign (APA style). In the interactive versions it also draws a

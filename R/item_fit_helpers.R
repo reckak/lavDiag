@@ -321,22 +321,46 @@
   list(mean = p$mu, var = rowSums(p$probs * (rep(scores, each = nrow(eta)) - p$mu)^2))
 }
 
-#' Binned statistics of one item for one draw of plausible values
+#' Mean residuals of one item in bins of cases, for one draw of plausible values
 #'
 #' @param resid Observed minus expected value of the cases.
-#' @param by Variable that orders the cases. Equal values share a bin; empty bins are
-#'   dropped.
+#' @param expected Expected value of the cases, which orders them. Equal values share a bin.
 #' @param var Var(y | eta) of the cases.
 #' @param n_bins Number of bins.
-#' @return Named vector: number of bins used, squared RMSD, Q1.
+#' @return Matrix with one row per bin that has cases, in increasing order: `bin` (its number, 1 to
+#'   `n_bins`), `n` (cases), `expected` and `resid` (means) and `var` (variance of the mean
+#'   residual given eta).
 #' @noRd
 #' @keywords internal
-.item_fit_bins <- function(resid, by, var, n_bins) {
-  N   <- length(resid)
-  bin <- ceiling(n_bins * rank(by, ties.method = "max") / N)
-  s   <- rowsum(cbind(n = 1, r = resid, v = var), bin, reorder = FALSE)
-  d   <- s[, "r"] / s[, "n"]
-  c(n_bins = nrow(s), msd = sum(s[, "n"] / N * d^2), q1 = sum(d^2 / (s[, "v"] / s[, "n"]^2)))
+.item_fit_bins <- function(resid, expected, var, n_bins) {
+  bin <- ceiling(n_bins * rank(expected, ties.method = "max") / length(resid))
+  s   <- unname(rowsum(cbind(1, expected, resid, var), bin))
+  cbind(bin = sort(unique(bin)), n = s[, 1L], expected = s[, 2L] / s[, 1L],
+        resid = s[, 3L] / s[, 1L], var = s[, 4L] / s[, 1L]^2)
+}
+
+#' Statistics of the bins of one draw
+#' @param b Result of `.item_fit_bins()`.
+#' @return Named vector: number of bins with cases, squared RMSD, Q1.
+#' @noRd
+#' @keywords internal
+.item_fit_summary <- function(b) {
+  d2 <- b[, "resid"]^2
+  c(n_bins = nrow(b), msd = sum(b[, "n"] / sum(b[, "n"]) * d2), q1 = sum(d2 / b[, "var"]))
+}
+
+#' Average of a column of the bins over the draws of plausible values
+#'
+#' @param b Bins of one item and group, all draws: a matrix or data frame with the column `bin`.
+#' @param what Name of the column.
+#' @param n_bins Number of bins.
+#' @return Vector of the length `n_bins`: the mean over the draws in which the bin has cases, `NA`
+#'   for a bin that is empty in all draws.
+#' @noRd
+#' @keywords internal
+.item_fit_curve <- function(b, what, n_bins) {
+  bin <- factor(b[, "bin", drop = TRUE], levels = seq_len(n_bins))
+  as.vector(tapply(b[, what, drop = TRUE], bin, mean))
 }
 
 #' Statistics of all items of a dataset, pooled over the draws of plausible values
@@ -345,9 +369,10 @@
 #' @param par Parameters of the model fitted to `data`.
 #' @param scores Category values of the ordinal items (named list).
 #' @param n_draws,n_bins See item_fit().
-#' @return List of vectors with one element per item and group (items of group 1, group 2, ...):
+#' @return List with one element per item and group (items of group 1, group 2, ...) in each of:
 #'   `n` (cases with the item observed), `n_bins` (fewest bins over the draws), `rmsd` (root of
-#'   the mean squared RMSD) and `q1` (mean).
+#'   the mean squared RMSD), `q1` (mean), and the list `bins`, from which the last three are
+#'   computed: the rows of `.item_fit_bins()` of all draws, with the column `draw`.
 #' @noRd
 #' @keywords internal
 .item_fit_statistics <- function(data, par, scores, n_draws, n_bins) {
@@ -363,17 +388,56 @@
       rows  <- rep((seq_len(n_draws) - 1L) * nrow(y), each = n) + seen
       m     <- .item_fit_moments(p, j, eta[rows, , drop = FALSE], sc)
       resid <- (if (p$ord[j]) sc[y[seen, j]] else y[seen, j]) - m$mean
-      s     <- vapply(seq_len(n_draws), function(d) {
+      bins  <- lapply(seq_len(n_draws), function(d) {
         i <- (d - 1L) * n + seq_len(n)
-        .item_fit_bins(resid[i], m$mean[i], m$var[i], n_bins)
-      }, numeric(3L))
-      c(n = n, n_bins = min(s["n_bins", ]), rmsd = sqrt(mean(s["msd", ])), q1 = mean(s["q1", ]))
+        cbind(draw = d, .item_fit_bins(resid[i], m$mean[i], m$var[i], n_bins))
+      })
+      s <- vapply(bins, .item_fit_summary, numeric(3L))
+      list(n = n, n_bins = as.integer(min(s["n_bins", ])), rmsd = sqrt(mean(s["msd", ])),
+           q1 = mean(s["q1", ]), bins = do.call(rbind, bins))
     })
   }, data, par)
-  out <- do.call(rbind, unlist(unname(out), recursive = FALSE))
-  list(n = as.integer(out[, "n"]), n_bins = as.integer(out[, "n_bins"]), rmsd = out[, "rmsd"],
-       q1 = out[, "q1"])
+  out <- unlist(unname(out), recursive = FALSE)
+  pick <- function(what, type) vapply(out, `[[`, type, what)
+  list(n = pick("n", 1L), n_bins = pick("n_bins", 1L), rmsd = pick("rmsd", 1), q1 = pick("q1", 1),
+       bins = lapply(out, `[[`, "bins"))
 }
+
+#' Bins for the attribute `lavdiag_item_fit_bins`
+#'
+#' @param observed Result of `.item_fit_statistics()` for the observed data.
+#' @param curves List of the matrices `curves` of the replicates, see `.item_fit_replicate()`.
+#' @param gid,item Group number and item of the rows of the table of item_fit().
+#' @return `list(observed, simulated)`, described in the documentation of item_fit().
+#' @noRd
+#' @keywords internal
+.item_fit_bin_data <- function(observed, curves, gid, item) {
+  b    <- do.call(rbind, observed$bins)
+  rows <- rep(seq_along(gid), vapply(observed$bins, nrow, 1L))
+  list(
+    observed = tibble::tibble(
+      .gid     = gid[rows],
+      item     = item[rows],
+      .draw    = as.integer(b[, "draw"]),
+      bin      = as.integer(b[, "bin"]),
+      n        = as.integer(b[, "n"]),
+      expected = b[, "expected"],
+      resid    = b[, "resid"],
+      se       = sqrt(b[, "var"])
+    ),
+    # from bins x units x replicates
+    simulated = aperm(
+      array(unlist(curves), c(dim(curves[[1L]]), length(curves)),
+            list(bin = NULL, unit = .item_fit_unit(gid, item), sim = NULL)),
+      c(3L, 1L, 2L)
+    )
+  )
+}
+
+#' Name of an item in a group, in the third dimension of the simulated curves
+#' @noRd
+#' @keywords internal
+.item_fit_unit <- function(gid, item) paste0(gid, ":", item)
 
 # Reference --------------------------------------------------------------------------
 
@@ -384,8 +448,9 @@
 #'
 #' @param r Number of the replicate (not used; the argument of future_map()).
 #' @param job List of `par`, `data`, `spec`, `info`, `scores`, `n_draws`, `n_bins`.
-#' @return `list(q1, redrawn)`: Q1 of the items and the number of discarded datasets per
-#'   reason.
+#' @return `list(q1, curves, redrawn)`: Q1 of the items; their mean residuals per bin, averaged
+#'   over the draws (matrix, bins in rows, items in columns); and the number of discarded datasets
+#'   per reason.
 #' @noRd
 #' @keywords internal
 .item_fit_replicate <- function(r, job) {
@@ -396,7 +461,9 @@
     new <- .item_fit_try(y, job$par, job$spec, job$info)
     if (!is.null(new$par)) {
       s <- .item_fit_statistics(y, new$par, job$scores, job$n_draws, job$n_bins)
-      return(list(q1 = s$q1, redrawn = redrawn))
+      curves <- vapply(s$bins, .item_fit_curve, numeric(job$n_bins), what = "resid",
+                       n_bins = job$n_bins)
+      return(list(q1 = s$q1, curves = curves, redrawn = redrawn))
     }
     redrawn[new$reason] <- redrawn[new$reason] + 1L
     message <- new$message %||% message

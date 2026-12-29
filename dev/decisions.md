@@ -1873,6 +1873,45 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
 - **Decided by:** the maintainer (the defaults and missing data, 2026-12-29); the implementer (the part
   "implementation").
 
+### 62. `item_fit_plot()`: a plot of the result of `item_fit()`, with a simultaneous band by default
+
+- **Date:** 2026-12-30.
+- **Decision:**
+  - A new exported function `item_fit_plot(x, items, band, level, title, common_x)` takes the result of `item_fit()`.
+    It draws the mean residual of every bin against its mean expected value, one panel per item and group,
+    with a band from the simulated datasets that also give the p-value.
+  - `item_fit()` keeps the values of the bins in a new attribute, `lavdiag_item_fit_bins`: the observed bins
+    for every draw of plausible values, and the simulated mean residuals averaged over the draws. The columns
+    of its table are unchanged.
+  - `band = "simultaneous"` is the default: the extreme rank length envelope of `.global_envelope()` over all
+    bins of one panel. `"pointwise"` can be chosen.
+  - `common_x = FALSE` is the default: every panel has its own x axis. With `TRUE` items with the same response
+    scale can be compared by the range of their expected values. The maintainer asked for the argument; the
+    default is the choice of the implementer, because with items in different units a common axis would squeeze
+    some panels. The y axis is always common.
+- **Why:**
+  - The table says that an item deviates, but not where. The test takes seconds to minutes, so the plot must
+    not repeat it.
+  - Q1 is a mean over the draws of plausible values. It cannot be computed from the residuals averaged over the
+    draws, which the plot shows, so the attribute has the bins of every draw.
+  - With a pointwise band, 38 to 41% of the items of a correct model have a point outside.
+- **Alternatives:**
+  - the pointwise band as the default. Rejected: see above;
+  - the studentized envelope, which Myllymäki et al. (2017, Section 5) describe as an alternative for few
+    simulations. It is smoother, but 13 to 15% wider, and would be a second kind of envelope in the package;
+  - the plot in `item_fit()` itself, or an extension of `item_plot()`, whose curves rest on other scores and on
+    a GAM.
+- **Consequences:**
+  - The band and Q1 are different tests and can disagree: Q1 sums over the bins, the band reacts to single large
+    residuals. The help page and the caption say that the p-value belongs to Q1.
+  - The band is not joint over the panels and not corrected for their number.
+  - With the default of 99 to 240 simulated datasets the edges of the band are uneven.
+- **Evidence:** `dev/simulations/item-fit-plot-band/summary.csv` (one factor, 6 items, N = 300; small: 40 or 60
+  datasets per cell). Items of correct models with a point outside: .053 and .046 (simultaneous), .383 and .412
+  (pointwise), for continuous and ordinal items. Same decision as Q1 at the level .05: .958 and .946 for items of
+  correct models, .833 and .800 for curved items.
+- **Decided by:** the maintainer.
+
 ## Dependencies
 
 ### 36. lavaan 0.7-4 or later is required
