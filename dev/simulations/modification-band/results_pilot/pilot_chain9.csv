@@ -1,0 +1,8 @@
+"model","scenario","sizes","reps","reject","reject_se","detect_1","detect_2","detect_3","detect_4"
+"chain9","one","f3 ~ f1 0.25",500,0.38,0.0217,0.34,NA,NA,NA
+"chain9","one","f3 ~ f1 0.3",500,0.592,0.022,0.56,NA,NA,NA
+"chain9","one","f3 ~ f1 0.35",500,0.816,0.0173,0.792,NA,NA,NA
+"chain9","several","f3 ~ f1 0.2; x2 ~~ x5 0.09; x3 ~~ x9 0.09",500,0.49,0.0224,0.202,0.134,0.25,NA
+"chain9","several","f3 ~ f1 0.2; x2 ~~ x5 0.1; x3 ~~ x9 0.1",500,0.656,0.0212,0.16,0.206,0.4,NA
+"chain9","several","f3 ~ f1 0.2; x2 ~~ x5 0.11; x3 ~~ x9 0.11",500,0.724,0.02,0.186,0.264,0.52,NA
+"chain9","one","f3 ~ f1 0.28",500,0.488,0.0224,0.462,NA,NA,NA

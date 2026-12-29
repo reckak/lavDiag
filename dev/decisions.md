@@ -1518,3 +1518,15 @@ decided.
   with continuous and with ordinal items, over all forms and estimated scores (`results/summary.csv`,
   `results_actions_crossload/summary.csv`); with the exact test in at most .18 (`crossload_exact.csv`).
   Would another ordering variable be of use? It has not been studied.
+
+The study `dev/simulations/modification-band/` raises a question about `modification_plot()`. The numbers
+are from its `README.md`, "Results", and `results/*.csv`.
+
+- **Does `modification_plot()` get a method that uses the joint distribution of the indices?** At present
+  it marks parameters after Holm's correction (entry 42). A reference band by rank is no reliable
+  improvement: without the chain model it changes the rejection rate by +.002 (15 ranks) or +.025 (5
+  ranks) on average, it flags 1.4 to 10 times as many parameters that were not omitted, and it treats
+  equivalent parameters with identical indices differently. A step-down test of the maximum rejects .006 to .066
+  more often than Holm in every cell and decides on single parameters. It would need draws, a seed and the
+  joint distribution of the indices, which the study computes with internal functions of lavaan. The
+  implementer suggests keeping Holm's correction.
