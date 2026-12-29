@@ -82,7 +82,7 @@ pc_side <- function(w, edge) {
 
 # Data of the tabs: label, title, nodes and edges of every group
 pc_tabs <- function(w) {
-  lapply(w[[1]]$jsHooks$render[[3]]$data, function(g) {
+  lapply(w[[1]]$jsHooks$render[[4]]$data, function(g) {
     for (k in c("nodes", "edges")) {
       g[[k]] <- as.data.frame(lapply(g[[k]], unclass), check.names = FALSE)
     }
