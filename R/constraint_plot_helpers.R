@@ -311,6 +311,9 @@
   p
 }
 
+# Sentence of the captions for fits whose score statistic has no known distribution
+.ct_no_tests <- "No tests: the score statistic of this fit does not have a chi-square distribution"
+
 #' Caption that explains the lines and points of constraint_plot()
 #' @param significant Column of the shown points.
 #' @param test List from `.ct_plot_test()`.
@@ -333,7 +336,7 @@
       if (refit) {
         "No tests: there is no chi-square difference test for this fit"
       } else {
-        "No tests: the score statistic of this fit does not have a chi-square distribution"
+        .ct_no_tests
       }
     },
     points

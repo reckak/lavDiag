@@ -206,8 +206,8 @@ constraint_plot(fit, y = "epv", interactive = TRUE,
 \dontshow{\}) # examplesIf}
 }
 \seealso{
-\code{\link[=constraint_tests]{constraint_tests()}} for the numbers as a table; \code{\link[=modification_plot]{modification_plot()}} for parameters
-that are fixed.
+\code{\link[=constraint_tests]{constraint_tests()}} for the numbers as a table; \code{\link[=plot_cfa_mi]{plot_cfa_mi()}} for the tests in
+the path diagram of the model; \code{\link[=modification_plot]{modification_plot()}} for parameters that are fixed.
 
 Other lavDiag-visualization:
 \code{\link[=hopper_plot]{hopper_plot()}},
