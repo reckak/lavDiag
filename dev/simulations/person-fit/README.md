@@ -5,11 +5,10 @@ Developer material, not part of the built package (`dev/` is in `.Rbuildignore`)
 **Status: all parts have been run** ("Results of part 1", "Results of parts 2 to 4"). The new reference `scaled`
 keeps the level in 25 of 26 designs with known parameters and in all 30 ordinal and mixed cells with estimated
 ones. The two references with replicates do so in 19 designs each and in 24 and 25 cells, a comparison with all
-simulated persons in 12 and 18, and chi-square in none. The rules fixed before the run therefore propose `scaled`
-for ordinal and mixed items and chi-square for continuous ones, no correction over persons by default, and fitting
-again without the flagged persons as an option. The maintainer has decided that `scaled` is the default for ordinal
-and mixed items and `pop` can be chosen (`dev/decisions.md`, entry 70), and that the function warns if ordinal items
-are analysed as continuous (entry 71). The other points are still open.
+simulated persons in 12 and 18, and chi-square in none. The rules fixed before the run therefore propose `scaled` for
+ordinal and mixed items and chi-square for continuous ones, no correction over persons by default, and fitting again
+without the flagged persons as an option. The maintainer followed all proposals and lets the user choose `pop` as well
+(`dev/decisions.md`, entries 70 to 77).
 
 The design rests on `design_checks.R`. It compares the distance of lavaan with an exact calculation, measures
 computing times, counts the cells, and computes a few rates that need no simulation. Its output,
@@ -593,7 +592,7 @@ takes about 3 hours of parts 2 to 4.
 3. Code of parts 2 to 4 and its checks; trial with 4 datasets per cell: times, errors, datasets that are not
    analysed. Done.
 4. Parts 2 to 4. Done.
-5. Results into this file (done), decisions into `dev/decisions.md`; then the function.
+5. Results into this file, decisions into `dev/decisions.md` (entries 70 to 77). Done. Then the function.
 
 `check.R` has to show, before anything is run:
 
@@ -1014,7 +1013,6 @@ most .001, that of a share found at most .008, and at the same level mostly at m
 
 - **Rule 2.** The reference is `scaled`. It keeps the level in all 30 ordinal and mixed cells, `ctad` in 25, `post`
   in 24, `pop` in 18 and `chisq` in none. No other one is within two cells of it, so that power does not enter.
-  The maintainer took it as the default and lets the user choose `pop` (`dev/decisions.md`, entry 70).
 - **Rule 3.** One statistic per factor is not added. This was decided in part 1.
 - **Rule 4.** The default is no correction over persons, because with `scaled` nothing else passed in part 1.
 - **Rule 5.** Fitting again is offered, and both versions pass. With 20 or 30% careless persons, the one with p <=
@@ -1022,9 +1020,13 @@ most .001, that of a share found at most .008, and at the same level mostly at m
 - **Rule 6.** With missing answers the distance of lavaan over all items is used with `scaled`, and for continuous
   items the one over the answered items with `chisq`. Both keep the level in all eight cells.
 - **Rule 7.** The help page has to warn if continuous items have heavy-tailed or skewed errors. Skewed ordinal items
-  analysed as continuous need a message, or a reference of their own. The maintainer chose a warning of the function,
-  for symmetric ones as well (`dev/decisions.md`, entry 71).
+  analysed as continuous need a message, or a reference of their own.
 - **Rule 8.** If people differ in how much they prefer the ends of the scale, .10 to .14 of all persons are flagged.
+
+**The maintainer followed all of these proposals on 30 December 2026** (`dev/decisions.md`): entries 70 and 72 (rule
+2), 73 (rule 3), 74 (rule 4), 75 (rule 5), 76 (rule 6), 71 and 77 (rule 7). In addition the user can choose `pop`
+instead of `scaled` if no answers are missing, and the function warns about all ordinal items that are analysed as
+continuous, not only about skewed ones. What the function says about response styles (rule 8) is still open.
 
 ### Level with estimated parameters
 
