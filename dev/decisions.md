@@ -2375,8 +2375,12 @@ numbers.
   Another ordering variable has not been studied.
 
 A function for the fit of single persons is planned. The literature is summarized in
-`dev/research_notes/person_fit.md`. A simulation study of these questions, with rules for the decisions, is designed in
-`dev/simulations/person-fit/README.md`; it has not been run. "Log" below is `design_checks.log` in that directory. Open are:
+`dev/research_notes/person_fit.md`. A simulation study of these questions, with rules for the decisions, is described in
+`dev/simulations/person-fit/README.md`. Part 1, with known parameters, has been run; parts 2 to 4, with estimated
+parameters, have not. The maintainer decided on 30 December 2026, before the first run, that equal treatment of persons
+counts more than power: a reference has to keep the level in groups of persons with similar factor values to be a
+candidate, and power decides only among the candidates (rules 1 and 2 of the study, with the reason). "Log" below is
+`design_checks.log`, "part 1" the section "Results of part 1" of that README. Open are:
 
 - **Which reference gives the p-values for ordinal and mixed items?** Candidates are persons simulated from
   the fitted model, only those of them with similar factor scores, replicates at the score of each person that
@@ -2388,9 +2392,20 @@ A function for the fit of single persons is planned. The literature is summarize
   groups by trait value between -2 and 2, against .009 to .073 without the standardization, but it finds .01 to .08 less of the
   persons who answer at random, and with 3 categories .18 less of those who agree with every item if half of the items are
   worded negatively (log, section 9). With 2 categories neither keeps the level.
+  In part 1 (26 designs with ordinal or mixed items, 6 to 24 items, 1 to 5 factors) the standardized distances keep the
+  level in 25 designs, two kinds of replicates of every person in 19 each, all simulated persons without the
+  standardization in 12, and chi-square in none. The standardized distances have less power than all simulated persons
+  only with 2 or 3 categories. Their p-values depend on the simulated sample for persons with scores that few simulated
+  persons have. How they do with estimated parameters is not known yet.
 - **One statistic for all factors, or also one per factor?** Conijn et al. (2014, p. 127) recommend both, with a
   correction within the person. For independent clusters the statistic splits exactly (Ferrando, 2009, Eq. 5, p. 113).
-- **How are the p-values corrected over persons?** The articles do not settle this for hundreds of tests.
+  In part 1 the parts together with the overall test find at most .04 more of the persons who answer at random on one factor,
+  and .05 to .09 less of those who do so on all or on half of the items. By rule 3 of the study the test gets no statistic
+  per factor; the maintainer has to confirm it.
+- **How are the p-values corrected over persons?** The articles do not settle this for hundreds of tests. For ordinal
+  items only "no correction" passes rule 4 of the study with the standardized distances (part 1): Holm finds .23 of the
+  persons found without a correction, and after Benjamini-Hochberg .068 of the flagged persons are flagged wrongly
+  (limit .06). Continuous items follow in part 2.
 - **What happens with continuous items that are not normal?** The chi-square reference assumes normal data.
 - **What happens with missing data?** For continuous items chi-square with the observed items minus the factors holds in
   the simulation of Block et al. (2025, Table 3, p. 1135). lavaan 0.7-4 returns the distance 0 for persons without any item of a

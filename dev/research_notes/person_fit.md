@@ -40,7 +40,7 @@ $d_r^2 + d_f^2 = (x-\mu)'\Sigma^{-1}(x-\mu)$, to 1e-13. For ordinal items its co
 distance by Monte Carlo (`mdist_draws = 2000`); the notation of the article leaves open whether the distance
 or its square is averaged. The values depend on the random seed: in samples of 300 persons, two seeds changed the distance of single persons by up to .75.
 If the errors are uncorrelated and every item loads on one factor, the average can be computed exactly, more than 100 times faster
-(`pf_distance()` in `dev/simulations/person-fit/design_checks.R`; `design_checks.log` there, sections 1 and 4). With `newdata`,
+(`pf_distance()` in `dev/simulations/person-fit/common.R`; `design_checks.log` there, sections 1 and 4). With `newdata`,
 lavaan stops if a category of an item does not occur in it, so observed and simulated persons have to be scored in one call.
 The function has to fix `method = "ML"`: with
 `method = "regression"` lavaan 0.7-4 returned neither the residual nor the total distance for the same CFA (checked).

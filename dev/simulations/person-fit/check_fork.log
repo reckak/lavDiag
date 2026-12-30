@@ -1,0 +1,80 @@
+Sections 1 and 4 of check.R with the maintainer's fork of lavaan, github.com/reckak/lavaan, commit 9a68e1fd
+lavaan 0.7.4.3548 (SIM_LAVAAN_LIB), mgcv 1.9.5 - R version 4.6.2 (2026-10-29 ucrt)
+
+1. The distance
+   Ordinal and mixed items, N = 300: RMS difference of lavaan (Monte Carlo) and pf_distance(), and the Monte Carlo
+   error of lavaan (difference of two seeds / sqrt(2)); first estimates and p-values (chi-square)
+   PASS  one12   ord5  complete difference 0.0711, error of lavaan 0.0770, mean difference  0.0002, SD of the distances 3.48
+    INFO  loadings 0.492176 0.493464 0.545532 0.516252 | p 0.469149 0.424234 0.202673 0.148657
+   PASS  three12 ord5  complete difference 0.0664, error of lavaan 0.0652, mean difference  0.0078, SD of the distances 3.62
+    INFO  loadings 0.488764 0.566075 0.693339 0.755367 | p 0.136005 0.754947 0.265132 0.074278
+   PASS  five20  ord3  complete difference 0.1322, error of lavaan 0.1309, mean difference  0.0101, SD of the distances 2.83
+    INFO  loadings 0.516586 0.620162 0.685585 0.694374 | p 0.363904 0.364769 0.062226 0.481430
+   PASS  one12   mixed complete difference 0.0477, error of lavaan 0.0458, mean difference -0.0046, SD of the distances 3.92
+    INFO  loadings 0.510537 0.485558 0.528639 0.520469 | p 0.336244 0.343454 0.237764 0.161256
+   PASS  three12 mixed complete difference 0.0428, error of lavaan 0.0407, mean difference -0.0006, SD of the distances 4.11
+    INFO  loadings 0.491780 0.563974 0.698034 0.773113 | p 0.147361 0.609465 0.167955 0.122385
+   PASS  one12   ord5  missing  difference 0.0886, error of lavaan 0.1106, mean difference  0.0048, SD of the distances 3.18
+    INFO  loadings 0.491305 0.496170 0.494257 0.506427 | p 0.563340 0.597769 0.279215 0.130413
+   PASS  three12 ord5  missing  difference 0.0935, error of lavaan 0.0872, mean difference  0.0142, SD of the distances 3.15
+    INFO  loadings 0.552239 0.612517 0.689469 0.712209 | p 0.341557 0.722042 0.323782 0.104066
+   PASS  five20  ord3  missing  difference 0.1548, error of lavaan 0.1533, mean difference  0.0074, SD of the distances 2.39
+    INFO  loadings 0.556469 0.513626 0.646261 0.709109 | p 0.453507 0.350108 0.201604 0.602512
+   PASS  three12 mixed missing  difference 0.0643, error of lavaan 0.0673, mean difference -0.0009, SD of the distances 3.56
+    INFO  loadings 0.528468 0.605905 0.681466 0.753203 | p 0.324904 0.574958 0.243759 0.210746
+   Continuous items, N = 300: against lavaan and against r'(Theta^-1 - Theta^-1 L (L' Theta^-1 L)^-1 L' Theta^-1) r
+   PASS  one12   complete largest difference: lavaan 5.0e-14 (300 persons), formula 3.4e-14 (300 persons)
+    INFO  loadings 0.471370 0.621932 0.567643 0.693895 | p 0.338804 0.793230 0.580167 0.323025
+   PASS  one12   missing  largest difference: lavaan 1.7e-13 (300 persons), formula 2.7e-14 (300 persons)
+    INFO  loadings 0.465487 0.628750 0.517996 0.662290 | p 0.896997 0.748103 0.349633 0.257824
+   PASS  three12 complete largest difference: lavaan 3.2e-14 (300 persons), formula 1.5e-14 (300 persons)
+    INFO  loadings 0.505159 0.732670 0.757551 0.884154 | p 0.229002 0.700266 0.703365 0.826967
+   PASS  three12 missing  largest difference: lavaan 3.9e-14 (299 persons), formula 1.5e-14 (300 persons)
+    INFO  loadings 0.508317 0.678790 0.788328 0.898228 | p 0.095645 0.689325 0.677487 0.832816
+   PASS  five20  complete largest difference: lavaan 8.2e-14 (300 persons), formula 2.8e-14 (300 persons)
+    INFO  loadings 0.572068 0.597878 0.738229 0.860053 | p 0.567933 0.746733 0.586306 0.732787
+   PASS  five20  missing  largest difference: lavaan 9.8e-14 (298 persons), formula 1.8e-14 (300 persons)
+    INFO  loadings 0.556927 0.597332 0.770754 0.940722 | p 0.795164 0.639801 0.533626 0.786768
+   Batches; common factor against the grid of all three factors; finer grids. 3000 persons
+   PASS  one12 ord2: identical in batches of 100 and in one, complete and missing; 1049 patterns
+   PASS    81 nodes: RMS and largest difference of the distance 1e-06 4e-06, RMS of the scores 2e-06, largest of the log likelihood 2e-06
+   PASS  one24 ord5: identical in batches of 100 and in one, complete and missing; 3000 patterns
+   PASS    81 nodes: RMS and largest difference of the distance 3e-05 1e-03, RMS of the scores 7e-06, largest of the log likelihood 2e-04
+   PASS  three12 ord3: identical in batches of 100 and in one, complete and missing; 2884 patterns
+   PASS    81 nodes: RMS and largest difference of the distance 8e-06 1e-04, RMS of the scores 9e-06, largest of the log likelihood 1e-04
+   PASS    three-dimensional grid: RMS and largest difference of the distance 2e-06 3e-05, RMS of the scores 2e-06, largest of the log likelihood 2e-05
+   PASS    three-dimensional grid, correlations .45 .3 .3: RMS and largest difference of the distance 2e-06 3e-05, RMS of the scores 2e-06, largest of the log likelihood 2e-05
+   PASS  three24 ord5: identical in batches of 100 and in one, complete and missing; 3000 patterns
+   PASS    81 nodes: RMS and largest difference of the distance 5e-05 1e-03, RMS of the scores 4e-05, largest of the log likelihood 6e-04
+   PASS    three-dimensional grid: RMS and largest difference of the distance 3e-06 1e-04, RMS of the scores 6e-07, largest of the log likelihood 3e-05
+   PASS    three-dimensional grid, correlations .45 .3 .3: RMS and largest difference of the distance 2e-06 9e-05, RMS of the scores 4e-07, largest of the log likelihood 2e-05
+   PASS  three12 mixed: identical in batches of 100 and in one, complete and missing; 3000 patterns
+   PASS    81 nodes: RMS and largest difference of the distance 8e-06 3e-04, RMS of the scores 6e-06, largest of the log likelihood 2e-04
+   PASS    three-dimensional grid: RMS and largest difference of the distance 2e-06 8e-05, RMS of the scores 1e-06, largest of the log likelihood 9e-05
+   PASS    three-dimensional grid, correlations .45 .3 .3: RMS and largest difference of the distance 1e-06 7e-05, RMS of the scores 1e-06, largest of the log likelihood 6e-05
+   PASS  five20 ord5: identical in batches of 100 and in one, complete and missing; 3000 patterns
+   PASS    81 nodes: RMS and largest difference of the distance 3e-05 9e-04, RMS of the scores 2e-05, largest of the log likelihood 8e-04
+   PASS  three12 cont: log likelihood and scores against the normal density and the regression scores, largest difference 4e-06 and 2e-06
+
+All checks of section 1 passed.
+
+4. `post`, `ctad` and `scaled` with estimated parameters, ord5, N = 300
+    INFO  one12: loadings 0.533585 0.511966 0.570624 0.616278 | p (chi-square) 0.075996 0.261406 0.301967 0.885214
+   PASS  one12   posterior means: plausible_values() - pf_distance() in standard errors: mean 0.04, SD 0.99; pf_draw(): 0.08, 0.96
+   PASS  one12   posterior SDs by factor (root mean square): plausible_values() 0.321, pf_draw() 0.321
+   PASS  one12   p-values of `post`: RMS difference 0.0361, expected from the number of replicates 0.0341, mean difference 0.0040; share <= .05: 0.043 and 0.033
+    INFO  one12: p of `post` 0.035928 0.237525 0.275449 0.952096 | `ctad` 0.053892 0.221557 0.273453 0.950100
+   PASS  one12   draws of `ctad`, 6 persons: means within 2.0 standard errors of the formula, covariances within 2.1%
+   PASS  one12   `scaled` with EBM scores (20000 simulated persons, 1 s) instead of posterior means: RMS difference of p 0.0003, largest 0.0020; other decision for 0 of 300 persons and 0.0000 of the simulated ones
+    INFO  one12: p of `scaled` 0.055497 0.239688 0.273386 0.946903 | with EBM scores 0.055547 0.239988 0.273186 0.947053
+    INFO  three12: loadings 0.541376 0.578006 0.728569 0.814062 | p (chi-square) 0.861771 0.085805 0.666852 0.442531
+   PASS  three12 posterior means: plausible_values() - pf_distance() in standard errors: mean -0.04, SD 0.99; pf_draw(): 0.06, 1.02
+   PASS  three12 posterior SDs by factor (root mean square): plausible_values() 0.476 0.481 0.490, pf_draw() 0.475 0.479 0.490
+   PASS  three12 correlations between the factors given the answers: plausible_values() 0.122 0.069 0.051, pf_draw() 0.121 0.071 0.057, standard errors about 0.004
+   PASS  three12 p-values of `post`: RMS difference 0.0333, expected from the number of replicates 0.0331, mean difference 0.0055; share <= .05: 0.057 and 0.070
+    INFO  three12: p of `post` 0.946108 0.057884 0.760479 0.477046 | `ctad` 0.926148 0.065868 0.714571 0.467066
+   PASS  three12 draws of `ctad`, 6 persons: means within 2.4 standard errors of the formula, covariances within 1.9%
+   PASS  three12 `scaled` with EBM scores (20000 simulated persons, 1 s) instead of posterior means: RMS difference of p 0.0009, largest 0.0033; other decision for 0 of 300 persons and 0.0004 of the simulated ones
+    INFO  three12: p of `scaled` 0.906505 0.059247 0.703865 0.463127 | with EBM scores 0.905705 0.059147 0.703615 0.463777
+
+All checks of section 4 passed.

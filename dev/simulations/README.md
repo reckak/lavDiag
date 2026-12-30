@@ -25,7 +25,7 @@ of the index are its entries.
 | Scaled difference tests | Which scaled chi-square difference test is reliable with MLR? The default of `lavaan::lavTestLRT()` rejects .097 (1 degree of freedom) and .204 (12) of the correct models with heavy tails; `"satorra.2000"` rejects .058 and .037, the scaled score test .056. | `scaled-difference-test/` (with its own `README.md`) | 67 |
 | Band of `item_fit_plot()` | Which band should the plot of `item_fit()` show by default, and how often does it disagree with the test? About 40% of the items of a correct model have a point outside a pointwise band, 5% outside a simultaneous one, which agrees with Q1 for about 95% of these items. | `item-fit-plot-band/` (with its own `README.md`) | 64 |
 | Residuals of models with a covariate | Are the standard errors of the residuals of lavaan right with `conditional.x = TRUE` and with `FALSE`? Yes for both, also for a covariate with two values. | `conditional-x-residuals/` (with its own `README.md`) | 63, 65 |
-| Person fit | Which reference gives p-values for the fit of single persons, how much power does the test have, and what do missing answers, careless persons in the sample and wrong assumptions change? **Designed, not run yet.** | `person-fit/` (with its own `README.md`) | none yet (open questions) |
+| Person fit | Which reference gives p-values for the fit of single persons, how much power does the test have, and what do missing answers, careless persons in the sample and wrong assumptions change? With known parameters, simulated persons whose distances are standardized at the same factor scores keep the level in 25 of 26 designs with ordinal or mixed items, chi-square in none. **Parts 2 to 4 (estimated parameters) have not been run.** | `person-fit/` (with its own `README.md`) | none yet (open questions) |
 
 ## Share of re-scored cases
 
@@ -324,8 +324,8 @@ short:
 
 ## Person fit
 
-`person-fit/README.md` describes the design. **The study has not been run**; the rules for the decisions are fixed there
-beforehand. In short:
+`person-fit/README.md` describes the design and the results of part 1. **Parts 2 to 4 have not been run**; the rules for the
+decisions were fixed there beforehand. In short:
 
 - **Question:** which reference gives the p-values of the residual-based distance of single persons for ordinal and mixed
   items, so that persons with average and with extreme factor values are wrongly flagged equally often? How much power is
@@ -333,7 +333,13 @@ beforehand. In short:
   correction over persons, fitting again without the flagged persons, and wrong assumptions change?
 - **Design:** part 1 with known parameters, 31 designs; parts 2 to 4 with estimated parameters, 205 cells and 30,300 datasets
   with N = 300 or 1000.
-- **Known so far** (`person-fit/design_checks.log`; no rates from simulated data): the exact distance agrees with the
+- **Part 1** (`person-fit/results_part1/`): of the 26 designs with ordinal or mixed items, the level is kept in 25 with
+  simulated persons whose distances are standardized at the same factor scores, in 19 with replicates of every person drawn
+  from the posterior or around the corrected scores, in 12 with all simulated persons, and in none with chi-square.
+  Standardizing costs power with two or three categories only. Of the persons who answer at random, a third are found with six items of
+  two or three categories, and about .9 with 12 items of five categories. Testing every factor separately as well does
+  not pay off.
+- **Known before the run** (`person-fit/design_checks.log`): the exact distance agrees with the
   Monte Carlo average of lavaan; with missing ordinal answers lavaan returns the distance over all items; for six items, a
   comparison with all simulated persons is right on average only: it flags .009 to .073 of the persons who follow the
   model in groups between -2 and 2 SD of the factor, and .001 to .039 beyond. Response styles are flagged, too, but not

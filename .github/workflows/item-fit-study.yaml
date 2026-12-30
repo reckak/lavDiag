@@ -1,10 +1,12 @@
 # Runs a simulation study on GitHub, started by hand only: dev/simulations/item-fit-reference
-# (default), dev/simulations/item-fit-missing or dev/simulations/hopper-power, input `study`.
-# The last two ignore the inputs `reference` and `ml` and are run with `lavaan` = cran. A job
-# may take 6 hours at most, so the cells are divided into chunks of datasets: `plan` lists
-# them, `run` computes one chunk per job, `merge` puts them together and summarises them. See
-# "Running on GitHub Actions" in the README of the study. Inputs reach the scripts through
-# environment variables only.
+# (default), dev/simulations/item-fit-missing, dev/simulations/hopper-power or
+# dev/simulations/person-fit, input `study`. The last three ignore the inputs `reference` and `ml`
+# and are run with `lavaan` = cran. In person-fit, "datasets" are the blocks of part 1: every cell
+# gets its own number of them, but at most `datasets`; `datasets_misfit` is ignored, and `cells` =
+# p1_ takes all cells. A job may take 6 hours at most, so the cells are divided into chunks of
+# datasets: `plan` lists them, `run` computes one chunk per job, `merge` puts them together and
+# summarises them. See "Running on GitHub Actions" in the README of the study. Inputs reach the
+# scripts through environment variables only.
 on:
   workflow_dispatch:
     inputs:
@@ -15,21 +17,22 @@ on:
           - item-fit-reference
           - item-fit-missing
           - hopper-power
+          - person-fit
         default: item-fit-reference
       cells:
         description: Regular expression, cells whose id matches it
         type: string
         default: _ord_
       datasets:
-        description: Datasets per cell with the correct model
+        description: Datasets per cell with the correct model (person-fit - at most so many blocks per cell)
         type: string
         default: '300'
       datasets_misfit:
-        description: Datasets per cell with a misfitting item
+        description: Datasets per cell with a misfitting item (not used by person-fit)
         type: string
         default: '150'
       chunk:
-        description: Datasets per job
+        description: Datasets (person-fit - blocks) per job
         type: string
         default: '100'
       reference:
@@ -159,7 +162,7 @@ jobs:
           overwrite: true
 
   # Runs only when every chunk succeeded. The scripts need base R only; summarise.R of
-  # hopper-power merges the chunks itself.
+  # hopper-power and that of person-fit merge the chunks themselves.
   merge:
     needs: run
 
@@ -181,6 +184,8 @@ jobs:
       - name: Merge the chunks and summarise the results
         env:
           SIM_OUT: ${{ inputs.out }}
+          # person-fit checks that no block is missing
+          SIM_DATASETS: ${{ inputs.datasets }}
         run: |
           if [ -f "$STUDY_DIR/merge_chunks.R" ]; then Rscript "$STUDY_DIR/merge_chunks.R"; fi
           Rscript "$STUDY_DIR/summarise.R"
@@ -192,16 +197,8 @@ jobs:
           name: item-fit-${{ inputs.out }}
           path: |
             ${{ env.STUDY_DIR }}/${{ inputs.out }}/*.rds
-            ${{ env.STUDY_DIR }}/${{ inputs.out }}/summary.csv
-            ${{ env.STUDY_DIR }}/${{ inputs.out }}/datasets.csv
-            ${{ env.STUDY_DIR }}/${{ inputs.out }}/units.csv
-            ${{ env.STUDY_DIR }}/${{ inputs.out }}/paired.csv
-            ${{ env.STUDY_DIR }}/${{ inputs.out }}/chunks.csv
+            ${{ env.STUDY_DIR }}/${{ inputs.out }}/*.csv
             ${{ env.STUDY_DIR }}/${{ inputs.out }}/progress.log
-            ${{ env.STUDY_DIR }}/${{ inputs.out }}/runs.csv
-            ${{ env.STUDY_DIR }}/${{ inputs.out }}/level.csv
-            ${{ env.STUDY_DIR }}/${{ inputs.out }}/power.csv
-            ${{ env.STUDY_DIR }}/${{ inputs.out }}/ranks.csv
           if-no-files-found: error
           retention-days: 14
           overwrite: true
