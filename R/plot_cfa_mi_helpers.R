@@ -404,7 +404,7 @@
                                       color: edge.color},
           out = {lavDiagModel: own};
       if (state.view !== 'equal') return Object.assign(out, own);
-      if (typeof edge.ct_width === 'number' && (state.weak || edge.ct_significant !== false)) {
+      if (typeof edge.ct_width === 'number') {
         return Object.assign(out, {width: edge.ct_width, label: edge.ct_label || '', title: edge.ct_title,
                                    color: {color: edge.ct_color, opacity: edge.ct_opacity}});
       }
@@ -414,7 +414,8 @@
     net.lavDiagShown = function(edge) {
       var out = Object.assign({}, edge), width = edge[state.y + '_width'];
       if (edge.layer === 'model') {
-        out.hidden = state.view === 'mi';
+        out.hidden = state.view === 'mi' ||
+          state.view === 'equal' && !state.weak && edge.ct_significant === false;
         if (equal) Object.assign(out, modelLine(edge));
       } else if (edge.layer === 'mi') {
         out.hidden = state.view === 'model' || state.view === 'equal' || typeof width !== 'number' ||

@@ -1551,6 +1551,7 @@ browser. With `mi = NULL`, `.plot_cfa()` does what `plot_cfa()` did before (`dev
 - **Look of the lines.** `net.lavDiagShown()` also sets width, value, tooltip and color of the lines of the model.
   Their own look is kept in the data of the edge as `lavDiagModel`. vis.js ignores an empty label and keeps the
   old one, so `update()` removes it from the options of the edge first.
+  The button *Nonsignificant* hides the lines with `ct_significant` = `false`, as it does for the indices.
 - **Heading.** "Raw estimates" or "Standardized (...)" would be wrong for differences, so the heading
   changes. `.js_mi()` changes the titles in the objects that `.js_tabs()` reads, which needs no change in
   `.js_tabs()`. Its regular expression has to fit the titles in `.plot_cfa()`.

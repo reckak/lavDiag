@@ -2005,6 +2005,8 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
     get the widths 1 and 5.
   - Lines that are not significant have the opacity 0.35, not 0.2 as for the indices, because they are few and have
     to differ from the gray lines of the other parameters.
+  - The button *Nonsignificant* hides these lines, as it does for the indices. The gray lines stay. In the first
+    version the lines became gray instead; the maintainer asked for the same behavior as for the indices.
   - The heading changes to "Expected minus common estimate", because "Raw estimates" or "Standardized" would be
     wrong for the values shown.
   - The tooltip lists what is held equal if a set has different parameters or does not include all groups. The

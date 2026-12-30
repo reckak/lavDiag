@@ -79,7 +79,7 @@
 #'   *Model* and *Constraints*.
 #' * *Width and value*: the modification index or the standardized EPC of the added lines.
 #' * *Nonsignificant: shown* hides the pale lines, *Nonsignificant: hidden* shows them again. In the view
-#'   *Constraints*, the pale lines become gray instead.
+#'   *Constraints*, the gray lines of the other parameters stay.
 #'
 #' The buttons also work with the keyboard (Tab, then Enter or the space bar). They change neither the
 #' places of the variables, the zoom, the shown group nor what was edited with the mouse. The added

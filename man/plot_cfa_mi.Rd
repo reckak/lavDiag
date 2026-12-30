@@ -147,7 +147,7 @@ is no button for the ones that are not significant.
 \emph{Model} and \emph{Constraints}.
 \item \emph{Width and value}: the modification index or the standardized EPC of the added lines.
 \item \emph{Nonsignificant: shown} hides the pale lines, \emph{Nonsignificant: hidden} shows them again. In the view
-\emph{Constraints}, the pale lines become gray instead.
+\emph{Constraints}, the gray lines of the other parameters stay.
 }
 
 The buttons also work with the keyboard (Tab, then Enter or the space bar). They change neither the
