@@ -21,6 +21,9 @@ of the index are its entries.
 | `item_fit()` with missing data | Does `item_fit()` with its defaults keep its level when data are missing completely at random or at random, and how much power is lost compared with complete data? The level is kept, except for ordinal items (pairwise deletion) with data missing at random and N = 1000; power falls with the share of missing values. | `item-fit-missing/` (with its own `README.md`) | none yet (open question) |
 | Error rates and power of modification indices | Do the p-values of `modification_indices()` hold their level under a correct model, without and with Holm's correction, and does its `power` match the actual rejection rate? Yes, if the estimator suits the data; plain ML with heavy-tailed data rejects far too often, also after the correction. | `modification-indices/` (with its own `README.md`) | 40 |
 | Reference band or Holm's correction for modification indices | Would a reference band by rank in `modification_plot()` detect misspecified models more often than Holm's correction? Not reliably; a step-down test of the maximum gains a little in every cell. | `modification-band/` (with its own `README.md`) | 50 |
+| Band of `item_fit_plot()` | Which band should the plot of `item_fit()` show by default, and how often does it disagree with the test? About 40% of the items of a correct model have a point outside a pointwise band, 5% outside a simultaneous one, which agrees with Q1 for about 95% of these items. | `item-fit-plot-band/` (with its own `README.md`) | 64 |
+| Residuals of models with a covariate | Are the standard errors of the residuals of lavaan right with `conditional.x = FALSE`, which lavDiag recommends, and with `TRUE`, which it does not support? Yes for both, also for a covariate with two values. | `conditional-x-residuals/` (with its own `README.md`) | 63 |
+| Person fit | Which reference gives p-values for the fit of single persons, how much power does the test have, and what do missing answers, careless persons in the sample and wrong assumptions change? **Designed, not run yet.** | `person-fit/` (with its own `README.md`) | none yet (open questions) |
 
 ## Share of re-scored cases
 
@@ -281,6 +284,35 @@ short:
   - The bands gain much more in the chain model (up to +.277), where equivalent parameters have identical
     indices. There they flag only some of these identical indices in .28 to .42 of the datasets.
   - The bands flag 1.4 to 10 times as many parameters that were not omitted.
+
+## Band of item_fit_plot()
+
+`item-fit-plot-band/README.md` describes the design, the results and the limitations. In short:
+
+- **Question:** which band should `item_fit_plot()` show by default, and how often do the band and the test of
+  `item_fit()` disagree about an item?
+- **Design:** one factor, 6 continuous or ordinal items, N = 300; correct model or one curved item; 60 or 40
+  datasets per cell with the settings of `item_fit()`. Two simultaneous bands and a pointwise one.
+- **Main result** (`item-fit-plot-band/summary.csv`): the pointwise band has a point outside for .38 to .41 of the
+  items of correct models, the simultaneous one for .05. The latter and Q1 come to the same decision for
+  .95 to .96 of these items and for .80 to .83 of the curved ones.
+
+## Person fit
+
+`person-fit/README.md` describes the design. **The study has not been run**; the rules for the decisions are fixed there
+beforehand. In short:
+
+- **Question:** which reference gives the p-values of the residual-based distance of single persons for ordinal and mixed
+  items, so that persons with average and with extreme factor values are wrongly flagged equally often? How much power is
+  there against careless answers and against response styles, and what do missing answers, one statistic per factor, a
+  correction over persons, fitting again without the flagged persons, and wrong assumptions change?
+- **Design:** part 1 with known parameters, 31 designs; parts 2 to 4 with estimated parameters, 205 cells and 30,300 datasets
+  with N = 300 or 1000.
+- **Known so far** (`person-fit/design_checks.log`; no rates from simulated data): the exact distance agrees with the Monte
+  Carlo average of lavaan; with missing ordinal answers lavaan returns the distance over all items; for six items, a comparison
+  with all simulated persons is right on average only: it flags .009 to .073 of the persons who follow the model in groups
+  between -2 and 2 SD of the factor, and .001 to .039 beyond. Response styles are flagged, too, but not all: persons who prefer
+  the end categories often, persons who avoid them never, and agreement only if some items are worded negatively.
 
 ## Adding a study
 

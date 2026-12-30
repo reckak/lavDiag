@@ -1,0 +1,13 @@
+"cell","datasets","item_tests","reject_q1","band","outside","agree","q1_only","band_only","width","uneven"
+"one06_cont_N300_correct",60,360,0.0444,"erl",0.0528,0.9583,6,9,0.3368,0.1851
+"one06_cont_N300_correct",60,360,0.0444,"studentized",0.0611,0.9333,9,15,0.3829,0.0941
+"one06_cont_N300_correct",60,360,0.0444,"pointwise",0.3833,0.6611,0,122,0.2836,NA
+"one06_cont_N300_quadratic",60,60,0.2167,"erl",0.3833,0.8333,0,10,0.2714,0.1859
+"one06_cont_N300_quadratic",60,60,0.2167,"studentized",0.2833,0.8333,3,7,0.3077,0.0921
+"one06_cont_N300_quadratic",60,60,0.2167,"pointwise",0.75,0.4667,0,32,0.2286,NA
+"one06_ord_N300_correct",40,240,0.025,"erl",0.0458,0.9458,4,9,0.2606,0.2119
+"one06_ord_N300_correct",40,240,0.025,"studentized",0.0583,0.9333,4,12,0.2959,0.1238
+"one06_ord_N300_correct",40,240,0.025,"pointwise",0.4125,0.6042,1,94,0.2169,NA
+"one06_ord_N300_quadratic",40,40,0.075,"erl",0.225,0.8,1,7,0.2276,0.2288
+"one06_ord_N300_quadratic",40,40,0.075,"studentized",0.175,0.85,1,5,0.2622,0.1474
+"one06_ord_N300_quadratic",40,40,0.075,"pointwise",0.575,0.5,0,20,0.1892,NA

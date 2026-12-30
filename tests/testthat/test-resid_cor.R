@@ -249,3 +249,28 @@ test_that("the rows are in the order that the help page describes", {
     expect_identical(order(-a), seq_along(a))
   }
 })
+
+test_that("models with conditional.x = TRUE are an error that says what to do", {
+  skip_on_cran()
+  withr::local_pdf(NULL)
+  model   <- "visual =~ x1 + x2 + x3 + x4\nvisual ~ ageyr"
+  ordered <- paste0("x", 1:4)
+  # the default of lavaan for ordinal items with a covariate
+  fit <- lavaan::sem(model, .hs_ord(), ordered = ordered)
+  expect_true(lavaan::lavInspect(fit, "options")$conditional.x)
+  for (f in list(resid_cor, resid_qq, hopper_plot)) {
+    expect_error(f(fit), "given the covariates \\(ageyr\\).*Refit the model with `conditional.x = FALSE`")
+  }
+
+  # the advice works, with and without a reference, also for several groups
+  fit <- lavaan::sem(model, .hs_ord(), ordered = ordered, conditional.x = FALSE)
+  r   <- resid_cor(fit)
+  obs <- lavaan::lavResiduals(fit, type = "cor.bentler", summary = FALSE)$cov
+  expect_equal(r$cor, obs[cbind(r$v1, r$v2)], tolerance = 1e-8)
+  expect_true("ageyr-x4" %in% r$pair)
+  expect_s3_class(hopper_plot(fit, reference = "robust", n_draws = 200, seed = 1), "ggplot")
+  expect_s3_class(resid_qq(fit), "ggplot")
+  expect_null(resid_corrplot(fit))
+  fit <- lavaan::sem(model, .hs_ord(), ordered = ordered, conditional.x = FALSE, group = "school")
+  expect_identical(nrow(resid_cor(fit)), 20L)
+})

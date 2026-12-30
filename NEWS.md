@@ -1,5 +1,19 @@
 # lavDiag (development version)
 
+### Tests of equality constraints: `constraint_tests()`
+
+* New function `constraint_tests()`. It tests every set of parameters that a model holds equal, for
+  example the loadings and intercepts of a multi-group model with `group.equal`, or parameters with
+  the same label. `modification_indices()` does not list these parameters.
+* Each set has one score test, also with three or more groups, so the result does not depend on
+  pairs of groups with the first one. The p-values are corrected for multiple testing (Holm by default).
+  Fits with robust standard errors or a scaled test use the scaled statistic.
+* The column `epv` contains the values that the parameters are expected to have if only this set
+  were released, by group or by parameter.
+* Sets whose release gives a model that is not identified have no test, with a warning. The same
+  holds if `lavaan::lavTestScore()` is numerically inaccurate, which can happen with variables
+  on very different scales. A fit with an estimate at a bound is an error.
+
 ### Fit of single items: `item_fit()`
 
 * New function `item_fit()`. It tests for every item, and in multi-group models for every
@@ -16,6 +30,13 @@
   items fitted with `missing = "pairwise"` and values missing at random, where it rejected about 8%
   of the items of correct models with 1000 cases; missing values reduce the power. See the help
   page.
+* New function `item_fit_plot()`. It shows where an item deviates: the mean residuals of the item in
+  the bins of cases, one panel per item and group, with the p-values above. The band comes from the
+  simulated datasets of `item_fit()`, so nothing is computed again. By default it covers all bins of a
+  panel at once (`band = "simultaneous"`); `band = "pointwise"` covers one bin at a time. The band and the
+  p-value are different tests and can disagree. `common_x = TRUE` gives all panels the same x axis, for
+  items with the same response scale. The result of `item_fit()` keeps the mean residuals in the
+  attribute `lavdiag_item_fit_bins`.
 
 ### Modification indices with p-values and power: `modification_indices()`
 
@@ -61,6 +82,19 @@
   parameters `op` selected.
 * It accepts all arguments of `plot_cfa()`, whose interface and results do not change. A layout that was
   saved with `export = TRUE` works in both functions.
+
+### Comparison of models: `compare_fit()`
+
+* New function `compare_fit()`. It puts the fit of two or more models in one tibble, for example of the
+  models of a measurement invariance analysis: chi-square test, CFI, TLI, RMSEA, SRMR, AIC, BIC, the largest
+  absolute residual correlation and the number of significant ones. `lavaan::lavTestLRT()` tests the
+  difference between nested models.
+* Each model is compared with the previous one or with the first one (`reference`). The rows keep the
+  order of the arguments.
+* All models get the same variant of CFI, TLI and RMSEA (robust, scaled or standard), given in the column
+  `variant`.
+* Models that differ in the data, the variables, the estimator, the treatment of missing values, the mean
+  structure or the fixed covariates are an error. Models that are not nested have no chi-square difference test.
 
 ### `hopper_plot()`: significant pairs, zero on the y axis, order of the groups
 
@@ -356,6 +390,11 @@
 * `plot_cfa()`: the arrows of regressions pointed from the outcome to the predictor. For `y ~ x` the
   arrow now points from `x` to `y`. **This changes the diagram of every model with regressions, in
   every layout.** The values, labels and tooltips were right and stay the same.
+* `resid_cor()`, `resid_corrplot()`, `resid_qq()` and `hopper_plot()` stopped with errors such as "'data'
+  must be of a vector type, was 'NULL'" for models fitted with `conditional.x = TRUE`, the default of
+  lavaan for ordinal items with exogenous covariates. These models are still not supported, but the
+  error now gives the reason and what to do: refit the model with `conditional.x = FALSE`. The help page
+  of `resid_cor()` describes what this changes.
 * `plot_cfa()`: if the groups of a model have different variables (`group: 1`, `group: 2` in the model
   syntax), the diagram of a group also showed the variables that only other groups have, as nodes
   without connections. They are no longer drawn there.

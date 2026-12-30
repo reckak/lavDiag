@@ -67,10 +67,18 @@ fitted lavaan model (fit)
 |     +-- .item_fit_refit_spec()   parameter table and options for lavaan::lavaan()
 |     +-- .item_fit_check_refit()  the observed data fitted again must give the same model
 |     +-- .item_fit_statistics()   .pv_group_draws(), .item_fit_moments() (.ordinal_predict()),
-|     |                            .item_fit_bins(), pooled over the draws; observed data
+|     |                            .item_fit_bins(), .item_fit_summary(), pooled over the draws;
+|     |                            observed data
 |     +-- .item_fit_replicate()    per simulated dataset (furrr): .item_fit_simulate(),
-|     |                            .item_fit_try() (.item_fit_refit()), .item_fit_statistics()
+|     |                            .item_fit_try() (.item_fit_refit()), .item_fit_statistics(),
+|     |                            .item_fit_curve()
 |     +-- .item_fit_p_values(), .p_adjust_by_group()
+|     +-- .item_fit_bin_data()     attribute lavdiag_item_fit_bins
+|     +-- item_fit_plot(x) ..................... mean residuals per bin with a band; reads the
+|           |                                    attributes only (item_fit_plot_helpers.R)
+|           +-- .item_fit_plot_rows()     checks; rows of x in the order of the panels
+|           +-- .item_fit_plot_panel()    points, .global_envelope() or quantiles of one panel
+|           +-- .item_fit_plot_strip(), .item_fit_plot_band(), .item_fit_plot_caption()
 |
 +-- resid_cor(fit) ............................. lavaan::lavResiduals() as a tidy table
 |     |                                          (.resid_cor_table()), without its summary;
@@ -104,6 +112,11 @@ fitted lavaan model (fit)
 |               |                                 reference works? (also in .resid_qq_reference())
 |               +-- .resid_reference_curves()     ordered |B z|, z standard normal
 |               +-- .global_envelope()            simultaneous limit and p-value
++-- constraint_tests(fit) ...................... lavaan::lavTestScore() for each set of equal
+|     |                                          parameters: x2, p-values, expected values
+|     +-- .ct_constraints(), .ct_sets()   constraints of lavaan, joined to sets
+|     +-- .ct_scores()                    test of each set; .ct_released(): rank, identification
+|                                         and an own computation of the statistic as a check
 +-- modification_indices(fit) .................. lavaan::modindices() as a tidy table with
 |                                                p-values, power and a decision
 |     +-- modification_plot(fit) .............. largest indices or standardized changes
@@ -119,8 +132,14 @@ fitted lavaan model (fit)
 |                                                lavResiduals() without standard errors
 |
 +-- parameter_estimates(fit) ................... lavaan::parameterEstimates()/standardizedSolution()
-      +-- plot_cfa(fit) ....................... visNetwork path diagram per group
-            +-- .plot_cfa()           nodes, edges, layout and widgets, also for plot_cfa_mi()
+|     +-- plot_cfa(fit) ....................... visNetwork path diagram per group
+|           +-- .plot_cfa()           nodes, edges, layout and widgets, also for plot_cfa_mi()
+|
++-- compare_fit(fit1, fit2, ...) ............... one row per model (compare_fit_helpers.R)
+      +-- .cf_check_models(), .cf_check_comparable()   errors for models that are not comparable
+      +-- .cf_global()              lavaan::fitMeasures(), one variant of the indices for all models
+      +-- .cf_local()               resid_cor() of each model
+      +-- .cf_tests()               lavaan::lavTestNET() and lavTestLRT() with the reference model
 ```
 
 Two patterns recur everywhere:
@@ -156,15 +175,18 @@ Two patterns recur everywhere:
 | `prepare()` | `prepare.R` | `.prepare_continuous()`, `.prepare_ordinal()`, `prepare_helpers.R`, `ordinal_helpers.R`, `.set_future_plan()` | tibble | `test-prepare.R`, `test-ordinal.R`, `test-ordinal_codes.R` |
 | `item_data()` | `item_data.R` | `item_data_fit.R`, `item_data_helpers.R`, `.set_future_plan()` | list of class `lavdiag_item_data`: `original_data`, `metrics`, `new_data`; attribute `lavdiag_item_meta` | `test-item_data.R`, `test-ordinal_codes.R` |
 | `item_plot()` | `item_plot.R` | | ggplot | `test-item_plot.R` |
-| `item_fit()` | `item_fit.R` | `item_fit_helpers.R`, `plausible_values_helpers.R`, `.ordinal_predict()`, `.set_future_plan()`, `.p_adjust_by_group()` | tibble; attribute `lavdiag_item_fit_meta` | `test-item_fit.R` |
+| `item_fit()` | `item_fit.R` | `item_fit_helpers.R`, `plausible_values_helpers.R`, `.ordinal_predict()`, `.set_future_plan()`, `.p_adjust_by_group()` | tibble; attributes `lavdiag_item_fit_meta`, `lavdiag_item_fit_bins` | `test-item_fit.R` |
+| `item_fit_plot()` | `item_fit_plot.R` | `item_fit_plot_helpers.R`, `.item_fit_curve()`, `.item_fit_unit()`, `.global_envelope()`, `.plot_add_caption()`, `.fnum()`, `.tooltip_p()`, `.p_adjust_name()`, `.mi_check_share()` | ggplot | `test-item_fit_plot.R` |
 | `resid_cor()` | `resid_cor.R` | `.resid_type()`, `.resid_cor_table()`, `.resid_cor_p_values()` | tibble | `test-resid_cor.R` |
-| `modification_indices()` | `modification_indices.R` | `.mi_epc_se()`, `.mi_power()`, `.mi_decision()`, `.p_adjust_by_group()`, `.mi_check_*()` | tibble | `test-modification_indices.R` |
+| `modification_indices()` | `modification_indices.R` | `.mi_epc_se()`, `.mi_power()`, `.mi_decision()`, `.score_not_chisq()`, `.warn_score_not_chisq()`, `.p_adjust_by_group()`, `.mi_check_*()` | tibble | `test-modification_indices.R` |
+| `constraint_tests()` | `constraint_tests.R` | `constraint_tests_helpers.R`, `.mi_check_op()`, `.score_not_chisq()`, `.warn_score_not_chisq()` | tibble | `test-constraint_tests.R` |
 | `modification_plot()` | `modification_plot.R` | `modification_indices()`, `.mi_plot_data()`, `.mi_plot_draw()`, `.mi_plot_caption()`, `plot_helpers.R`, `plot_interactive.R`, `plot_caption.R`, `.reorder_within()`, `.resid_ref_is_whole()` | ggplot, or `girafe` widget with `interactive = TRUE` | `test-modification_plot.R`, `test-plot_interactive.R` |
 | `resid_corrplot()` | `resid_corrplot.R` | `.resid_type()` | invisible `NULL`, or `recordedplot`(s) with `record = TRUE` | `test-resid_corrplot.R` |
 | `resid_qq()` | `resid_qq.R` | `resid_cor()`, `.is_single_group()`; `plot_interactive.R`, `plot_caption.R`; with a reference `resid_qq_helpers.R` and the parts of `resid_reference_helpers.R` | ggplot, or `girafe` widget with `interactive = TRUE` | `test-resid_qq.R`, `test-resid_qq_helpers.R`, `test-plot_interactive.R` |
 | `hopper_plot()` | `hopper_plot.R` | `.resid_ref_table()` (`resid_cor()`), `.hopper_plot_data()`, `plot_helpers.R`, `plot_interactive.R`, `plot_caption.R`, `.is_single_group()`, `.reorder_within()`; with a reference `hopper_plot_band.R`, `.hopper_reference()` | ggplot, or `girafe` widget with `interactive = TRUE` | `test-hopper_plot.R`, `test-plot_interactive.R` |
 | `resid_reference()` | `resid_reference.R` | `resid_reference_helpers.R` (`.hopper_reference()`), `.is_single_group()` | tibble | `test-resid_reference.R`, `test-resid_reference_helpers.R` |
 | `parameter_estimates()` | `parameter_estimates.R` | | data frame in the style of `lavaan::parameterEstimates()` | `test-parameter_estimates.R` |
+| `compare_fit()` | `compare_fit.R` | `compare_fit_helpers.R`, `.assert_lavaan_fit()`, `resid_cor()`, `.resid_cor_table()` | tibble | `test-compare_fit.R` |
 | `plot_cfa()` | `plot_cfa.R` | `parameter_estimates()`, `.fnum()`, `.ci()`, `.rescale()`, `compute_xy.R`, `plot_cfa_helpers.R`, `plot_cfa_attached.R`, `plot_cfa_edit.R`, `plot_cfa_nodes.R`, `plot_cfa_export.R`, `plot_cfa_svg.R`, `plot_cfa_tabs.R`, `.generate_node_labels()`, `.vis_network()` | list of visNetwork widgets, one per group, or one for all groups (`groups = "tabs"`) | `test-plot_cfa.R` |
 | `plot_cfa_mi()` | `plot_cfa_mi.R` | `modification_indices()`, `.mi_check_rows()`, `.plot_cfa()`, `plot_cfa_mi_helpers.R`, `.mi_tooltip()`, `.tooltip_glossary()`, `.plot_significant()`, `.plot_points_caption()` | as `plot_cfa()` | `test-plot_cfa_mi.R` |
 
@@ -193,9 +215,9 @@ Shared internal helpers:
 - `plot_interactive.R`, for `hopper_plot()`, `modification_plot()` and `resid_qq()`: arguments
   `interactive` and `labels`, text of the tooltips, layer of the points, widget. The only code that
   calls ggiraph, which is in Suggests. See "Interactive plots" below.
-- `plot_caption.R`, for the same three functions: `.plot_add_caption()` and the theme element that draws
-  italics and, in the interactive version, the explanation of the abbreviations. See "Text below the
-  plots" below.
+- `plot_caption.R`, for the same three functions and `item_fit_plot()`: `.plot_add_caption()` and the
+  theme element that draws italics and, in the interactive version, the explanation of the
+  abbreviations. See "Text below the plots" below.
 - `%||%` (`null_coalescing.R`), `.is_single_group()`, `.fnum()`, `.ci()`,
   `.rescale()`, `.reorder_within()`, `.cast_like()`.
 - `.ordinal_params()` and `.ordinal_predict()` (`ordinal_helpers.R`): the
@@ -283,8 +305,8 @@ prefixes, all configurable through `augment()` arguments:
 `augment()` orders columns with `col_layout = "by_type"` (all yhat, then all
 CIs, ...) or `"by_item"` (each item's block together).
 
-The columns of `resid_cor()`, `resid_reference()` and `modification_indices()` are in snake_case
-without dots. `item_fit()` has the anchor columns `.gid` and `.group`, then `item`, `n`, `n_bins`,
+The columns of `resid_cor()`, `resid_reference()`, `modification_indices()` and `constraint_tests()`
+are in snake_case without dots. `item_fit()` has the anchor columns `.gid` and `.group`, then `item`, `n`, `n_bins`,
 `rmsd`, `q1`, `p_value` and `p_adjusted`. `parameter_estimates()` keeps names in the style of lavaan (`ci.lower`, `ci.upper`,
 `pvalue`).
 
@@ -356,7 +378,11 @@ without dots. `item_fit()` has the anchor columns `.gid` and `.group`, then `ite
 - `item_fit()` returns a plain tibble with the attribute `lavdiag_item_fit_meta`: `n_sim`,
   `n_draws`, `n_bins`, `p_adjust`, `seed`, `redrawn` (named counts of the simulated datasets that
   were drawn again, names in `.item_fit_reasons`) and `n_nonfinite` (values of Q1 of the replicates
-  that are not finite).
+  that are not finite). The attribute `lavdiag_item_fit_bins` is a list with `observed` (tibble: `.gid`,
+  `item`, `.draw`, `bin`, `n`, `expected`, `resid`, `se`; one row per bin with cases, sorted by unit, draw
+  and bin) and `simulated` (array `n_sim` x `n_bins` x units; `NA` for empty bins). The units are the rows of
+  the table, named by `.item_fit_unit()`, e.g. `"1:x4"`. Selecting rows with `[` or `dplyr::filter()` keeps
+  both attributes unchanged, so readers must match by `.gid` and `item`, never by position.
 
 ## Ordinal indicators
 
@@ -722,7 +748,8 @@ separate check).
 ## Fit of single items (`item_fit()`)
 
 The method and its evidence: `dev/simulations/item-fit-reference/README.md`; decisions:
-`dev/decisions.md`, entries 44 to 46. The functions are in `item_fit_helpers.R`.
+`dev/decisions.md`, entries 44 to 46. The functions are in `item_fit_helpers.R`; for the plot see entry
+64, `dev/simulations/item-fit-plot-band/README.md` and `item_fit_plot_helpers.R`.
 
 - **Data.** `lavInspect(fit, "data")`, one matrix per group, ordinal items as codes 1..K. Everything
   between simulation and refit stays on these codes; `.item_fit_statistics()` replaces them by the
@@ -742,6 +769,16 @@ The method and its evidence: `dev/simulations/item-fit-reference/README.md`; dec
   `.pv_group_draws()` with the default `burnin` and `thin` of `plausible_values()`, without its table
   and without `augment()`, which merges mixed models by `.rid` and therefore takes one draw at a
   time. The values equal those of `plausible_values()` and `augment()` (`test-item_fit.R`).
+- **Bins.** `.item_fit_bins()` is the only place where cases are binned, for observed and simulated data.
+  `.item_fit_summary()` computes the number of bins, the squared RMSD and Q1 of a draw from its result. The
+  observed bins are kept for every draw, because Q1 is a mean over the draws and does not follow from averaged
+  residuals. A replicate returns only the mean residuals averaged over the draws (`.item_fit_curve()`),
+  which keeps the object small: 24 Kb for 3 items and 60 replicates.
+- **Plot.** `item_fit_plot()` averages the observed bins with the same `.item_fit_curve()` and compares them
+  with the simulated curves of the same unit. One envelope per panel, not joint. A bin that is missing in the
+  observed or in any simulated curve is left out of the envelope and has no band. The number of simulated
+  datasets is checked before (`.item_fit_plot_check_n_sim()`), because the error of `.global_envelope()`
+  names `n_draws`.
 - **Random numbers.** The observed plausible values are drawn first, so that with a seed they are those
   of `plausible_values(fit, n_draws, seed)`. `furrr_options(seed = TRUE)` then gives each replicate its
   own stream; a dataset that is drawn again continues the stream of its replicate.
@@ -788,8 +825,9 @@ time of the residual functions. lavDiag therefore requests only what it reads:
 - `resid_cor()` calls it with `se = TRUE, zstat = TRUE, summary = FALSE`
   (`.resid_cor_table()`). `resid_qq()`, `hopper_plot()` and the references take their
   residuals from `resid_cor()`.
-- `.resid_cor_table(se = FALSE)` returns the residuals alone. Only the search for a reference
-  that works uses it (next section, point 4).
+- `.resid_cor_table(se = FALSE)` returns the residuals alone. The search for a reference
+  that works uses it (next section, point 4), and `compare_fit()` for fits without standard errors
+  of the residuals.
 - `resid_corrplot()` draws the residuals alone and calls it with
   `se = FALSE, zstat = FALSE, summary = FALSE`. This also works for fits for which lavaan
   has no covariance matrix of the residuals, such as those with `se = "bootstrap"`.
@@ -797,6 +835,15 @@ time of the residual functions. lavDiag therefore requests only what it reads:
 `se`, `zstat` and `summary` are arguments of `lavResiduals()` in every version of lavaan on
 CRAN that has this function (0.6-3 and later; checked in the sources up to 0.7-4).
 `dev/simulations/reference-timing/` has the times before and after.
+
+### Models with `conditional.x = TRUE`
+
+For these models `lavResiduals()` returns `res.cov`, `res.int`, `res.th`, `res.slopes`, `cov.x` and `mean.x`
+(with `.se` and `.z`) instead of `cov`, `mean` and `th`; in multi-group models each group has these elements.
+`.resid_assert_unconditional()` (`resid_cor_table.R`) stops for them with an error that recommends
+`conditional.x = FALSE`. `.resid_cor_table()` and `resid_corrplot()` call it, so it covers `resid_cor()`,
+`resid_qq()` and `hopper_plot()` too; with a reference, `.resid_reference_supported()` rejects the model first.
+See `dev/decisions.md`, entry 63.
 
 ### `type`
 
@@ -964,9 +1011,10 @@ both versions; only the layer of the points, the text below the plot and the cla
 
 ### Text below the plots
 
-`.plot_add_caption()` (`plot_caption.R`) adds the caption to the three plots, static and interactive.
-`p$labels$caption` is an ordinary string. The theme element `plot.caption` gets the additional class
-`lavdiag_caption`, for which the package has a method of `ggplot2::element_grob()`.
+`.plot_add_caption()` (`plot_caption.R`) adds the caption to the three plots, static and interactive, and
+to `item_fit_plot()`, which is always static. `p$labels$caption` is an ordinary string. The theme element
+`plot.caption` gets the additional class `lavdiag_caption`, for which the package has a method of
+`ggplot2::element_grob()`.
 
 - **Order of the classes.** `"element_text"`, `"lavdiag_caption"`, `"ggplot2::element_text"`, ... ggplot2
   4.0 merges a user's `element_text()` only into an element whose first class it inherits from, and it
@@ -988,6 +1036,41 @@ both versions; only the layer of the points, the text below the plot and the cla
   the width of the row when it is drawn.
 - **Theme of the session.** If `ggplot2::theme_get()` has `element_blank()` or an element of another
   package as `plot.caption`, the caption is left to it, without italics and glossary.
+
+## Tests of equality constraints
+
+`constraint_tests()` returns a plain tibble with one row per set of equal parameters: `lhs`, `op`,
+`rhs`, `groups` (multi-group models only), `x2`, `df`, `p_value`, `p_adjusted`, `est` and the list
+column `epv`, ordered by p-value, `NA` last (`dev/decisions.md`, entry 61).
+
+- **Constraints.** `.ct_constraints()` takes the rows `==` of the parameter table and their
+  derivatives from `lavInspect(fit, "con.jac")`. This matrix also has rows for bounds, so only its
+  `ceq.idx` is used. Fits with `ceq.simple = TRUE` and only simple equalities have no rows `==`; there
+  the constraints are rebuilt from repeated numbers in `free`, in the order of `lavTestScore()`.
+- **Sets.** A simple equality names one free parameter on each side (by plabel or label). The sets are
+  the connected components of the parameters that such equalities link. All other constraints
+  stay in place and are counted in one warning.
+- **Test.** `lavTestScore(fit, release = <all constraints of the set>, univariate = FALSE, epc = TRUE)`,
+  once per set. `x2` is `score.scaled` if lavaan returns it and `score` otherwise. The p-value is computed
+  with `lower.tail = FALSE`.
+- **Repeated constraints.** With `effect.coding`, lavaan 0.7-4 holds the equalities of intercepts twice.
+  It counts both as degrees of freedom. `score` is right, but `score.scaled` = `score` * df / trace is
+  too large by the factor (released rows) / (parameters - 1), which `.ct_scores()` takes out.
+- **Checks.** `.ct_released()` computes, for the constraints that stay in place, their rank, the number
+  of free directions without information and the unscaled statistic, all after scaling to a unit
+  diagonal. From this follows for a set:
+  - rank falls by less than `df`: other constraints imply the equality, no test;
+  - more directions without information than in the fitted model: not identified, no test;
+  - `score` of lavaan differs from the own value: no test. `lavTestScore()` inverts the
+    unscaled information, and if `solve()` fails it uses `MASS::ginv()`, which drops small singular values
+    without a warning. This happens if the scales of the variables differ very much.
+
+  With all constraints in place, the statistic has to be zero. It is not if an estimate is at a
+  bound. `lavTestScore()` would then add the same amount to every test, so the function stops.
+- **No chi-square distribution.** `.score_not_chisq()` is shared with `modification_indices()`. `epv` stays.
+- Warnings of lavaan are passed on once, not once per set (`.ct_warn_once()`).
+- Not supported, with an error: `sam()` (as in lavaan), inequality constraints (as in lavaan) and `efa()`
+  blocks, whose rotation constraints `lavTestScore()` leaves out.
 
 ## Reference for the largest residual correlations
 
@@ -1363,6 +1446,36 @@ browser. With `mi = NULL`, `.plot_cfa()` does what `plot_cfa()` did before (`dev
 - **Edits.** The keys of `net.lavDiagEdits` have a fourth part `"mi"` for these lines. In the R code a line
   has the plain name of its parameter; only if the parameter is in the model too, it gets the mark
   `[MI]`. `.match_layout()` looks for a name in the model first, then among the indices.
+
+## Comparison of models (`compare_fit()`)
+
+`compare_fit()` returns a plain tibble with one row per model, in the order of the arguments, and
+columns in snake_case without dots (`dev/decisions.md`, entry 62).
+
+- **Checks.** `.cf_check_comparable()` stops at the first difference in: observed variables, ordered
+  variables, groups, cases per group, estimator (with `likelihood = "wishart"`), test, `missing`, cluster
+  variable, mean structure, fixed exogenous covariates (rows `~~` with `exo = 1` in the parameter
+  table), `conditional.x`, sample statistics. `.cf_same_sampstat()` matches the statistics by name, because their
+  order depends on the syntax, and compares them on the scale of the standard deviations (limit 1e-6).
+- **Test statistic.** `.cf_test_name()` is the first test with a scaling factor, which is also the one that
+  `fitMeasures()` and `lavTestLRT()` use, or `"standard"`. The option `test` is not compared: lavaan adds tests
+  such as `browne.residual.nt.model` to it, depending on the model.
+- **Variant.** Robust CFI, TLI and RMSEA if all three are finite for every model, otherwise scaled if the
+  models have a scaled test, otherwise standard. `chisq`, `df` and `p_value` are scaled whenever there is a
+  scaled test, so with `missing = "ml"` and plain ML the indices are robust and the test is standard. Of the
+  warnings of `fitMeasures()`, only that of `lav_fit_catml_warn()` (no robust indices) is dropped. It is
+  recognized by the name of this function, which lavaan does not translate.
+- **Nesting.** Element `[i, j]` of `lavTestNET()$nested` says whether model i is nested in model j. lavaan
+  orders the models by degrees of freedom and fills only the row of the model with more of them, or
+  both directions if they have the same number. `.cf_nested()` reads these elements by name.
+- **Test of the difference.** `lavTestLRT(check_nested = FALSE)` for each pair. If the scaled test fails, for
+  example with a negative scaling factor, lavaan returns the unscaled one with a warning;
+  `.cf_lrt()` sees this in the attribute `scaled` and returns no test. ULS and DWLS fits without a scaled
+  test get none either: `lavTestLRT()` would refer their statistic to a chi-square distribution that
+  it does not have.
+- **Local fit.** One call of `resid_cor()` per model. It fails with `conditional.x = TRUE`, because
+  `lavResiduals()` then returns `res.cov` instead of `cov`; both columns are `NA`, with a warning.
+- **Warnings** of lavaan are collected (`.cf_try()`) and passed on once each, with the names of the models.
 
 ## Parallelism
 

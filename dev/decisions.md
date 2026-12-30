@@ -1225,6 +1225,29 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
 - **Decided by:** the maintainer: the grouping, the place of the explanation and the italics in static plots.
   The details: the implementer.
 
+### 63. Residual functions: a clear error for models with `conditional.x = TRUE`
+
+- **Date:** 2026-12-30.
+- **Decision:** `resid_cor()`, `resid_corrplot()`, `resid_qq()` and `hopper_plot()` stop for these models with an
+  error that gives the reason and recommends to refit the model with `conditional.x = FALSE`
+  (`.resid_assert_unconditional()`). Before, they stopped with errors of base R. `resid_reference()` had
+  an error of its own already, which is unchanged.
+- **Why:** `lavaan::lavResiduals()` returns `res.cov` (residuals of the items given the covariates) and
+  `res.slopes` (slopes of the items on the covariates) for these models, not `cov`. lavaan sets the option
+  for ordinal items with exogenous covariates by itself, so ordinary models are concerned.
+- **Alternatives:**
+  - Read `res.cov` in place of `cov`: the table would leave out the pairs of an item and a covariate
+    without saying so, and these show an omitted direct effect best.
+  - Support with rows for `res.slopes`: possible, but it changes what the table contains, so it is for
+    the maintainer to decide; see "Open questions".
+- **Evidence:**
+  - `dev/simulations/conditional-x-residuals/`: with `conditional.x = FALSE` the standard errors of the
+    residuals are right, also for a covariate with two values, although lavaan warns about the covariance
+    matrix of the estimates there (`summary.csv`); the direct effect in `direct_effect.csv`.
+  - `test-resid_cor.R`, "models with conditional.x = TRUE are an error that says what to do": the error, and
+    that the recommended call works for the four functions, with a reference band and for two groups.
+- **Decided by:** the implementer; the maintainer is informed in the pull request.
+
 ## Path diagrams
 
 ### 46. `plot_cfa()`: `layout`, `direction` and `curvature`
@@ -1732,6 +1755,47 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
   not omitted.
 - **Decided by:** the maintainer, on the suggestion of the implementer.
 
+### 61. `constraint_tests()`: one score test per set of equal parameters
+
+- **Date:** 2026-12-30.
+- **Decision:** a new exported function `constraint_tests(fit, op, p_adjust)`. It returns one row per set of
+  parameters that simple equalities hold equal, with the joint score test of releasing the whole set,
+  the p-value, the p-value after Holm's correction over the whole table, the common estimate and the expected
+  values if only this set were released.
+- **Why:** `modification_indices()` does not list the release of equality constraints, so measurement
+  invariance could not be examined with the package. The default output of `lavaan::lavTestScore()` does not
+  answer the question: with three or more groups its univariate tests compare each group with the first one,
+  and its expected values belong to the release of all constraints.
+- **Details of the implementation**, chosen by the implementer:
+  - Sets are connected components of equalities of two parameters, so `a == b` joins two labels.
+    Other constraints stay in place, with one warning.
+  - No test (`NA`, one warning per reason, not counted in the correction) if the model without the
+    set is not identified, if other constraints still imply the equality, or if the statistic of lavaan
+    differs from an own computation by more than 0.001 (relative for statistics above 1).
+  - Identification is judged by eigenvalues of the information in the directions that the remaining constraints
+    leave free, scaled to a unit diagonal, with the limit 1e-6.
+  - A fit with an estimate at an active bound is an error, because the score of this parameter would
+    inflate every test.
+  - Repeated constraints do not count as degrees of freedom, also in the scaled statistic.
+- **Alternatives:**
+  - a table of `lavTestScore()` with its univariate tests. Rejected: they depend on the order of the
+    groups;
+  - correction within groups, as in `modification_indices()`. Rejected: a constraint links groups;
+  - an error instead of `NA` for a set without a test. Rejected: the other sets can be tested;
+  - an own computation of all statistics instead of `lavTestScore()`. Rejected: the scaled statistic needs
+    parts that lavaan does not export.
+- **Consequences:** one call of `lavTestScore()` per set. If the intercepts are held equal too, the test of a
+  loading depends on the reference group, because the released model does; the help page recommends testing
+  the loadings first. The score test extrapolates: with three random groups of the Holzinger-Swineford data,
+  the test of `speed=~x9` was 3.19 and the likelihood ratio test 8.62 (df = 2), because one loading
+  changed from 1.0 to 2.4. The help page says that the refitted model decides.
+- **Evidence:** `test-constraint_tests.R`: statistics against `lavTestScore()` for ML, MLR and WLSMV, against
+  the likelihood ratio test, and for two orders of three groups; expected values against the refitted model;
+  the cases without a test. Limit 1e-6: in the models tried during the implementation (two and three groups,
+  ML, FIML, WLSMV, effect coding, labels within a group) the smallest eigenvalue was above 0.004 for
+  identified and below 1e-14 for unidentified releases. No simulation study was run.
+- **Decided by:** the maintainer (interface, 2026-12-30); the implementer (rest).
+
 ## Fit of single items
 
 ### 44. The test for the fit of single items uses Q1; the RMSD is reported as the size of the misfit
@@ -1873,6 +1937,86 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
 - **Decided by:** the maintainer (the defaults and missing data, 2026-12-29); the implementer (the part
   "implementation").
 
+### 64. `item_fit_plot()`: a plot of the result of `item_fit()`, with a simultaneous band by default
+
+- **Date:** 2026-12-30.
+- **Decision:**
+  - A new exported function `item_fit_plot(x, items, band, level, title, common_x)` takes the result of `item_fit()`.
+    It draws the mean residual of every bin against its mean expected value, one panel per item and group,
+    with a band from the simulated datasets that also give the p-value.
+  - `item_fit()` keeps the values of the bins in a new attribute, `lavdiag_item_fit_bins`: the observed bins
+    for every draw of plausible values, and the simulated mean residuals averaged over the draws. The columns
+    of its table are unchanged.
+  - `band = "simultaneous"` is the default: the extreme rank length envelope of `.global_envelope()` over all
+    bins of one panel. `"pointwise"` can be chosen.
+  - `common_x = FALSE` is the default: every panel has its own x axis. With `TRUE` items with the same response
+    scale can be compared by the range of their expected values. The maintainer asked for the argument; the
+    default is the choice of the implementer, because with items in different units a common axis would squeeze
+    some panels. The y axis is always common.
+- **Why:**
+  - The table says that an item deviates, but not where. The test takes seconds to minutes, so the plot must
+    not repeat it.
+  - Q1 is a mean over the draws of plausible values. It cannot be computed from the residuals averaged over the
+    draws, which the plot shows, so the attribute has the bins of every draw.
+  - With a pointwise band, 38 to 41% of the items of a correct model have a point outside.
+- **Alternatives:**
+  - the pointwise band as the default. Rejected: see above;
+  - the studentized envelope, which Myllymäki et al. (2017, Section 5) describe as an alternative for few
+    simulations. It is smoother, but 13 to 15% wider, and would be a second kind of envelope in the package;
+  - the plot in `item_fit()` itself, or an extension of `item_plot()`, whose curves rest on other scores and on
+    a GAM.
+- **Consequences:**
+  - The band and Q1 are different tests and can disagree: Q1 sums over the bins, the band reacts to single large
+    residuals. The help page and the caption say that the p-value belongs to Q1.
+  - The band is not joint over the panels and not corrected for their number.
+  - With the default of 99 to 240 simulated datasets the edges of the band are uneven.
+- **Evidence:** `dev/simulations/item-fit-plot-band/summary.csv` (one factor, 6 items, N = 300; small: 40 or 60
+  datasets per cell). Items of correct models with a point outside: .053 and .046 (simultaneous), .383 and .412
+  (pointwise), for continuous and ordinal items. Same decision as Q1 at the level .05: .958 and .946 for items of
+  correct models, .833 and .800 for curved items.
+- **Decided by:** the maintainer.
+
+## Comparison of models
+
+### 62. `compare_fit()`: one table for several models, with checks that they are comparable
+
+- **Date:** 2026-12-30.
+- **Decision:** a new exported function `compare_fit(..., reference = c("previous", "first"))`. It returns one row
+  per model, in the order given, with global fit, the largest residual correlation, the number of significant
+  ones, the differences from the reference model and the chi-square difference test.
+- **Why:** `semTools::compareFit()` covers most of the global part. It sorts the models by degrees of freedom,
+  has no residual correlations, and only warns if the numbers of cases differ.
+- **Details of the implementation**, chosen by the implementer:
+  - One variant of CFI, TLI and RMSEA for all models, because a difference between two variants means
+    nothing: robust if finite for every model, otherwise scaled, otherwise standard. The column `variant`
+    names it. The chi-square test is the scaled one whenever the models have it.
+  - Models that differ in the data or in how they were fitted are an error, not a warning. This includes
+    different fixed covariates: the likelihood is conditional on them, so the AIC of `x1 ~ x2 + x3` and
+    `x2 ~ x1 + x3`, two equivalent models, differs unless `fixed.x = FALSE`.
+  - Nesting is checked with `lavaan::lavTestNET()`. Not nested or equivalent: no test, no warning. Undecided:
+    `NA` with the reason of lavaan.
+  - If the scaled difference test cannot be computed, the test is `NA` with the message of lavaan. The same
+    holds for ULS and DWLS without a scaled test, as in `modification_indices()`.
+  - `sam()` and blavaan fits are errors: lavaan computes the fit measures and residuals of `sam()` fits for the
+    structural part only.
+- **Alternatives:**
+  - the indices that lavaan reports for each model. Rejected: with WLSMV the model without equal thresholds
+    would have robust and the others scaled indices;
+  - a warning and `NA` for AIC and BIC if the fixed covariates differ. Rejected: refitting with
+    `fixed.x = FALSE` gives all columns;
+  - the unscaled difference test that `lavTestLRT()` returns if the scaled one fails. Rejected: it is another
+    test than in the other rows, and for WLSMV it has no chi-square distribution;
+  - one call of `lavTestLRT()` for all models. Rejected: if two of them are equivalent, lavaan 0.7-4 returns
+    unscaled tests for all pairs. For the Holzinger-Swineford items in three categories (WLSMV, two schools;
+    configural, equal thresholds, equal thresholds and loadings) the last test is then 4.31 instead of 5.37;
+  - cut-offs for the differences or a verdict. Rejected: `sources/` has no literature on them.
+- **Consequences:** an index can differ from the one reported for a single model. For models with
+  `conditional.x = TRUE` the columns of the local fit are `NA`, because `resid_cor()` does not support them.
+- **Evidence:** `test-compare_fit.R`: values against `fitMeasures()`, `lavTestLRT()` and `resid_cor()` for ML,
+  MLR and WLSMV; both orders of the models; the two regressions with and without `fixed.x`; the errors; a dataset
+  with a negative scaling factor. No simulation study was run.
+- **Decided by:** the maintainer (interface, 2026-12-30); the implementer (rest).
+
 ## Dependencies
 
 ### 36. lavaan 0.7-4 or later is required
@@ -1982,6 +2126,14 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
 Nothing here is decided; the pull request that settles a question adds its entry
 above, with the evidence.
 
+- **Should the residual functions support models with `conditional.x = TRUE`?** They stop with an error
+  (entry 63). The standard errors of lavaan for these models are right, for `res.cov` and for `res.slopes`
+  (`dev/simulations/conditional-x-residuals/summary.csv`), so support is possible. To decide: whether the
+  table contains the slopes as pairs of an item and a covariate, although they are standardized slopes and no
+  correlations; how `resid_corrplot()` shows them, as the matrix has no covariates; and how the output says
+  that the residuals of the items are those given the covariates. `resid_reference()` and the bands would
+  need a covariance matrix of their own for these models and could stay unsupported.
+
 The study `dev/simulations/item-fit-reference/` leaves the following questions about `item_fit()`
 (entries 44 to 46) open. Paths are relative to that directory; its `README.md`, "Results", explains the
 numbers.
@@ -2041,20 +2193,35 @@ numbers.
   Another ordering variable has not been studied.
 
 A function for the fit of single persons is planned. The literature is summarized in
-`dev/research_notes/person_fit.md`; there is no simulation study yet. Open are:
+`dev/research_notes/person_fit.md`. A simulation study of these questions, with rules for the decisions, is designed in
+`dev/simulations/person-fit/README.md`; it has not been run. "Log" below is `design_checks.log` in that directory. Open are:
 
 - **Which reference gives the p-values for ordinal and mixed items?** Candidates are persons simulated from
   the fitted model, only those of them with similar factor scores, replicates at the score of each person that
   are scored again, and chi-square, which flags too few persons but is preferred by Mansolf & Reise (2018, p. 97).
   Molenaar & Hoijtink (1990, p. 102) argue against the first one, because it confuses an unusual trait value with
-  an unusual pattern. The level has to be compared by trait value, not only overall.
+  an unusual pattern. The level has to be compared by trait value, not only overall. Exact rates for one factor with six
+  items and known parameters (log, section 7) speak for another candidate: all simulated persons, after the distances are
+  standardized by their mean and SD at the same factor scores. With 3 or 5 categories it flags .039 to .065 of the persons in
+  groups by trait value between -2 and 2, against .009 to .073 without the standardization, but it finds .01 to .08 less of the
+  persons who answer at random, and with 3 categories .18 less of those who agree with every item if half of the items are
+  worded negatively (log, section 9). With 2 categories neither keeps the level.
 - **One statistic for all factors, or also one per factor?** Conijn et al. (2014, p. 127) recommend both, with a
   correction within the person. For independent clusters the statistic splits exactly (Ferrando, 2009, Eq. 5, p. 113).
 - **How are the p-values corrected over persons?** The articles do not settle this for hundreds of tests.
 - **What happens with continuous items that are not normal?** The chi-square reference assumes normal data.
 - **What happens with missing data?** For continuous items chi-square with the observed items minus the factors holds in
   the simulation of Block et al. (2025, Table 3, p. 1135). lavaan 0.7-4 returns the distance 0 for persons without any item of a
-  factor, so they need a rule of their own (`NA` or the other factors only). For ordinal items nothing is known.
+  factor, so they need a rule of their own (`NA` or the other factors only). For ordinal items lavaan returns the distance over all
+  items, with the missing answers averaged out (log, section 2). Chi-square with the observed items minus the factors does not
+  belong to it, and a simulated reference has to have the same missing answers.
 - **Are persons tested once, or is the model fitted again without the flagged ones?** Fitting again restored level and power
   of another statistic with many careless persons, but flagged too many with few (Patton et al., 2019, Table 1, p. 316).
-  reference assumes normal data; no article studies the residual distance with missing data.
+  Without any careless persons it would flag about .08 instead of .05 if everybody with p <= .05 is removed, and .055 with
+  p <= .01 (calculated for normal items; log, section 8).
+- **What does the function say about the reason?** The test does not tell careless answers from a response style. With six
+  items of five categories it flags .51 of the persons who prefer the end categories and .71 of those who answer at random,
+  but nobody who avoids the ends, and agreement only if some items are worded negatively. If all people differ in their
+  preference for the ends, about .10 instead of .05 are flagged although the model fits well (exact; log, section 9).
+  Ferrando & Lorenzo-Seva (2016, p. 475) propose a second step for flagged persons: the regression of their answers on the
+  expected ones, whose slope is flat for random and steep for extreme answers. Open is whether the function offers it.

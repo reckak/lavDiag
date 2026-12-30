@@ -1,7 +1,7 @@
 # lavDiag reference sources
 
 Map of methodological articles, textbooks, and technical documentation stored
-in subfolders of `sources/` (140 indexed PDFs). The `sources/` directory is listed in
+in subfolders of `sources/` (142 indexed PDFs). The `sources/` directory is listed in
 `.gitignore` and `.Rbuildignore`, so copyrighted PDFs and large books stay out
 of Git and out of built package tarballs, while this index stays tracked in the
 repository.
@@ -23,7 +23,7 @@ section; the quick lookup below names it under every topic.
 | E2 | `sources/simulated_reference_max_tests/` | Simulated references, maximum-type tests and multiplicity |
 | F1 | `sources/person_fit_distances/` | Person fit from distances and factor analysis, outliers and influential cases |
 | F2 | `sources/person_fit_irt/` | Person fit in IRT: statistics and their reference distributions |
-| F3 | `sources/careless_responding/` | Careless responding and what to do with flagged persons |
+| F3 | `sources/careless_responding/` | Careless responding, response styles, and what to do with flagged persons |
 
 ## Conventions
 
@@ -87,6 +87,7 @@ section; the quick lookup below names it under every topic.
 | Person fit with missing responses; uncertainty of the item parameters | Block et al. (2025, residual distance), Zhang & Walker (2008); Cheng & Yuan (2010) |
 | Design of a simulation study on person fit | Rupp (2013) |
 | Careless responding, aberrant persons in the sample, what to do with flagged persons | Meade & Craig (2012), Hong, Steedle & Cheng (2020), Patton et al. (2019, refitting without flagged persons), Zijlstra et al. (2007, 2011), Jones et al. (2023), Niessen et al. (2016), Braeken & van Laar (2026), Qiu et al. (2024), Reise et al. (2016), Meijer & Tendeiro (2012) |
+| Response styles (preferring or avoiding the end categories, agreement): definitions, size, effect on results, power of person-fit statistics, modelling | Kline (2023, pp. 396–397), Plieninger (2017, size and bias), Conijn et al. (2014, share of person misfit explained), Emons (2008), Zijlstra et al. (2011), Ferrando, Vigil-Colet & Lorenzo-Seva (2016, seven kinds of inconsistent answers), Reise et al. (2016, p. 818), Maydeu-Olivares (2003, random intercept) |
 | Influence of single cases on estimates and model comparisons (not the same as person fit) | Pek & MacCallum (2011), Sterba & Pek (2012), Lee & Wang (1996), Poon et al. (1999, ordinal items), Coffman & Millsap (2006, share of a case in the chi-square) |
 | Local misfit beyond global fit, causes of local dependence: `resid_cor()`, `hopper_plot()` | Kyriazos & Poga (2026), Black (2026), Thoemmes et al. (2018) |
 | Maximum-type tests, multiplier bootstrap, multiplicity control: `resid_reference()`, `hopper_plot()` | Guo & Tang (2021), Maydeu-Olivares & Liu (2015, pairwise z with Bonferroni/BH), Hothorn et al. (2008), Chernozhukov et al. (2013), Fan et al. (2018), Heiny et al. (2021), Leung & Drton (2018), Smith & Cribbie (2013) |
@@ -201,6 +202,20 @@ Folder: `sources/sem_measurement_models/`
   - Ch. 18 *Categorical CFA* (pp. 319–330; `delta` vs. `theta` pp. 323–324, WLSMV, mixed indicators p. 325, polychoric residuals Table 18.3 p. 328, IRT–CFA p. 329).
   - Ch. 22 *Measurement Invariance* (pp. 393–413; categorical invariance `delta`/`theta` pp. 409–410).
   - Ch. 23 *Best Practices in SEM* (pp. 414–424; local-fit reporting & tabulation).
+
+### [x] Maydeu-Olivares (2003) — Random intercept item factor analysis (working paper)
+- **File:** `sources/sem_measurement_models/maydeu_olivares_2003_random_intercept_item_factor_analysis.pdf`
+- **Citation:** Maydeu Olivares, A. (2003). *Random intercept item factor analysis* (IE Working Paper WP 02/03). Instituto de Empresa. On SSRN as https://doi.org/10.2139/ssrn.1019956. An early version of Maydeu-Olivares & Coffman (2006), *Psychological Methods, 11*(4), 344–362, which is not in `sources/`.
+- **Type & length:** Working paper; 20 PDF pages (text pp. 1–10, tables pp. 11–14, appendices pp. 15–16; printed page = PDF page − 1).
+- **Used in:** planned person-fit function and its simulation study: size of agreement in real data, and how to model it instead of flagging persons.
+- **What to find here:**
+  - Model: the intercept of every item varies over persons by the same amount, γ_ij = μ_i + ζ_j with variance φ, uncorrelated with factors and errors (Eq. 7, pp. 3–5). Covariance matrix φ11′ + ΛΨΛ′ + Θ (Eq. 9, p. 5).
+  - Equivalent to one more orthogonal factor whose loadings are all 1 with variance φ, or all √φ with variance 1 (Eqs. 11–12, pp. 5–6; App. 1, p. 15). One parameter more than the model without it.
+  - Not invariant to recoding: recoded items need the loading −1 instead of 1 (p. 6; App. 2, p. 16).
+  - Example: Life Orientation Test, N = 389, four positively and four negatively worded items with 5 categories, not recoded. Without item 11: one factor 161.05 (df = 14), with a random intercept 15.52 (df = 13, p = .13; Table 3, p. 13).
+  - Variance of the intercept .13 (SE .01; Table 4, p. 14), i.e. 11 to 13% of the variance of every item (our calculation with the SDs of Table 1, p. 11).
+  - In Table 2 (p. 12) the test of the random intercept against the unrestricted model has df = 5, but 19 − 13 = 6 (our check).
+- **Key sections / equations / pages:** Eqs. 1–12, pp. 3–5; example pp. 6–7; Tables 1–4, pp. 11–14; appendices pp. 15–16. No CFI, RMSEA or unique variances reported.
 
 ### [x] Savalei & Rosseel (2022) — Incomplete-data SEs and test statistics in `lavaan`
 - **File:** `sources/sem_measurement_models/savalei_2022_computational_options_incomplete_data_sem.pdf`
@@ -1275,6 +1290,7 @@ Synthesis of sections F1 to F3 for the planned function, with the formulas and o
 - **What to find here:**
   - New weighted mean-square lico (Eq. 8, p. 4), standardized licz (Wilson–Hilferty, Eq. 12, p. 4, with a variance the authors propose to obtain by simulation); compared with Bollen's a_ii, personal correlation r_pg and its model-based version r_pm (pp. 2–5).
   - Design: one factor, 5-point items, loadings .3–.8, intercepts 1.5–4.5, N = 500/1000, n = 20/40/60, 5/15/25% inconsistent respondents, 5/10/20/30% items affected, seven inconsistency types, 500 replications, known vs. sample-calibrated (ULS) item parameters (pp. 5–6).
+  - The seven kinds (pp. 5–6): random, low person reliability, sabotage, answers too low or too high on some items (faking, or agreement on balanced scales), extreme answers in the expected direction, the same with 20% of the items reversed. r_pg was the best index overall, but lico was better for low reliability and, above all, for extreme answers in the expected direction (p. 7; Fig. 3, p. 8).
   - Sample calibration: lico mean/SD 0.940/0.268 for consistent and 1.397/0.614 for inconsistent respondents (g = 1.35, vs. 1.99 with known parameters); licz −0.088/0.890; r_pg g = 1.77 (Table 1, p. 7).
   - AUC at 20 items: lico 0.74, r_pg 0.76; at 60 items both 0.82 (p. 7). At 5% inconsistent respondents lico 0.90 vs. r_pg 0.82; at 30% inconsistent items lico 0.76 vs. r_pg 0.98 (p. 7; Figs. 4–6, pp. 9–10).
   - Recommendation: flag with lico plus r_pg as an auxiliary; cut-off 1 + 2/√n for lico (Eq. 11, p. 4); expected to work well with at least about 25 items and under about 10% inconsistent respondents (p. 10). No strict cut-offs claimed (pp. 10–11).
@@ -1743,6 +1759,7 @@ Folder: `sources/person_fit_irt/`
   - Detection (Table 1, 30 items, 10 % aberrant, r = .6): 40 % random items everywhere: sum .84, per subscale .70, selection .76; one subscale 100 % random: per subscale .56, sum .32, selection .55. With 60 items and one subscale 100 % random: .88 vs .54 vs .87.
   - Sum best for global misfit, per-subscale best for local misfit, selection the recommended compromise (p. 127). Factor correlation and bifactor structure had little effect (pp. 125, 127).
   - Real data (IPIP-50, BSI, BSI-18): 4.5–17.3 % flagged (Table 2, p. 129); removing them changed model fit only slightly (e.g. IPIP RMSEA .115 → .109–.113).
+  - Response styles (IPIP-50, N = 6,250): twelve person variables explained .06 of the variance of the summed l_z, and .52 together with the number of end categories chosen (Table 3, p. 130; p. 131). Styles were left out of the simulation (p. 125).
 - **Key sections / equations / pages:** method definitions pp. 123–124 (no numbered equations; l_z formulas are in an online appendix, not in the PDF); Table 1 p. 126; Table 2 p. 129; General Discussion pp. 132–133.
 
 ### [x] Drasgow, Levine & McLaughlin (1991) — Appropriateness measurement for multidimensional batteries
@@ -1905,7 +1922,7 @@ Folder: `sources/person_fit_irt/`
 
 ---
 
-## F3. Careless responding and what to do with flagged persons
+## F3. Careless responding, response styles, and what to do with flagged persons
 
 Folder: `sources/careless_responding/`
 
@@ -2024,14 +2041,29 @@ Folder: `sources/careless_responding/`
   - Limits: two patterns only, complete data, unidimensional Rasch, cut-offs not studied (p. 381).
 - **Key sections / equations / pages:** D (p. 368), infit, outfit, l_z (p. 369), all unnumbered; Table 1 (cut-offs, p. 371); bootstrap (pp. 373–374); Figure 1 (p. 375); Tables 3–6 (pp. 377–380).
 
+### [x] Plieninger (2017) — How much do response styles bias results?
+- **File:** `sources/careless_responding/plieninger_2017_mountain_molehill_response_styles.pdf`
+- **Citation:** Plieninger, H. (2017). Mountain or molehill? A simulation study on the impact of response styles. *Educational and Psychological Measurement, 77*(1), 32–53. https://doi.org/10.1177/0013164416636655 (the PDF prints 2016 above Vol. 77(1)).
+- **Type & length:** Journal article (simulation study and empirical example); 22 PDF pages (pp. 32–53).
+- **Used in:** planned person-fit function and its simulation study: size of response styles in real data; help page (styles are no reason to remove persons).
+- **What to find here:**
+  - Model: multidimensional rating-scale model in which a style is one more dimension of all items (pp. 34–36). Weights of the five categories: extreme style 1 0 0 0 1, agreement 0 0 0 1 1, reversed items 4 3 2 1 0 (pp. 36, 39).
+  - Design: trait variance 1, style variance 0 to 1, 200 persons, 10 items per trait with 0 to 5 reversed ones, random correlations of style and trait, 100,000 replications (pp. 37–39).
+  - If style and trait are unrelated, bias is small: on average, alpha is .01 too high under agreement and .00 under the extreme style (Table 1, p. 41), correlations of two scales by .01 and .00 (Table 2, p. 43); it rarely exceeds .05 (p. 40). It grows fast if they are related.
+  - Style variance as large as that of the trait: r of true and observed scores .93 without a style, .92 with the extreme style, .93 / .92 / .89 with agreement and 4 / 2 / 0 reversed items (Fig. 5, p. 45).
+  - **Size in real data** (pp. 46–47): 50 Big Five items, N = 8,745, partial credit model. Variances: traits .54 to 1.20, extreme style 1.02, agreement .14. Correlations with the traits −.19 to .04 and −.09 to .11, between the styles .26. With the weights 2 1 0 1 2 the variance of the extreme style is .35 (p. 50), so sizes depend on the coding.
+  - Advice: about one third of reversed items controls agreement well (p. 48); they do not help against the extreme style (pp. 48–49).
+  - Limits: model fit, loadings and thresholds were not studied; nothing on finding single persons.
+- **Key sections / equations / pages:** weights p. 36; design pp. 37–39; Tables 1–2 pp. 41, 43; example pp. 46–47; limits pp. 48–49.
+
 ---
 
 ## Optional / not yet downloaded
 
-The reference below has not been checked against a database, and the book has not
-been read.
+None of the works below has been read, except for the abstract of the second one. The first one has not been checked against a database.
 
 - **Bollen, K. A. (1989).** *Structural Equations with Latent Variables.* Wiley. *(Classic reference for LISREL matrix algebra, residual definitions, and delta-method derivations.)*
+- **Siepe, B. S., Bartoš, F., Morris, T. P., et al. (2024).** Simulation studies for methodological research in psychology: A standardized template for planning, preregistration, and reporting. *Psychological Methods.* https://doi.org/10.1037/met0000695 (free in PubMed Central, PMC7616844). *(Guide for all studies in `dev/simulations/`: what to report, formulas for Monte Carlo standard errors and for the number of replications. It builds on Morris, White & Crowther, 2019, https://doi.org/10.1002/sim.8086, open access.)*
 
 Candidates on person fit, with reasons and priorities: `dev/research_notes/person_fit.md`,
 "Works not yet in `sources/`".

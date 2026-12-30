@@ -1,6 +1,6 @@
 # item_fit(): Q1 and RMSD of the binned residuals of an item, with a reference from
 # datasets simulated from the fitted model and fitted again. The definitions are those of
-# dev/simulations/item-fit-reference/binned_stat.R; if_hand() computes them from the output
+# dev/simulations/item-fit-reference/binned_stat.R; if_hand_bins() computes the bins from the output
 # of plausible_values() and augment(), one draw, group and item at a time.
 
 .if_cache <- new.env()
@@ -22,8 +22,9 @@ if_fit <- function(nm) {
 # The arguments that most tests share
 if_run <- function(fit, ...) item_fit(fit, ..., seed = 1, plan = "sequential", verbose = FALSE)
 
-# RMSD and Q1 of the items of every group, from a table of plausible values
-if_hand <- function(fit, pv, n_bins = 10) {
+# Bins of the items of every group and draw, from a table of plausible values: the rows of the
+# attribute `lavdiag_item_fit_bins`
+if_hand_bins <- function(fit, pv, n_bins = 10) {
   info  <- model_info(fit)
   theta <- lapply(.pv_est_list(fit), function(e) diag(e$theta))
   one <- function(a, j) {
@@ -36,27 +37,48 @@ if_hand <- function(fit, pv, n_bins = 10) {
       v  <- drop(pr %*% sc^2) - drop(pr %*% sc)^2
     }
     seen <- !is.na(r)
-    N    <- sum(seen)
-    bins <- split(data.frame(r, v)[seen, ], ceiling(n_bins * rank(m[seen], ties.method = "max") / N))
-    d    <- vapply(bins, function(b) mean(b$r), 0)
-    n    <- vapply(bins, nrow, 0L)
-    c(n = N, msd = sum(n / N * d^2), q1 = sum(d^2 / (vapply(bins, function(b) sum(b$v), 0) / n^2)))
+    bin  <- ceiling(n_bins * rank(m[seen], ties.method = "max") / sum(seen))
+    bins <- split(data.frame(r, m, v)[seen, ], bin)
+    data.frame(
+      .gid = a$.gid[1], item = j, .draw = a$.draw[1], bin = as.integer(names(bins)),
+      n        = vapply(bins, nrow, 0L),
+      expected = vapply(bins, function(b) mean(b$m), 0),
+      resid    = vapply(bins, function(b) mean(b$r), 0),
+      se       = vapply(bins, function(b) sqrt(sum(b$v)) / nrow(b), 0),
+      row.names = NULL
+    )
   }
   per_draw <- lapply(split(pv, pv$.draw), function(p) {
     a <- augment(fit, data = p, info = info, ci = FALSE, se_yhat = FALSE, se_fs = FALSE)
+    a$.draw <- p$.draw[1]
     do.call(rbind, lapply(split(a, a$.gid), function(a_g) {
-      t(vapply(info$observed_variables, one, numeric(3), a = a_g))
+      do.call(rbind, lapply(info$observed_variables, one, a = a_g))
     }))
   })
-  s <- Reduce(`+`, per_draw) / length(per_draw)
-  list(n = unname(s[, "n"]), rmsd = unname(sqrt(s[, "msd"])), q1 = unname(s[, "q1"]))
+  b <- do.call(rbind, per_draw)
+  b <- b[order(b$.gid, match(b$item, info$observed_variables), b$.draw, b$bin), ]
+  tibble::as_tibble(b)
 }
 
+# Statistics of the table, from the bins
+if_from_bins <- function(b) {
+  unit <- paste(b$.gid, b$item)
+  s <- vapply(split(b, factor(unit, unique(unit))), function(b) {
+    draws <- split(b, b$.draw)
+    c(n      = sum(draws[[1]]$n),
+      n_bins = min(vapply(draws, nrow, 0L)),
+      rmsd   = sqrt(mean(vapply(draws, function(d) sum(d$n * d$resid^2) / sum(d$n), 0))),
+      q1     = mean(vapply(draws, function(d) sum((d$resid / d$se)^2), 0)))
+  }, numeric(4))
+  tibble::as_tibble(t(s))
+}
+
+# The bins equal those by hand, and the table follows from them
 expect_hand <- function(res, fit, ...) {
-  hand <- if_hand(fit, plausible_values(fit, seed = 1), ...)
-  expect_equal(res$n, hand$n)
-  expect_equal(res$rmsd, hand$rmsd, tolerance = 1e-10)
-  expect_equal(res$q1, hand$q1, tolerance = 1e-10)
+  bins <- attr(res, "lavdiag_item_fit_bins")$observed
+  expect_equal(bins, if_hand_bins(fit, plausible_values(fit, seed = 1), ...), tolerance = 1e-10)
+  expect_equal(res[c("n", "n_bins", "rmsd", "q1")], if_from_bins(bins), tolerance = 1e-10,
+               ignore_attr = TRUE)
 }
 
 test_that("RMSD and Q1 equal a computation by hand (continuous, ordinal)", {
@@ -194,7 +216,7 @@ test_that("simulated data have the model-implied moments and the missing values 
   expect_identical(is.na(sim[[1]]), is.na(dat[[1]]))
 })
 
-test_that("p-values equal a plain loop over simulated datasets", {
+test_that("p-values and simulated curves equal a plain loop over simulated datasets", {
   skip_on_cran()
   fit  <- if_fit("ord")
   info <- model_info(fit)
@@ -206,18 +228,26 @@ test_that("p-values equal a plain loop over simulated datasets", {
     y  <- as.data.frame(.item_fit_simulate(par, dat)[[1]])
     f  <- lavaan::cfa("visual =~ x1 + x2 + x3", y, ordered = names(y), estimator = "WLSMV")
     # the codes 0, 1, 2 of the data shift expected and observed values alike
-    if_hand(f, plausible_values(f))$q1
+    if_hand_bins(f, plausible_values(f))
   }
   hand <- withr::with_seed(1, {
-    obs <- if_hand(fit, plausible_values(fit))$q1
+    obs <- if_from_bins(if_hand_bins(fit, plausible_values(fit)))$q1
     ref <- furrr::future_map(1:6, loop, .options = furrr::furrr_options(seed = TRUE))
-    (1 + rowSums(do.call(cbind, ref) >= obs)) / 7
+    q1  <- vapply(ref, function(b) if_from_bins(b)$q1, numeric(3))
+    (1 + rowSums(q1 >= obs)) / 7
   })
   res <- if_run(fit, n_sim = 6)
   # No dataset was drawn again, otherwise the loop above would have to do so, too
   expect_identical(sum(attr(res, "lavdiag_item_fit_meta")$redrawn), 0L)
   expect_equal(res$p_value, hand)
   expect_equal(res$p_adjusted, stats::p.adjust(hand, "holm"))
+  # Mean residuals per bin, averaged over the draws
+  sim <- attr(res, "lavdiag_item_fit_bins")$simulated
+  expect_identical(dim(sim), c(6L, 10L, 3L))
+  for (j in c("x1", "x2", "x3")) {
+    curves <- lapply(ref, function(b) with(b[b$item == j, ], tapply(resid, bin, mean)))
+    expect_equal(sim[, , paste0("1:", j)], do.call(rbind, curves), tolerance = 1e-4, ignore_attr = TRUE)
+  }
 })
 
 test_that("groups and missing data: statistics by hand, correction within the group", {
@@ -287,7 +317,7 @@ test_that("item_fit() keeps to the limit on cores and restores the plan", {
   main <- Sys.getpid()
   # Q1 of a replicate is larger than the observed one if it is computed in this process
   local_mocked_bindings(.item_fit_replicate = function(r, job) {
-    list(q1 = rep(if (Sys.getpid() == main) 1e6 else 0, 3), redrawn = 0L)
+    list(q1 = rep(if (Sys.getpid() == main) 1e6 else 0, 3), curves = matrix(0, 10, 3), redrawn = 0L)
   })
   res <- item_fit(if_fit("cont"), n_sim = 1, seed = 1, verbose = FALSE)
   expect_equal(res$p_value, rep(1, 3))

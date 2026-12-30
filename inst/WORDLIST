@@ -6,6 +6,7 @@ Bollen
 Bonferroni
 Brunwasser
 CFA
+CFI
 Chib
 Corrplot
 DWLS
@@ -39,9 +40,11 @@ Psychometrics
 Psychometrika
 RJ
 RMSD
+RMSEA
 RStudio
 Rosseel
 SEs
+SRMR
 Satorra
 Savalei
 Seijo
@@ -50,6 +53,7 @@ Simko
 Slowikowski
 Slurm
 Swineford
+TLI
 ULS
 ULSMV
 WLS
@@ -62,6 +66,7 @@ corrplot
 deduplication
 der
 doi
+equalities
 et
 flexplavaan
 furrr
@@ -88,6 +93,7 @@ parallelly
 polychotomous
 qq
 resid
+semTools
 th
 tibble
 tidyselect

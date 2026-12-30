@@ -42,7 +42,7 @@ models, returning tidy `tibble` outputs ready for plotting or downstream analysi
 * 🔹 **Fit of single items**
   `item_fit()` — a test for every item of whether its responses follow the item curve of the model,
   with p-values from simulated datasets to which the model is fitted again, and the RMSD as the size
-  of the misfit.
+  of the misfit. `item_fit_plot()` shows where an item deviates, with a band from the same datasets.
 
 * 🔹 **Residual diagnostics**
 
@@ -63,12 +63,21 @@ models, returning tidy `tibble` outputs ready for plotting or downstream analysi
   * `modification_plot()` — the largest indices, or the largest standardized expected changes with
     their confidence intervals
 
+* 🔹 **Tests of equality constraints**
+  `constraint_tests()`: a score test for every set of parameters that the model holds equal, for
+  example loadings and intercepts across groups, with p-values corrected for multiple testing and
+  the values that the parameters are expected to have if they were free.
+
 * 🔹 **Interactive plots**
   `hopper_plot()`, `modification_plot()` and `resid_qq()` with `interactive = TRUE` — HTML widgets
   with the names, labels and statistics of a point in a tooltip (needs the package ggiraph).
 
 * 🔹 **Model summaries and estimates**
   `model_info()` and `parameter_estimates()` — consistent schema for metadata and estimates.
+
+* 🔹 **Comparison of models**
+  `compare_fit()`: global fit indices and the largest residual correlations of several models in one
+  table, with the differences from a reference model and chi-square difference tests for nested models.
 
 * 🔹 **CFA visualization**
 
@@ -118,7 +127,9 @@ it <- item_data(fit)
 item_plot(it)
 
 # Test the fit of single items (simulates datasets and fits the model to each of them)
-item_fit(fit, seed = 1)
+fit_items <- item_fit(fit, seed = 1)
+fit_items
+item_fit_plot(fit_items)
 
 # Residual correlation plot
 resid_corrplot(fit, type = "cor.bentler")
