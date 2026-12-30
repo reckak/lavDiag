@@ -28,6 +28,11 @@ test_that("only the residuals are requested from lavaan, and these are plotted",
   }
 })
 
+test_that("models with conditional.x = TRUE are an error that says what to do", {
+  fit <- lavaan::sem("visual =~ x1 + x2 + x3 + x4\nvisual ~ ageyr", .hs_cont(), conditional.x = TRUE)
+  expect_error(resid_corrplot(fit), "Refit the model with `conditional.x = FALSE`")
+})
+
 test_that("fits with bootstrap standard errors can be plotted", {
   fit <- withr::with_seed(1, suppressWarnings(.fit_hs_cont(se = "bootstrap", bootstrap = 5)))
   expect_s3_class(resid_corrplot(fit, record = TRUE), "recordedplot")

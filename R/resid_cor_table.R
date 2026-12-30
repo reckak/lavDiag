@@ -10,6 +10,7 @@
 #' @keywords internal
 #' @noRd
 .resid_cor_table <- function(fit, type, se = TRUE) {
+  .resid_assert_unconditional(fit)
   x <- lavaan::lavResiduals(fit, type = type, se = se, zstat = se, summary = FALSE)
 
   tidy_one <- function(lst) {
@@ -101,4 +102,29 @@
     out |>
       dplyr::arrange(.data$group, dplyr::desc(.data$abs_cor))
   }
+}
+
+#' Error for models fitted with `conditional.x = TRUE`
+#'
+#' For these models `lavaan::lavResiduals()` returns no element `cov`. It has the residuals of
+#' the items given the covariates (`res.cov`) and those of the slopes of the items on the
+#' covariates (`res.slopes`) instead. Whether and how lavDiag should show them is an open
+#' question (`dev/decisions.md`, entry 63 and "Open questions").
+#'
+#' lavaan sets the option to `FALSE` for models without exogenous covariates.
+#' @param fit A fitted `lavaan` object.
+#' @return Invisibly `TRUE`; an error for models with `conditional.x = TRUE`.
+#' @keywords internal
+#' @noRd
+.resid_assert_unconditional <- function(fit) {
+  if (!isTRUE(lavaan::lavInspect(fit, "options")$conditional.x)) return(invisible(TRUE))
+  covariates <- paste(unique(unlist(lavaan::lavNames(fit, "ov.x"))), collapse = ", ")
+  # No call: the user called resid_cor(), hopper_plot(), resid_qq() or resid_corrplot()
+  rlang::abort(c(
+    paste0("Residual correlations are not available for models fitted with `conditional.x = TRUE`, ",
+           "which analyse the items given the covariates (", covariates, ")."),
+    i = "This is the default of lavaan for models with ordinal items and exogenous covariates.",
+    i = paste0("Refit the model with `conditional.x = FALSE`. See \"Models with covariates\" in ",
+               "`?resid_cor`.")
+  ), call = NULL)
 }

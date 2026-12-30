@@ -82,6 +82,24 @@ the residual covariances of \code{type = "raw"}.
 versions of lavDiag listed, are not types of lavaan and never worked. They
 are now an error of lavDiag; use \code{"raw"} for residual covariances.
 
+\strong{Models with covariates}
+
+Models fitted with \code{conditional.x = TRUE} are not supported here, nor in
+\code{\link{resid_corrplot}}, \code{\link{resid_qq}}, \code{\link{hopper_plot}} and
+\code{\link{resid_reference}}. This is the default of lavaan for models with ordinal items
+and exogenous covariates, for example \code{f =~ y1 + y2 + y3} with \code{f ~ age}. Refit such
+a model with \code{conditional.x = FALSE}. The covariates then belong to the analyzed
+variables:
+\itemize{
+\item The residuals include the pairs of an item and a covariate. A large one can point to
+a direct effect of the covariate on the item.
+\item The estimates can differ slightly from those with \code{conditional.x = TRUE}. For
+ordinal items lavaan then also estimates the means and variances of the covariates.
+\item For a covariate with two values, lavaan can warn that the covariance matrix of the
+estimated parameters is not positive definite. The reason is that the variance of
+such a covariate follows from its mean.
+}
+
 \strong{p-values}
 
 \code{p_value} is the two-sided p-value of \code{z} under the standard normal
