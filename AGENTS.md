@@ -37,6 +37,7 @@ comes before new features, speed or code style.
 | `cran-comments.md`, `CRAN-SUBMISSION` | CRAN submission notes | change only during release work |
 | `dev/` | developer docs (not in the built package) | keep in sync with the code |
 | `sources/` | local reference PDFs/books (gitignored & Rbuildignored) | do not track in git; index contents in `dev/sources.md` |
+| `simulation-results/` | raw results of simulation studies, in the main checkout only (gitignored & Rbuildignored) | do not track in git; same subdirectories as in `dev/simulations/` |
 | `scripts/` | maintainer's scratch scripts and old file copies | read for context only; never edit; never treat as the current code |
 | `.github/workflows/` | CI (R CMD check, R-hub) | |
 

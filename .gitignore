@@ -21,3 +21,4 @@ sources/
 # scripts, summary tables and run logs are tracked
 dev/simulations/**/*.rds
 dev/simulations/**/results*_smoke/
+/simulation-results/
