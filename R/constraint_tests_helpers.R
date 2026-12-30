@@ -33,10 +33,20 @@
     cbind(rows[1L], rows[-1L])
   })
   pairs <- do.call(rbind, c(list(matrix(0L, 0L, 2L)), pairs))
-  jac <- matrix(0, nrow(pairs), length(free))
+  list(lhs = pt$plabel[free][pairs[, 1L]], rhs = pt$plabel[free][pairs[, 2L]],
+       jac = .ct_pairs_jac(pairs, length(free)))
+}
+
+#' Derivatives of equalities of two parameters
+#' @param pairs Matrix with two columns, the numbers of the free parameters.
+#' @param n Number of free parameters.
+#' @keywords internal
+#' @noRd
+.ct_pairs_jac <- function(pairs, n) {
+  jac <- matrix(0, nrow(pairs), n)
   jac[cbind(seq_len(nrow(pairs)), pairs[, 1L])] <- 1
   jac[cbind(seq_len(nrow(pairs)), pairs[, 2L])] <- -1
-  list(lhs = pt$plabel[free][pairs[, 1L]], rhs = pt$plabel[free][pairs[, 2L]], jac = jac)
+  jac
 }
 
 #' Sets of parameters that simple equalities hold equal
@@ -46,9 +56,9 @@
 #' @param con List from `.ct_constraints()`.
 #' @param pt Parameter table.
 #' @param free Row numbers of the free parameters in `pt`.
-#' @return A list: `sets`, a list with one element per set, each a list of `rows` (rows of `pt`),
-#'   `con` (numbers of the constraints) and `df` (number of parameters minus 1), in the order of the
-#'   parameter table; and `other`, the numbers of the constraints that are no simple equalities.
+#' @return A list: `sets`, a list with one element per set, each the release of the whole set
+#'   (`.ct_release()`), in the order of the parameter table; and `other`, the numbers of the
+#'   constraints that are no simple equalities.
 #' @keywords internal
 #' @noRd
 .ct_sets <- function(con, pt, free) {
@@ -65,13 +75,36 @@
   con_set <- vapply(which(simple), function(i) set[ends[[i]][1L]], integer(1))
   sets <- lapply(sort(unique(con_set)), function(s) {
     rows <- free[set == s]
-    list(rows = rows, con = which(simple)[con_set == s], df = length(rows) - 1L)
+    .ct_release(rows, con = which(simple)[con_set == s], released = rows)
   })
   list(sets = sets, other = which(!simple))
 }
 
-#' Check the argument `free` and remove the spaces from its parameters
-#' @return `NULL` or a list of character vectors, with the names given by the user.
+#' Release of some members of a set of equal parameters
+#'
+#' Each released member gets its own value, the others stay equal to each other. If all members are
+#' released, the first one can stay where it is, so the degrees of freedom are min(k, n - 1) for k
+#' released ones of n members.
+#' @param rows Members of the set (rows of the parameter table).
+#' @param con Numbers of the constraints of the set.
+#' @param released Released members.
+#' @return A list, the only representation of a release: `rows`, `con`, `released`, `out` (members that leave
+#'   the others), `stay` and `lost` (equalities that stay and that are released, matrices with two
+#'   members per row) and `df`.
+#' @keywords internal
+#' @noRd
+.ct_release <- function(rows, con, released) {
+  out  <- if (all(rows %in% released)) rows[-1L] else rows[rows %in% released]
+  rest <- setdiff(rows, out)
+  list(rows = rows, con = con, released = released, out = out,
+       stay = cbind(rep(rest[1L], length(rest) - 1L), rest[-1L]),
+       lost = cbind(rep(rest[1L], length(out)), out), df = length(out))
+}
+
+#' Check the argument `free` and bring it into one form
+#' @return `NULL` or a list: `names` of the releases (`""` if not given) and `parts`, a data frame with
+#'   the columns `release` (number), `par` (without spaces), `group` (as text, `NA` for all groups)
+#'   and `number` (was the group given as a number?).
 #' @keywords internal
 #' @noRd
 .ct_check_free <- function(free, op) {
@@ -79,50 +112,130 @@
   if (!is.null(op)) {
     rlang::abort("Use either `op` or `free`, not both: each of them chooses the rows of the table.")
   }
-  if (is.character(free)) free <- list(free)
-  ok <- is.list(free) && length(free) > 0L && all(vapply(free, function(x) {
+  if (is.data.frame(free)) {
+    unknown <- setdiff(names(free), c("release", "parameter", "group"))
+    if (length(unknown) > 0L || !"parameter" %in% names(free) || nrow(free) == 0L) {
+      rlang::abort(paste0(
+        "`free` as a table needs at least one row and the column `parameter`; `group` and `release` are ",
+        "optional.", if (length(unknown) > 0L) paste0(" Unknown columns: ", .cf_quote(unknown), ".")
+      ))
+    }
+    par   <- as.list(free$parameter)
+    group <- if ("group" %in% names(free)) as.list(free$group) else rep(list(NA), nrow(free))
+    given <- if ("release" %in% names(free)) free$release else rep("", nrow(free))
+    if (is.list(given)) rlang::abort("The column `release` of `free` must contain one name per row.")
+    given <- as.character(given)
+    given[is.na(given)] <- ""
+    # rows with the same name are one release
+    key <- ifelse(given == "", paste0("row ", seq_along(given)), paste0("name ", given))
+    release <- match(key, unique(key))
+    given   <- given[!duplicated(key)]
+  } else {
+    par     <- if (is.character(free)) list(free) else free
+    group   <- rep(list(NA), length(par))
+    release <- seq_along(par)
+    given   <- if (is.null(names(par))) rep("", length(par)) else names(par)
+    given[is.na(given)] <- ""
+  }
+
+  ok <- is.list(par) && length(par) > 0L && all(vapply(par, function(x) {
     is.character(x) && length(x) > 0L && !anyNA(x) && all(grepl("\\S", x))
   }, logical(1)))
   if (!ok) {
     rlang::abort(paste0(
-      "`free` must be a character vector of parameters or a list of such vectors, one per release, ",
-      "for example free = list(c(\"x3 ~ 1\", \"x7 ~ 1\"), \"visual =~ x3\")."
+      "`free` must be a character vector of parameters, a list of such vectors, one per release, ",
+      "for example free = list(c(\"x3 ~ 1\", \"x7 ~ 1\"), \"visual =~ x3\"), or a table with such ",
+      "vectors in the column `parameter`."
     ))
   }
-  lapply(free, function(x) gsub("\\s+", "", x))
+  group <- lapply(group, function(x) if (is.null(x)) NA else if (is.factor(x)) as.character(x) else x)
+  ok <- vapply(group, function(x) {
+    identical(is.na(x), TRUE) || ((is.character(x) || is.numeric(x)) && length(x) > 0L && !anyNA(x))
+  }, logical(1))
+  if (!all(ok)) {
+    rlang::abort("The column `group` of `free` must contain labels or numbers of groups, or NA for all groups.")
+  }
+  parts <- Map(function(release, par, group) {
+    cbind(expand.grid(par = gsub("\\s+", "", par), group = as.character(group), stringsAsFactors = FALSE),
+          release = release, number = is.numeric(group))
+  }, release, par, group)
+  list(names = given, parts = do.call(rbind, parts))
 }
 
-#' Join the sets of parameters that the user releases together
+#' Numbers of the groups in the column `group` of `free`
+#' @param group,number Columns of `parts`, see `.ct_check_free()`.
+#' @param labels Labels of the groups of the model; one empty label for a single group.
+#' @return Integer vector, `NA` for all groups.
+#' @keywords internal
+#' @noRd
+.ct_free_groups <- function(group, number, labels) {
+  given <- !is.na(group)
+  if (!any(given)) return(rep(NA_integer_, length(group)))
+  if (length(labels) == 1L) {
+    rlang::abort("`free` names groups, but the model has only one. Leave out the column `group`.")
+  }
+  gid <- match(group, labels)
+  # a number is the position of the group, unless the labels are numbers themselves
+  if (anyNA(suppressWarnings(as.numeric(labels)))) {
+    gid[number] <- match(group[number], seq_along(labels))
+  }
+  unknown <- given & is.na(gid)
+  if (any(unknown)) {
+    rlang::abort(paste0("`free` has groups that are not in the model: ", .ct_list(unique(group[unknown])),
+                        ". Groups of the model: ", .ct_list(labels, 10L), "."))
+  }
+  gid
+}
+
+#' Releases that the user defines
 #' @param free List from `.ct_check_free()`.
 #' @param sets `sets` from `.ct_sets()`.
 #' @param pt Parameter table.
-#' @return Named list with one element per release, in the form of `sets`. The names are those of
-#'   `free`, otherwise the parameters.
+#' @param labels Labels of the groups, see `.ct_free_groups()`.
+#' @return Named list of releases as from `.ct_release()`, but over all sets that a release touches. The
+#'   names are those of `free`, otherwise the parameters, with the groups if they were given.
 #' @keywords internal
 #' @noRd
-.ct_releases <- function(free, sets, pt) {
+.ct_releases <- function(free, sets, pt, labels) {
+  parts <- free$parts
+  gid   <- .ct_free_groups(parts$group, parts$number, labels)
   rows  <- unlist(lapply(sets, `[[`, "rows"))
-  known <- data.frame(par = paste0(pt$lhs, pt$op, pt$rhs)[rows],
+  known <- data.frame(row = rows, par = paste0(pt$lhs, pt$op, pt$rhs)[rows], gid = pt$group[rows],
                       set = rep(seq_along(sets), lengths(lapply(sets, `[[`, "rows"))))
   # A covariance has two names
   name <- c(known$par, ifelse(pt$op == "~~", paste0(pt$rhs, pt$op, pt$lhs), NA)[rows])
-  unknown <- setdiff(unlist(free), name)
-  if (length(unknown) > 0L) {
+  par  <- rep(known$par, 2L)[match(parts$par, name)]
+  where <- function(gid) ifelse(is.na(gid), "", paste0(".", labels[gid]))
+  if (anyNA(par)) {
     rlang::abort(paste0(
-      "`free` has parameters that the model does not hold equal: ", .ct_list(unknown),
+      "`free` has parameters that the model does not hold equal: ", .ct_list(unique(parts$par[is.na(par)])),
       ". Parameters that can be released: ", .ct_list(unique(known$par), 10L), "."
     ))
   }
-  given <- if (is.null(names(free))) rep("", length(free)) else names(free)
-  out <- lapply(free, function(x) {
-    x <- unique(rep(known$par, 2L)[match(x, name)])
-    # all sets with one of the parameters, in the order given by the user
-    picked <- sets[unique(unlist(lapply(x, function(p) known$set[known$par == p])))]
-    list(rows = unlist(lapply(picked, `[[`, "rows")), con = unlist(lapply(picked, `[[`, "con")),
-         df = sum(vapply(picked, `[[`, integer(1), "df")), label = paste(x, collapse = " + "))
+  members <- lapply(seq_along(par), function(i) {
+    which(known$par == par[i] & (is.na(gid[i]) | known$gid == gid[i]))
   })
-  label <- vapply(out, `[[`, character(1), "label")
-  stats::setNames(out, ifelse(is.na(given) | given == "", label, given))
+  label   <- paste0(par, where(gid))
+  missing <- lengths(members) == 0L
+  if (any(missing)) {
+    rlang::abort(paste0("`free` has parameters that the model does not hold equal in the named group: ",
+                        .ct_list(unique(label[missing])), "."))
+  }
+
+  out <- lapply(seq_along(free$names), function(k) {
+    picked <- unique(unlist(members[parts$release == k]))
+    # the sets in the order given by the user
+    one <- lapply(unique(known$set[picked]), function(s) {
+      .ct_release(sets[[s]]$rows, sets[[s]]$con, released = known$row[picked[known$set[picked] == s]])
+    })
+    join <- function(what, by = c) do.call(by, lapply(one, `[[`, what))
+    list(rows = join("rows"), con = join("con"), released = join("released"), out = join("out"),
+         stay = join("stay", rbind), lost = join("lost", rbind), df = sum(join("df")))
+  })
+  auto <- vapply(seq_along(out), function(k) {
+    paste(unique(label[parts$release == k]), collapse = " + ")
+  }, character(1))
+  stats::setNames(out, ifelse(free$names == "", auto, free$names))
 }
 
 #' Score statistic, rank and identification with some constraints in place
@@ -220,10 +333,12 @@
   }
 }
 
-#' Score test and expected values of every set
+#' Score test and expected values of every release
 #'
-#' Each element of `sets` is released alone: `release` of `lavaan::lavTestScore()` gets all its constraints, so
-#' the test is joint and the expected parameter values belong to this release only.
+#' Each element of `sets` is released alone: `release` of `lavaan::lavTestScore()` gets all its
+#' constraints, so the test is joint and the expected parameter values belong to this release only.
+#' If some members of a set stay equal, lavaan first gets the constraints in another form, see
+#' `.ct_rewritten()`.
 #'
 #' lavaan counts the released constraints as degrees of freedom. It can hold the same equality
 #' twice, for example with `effect.coding` and `group.equal = "intercepts"`. The statistic is
@@ -236,15 +351,15 @@
 #' too large. With variables on very different scales lavaan inverts the information
 #' inaccurately without saying so (same statistic for all sets); then the two values differ.
 #' @param fit A fitted lavaan object.
-#' @param sets List of sets from `.ct_sets()` or of joint releases from `.ct_releases()`.
+#' @param pt Its parameter table.
+#' @param sets List of releases from `.ct_sets()` or `.ct_releases()`.
 #' @param jac Derivatives of all constraints.
-#' @return A list: `status` of each set, `x2`, `scaled` (is `x2` the scaled statistic?) and `epv`
-#'   (list with one vector per set, `NULL` without a test). The status is `"ok"`, `"implied"` (the
+#' @return A list: `status` of each release, `x2`, `scaled` (is `x2` the scaled statistic?) and `epv`
+#'   (list with one vector per release, `NULL` without a test). The status is `"ok"`, `"implied"` (the
 #'   other constraints still imply an equality of the set), `"unidentified"` or `"inaccurate"`.
 #' @keywords internal
 #' @noRd
-.ct_scores <- function(fit, sets, jac) {
-  op      <- lavaan::parTable(fit)$op
+.ct_scores <- function(fit, pt, sets, jac) {
   options <- lavaan::lavInspect(fit, "options")
   n       <- lavaan::lavInspect(fit, "ntotal")
   # the information matrix and the factor of lavTestScore()
@@ -262,13 +377,15 @@
     ))
   }
 
+  free  <- which(pt$free > 0L)
+  jac_of <- function(pairs) .ct_pairs_jac(matrix(match(pairs, free), ncol = 2L), length(free))
   out <- list(status = rep("ok", length(sets)), x2 = rep(NA_real_, length(sets)),
               scaled = FALSE, epv = vector("list", length(sets)))
   for (i in seq_along(sets)) {
-    released <- sets[[i]]$con
-    df   <- sets[[i]]$df
-    rest <- .ct_released(jac[-released, , drop = FALSE], score, info, n)
-    if (full[["rank"]] - rest[["rank"]] < df) {
+    set  <- sets[[i]]
+    left <- rbind(jac[-set$con, , drop = FALSE], jac_of(set$stay))
+    rest <- .ct_released(left, score, info, n)
+    if (full[["rank"]] - rest[["rank"]] < set$df) {
       out$status[i] <- "implied"
       next
     }
@@ -276,7 +393,14 @@
       out$status[i] <- "unidentified"
       next
     }
-    res <- lavaan::lavTestScore(fit, release = released, univariate = FALSE, epc = TRUE,
+    if (nrow(set$stay) == 0L) {
+      model    <- fit
+      released <- set$con
+    } else {
+      model    <- .ct_rewritten(fit, pt, rbind(left, jac_of(set$lost)))
+      released <- nrow(left) + seq_len(set$df)
+    }
+    res <- lavaan::lavTestScore(model, release = released, univariate = FALSE, epc = TRUE,
                                 standardized = FALSE)
     x2 <- stats::setNames(res$test$X2, res$test$test)
     if (!isTRUE(abs(x2[["score"]] - rest[["x2"]]) <= 0.001 * max(1, rest[["x2"]]))) {
@@ -284,12 +408,39 @@
       next
     }
     out$scaled <- "score.scaled" %in% names(x2)
-    out$x2[i] <- if (out$scaled) x2[["score.scaled"]] * df / length(released) else x2[["score"]]
+    out$x2[i] <- if (out$scaled) x2[["score.scaled"]] * set$df / length(released) else x2[["score"]]
     # `epc` has the rows of the parameter table without constraints and defined parameters
-    rows <- match(sets[[i]]$rows, which(!op %in% c("==", ":=")))
+    rows <- match(set$rows, which(!pt$op %in% c("==", ":=")))
     out$epv[[i]] <- res$epc$epv[rows]
   }
   out
+}
+
+#' The same fitted model with its constraints in another form
+#'
+#' lavaan ties all members of a set to the first one, a == b and a == c. No row of these can be dropped
+#' to release a and keep b == c. With b == c and b == a the model is the same, and the release
+#' of a is one row. Estimates, scores and information do not depend on the form of the constraints, so
+#' the fit is not computed again; only what `lavaan::lavTestScore()` reads is replaced: the
+#' matrix of the derivatives and one row `==` per constraint in the parameter table. Names in these
+#' rows are only used in printed output. `.ct_scores()` compares the statistic with its own one, so
+#' a version of lavaan that reads something else would be noticed.
+#' @param fit A fitted lavaan object.
+#' @param pt Its parameter table.
+#' @param jac Derivatives of the constraints in the new form.
+#' @keywords internal
+#' @noRd
+.ct_rewritten <- function(fit, pt, jac) {
+  keep <- which(pt$op != "==")
+  new  <- pt[c(keep, rep(keep[1L], nrow(jac))), , drop = FALSE]
+  row  <- length(keep) + seq_len(nrow(jac))
+  new$op[row] <- "=="
+  new[row, c("lhs", "rhs", "label", "plabel")] <- ""
+  new[row, c("free", "block", "group")] <- 0L
+  new$id <- seq_len(nrow(new))
+  fit@ParTable <- as.list(new)
+  fit@Model@ceq.JAC <- jac
+  fit
 }
 
 #' Warnings about sets without a test
@@ -341,26 +492,31 @@
 
 #' Parameter table without the equalities of a release
 #'
-#' * With rows `==`, those of the release are removed. With `ceq.simple = TRUE` equal
-#'   parameters share a number in `free` instead; all but the first of each set get an own number, and
+#' * With rows `==`, those of the sets are replaced by the equalities that stay. With `ceq.simple = TRUE`
+#'   equal parameters share a number in `free` instead; those that leave a set get an own number, and
 #'   the numbers are again those of lavaan, 1, 2, ... in the order of the rows.
 #' * A label stays with the first parameter that has it. `lavaan::lavaan()` does not derive equalities
 #'   from labels of a parameter table, but other constraints such as `b == 2*a` need the label, and
 #'   lavaan takes it for the first parameter, as in the score test.
 #' * The estimates stay in the table, because lavaan then starts from them.
 #' @param pt Parameter table of the fit.
-#' @param set One element of `.ct_sets()` or `.ct_releases()`.
+#' @param set A release, see `.ct_release()`.
 #' @keywords internal
 #' @noRd
 .ct_released_table <- function(pt, set) {
-  rows <- set$rows
-  pt$label[rows[duplicated(pt$label[rows])]] <- ""
+  pt$label[set$rows[duplicated(pt$label[set$rows])]] <- ""
   pt$se <- NULL
   eq <- which(pt$op == "==")
-  if (length(eq) > 0L) return(pt[-eq[set$con], , drop = FALSE])
-  own <- rows[duplicated(pt$free[rows])]
-  id  <- pt$free
-  id[own] <- max(id) + seq_along(own)
+  if (length(eq) > 0L) {
+    # there are always more rows of the sets than equalities that stay
+    old  <- eq[set$con]
+    used <- old[seq_len(nrow(set$stay))]
+    pt$lhs[used] <- pt$plabel[set$stay[, 1L]]
+    pt$rhs[used] <- pt$plabel[set$stay[, 2L]]
+    return(pt[-setdiff(old, used), , drop = FALSE])
+  }
+  id <- pt$free
+  id[set$out] <- max(id) + seq_along(set$out)
   is_free <- id > 0L
   pt$free[is_free] <- match(id[is_free], unique(id[is_free]))
   pt
@@ -387,7 +543,7 @@
 #' Data, sample statistics and the saturated model are those of `fit`, so only the constraints differ.
 #' @param fit A fitted lavaan object.
 #' @param pt Its parameter table.
-#' @param set One element of `.ct_sets()` or `.ct_releases()`.
+#' @param set A release, see `.ct_release()`.
 #' @param options List from `.ct_refit_options()`.
 #' @param test Compute the chi-square difference test?
 #' @return A list: `est` (estimates of the released parameters), `value` (statistic, degrees of freedom and

@@ -371,9 +371,15 @@
 
 #' Chi-square difference test of two nested models
 #'
-#' If the scaled test fails, for example because its scaling factor is negative, lavaan returns the
-#' unscaled test with a warning. That is another test than the one of the other rows, and with
-#' `"WLSMV"` it has no chi-square distribution, so it counts as not computed.
+#' For the tests of MLR and MLM, `lavTestLRT()` uses the method `"satorra.bentler.2001"` by default. It
+#' computes the scaling factor from those of the two models, which is unstable (`dev/decisions.md`,
+#' entry 67). `"satorra.2000"` computes it for the difference itself, as lavaan does by default for WLSMV;
+#' the statistic is scaled and shifted, which is the same as scaled for one degree of freedom. All
+#' other fits keep lavaan's default.
+#'
+#' If the scaled test fails, lavaan returns the unscaled test with a warning. That is another test than
+#' the one of the other rows, and with `"WLSMV"` it has no chi-square distribution, so it counts as not
+#' computed. There is no second attempt with another method.
 #' @param pair Named list of two nested fits.
 #' @param scaled Do the models have a scaled test?
 #' @return A list: `value` (statistic, degrees of freedom and p-value, or `NULL`) and `text` (the
@@ -381,7 +387,11 @@
 #' @keywords internal
 #' @noRd
 .cf_lrt <- function(pair, scaled) {
+  # the rule by which lavaan 0.7-4 chooses "satorra.bentler.2001"
+  sb2001 <- lavaan::lavInspect(pair[[1L]], "options")$estimator != "PML" &&
+    .cf_test_name(pair[[1L]]) %in% c("satorra.bentler", "yuan.bentler", "yuan.bentler.mplus")
   lrt <- .cf_try(lavaan::lavTestLRT(pair[[1L]], pair[[2L]], check_nested = FALSE,
+                                    method = if (sb2001) "satorra.2000" else "default",
                                     model_names = names(pair)))
   ok <- is.null(lrt$error) && identical(attr(lrt$value, "scaled"), scaled)
   value <- if (ok) as.numeric(unlist(lrt$value[2L, c("Chisq diff", "Df diff", "Pr(>Chisq)")]))

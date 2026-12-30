@@ -1863,17 +1863,36 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
 ### 67. `constraint_tests()`: `free` for joint releases and `refit` for the refitted models
 
 - **Date:** 2026-12-30.
-- **Decision:** two new arguments. `free` is a list of releases; each element is one joint release of all sets
-  that contain its parameters, with one score test. `refit = TRUE` also fits the model without the
+- **Decision:** two new arguments. `free` contains releases, each with one joint score test: as a vector or list
+  for all groups, or as a data frame with the columns `parameter`, `group` and `release` for single groups. Every
+  released parameter gets its own value in every group named for it, and the other members of its set stay
+  equal to each other. With k of n members released, df = min(k, n - 1) for this set, and the df of a
+  release is the sum over its sets. `refit = TRUE` also fits the model without the
   equalities of each row and appends the chi-square difference test and the estimates of that model. The
   defaults (`free = NULL`, `refit = FALSE`) change nothing.
+
+  The scaled difference test of MLR and MLM fits uses the method `"satorra.2000"` of `lavTestLRT()` here and in
+  `compare_fit()`, with lavaan's defaults for its other arguments (`scaled_shifted = TRUE`,
+  `a_method = "delta"`). Fits with other tests keep lavaan's default.
 - **Why:** the score test and the expected values extrapolate from the fitted model and can be far from the
   refitted one (3.19 and 8.62, entry 61). Until now users had to refit the models themselves. Sets that
-  belong together, such as two intercepts, could only be tested one at a time.
+  belong together, such as two intercepts, could only be tested one at a time. The rule for the released
+  members is the same for groups and for parameters with one label. An earlier version of the same pull
+  request released whole sets, which can express neither one group of three nor one of three loadings.
+  Method of the difference test: lavaan's default for MLR and MLM, `"satorra.bentler.2001"`, computes the
+  scaling factor as (d0 c0 - d1 c1) / (d0 - d1). If few parameters of a large model are released, small
+  differences between c0 and c1 are multiplied by a large number, so the factor can be close to zero or
+  negative.
 - **Details of the implementation**, chosen by the implementer:
-  - A parameter in `free` stands for every set that contains it, in all groups. `free` and `op` together are an
-    error, because both choose the rows.
-  - With `free`, the column `release` replaces `lhs`, `op` and `rhs`, and `est` is a list column.
+  - The rule for the released members.
+  - `free` and `op` together are an error, because both choose the rows.
+  - With `free`, the column `release` replaces `lhs`, `op` and `rhs`, and `est` is a list column. `est`, `epv` and
+    `est_refit` contain all members of the sets, so that the released value stands next to the common one.
+  - Rows of the table with the same name in `release` are one release, so different parameters can be
+    released in different groups. A number in `group` is a position, or a label if the labels are numbers.
+  - If members of a set stay equal, `lavTestScore()` gets the constraints of the fit in an equivalent form.
+    This replaces two parts of the fitted object, its matrix of constraints and the rows `==`. The own
+    computation of the unscaled statistic (entry 61) checks the result at run time.
   - The model is refitted from the parameter table, options and sample statistics of the fit, not from the
     call of the user, whose objects may have changed. lavaan starts from the estimates of the fit.
   - A release without identification, or one that other constraints still imply, is not refitted. One with an
@@ -1889,17 +1908,31 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
     keep their order;
   - return the refitted models. Rejected: the table would hold large objects; `group.partial` gives the
     model;
-  - releases in single groups of a set. Left for later;
+  - two nested lists for groups and parameters. Rejected: `list("Pasteur", "x3 ~ 1")` would be read as two
+    releases;
+  - fit the model again with the constraints in the other form, without optimizing. Not needed: the estimates,
+    scores and information are the same, and standard errors or a bootstrap would be computed again;
+  - lavaan's default method for the difference test, so that the result is that of
+    `lavTestLRT(fit1, fit2)`. Rejected: see above. The help pages give the call with the same result;
+  - lavaan's default if `"satorra.2000"` cannot be computed. Rejected: the method would differ between rows;
   - a column for the degrees of freedom of the difference test. Not added: they equal `df` for all
     estimators that were tried except PML, for which lavaan estimates them. The help page says so.
 - **Consequences:** one more fit of the model per row. The results can differ in the last digits from those of
-  a model fitted with `group.partial`, because the starting values differ.
+  a model fitted with `group.partial`, because the starting values differ. MLR fits with both a cluster variable
+  and sampling weights have no difference test, because lavaan 0.7-4 cannot compute `"satorra.2000"` for them;
+  its default method could.
 - **Evidence:** `test-constraint_tests.R`: the joint score test against `lavTestScore(release = )`; difference
   test and estimates against models fitted with `group.partial` or other labels for ML, MLR and WLSMV;
+  the release of each of three groups against models with labels, and against `lavTestScore()` with the group
+  in the last place, for ML and MLR; one of three parameters with the same label;
   a label that another constraint uses; `ceq.simple = TRUE`; a joint release that is not identified although
-  its parts are; no convergence; negative variances; variables on very different scales. No simulation study was
-  run.
-- **Decided by:** the maintainer (2026-12-30: arguments `refit` and `free`); the implementer (rest).
+  its parts are; no convergence; negative variances; variables on very different scales. Method of the
+  difference test: `dev/simulations/scaled-difference-test/README.md` (correct models, MLR, three groups of 100
+  cases, level .05). With heavy-tailed data the default method rejected .097 with one degree of freedom and
+  .204 with 12 (equal against free loadings), `"satorra.2000"` .058 and .037. With normal data all rates are near
+  the level.
+- **Decided by:** the maintainer (2026-12-30: arguments `refit` and `free`; groups in `free`, given as a table;
+  method of the difference test); the implementer (rest).
 
 ## Fit of single items
 
@@ -2100,6 +2133,8 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
     `x2 ~ x1 + x3`, two equivalent models, differs unless `fixed.x = FALSE`.
   - Nesting is checked with `lavaan::lavTestNET()`. Not nested or equivalent: no test, no warning. Undecided:
     `NA` with the reason of lavaan.
+  - The method of the scaled difference test for MLR and MLM fits is `"satorra.2000"`, not lavaan's default
+    (entry 67).
   - If the scaled difference test cannot be computed, the test is `NA` with the message of lavaan. The same
     holds for ULS and DWLS without a scaled test, as in `modification_indices()`.
   - `sam()` and blavaan fits are errors: lavaan computes the fit measures and residuals of `sam()` fits for the
@@ -2119,7 +2154,7 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
   `conditional.x = TRUE` the columns of the local fit were `NA` until entry 65.
 - **Evidence:** `test-compare_fit.R`: values against `fitMeasures()`, `lavTestLRT()` and `resid_cor()` for ML,
   MLR and WLSMV; both orders of the models; the two regressions with and without `fixed.x`; the errors; a dataset
-  with a negative scaling factor. No simulation study was run.
+  with a negative scaling factor by lavaan's default method. No simulation study was run.
 - **Decided by:** the maintainer (interface, 2026-12-30); the implementer (rest).
 
 ## Dependencies

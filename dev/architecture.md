@@ -115,7 +115,7 @@ fitted lavaan model (fit)
 +-- constraint_tests(fit) ...................... lavaan::lavTestScore() for each set of equal
 |     |                                          parameters: x2, p-values, expected values
 |     +-- .ct_constraints(), .ct_sets()   constraints of lavaan, joined to sets
-|     +-- .ct_releases()                  `free`: sets joined to the releases of the user
+|     +-- .ct_check_free(), .ct_releases()  `free`: releases of the user over one or several sets
 |     +-- .ct_scores()                    test of each set; .ct_released(): rank, identification
 |                                         and an own computation of the statistic as a check
 |     +-- .ct_refits()                    refit = TRUE: .ct_refit() for each row, difference test
@@ -1055,6 +1055,7 @@ to `item_fit_plot()`, which is always static. `p$labels$caption` is an ordinary 
 `rhs`, `groups` (multi-group models only), `x2`, `df`, `p_value`, `p_adjusted`, `est` and the list
 column `epv`, ordered by p-value, `NA` last (`dev/decisions.md`, entry 61). With `free`, one row per
 release: `release` replaces `lhs`, `op` and `rhs`, and `est` is a list column with the names of `epv`.
+`groups` then lists the groups in which parameters are released.
 `refit = TRUE` appends `x2_refit`, `p_refit`, `p_refit_adjusted` and the list column `est_refit`; it
 changes neither the other columns nor the order of the rows (entry 67).
 
@@ -1083,13 +1084,23 @@ changes neither the other columns nor the order of the rows (entry 67).
   With all constraints in place, the statistic has to be zero. It is not if an estimate is at a
   bound. `lavTestScore()` would then add the same amount to every test, so the function stops.
 - **No chi-square distribution.** `.score_not_chisq()` is shared with `modification_indices()`. `epv` stays.
-- **Joint releases.** `.ct_releases()` joins the sets that contain the parameters of one element of `free`
-  to an object of the same form as a set: `rows`, `con` and `df`, the sum of (size - 1). Everything
-  after it, the checks included, works on these objects and does not know whether they are one set or several.
+- **Releases.** `.ct_release()` describes the release of some members of a set, and this is the only
+  representation: `rows` and `con` (all members and constraints of the set), `released`, `out` (members that
+  leave the others), `stay` and `lost` (equalities of two members that stay and that are released) and
+  `df`. With k of n members released, `df` is min(k, n - 1): if all are released, the first one is not in
+  `out`. Without `free`, `.ct_sets()` releases whole sets. `.ct_check_free()` brings a vector, list or data
+  frame into one table, and `.ct_releases()` joins the releases of all sets that one release touches.
+- **Constraints in another form.** lavaan ties all members of a set to the first one, so no row can be dropped
+  to release the first one alone. If a set keeps equal members, `.ct_rewritten()` gives `lavTestScore()` the
+  same fit with an equivalent matrix of constraints: the other constraints, `stay`, `lost`. It
+  replaces `Model@ceq.JAC` and the rows `==` in `ParTable`, which are all that `lavTestScore()` of lavaan 0.7-4
+  reads about the constraints. Estimates, scores, information and options do not depend on their form,
+  so nothing is fitted or bootstrapped again. This works in the same way for `ceq.simple = TRUE` and for
+  repeated constraints.
 - **Refit.** `.ct_refit()` calls `lavaan::lavaan()` with the parameter table of the fit (`slot_par_table`), its
   options, data, sample statistics, cache and saturated model. `.ct_released_table()` changes the table:
-  - the rows `==` of the release are removed; with `ceq.simple = TRUE` its parameters get own numbers in
-    `free`, and the numbers are 1, 2, ... again in the order of the rows;
+  - the rows `==` of the sets are replaced by the equalities `stay`; with `ceq.simple = TRUE` the parameters
+    `out` get own numbers in `free`, and the numbers are 1, 2, ... again in the order of the rows;
   - a label stays with the first parameter that has it. lavaan makes no equalities from the labels of a
     parameter table, but it needs the label for constraints such as `b == 2*a`, where it means the
     first parameter, as in the score test;
@@ -1507,8 +1518,12 @@ columns in snake_case without dots (`dev/decisions.md`, entry 62).
 - **Nesting.** Element `[i, j]` of `lavTestNET()$nested` says whether model i is nested in model j. lavaan
   orders the models by degrees of freedom and fills only the row of the model with more of them, or
   both directions if they have the same number. `.cf_nested()` reads these elements by name.
-- **Test of the difference.** `lavTestLRT(check_nested = FALSE)` for each pair. If the scaled test fails, for
-  example with a negative scaling factor, lavaan returns the unscaled one with a warning;
+- **Test of the difference.** `lavTestLRT(check_nested = FALSE)` for each pair, in `.cf_lrt()`, which
+  `constraint_tests(refit = TRUE)` also uses. Where lavaan would choose `"satorra.bentler.2001"` (first scaled test
+  `satorra.bentler`, `yuan.bentler` or `yuan.bentler.mplus`, not PML), the method is `"satorra.2000"`
+  (`dev/decisions.md`, entry 67); `scaled_shifted = TRUE` and `a_method = "delta"` are lavaan's defaults.
+  lavaan 0.7-4 has no such test for clustered data with sampling weights. If the scaled test fails,
+  lavaan stops or returns the unscaled one with a warning;
   `.cf_lrt()` sees this in the attribute `scaled` and returns no test. ULS and DWLS fits without a scaled
   test get none either: `lavTestLRT()` would refer their statistic to a chi-square distribution that
   it does not have.

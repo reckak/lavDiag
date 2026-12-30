@@ -16,11 +16,10 @@ ct_fit <- function(name) {
 }
 
 # Three groups in a given order: the first one is the reference
-ct_three <- function(labels, ...) {
+ct_three <- function(labels, model = .model_hs_ord, ...) {
   d <- .hs_cont()
   d$g <- ifelse(d$school == "Pasteur", "a", ifelse(d$sex == 1, "b", "c"))
-  lavaan::cfa(.model_hs_ord, data = d, group = "g", group.label = labels,
-              group.equal = "loadings", ...)
+  lavaan::cfa(model, data = d, group = "g", group.label = labels, group.equal = "loadings", ...)
 }
 
 ct_par <- function(x) paste0(x$lhs, x$op, x$rhs)
@@ -38,8 +37,8 @@ expect_uni_tests <- function(fit, x2, p) {
 }
 
 # One row of constraint_tests(refit = TRUE) against a model that was fitted on its own
-expect_refit <- function(r, fit, released, tolerance = 1e-4) {
-  lrt <- lavaan::lavTestLRT(fit, released)
+expect_refit <- function(r, fit, released, tolerance = 1e-4, method = "default") {
+  lrt <- lavaan::lavTestLRT(fit, released, method = method)
   expect_equal(r$x2_refit, lrt[["Chisq diff"]][2], tolerance = tolerance)
   expect_equal(r$p_refit, lrt[["Pr(>Chisq)"]][2], tolerance = 10 * tolerance)
   expect_equal(as.numeric(r$df), lrt[["Df diff"]][2])
@@ -112,9 +111,9 @@ test_that("the table is a plain tibble in the documented order", {
                tolerance = 1e-3)
 })
 
-test_that("`free` chooses whole sets, by any of their parameters", {
+test_that("`free` names the releases and finds the parameters in the sets", {
   skip_on_cran()
-  # both parameters are in the same set; its name comes from the list
+  # a set of two parameters: releasing one is the same as releasing both. A name from the list
   one <- constraint_tests(ct_fit("labels"), free = list(both = c("visual=~x3", "visual =~x2"), "visual=~x2"))
   expect_identical(one$release, c("both", "visual=~x2"))
   expect_identical(one$df, c(1L, 1L))
@@ -129,12 +128,113 @@ test_that("`free` chooses whole sets, by any of their parameters", {
   expect_equal(r$p_adjusted, stats::p.adjust(r$p_value, "holm"), tolerance = 1e-12)
 })
 
+test_that("one of three groups is released and the others stay equal", {
+  skip_on_cran()
+  groups <- c("a", "b", "c")
+  free <- tibble::tibble(parameter = "textual =~ x5", group = groups)
+  labels <- c(a = "q, p, p", b = "p, q, p", c = "p, p, q")
+  check <- function(fit, free, ..., method = "default") {
+    r <- constraint_tests(fit, free = free, refit = TRUE)
+    r <- r[order(r$groups), ]
+    expect_identical(r$release, paste0("textual=~x5.", free$group))
+    expect_identical(r$df, rep(1L, nrow(r)))
+    for (i in seq_len(nrow(r))) {
+      g <- r$groups[i]
+      # with the group in the last place, lavaan has a constraint of its own for it
+      last <- if (g == "c") fit else ct_three(c(setdiff(groups, g), g), ...)
+      pt <- lavaan::parTable(last)
+      row <- which(pt$rhs[pt$op == "=="] == pt$plabel[ct_par(pt) == "textual=~x5"][3])
+      score <- lavaan::lavTestScore(last, release = row, univariate = FALSE)$test
+      expect_equal(r$x2[i], score$X2[min(2, nrow(score))], tolerance = 1e-4)
+      own <- ct_three(groups, sub("x5", paste0("c(", labels[[g]], ")*x5"), .model_hs_ord), ...)
+      expect_refit(r[i, ], fit, own, tolerance = 1e-3, method = method)
+      expect_equal(unname(r$est_refit[[i]]), ct_est(own, "textual=~x5"), tolerance = 1e-3)
+      # the other two groups keep one value
+      expect_equal(diff(r$epv[[i]][setdiff(groups, g)]), 0, ignore_attr = TRUE, tolerance = 1e-6)
+    }
+    r
+  }
+  r <- check(ct_fit("three"), free)
+  check(ct_three(groups, estimator = "MLR"), free[1, ], estimator = "MLR", method = "satorra.2000")
+
+  # groups by number; constraints that lavaan stores without rows in the parameter table
+  by_number <- constraint_tests(ct_fit("three"), free = transform(free, group = 1:3))
+  expect_identical(by_number[order(by_number$groups), ], r[names(by_number)])
+  simple <- constraint_tests(ct_three(groups, ceq.simple = TRUE), free = free[1, ], refit = TRUE)
+  not_adjusted <- setdiff(names(r), c("p_adjusted", "p_refit_adjusted"))
+  expect_equal(simple[not_adjusted], r[1, not_adjusted], tolerance = 1e-3)
+  # all but one group: the whole set, as without `free`
+  two <- constraint_tests(ct_fit("three"), free = tibble::tibble(parameter = "textual =~ x5", group = list(2:3)))
+  all <- constraint_tests(ct_fit("three"))
+  expect_identical(two[c("groups", "df")], tibble::tibble(groups = "b, c", df = 2L))
+  expect_equal(two$x2, all$x2[ct_par(all) == "textual=~x5"], tolerance = 1e-10)
+})
+
+test_that("a table: joint release of different parameters in different groups", {
+  skip_on_cran()
+  groups <- c("a", "b", "c")
+  free <- tibble::tribble(
+    ~release, ~parameter,                         ~group,
+    "joint",  "visual =~ x3",                     "a",
+    "joint",  c("textual =~ x5", "speed =~ x8"),  c("b", "c"),
+    NA,       "visual =~ x2",                     "c"
+  )
+  fit <- ct_fit("three")
+  r <- constraint_tests(fit, free = free, refit = TRUE)
+  expect_setequal(r$release, c("joint", "visual=~x2.c"))
+  r <- r[r$release == "joint", ]
+  own <- ct_three(groups, "visual =~ x1 + x2 + c(q, p, p)*x3\ntextual =~ x4 + c(r, s, t)*x5 + x6
+                           speed =~ x7 + c(u, v, w)*x8 + x9")
+  expect_refit(r, fit, own)
+  expect_identical(r$df, 5L)
+  par <- c("visual=~x3", "textual=~x5", "speed=~x8")
+  expect_named(r$est_refit[[1]], paste0(rep(par, each = 3), ".", groups))
+  expect_equal(unname(r$est_refit[[1]]), ct_est(own, par), tolerance = 1e-4)
+})
+
+test_that("some parameters of a set within one group are released", {
+  skip_on_cran()
+  model <- "visual =~ x1 + %s*x2 + %s*x3\ntextual =~ x4 + %s*x5 + x6"
+  fit <- .fit_hs_cont(sprintf(model, "a", "a", "a"))
+  # the first member is the one that lavaan ties the others to
+  r <- constraint_tests(fit, free = list("visual =~ x2", c("visual =~ x2", "textual =~ x5")), refit = TRUE)
+  first <- r[r$release == "visual=~x2", ]
+  expect_refit(first, fit, .fit_hs_cont(sprintf(model, "b", "a", "a")))
+  expect_named(first$epv[[1]], c("visual=~x2", "visual=~x3", "textual=~x5"))
+  expect_equal(first$epv[[1]][[2]], first$epv[[1]][[3]], tolerance = 1e-6)
+  # two of three members are the whole set
+  whole <- constraint_tests(fit)
+  expect_equal(r$x2[r$release != "visual=~x2"], whole$x2, tolerance = 1e-10)
+  expect_identical(r$df[r$release != "visual=~x2"], 2L)
+  # `a` still belongs to x2 in b == 2*a, although x2 leaves the set
+  rest <- "\ntextual =~ x4 + b*x5 + x6\nb == 2*a"
+  fit <- .fit_hs_cont(paste0("visual =~ x1 + a*x2 + a*x3 + a*x7", rest))
+  r <- suppressWarnings(constraint_tests(fit, free = "visual =~ x2", refit = TRUE))
+  expect_refit(r, fit, .fit_hs_cont(paste0("visual =~ x1 + a*x2 + c*x3 + c*x7", rest)))
+})
+
+test_that("all groups: vector, list and table are the same, also one of two groups", {
+  skip_on_cran()
+  fit <- ct_fit("ml")
+  v <- constraint_tests(fit, free = c("x3 ~ 1", "x7 ~ 1"))
+  expect_identical(constraint_tests(fit, free = list(c("x3 ~ 1", "x7 ~ 1"))), v)
+  expect_identical(constraint_tests(fit, free = tibble::tibble(parameter = list(c("x3 ~ 1", "x7 ~ 1")))), v)
+  expect_identical(constraint_tests(fit, free = tibble::tibble(
+    release = v$release, parameter = c("x3 ~ 1", "x7 ~ 1"), group = list(NULL, NA)
+  )), v)
+  one <- constraint_tests(fit, free = tibble::tibble(parameter = list(c("x3 ~ 1", "x7 ~ 1")), group = "Pasteur"))
+  same <- setdiff(names(v), c("release", "groups"))
+  expect_equal(one[same], v[same], tolerance = 1e-10)
+  expect_identical(one[c("release", "groups")],
+                   tibble::tibble(release = "x3~1.Pasteur + x7~1.Pasteur", groups = "Pasteur"))
+})
+
 test_that("refitted models with scaled tests, labels and constraints that stay", {
   skip_on_cran()
   mlr <- constraint_tests(ct_fit("mlr"), free = "x7 ~ 1", refit = TRUE)
   expect_refit(mlr, ct_fit("mlr"), .fit_hs_cont(
     group = "school", group.equal = c("loadings", "intercepts"), group.partial = "x7 ~ 1", estimator = "MLR"
-  ), tolerance = 1e-3)
+  ), method = "satorra.2000")
 
   wlsmv <- constraint_tests(ct_fit("wlsmv"), free = c("speed =~ x9", "textual =~ x5"), refit = TRUE)
   partial <- lavaan::cfa(.model_hs_ord, .hs_ord(), ordered = TRUE, group = "school",
@@ -352,8 +452,27 @@ test_that("models without a test and invalid arguments are errors", {
   }
   expect_error(constraint_tests(fit, free = c("visual =~ x2", "x9 ~ 1", "textual =~ x5")),
                "hold equal: x9~1; textual=~x5\\. .*released: visual=~x2; visual=~x3")
+  table <- function(..., parameter = "visual =~ x2") tibble::tibble(parameter = parameter, ...)
+  expect_error(constraint_tests(fit, free = table(groups = 1)), "Unknown columns: `groups`")
+  expect_error(constraint_tests(fit, free = tibble::tibble(group = NA)), "column `parameter`")
+  expect_error(constraint_tests(fit, free = table()[0, ]), "at least one row")
+  expect_error(constraint_tests(fit, free = table(parameter = list(1))), "`free` must be")
+  expect_error(constraint_tests(fit, free = table(group = list(c("a", NA)))), "`group` of `free` must")
+  expect_error(constraint_tests(fit, free = table(group = 1)), "the model has only one")
 
   skip_on_cran()
+  # groups that do not exist; numbers are labels if the labels are numbers
+  expect_error(constraint_tests(ct_fit("three"), free = table(group = c("a", "z"))),
+               "not in the model: z\\. Groups of the model: a; b; c")
+  expect_error(constraint_tests(ct_fit("three"), free = table(group = 4)), "not in the model: 4")
+  d <- .hs_cont()
+  d$g <- c(20, 10, 30)[1 + d$sex * (d$school == "Pasteur")]
+  numbers <- lavaan::cfa("visual =~ x1 + c(a, a, b)*x2 + x3", data = d, group = "g", group.label = c(20, 10, 30))
+  r <- constraint_tests(numbers, free = table(group = 10))
+  expect_identical(c(r$release, r$groups), c("visual=~x2.10", "10"))
+  expect_error(constraint_tests(numbers, free = table(group = 2)), "not in the model: 2")
+  expect_error(constraint_tests(numbers, free = table(group = 30)), "in the named group: visual=~x2.30")
+
   labels <- "visual =~ x1 + a*x2 + a*x3\ntextual =~ x4 + b*x5 + x6"
   expect_error(constraint_tests(.fit_hs_cont(paste(labels, "\nb > a"))), "inequality")
   sam <- lavaan::sam(paste(labels, "\ntextual ~ visual"), data = .hs_cont())

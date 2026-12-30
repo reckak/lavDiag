@@ -93,8 +93,15 @@ columns also cover the residuals of the slopes on the covariates (see \emph{Mode
 \section{Test of the difference}{
 
 \code{\link[lavaan:lavTestNET]{lavaan::lavTestNET()}} checks whether one of the two models is nested in the other, and
-\code{\link[lavaan:lavTestLRT]{lavaan::lavTestLRT()}} with its default method tests the difference.
+\code{\link[lavaan:lavTestLRT]{lavaan::lavTestLRT()}} tests the difference.
 \itemize{
+\item For fits with the scaled tests of the estimators \code{"MLR"} and \code{"MLM"} the method is \code{"satorra.2000"},
+which lavaan also uses for \code{"WLSMV"}, and not lavaan's default for these fits,
+\code{"satorra.bentler.2001"}. The result therefore differs from \code{lavTestLRT(fit1, fit2)} and is the
+same as \code{lavTestLRT(fit1, fit2, method = "satorra.2000")}. The scaling factor of the default can be
+far too small or negative. In simulations with heavy-tailed data the default rejected too many
+correct models. All other fits use lavaan's default. lavaan cannot compute \code{"satorra.2000"} for fits
+with both a cluster variable and sampling weights; the test is then \code{NA}, with a warning.
 \item It does not matter which of the two models is the more restricted one: \code{chisq_diff} and \code{df_diff} always
 belong to the more restricted model minus the other one. The differences \verb{d_*} are always the model
 of the row minus its reference.

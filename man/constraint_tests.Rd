@@ -22,12 +22,24 @@ returned, so choose \code{op} before you look at the results.}
 \code{"hommel"}, \code{"bonferroni"}, \code{"BH"}, \code{"BY"}, \code{"fdr"} (the same as \code{"BH"}) or \code{"none"}. There is one
 correction for the whole table, because the constraints link the groups.}
 
-\item{free}{\code{NULL} (default) for one test per set, or the releases to test instead, as a list of
-character vectors with parameters in lavaan syntax. Each vector is one release with one joint test:
-\code{free = list(c("x3 ~ 1", "x7 ~ 1"), "visual =~ x3")} gives two rows. A character vector that is
-not in a list is one release. A parameter stands for every set of equal parameters that contains
-it, in all groups, and all equalities of these sets are released, also those with other parameters
-that have the same label. \code{free} cannot be combined with \code{op}.}
+\item{free}{\code{NULL} (default) for one test per set, or the releases to test instead. A release has
+one joint test and one row in the result; \code{free} cannot be combined with \code{op}. Parameters are
+written in lavaan syntax.
+\itemize{
+\item \strong{Vector or list}, to release parameters in all groups. Each vector of a list is one release:
+\code{free = list(c("x3 ~ 1", "x7 ~ 1"), "visual =~ x3")} gives two rows. A vector that is not in a list is
+one release.
+\item \strong{Data frame}, also to release parameters in some groups only. Each row is one release. The column
+\code{parameter} contains one parameter or, in a list column, a vector. The optional column \code{group}
+contains labels or numbers of groups, one or a vector, or \code{NA} for all groups; all parameters of
+the row are released in all its groups. A number is the position of the group in the model, but
+a label if the labels are numbers. The optional column \code{release} names the releases; rows with
+the same name are one joint release. \code{\link[tibble:tribble]{tibble::tribble()}} is a clear way to write such a table.
+}
+
+Every released parameter gets its own value in every group in which it is released. The other
+members of its set stay equal to each other. With two groups, releasing a parameter in one group is
+therefore the same as releasing it in both.}
 
 \item{refit}{\code{TRUE} or \code{FALSE} (default). \code{TRUE} also fits the model of each row without its
 equalities and compares it with \code{fit}; see the section "Refitting the model".}
@@ -39,16 +51,19 @@ p-value of the score test; rows without a p-value are last. Columns:
 \item \code{lhs}, \code{op}, \code{rhs}: the parameter, in lavaan syntax. If a set has different parameters, the
 distinct values are separated by commas. With \code{free}, the column \code{release} replaces them: the name
 of the element of the list, or its parameters, for example \code{"x3~1 + x7~1"}.
-\item \code{groups}: labels of the groups in which the parameter is held equal (multi-group models only).
-\item \code{x2}, \code{df}: score statistic and its degrees of freedom. For a joint release, \code{df} is the sum over
-its sets.
+With \code{free} and named groups, the default name is for example \code{"x3~1.Pasteur"}.
+\item \code{groups}: labels of the groups in which the parameter is held equal, with \code{free} those in which
+parameters are released (multi-group models only).
+\item \code{x2}, \code{df}: score statistic and its degrees of freedom. With \code{free}, \code{df} is the sum over the sets with
+released parameters: the number of released parameters, but at most the size of the set minus 1.
 \item \code{p_value}: p-value of the statistic, not corrected.
 \item \code{p_adjusted}: p-value corrected for multiple testing by the method \code{p_adjust}.
 \item \code{est}: the common estimate of the parameters. With \code{free} a list column with one vector per
 release, because a release can have several common estimates; the names are those of \code{epv}.
-\item \code{epv}: list column; for each row a vector with the expected parameter values if only its set or sets
-were released. Its names are the groups, for a set within one group the parameters
-(\code{"visual=~x2"}), and for different parameters in several groups both (\code{"visual=~x2.Pasteur"}).
+\item \code{epv}: list column; for each row a vector with the expected parameter values if only this row were
+released. With \code{free} it has all members of the sets, also those that stay equal. Its names
+are the groups, for a set within one group the parameters (\code{"visual=~x2"}), and for different
+parameters in several groups both (\code{"visual=~x2.Pasteur"}).
 }
 
 \code{refit = TRUE} adds:
@@ -123,13 +138,18 @@ score statistic of the loading \code{speed=~x9} was 3.19 and the chi-square diff
 \itemize{
 \item This takes longer, because lavaan fits one model per row. Use \code{op} or \code{free} to refit only the
 releases that you are interested in. The bootstrap is not repeated.
-\item As with the argument \code{group.partial} of lavaan, a release frees the parameter in all groups. A
-release in only some groups of a set is not supported.
 \item Rows without a score test are not refitted if the released model is not identified or if other
 constraints still imply the equality. They are refitted if only the score test is inaccurate.
 \item If lavaan reports an error or does not converge, the columns of the refit are \code{NA}, with a warning. Other
 warnings of lavaan, for example about negative variances, are passed on with the names of the
 releases; look at such a model before you use its test.
+\item For fits with the scaled tests of the estimators \code{"MLR"} and \code{"MLM"} the difference test uses the method
+\code{"satorra.2000"}, so \code{x2_refit} differs from the result of \code{lavTestLRT(fit1, fit2)} and is the same
+as that of \code{lavTestLRT(fit1, fit2, method = "satorra.2000")}. The scaling factor of lavaan's default
+method, \code{"satorra.bentler.2001"}, can be far too small or negative. In simulations with heavy-tailed
+data the default rejected too many correct models. lavaan cannot compute \code{"satorra.2000"} for fits with
+both a cluster variable and sampling weights; the test is then \code{NA}, with a warning. \code{\link[=compare_fit]{compare_fit()}}
+uses the same method.
 \item For ULS and DWLS the difference test needs a scaled test of the fit. Without one, only \code{est_refit}
 is returned.
 \item With the estimator \code{"PML"} lavaan estimates the degrees of freedom of the difference test, so \code{p_refit}
@@ -150,7 +170,9 @@ changes much after the release, for example a loading of a factor with a weak ma
 be far from the results of the refitted model. \code{refit = TRUE} returns these results as well.
 \item \strong{A small p-value does not mean a large difference.} Look at \code{epv} as well.
 \item \strong{The test does not say which group differs.} It is one test for all groups of the set.
-\code{epv} shows where the parameter would be higher or lower.
+\code{epv} shows where the parameter would be higher or lower. With three or more groups, \code{free} with the
+column \code{group} tests one group against the others, which stay equal. If you do this after a
+look at the overall test, it is a follow-up on the same data and its p-values are too small.
 \item \strong{Marker loadings are not tested.} A loading that is fixed to 1 in every group is no equality
 constraint. If this loading differs between the groups, the other loadings of the factor can
 show the difference instead. \code{std.lv = TRUE} in lavaan makes all loadings free.
@@ -189,6 +211,18 @@ constraint_tests(fit, free = list(c("x3 ~ 1", "x7 ~ 1"), "visual =~ x3"))
 refitted <- constraint_tests(fit, free = "x3 ~ 1", refit = TRUE)
 refitted
 refitted$est_refit[[1]]
+
+# Four groups (school and sex): loadings are free in one or two groups and stay equal in the others
+hs <- lavaan::HolzingerSwineford1939
+hs$group <- paste(hs$school, hs$sex)
+fit4 <- lavaan::cfa(HS.model, data = hs, group = "group", group.equal = "loadings")
+by_group <- constraint_tests(fit4, free = tibble::tribble(
+  ~release,    ~parameter,                         ~group,
+  "one group", "speed =~ x9",                      "Pasteur 1",
+  "Pasteur",   c("textual =~ x5", "speed =~ x9"),  c("Pasteur 1", "Pasteur 2")
+))
+by_group
+by_group$epv
 
 # Equal loadings within one group
 fit3 <- lavaan::cfa("visual =~ x1 + a*x2 + a*x3

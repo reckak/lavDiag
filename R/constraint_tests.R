@@ -20,12 +20,23 @@
 #'   `p_adjusted`, one of the methods of [stats::p.adjust()]: `"holm"` (default), `"hochberg"`,
 #'   `"hommel"`, `"bonferroni"`, `"BH"`, `"BY"`, `"fdr"` (the same as `"BH"`) or `"none"`. There is one
 #'   correction for the whole table, because the constraints link the groups.
-#' @param free `NULL` (default) for one test per set, or the releases to test instead, as a list of
-#'   character vectors with parameters in lavaan syntax. Each vector is one release with one joint test:
-#'   `free = list(c("x3 ~ 1", "x7 ~ 1"), "visual =~ x3")` gives two rows. A character vector that is
-#'   not in a list is one release. A parameter stands for every set of equal parameters that contains
-#'   it, in all groups, and all equalities of these sets are released, also those with other parameters
-#'   that have the same label. `free` cannot be combined with `op`.
+#' @param free `NULL` (default) for one test per set, or the releases to test instead. A release has
+#'   one joint test and one row in the result; `free` cannot be combined with `op`. Parameters are
+#'   written in lavaan syntax.
+#'
+#'   * **Vector or list**, to release parameters in all groups. Each vector of a list is one release:
+#'     `free = list(c("x3 ~ 1", "x7 ~ 1"), "visual =~ x3")` gives two rows. A vector that is not in a list is
+#'     one release.
+#'   * **Data frame**, also to release parameters in some groups only. Each row is one release. The column
+#'     `parameter` contains one parameter or, in a list column, a vector. The optional column `group`
+#'     contains labels or numbers of groups, one or a vector, or `NA` for all groups; all parameters of
+#'     the row are released in all its groups. A number is the position of the group in the model, but
+#'     a label if the labels are numbers. The optional column `release` names the releases; rows with
+#'     the same name are one joint release. [tibble::tribble()] is a clear way to write such a table.
+#'
+#'   Every released parameter gets its own value in every group in which it is released. The other
+#'   members of its set stay equal to each other. With two groups, releasing a parameter in one group is
+#'   therefore the same as releasing it in both.
 #' @param refit `TRUE` or `FALSE` (default). `TRUE` also fits the model of each row without its
 #'   equalities and compares it with `fit`; see the section "Refitting the model".
 #'
@@ -77,13 +88,18 @@
 #'
 #' * This takes longer, because lavaan fits one model per row. Use `op` or `free` to refit only the
 #'   releases that you are interested in. The bootstrap is not repeated.
-#' * As with the argument `group.partial` of lavaan, a release frees the parameter in all groups. A
-#'   release in only some groups of a set is not supported.
 #' * Rows without a score test are not refitted if the released model is not identified or if other
 #'   constraints still imply the equality. They are refitted if only the score test is inaccurate.
 #' * If lavaan reports an error or does not converge, the columns of the refit are `NA`, with a warning. Other
 #'   warnings of lavaan, for example about negative variances, are passed on with the names of the
 #'   releases; look at such a model before you use its test.
+#' * For fits with the scaled tests of the estimators `"MLR"` and `"MLM"` the difference test uses the method
+#'   `"satorra.2000"`, so `x2_refit` differs from the result of `lavTestLRT(fit1, fit2)` and is the same
+#'   as that of `lavTestLRT(fit1, fit2, method = "satorra.2000")`. The scaling factor of lavaan's default
+#'   method, `"satorra.bentler.2001"`, can be far too small or negative. In simulations with heavy-tailed
+#'   data the default rejected too many correct models. lavaan cannot compute `"satorra.2000"` for fits with
+#'   both a cluster variable and sampling weights; the test is then `NA`, with a warning. [compare_fit()]
+#'   uses the same method.
 #' * For ULS and DWLS the difference test needs a scaled test of the fit. Without one, only `est_refit`
 #'   is returned.
 #' * With the estimator `"PML"` lavaan estimates the degrees of freedom of the difference test, so `p_refit`
@@ -100,7 +116,9 @@
 #'   be far from the results of the refitted model. `refit = TRUE` returns these results as well.
 #' * **A small p-value does not mean a large difference.** Look at `epv` as well.
 #' * **The test does not say which group differs.** It is one test for all groups of the set.
-#'   `epv` shows where the parameter would be higher or lower.
+#'   `epv` shows where the parameter would be higher or lower. With three or more groups, `free` with the
+#'   column `group` tests one group against the others, which stay equal. If you do this after a
+#'   look at the overall test, it is a follow-up on the same data and its p-values are too small.
 #' * **Marker loadings are not tested.** A loading that is fixed to 1 in every group is no equality
 #'   constraint. If this loading differs between the groups, the other loadings of the factor can
 #'   show the difference instead. `std.lv = TRUE` in lavaan makes all loadings free.
@@ -118,16 +136,19 @@
 #' * `lhs`, `op`, `rhs`: the parameter, in lavaan syntax. If a set has different parameters, the
 #'   distinct values are separated by commas. With `free`, the column `release` replaces them: the name
 #'   of the element of the list, or its parameters, for example `"x3~1 + x7~1"`.
-#' * `groups`: labels of the groups in which the parameter is held equal (multi-group models only).
-#' * `x2`, `df`: score statistic and its degrees of freedom. For a joint release, `df` is the sum over
-#'   its sets.
+#'   With `free` and named groups, the default name is for example `"x3~1.Pasteur"`.
+#' * `groups`: labels of the groups in which the parameter is held equal, with `free` those in which
+#'   parameters are released (multi-group models only).
+#' * `x2`, `df`: score statistic and its degrees of freedom. With `free`, `df` is the sum over the sets with
+#'   released parameters: the number of released parameters, but at most the size of the set minus 1.
 #' * `p_value`: p-value of the statistic, not corrected.
 #' * `p_adjusted`: p-value corrected for multiple testing by the method `p_adjust`.
 #' * `est`: the common estimate of the parameters. With `free` a list column with one vector per
 #'   release, because a release can have several common estimates; the names are those of `epv`.
-#' * `epv`: list column; for each row a vector with the expected parameter values if only its set or sets
-#'   were released. Its names are the groups, for a set within one group the parameters
-#'   (`"visual=~x2"`), and for different parameters in several groups both (`"visual=~x2.Pasteur"`).
+#' * `epv`: list column; for each row a vector with the expected parameter values if only this row were
+#'   released. With `free` it has all members of the sets, also those that stay equal. Its names
+#'   are the groups, for a set within one group the parameters (`"visual=~x2"`), and for different
+#'   parameters in several groups both (`"visual=~x2.Pasteur"`).
 #'
 #' `refit = TRUE` adds:
 #'
@@ -166,6 +187,18 @@
 #' refitted
 #' refitted$est_refit[[1]]
 #'
+#' # Four groups (school and sex): loadings are free in one or two groups and stay equal in the others
+#' hs <- lavaan::HolzingerSwineford1939
+#' hs$group <- paste(hs$school, hs$sex)
+#' fit4 <- lavaan::cfa(HS.model, data = hs, group = "group", group.equal = "loadings")
+#' by_group <- constraint_tests(fit4, free = tibble::tribble(
+#'   ~release,    ~parameter,                         ~group,
+#'   "one group", "speed =~ x9",                      "Pasteur 1",
+#'   "Pasteur",   c("textual =~ x5", "speed =~ x9"),  c("Pasteur 1", "Pasteur 2")
+#' ))
+#' by_group
+#' by_group$epv
+#'
 #' # Equal loadings within one group
 #' fit3 <- lavaan::cfa("visual =~ x1 + a*x2 + a*x3
 #'                      textual =~ x4 + x5 + x6", data = lavaan::HolzingerSwineford1939)
@@ -195,8 +228,8 @@ constraint_tests <- function(fit, op = NULL, p_adjust = "holm", free = NULL, ref
   sets  <- found$sets
   n_groups <- lavaan::lavInspect(fit, "ngroups")
   par   <- paste0(pt$lhs, pt$op, pt$rhs)
-  group <- if (n_groups > 1L) lavaan::lavInspect(fit, "group.label")[pmax(pt$group, 1L)] else
-    rep("", nrow(pt))
+  group_labels <- if (n_groups > 1L) lavaan::lavInspect(fit, "group.label") else ""
+  group <- group_labels[pmax(pt$group, 1L)]
 
   if (length(found$other) > 0L) {
     # lavaan's own labels (.p2.) say nothing to the user
@@ -220,9 +253,9 @@ constraint_tests <- function(fit, op = NULL, p_adjust = "holm", free = NULL, ref
                        " in place in all tests. ", see))
   }
 
-  # One element of `sets` per row of the table: a set, or the sets of a release given by the user
+  # One element of `sets` per row of the table: the release of a set, or one given by the user
   if (!is.null(free)) {
-    sets  <- .ct_releases(free, sets, pt)
+    sets  <- .ct_releases(free, sets, pt, group_labels)
     label <- names(sets)
     sets  <- unname(sets)
   } else if (!is.null(op)) {
@@ -230,7 +263,7 @@ constraint_tests <- function(fit, op = NULL, p_adjust = "holm", free = NULL, ref
   }
   members <- lapply(sets, `[[`, "rows")
   join <- function(x) {
-    vapply(members, function(i) paste(unique(x[sort(i)]), collapse = ", "), character(1))
+    vapply(sets, function(set) paste(unique(x[sort(set$released)]), collapse = ", "), character(1))
   }
   common <- lapply(members, function(i) stats::setNames(pt$est[i], .ct_epv_names(par[i], group[i])))
   out <- tibble::tibble(
@@ -253,7 +286,7 @@ constraint_tests <- function(fit, op = NULL, p_adjust = "holm", free = NULL, ref
 
   status <- character()
   if (length(sets) > 0L) {
-    scores <- .ct_warn_once(.ct_scores(fit, sets, con$jac))
+    scores <- .ct_warn_once(.ct_scores(fit, pt, sets, con$jac))
     status <- scores$status
     out$x2 <- scores$x2
     for (i in which(status == "ok")) out$epv[[i]][] <- scores$epv[[i]]

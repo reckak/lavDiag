@@ -57,8 +57,15 @@
 #'
 #' @section Test of the difference:
 #' [lavaan::lavTestNET()] checks whether one of the two models is nested in the other, and
-#' [lavaan::lavTestLRT()] with its default method tests the difference.
+#' [lavaan::lavTestLRT()] tests the difference.
 #'
+#' * For fits with the scaled tests of the estimators `"MLR"` and `"MLM"` the method is `"satorra.2000"`,
+#'   which lavaan also uses for `"WLSMV"`, and not lavaan's default for these fits,
+#'   `"satorra.bentler.2001"`. The result therefore differs from `lavTestLRT(fit1, fit2)` and is the
+#'   same as `lavTestLRT(fit1, fit2, method = "satorra.2000")`. The scaling factor of the default can be
+#'   far too small or negative. In simulations with heavy-tailed data the default rejected too many
+#'   correct models. All other fits use lavaan's default. lavaan cannot compute `"satorra.2000"` for fits
+#'   with both a cluster variable and sampling weights; the test is then `NA`, with a warning.
 #' * It does not matter which of the two models is the more restricted one: `chisq_diff` and `df_diff` always
 #'   belong to the more restricted model minus the other one. The differences `d_*` are always the model
 #'   of the row minus its reference.
