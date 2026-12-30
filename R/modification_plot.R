@@ -101,7 +101,7 @@
 #'
 #' @seealso [modification_indices()] for the numbers as a table, with power and a decision;
 #'   [plot_cfa_mi()] for the indices in the path diagram of the model; [hopper_plot()] for the
-#'   largest residual correlations.
+#'   largest residual correlations; [constraint_plot()] for equality constraints.
 #' @family lavDiag-visualization
 #' @importFrom rlang .data
 #'

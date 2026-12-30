@@ -128,6 +128,7 @@ item_plot(idata_mg, latent = 'visual', facet = 'grid', sort = 'r2')
 \link{item_data}, \link{augment}, \link{prepare}
 
 Other lavDiag-visualization:
+\code{\link[=constraint_plot]{constraint_plot()}},
 \code{\link[=hopper_plot]{hopper_plot()}},
 \code{\link[=item_fit_plot]{item_fit_plot()}},
 \code{\link[=modification_plot]{modification_plot()}},

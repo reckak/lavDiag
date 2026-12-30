@@ -23,6 +23,19 @@
   holds if `lavaan::lavTestScore()` is numerically inaccurate, which can happen with variables
   on very different scales. A fit with an estimate at a bound is an error.
 
+### Plot of the tests of equality constraints: `constraint_plot()`
+
+* New function `constraint_plot()`. It shows the sets of equal parameters with the smallest p-values of
+  `constraint_tests()`: the test statistics with the critical value of one test (`y = "x2"`), or the expected
+  value of every group or parameter minus the common estimate (`y = "epv"`), which shows which group
+  differs and in which direction. Filled points are significant after the correction for multiple testing.
+* If the tests have different degrees of freedom, the plot shows the chi-square value with 1 degree of
+  freedom that has the same p-value, so that all tests can be compared with one line. The title of the axis
+  says so.
+* `free` and `refit` work as in `constraint_tests()`. With `refit = TRUE` the plot shows the chi-square differences
+  or the estimates of the refitted models.
+* `interactive = TRUE` returns an HTML widget with tooltips, as in `modification_plot()`.
+
 ### Fit of single items: `item_fit()`
 
 * New function `item_fit()`. It tests for every item, and in multi-group models for every

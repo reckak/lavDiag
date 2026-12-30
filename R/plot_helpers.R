@@ -1,4 +1,4 @@
-# Shared by hopper_plot() and modification_plot(): points ordered by size, one panel per group ----
+# Shared by hopper_plot(), modification_plot() and constraint_plot(): points ordered by size ----
 
 #' Short forms of the variable names of a model
 #'
@@ -71,49 +71,74 @@
 # Colours of the sign: the first two of ggplot2
 .sign_colours <- c(Negative = "#F8766D", Positive = "#00BFC4")
 
+#' Shapes of significant and other points
+#'
+#' Shape 21 has a filling, which hides the line behind an open point.
+#' @param corrected Are the p-values corrected for multiple testing?
+#' @return A scale for the levels of `.plot_significant()`.
+#' @keywords internal
+#' @noRd
+.plot_shape_scale <- function(corrected) {
+  ggplot2::scale_shape_manual(
+    name = if (corrected) "Significant after\ncorrection" else "Significant\n(not corrected)",
+    values = c(Yes = 19, No = 21)
+  )
+}
+
+#' x axis with one vertical label per position
+#' @param position,label Position (factor) and label of each row of the data.
+#' @return List of a scale and a theme.
+#' @keywords internal
+#' @noRd
+.plot_position_axis <- function(position, label) {
+  x_labels <- stats::setNames(label, position)
+  list(
+    ggplot2::scale_x_discrete(labels = function(x) unname(x_labels[x])),
+    ggplot2::theme(axis.text.x = ggplot2::element_text(angle = 90, vjust = 0.5, hjust = 1))
+  )
+}
+
 #' Plot of ordered points with their sign and significance
 #'
 #' The colours and shapes have names, so that they do not depend on the levels that occur. The y axis
 #' includes zero in every panel, so that heights can be compared.
 #' @param df Data frame with one row per point and the columns `group` (factor, one panel per
 #'   level), `rank` (within the group), `position` (factor for the x axis, one level per row),
-#'   `label` (for the axis), `height`, `sign` (`"Negative"` or `"Positive"`) and `significant`
-#'   (`.plot_significant()`). With a column `tooltip` the points are interactive
-#'   (`.plot_points()`).
+#'   `label` (for the axis), `height`, `significant` (`.plot_significant()`) and the one that
+#'   `mapping` uses, by default `sign` (`"Negative"` or `"Positive"`). With a column `tooltip` the
+#'   points are interactive (`.plot_points()`).
 #' @param layers List of layers below the points.
 #' @param corrected Are the p-values corrected for multiple testing?
-#' @param x,y,colour Titles of the axes and of the legend of the sign.
+#' @param x,y,colour Titles of the axes and of the legend of the colours.
+#' @param mapping Aesthetic `colour` of the points; `ggplot2::aes()` for black points without a legend.
+#' @param colours Named vector with the colours of the levels.
 #' @return A ggplot object without title and caption.
 #' @keywords internal
 #' @noRd
-.plot_ranked <- function(df, layers, corrected, x, y, colour) {
-  x_labels <- stats::setNames(df$label, df$position)
-
-  # Shape 21 has a filling, which hides the line behind an open point
+.plot_ranked <- function(df, layers, corrected, x, y, colour = NULL,
+                         mapping = ggplot2::aes(colour = .data$sign), colours = .sign_colours) {
   points <- if (!all(is.na(df$significant))) {
+    mapping["shape"] <- ggplot2::aes(shape = .data$significant)
     list(
-      .plot_points(
-        df, ggplot2::aes(colour = .data$sign, shape = .data$significant),
-        size = 4, stroke = 1, fill = "white"
-      ),
-      ggplot2::scale_shape_manual(
-        name = if (corrected) "Significant after\ncorrection" else "Significant\n(not corrected)",
-        values = c(Yes = 19, No = 21)
-      )
+      .plot_points(df, mapping, size = 4, stroke = 1, fill = "white"),
+      .plot_shape_scale(corrected)
     )
   } else {
-    .plot_points(df, ggplot2::aes(colour = .data$sign), size = 4, stroke = 1)
+    .plot_points(df, mapping, size = 4, stroke = 1)
   }
+  has_colour <- "colour" %in% names(mapping)
 
   p <- ggplot2::ggplot(df, ggplot2::aes(x = .data$position, y = .data$height)) +
     layers +
     points +
     ggplot2::expand_limits(y = 0) +
-    ggplot2::scale_colour_manual(values = .sign_colours) +
-    ggplot2::scale_x_discrete(labels = function(x) unname(x_labels[x])) +
-    ggplot2::guides(colour = ggplot2::guide_legend(order = 1)) +
-    ggplot2::labs(x = x, y = y, colour = colour) +
-    ggplot2::theme(axis.text.x = ggplot2::element_text(angle = 90, vjust = 0.5, hjust = 1))
+    (if (has_colour) list(
+      ggplot2::scale_colour_manual(values = colours),
+      ggplot2::guides(colour = ggplot2::guide_legend(order = 1)),
+      ggplot2::labs(colour = colour)
+    )) +
+    .plot_position_axis(df$position, df$label) +
+    ggplot2::labs(x = x, y = y)
   if (nlevels(df$group) > 1L) p <- p + ggplot2::facet_wrap(~group, scales = "free_x")
   p
 }

@@ -1,4 +1,4 @@
-# Interactive versions of hopper_plot(), modification_plot() and resid_qq() ---------------------
+# Interactive versions of hopper_plot(), modification_plot(), constraint_plot() and resid_qq() ----
 #
 # The plot is the same ggplot as without `interactive`; only the layer of the points is another
 # one. The functions add a column `tooltip` (HTML) to the data of the points if `interactive` is
@@ -137,12 +137,14 @@
 #' Explanation of the symbols in the tooltips, for the text below the plot
 #' @param tooltip Result of `.plot_tooltip()`.
 #' @param p_adjust Method of the correction of the p-values.
+#' @param more Further explanations, named by their symbols; they come first.
 #' @return Single string; a no-break space keeps a symbol and the equals sign together.
 #' @keywords internal
 #' @noRd
-.tooltip_glossary <- function(tooltip, p_adjust) {
+.tooltip_glossary <- function(tooltip, p_adjust, more = NULL) {
   symbols <- attr(tooltip, "symbols")
   about <- c(
+    more,
     "res. r"     = "residual correlation",
     "res. slope" = "residual of the standardized slope on the covariate",
     "MI"         = "modification index",
@@ -328,6 +330,96 @@
       .tooltip_line("std. EPC" = .fnum(sepc, 3), delta = delta, power = .fnum(df$power, 2)),
       structure(decision, symbols = if (!all(is.na(decision))) "Decision")
     )
+  )
+}
+
+#' Tooltips of constraint_plot()
+#'
+#' @param df Data of the points, from `.ct_plot_x2()` or `.ct_plot_epv()`.
+#' @param tests,test Lists from `.ct_tests()` and `.ct_plot_test()`.
+#' @param y,p_adjust,refit Arguments of [constraint_plot()].
+#' @param labels Result of `.plot_item_labels()`.
+#' @return See `.plot_tooltip()`.
+#' @keywords internal
+#' @noRd
+.ct_tooltip <- function(df, tests, test, y, p_adjust, refit, labels) {
+  tab  <- tests$table[df$row, ]
+  free <- !is.null(tests$asked)
+  # Names in full
+  row_name <- .ct_row_labels(tests, NULL, n = Inf)[df$row]
+  statistics <- function(symbol, before, x2, df, p, p_adj) {
+    df <- ifelse(is.na(x2), NA, ifelse(df == round(df), as.character(round(df)), .fnum(df, 2)))
+    line <- do.call(.tooltip_line, c(
+      stats::setNames(list(.fnum(x2, 2)), symbol),
+      list(df = df, p = .tooltip_p(p), "adj. p" = if (p_adjust != "none") .tooltip_p(p_adj))
+    ))
+    if (is.null(line)) return(NULL)
+    structure(ifelse(is.na(line), NA, paste0(before, line)), symbols = attr(line, "symbols"))
+  }
+  # Without a line break inside of the names of the statistics
+  lines <- list(
+    statistics("\u03c7\u00b2", if (refit) "Score test: ", tab$x2, tab$df, tab$p_value, tab$p_adjusted),
+    if (refit) statistics("\u0394\u03c7\u00b2", "Refitted: ", tab$x2_refit, tests$df_refit[df$row],
+                          tab$p_refit, tab$p_refit_adjusted)
+  )
+
+  if (y == "x2") {
+    # The variables of all released parameters, one vector per place in the list
+    vars <- lapply(tests$members[df$row], function(m) {
+      m <- m[m$released, ]
+      unique(c(rbind(m$lhs, ifelse(m$op == "|", "", m$rhs))))
+    })
+    vars <- lapply(seq_len(max(lengths(vars))), function(i) vapply(vars, `[`, "", i))
+    asked <- if (free) {
+      name <- vapply(tests$asked, .ct_release_name, "", NULL, Inf)[df$row]
+      ifelse(tests$named[df$row], .escape_html(paste0("Released: ", name)), NA)
+    }
+    return(.plot_tooltip(
+      heading = row_name, variables = vars, labels = labels, group = NULL,
+      lines = c(
+        list(asked, if (!is.null(tab[["groups"]])) .escape_html(paste0("Groups: ", tab$groups))),
+        lines,
+        list(if (test$converted) .tooltip_line("1-df \u03c7\u00b2" = .fnum(df$height, 2)))
+      )
+    ))
+  }
+
+  equal <- ifelse(df$stays_equal, "Stays equal to other parameters of its set", NA)
+  .plot_tooltip(
+    heading   = df$par,
+    variables = list(df$lhs, ifelse(df$op == "|", NA, df$rhs)),
+    labels    = labels,
+    group     = df[["group"]],
+    lines     = c(
+      list(
+        if (free) .escape_html(paste0("Release: ", row_name)),
+        if (!all(is.na(equal))) equal,
+        .tooltip_line(common = .tooltip_signif(df$common),
+                      expected = .tooltip_signif(df$expected),
+                      refitted = if (refit) .tooltip_signif(df$value),
+                      "diff." = .tooltip_signif(df$height))
+      ),
+      lines
+    )
+  )
+}
+
+#' Explanations of the symbols of `.ct_tooltip()`
+#' @inheritParams .ct_tooltip
+#' @return Named character vector for `.tooltip_glossary()`.
+#' @keywords internal
+#' @noRd
+.ct_glossary <- function(tests, refit) {
+  scaled <- ifelse(tests$scaled, "scaled ", "")
+  c(
+    "common"   = "common estimate",
+    "expected" = "value expected after the release",
+    "refitted" = "estimate of the refitted model",
+    "diff."    = paste(if (refit) "refitted" else "expected", "minus common"),
+    "\u03c7\u00b2"       = paste0(scaled[1L], "score statistic"),
+    "\u0394\u03c7\u00b2" = paste0(scaled[2L], "chi-square difference"),
+    "df"       = "degrees of freedom",
+    "1-df \u03c7\u00b2"  = "value with 1 df and the same p"
   )
 }
 

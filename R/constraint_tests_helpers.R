@@ -101,6 +101,20 @@
        lost = cbind(rep(rest[1L], length(out)), out), df = length(out))
 }
 
+#' Members of the sets that one release touches, for the plots
+#' @param set A release, see `.ct_release()` and `.ct_releases()`.
+#' @param pt Parameter table.
+#' @param group Group label of each row of `pt`.
+#' @return Data frame, see `members` of `.ct_tests()`.
+#' @keywords internal
+#' @noRd
+.ct_members <- function(set, pt, group) {
+  i <- set$rows
+  data.frame(lhs = pt$lhs[i], op = pt$op[i], rhs = pt$rhs[i], group = group[i],
+             set = set$set %||% rep(1L, length(i)),
+             released = i %in% set$released, stays_equal = i %in% set$stay)
+}
+
 #' Check the argument `free` and bring it into one form
 #' @return `NULL` or a list: `names` of the releases (`""` if not given) and `parts`, a data frame with
 #'   the columns `release` (number), `par` (without spaces), `group` (as text, `NA` for all groups)
@@ -193,7 +207,8 @@
 #' @param pt Parameter table.
 #' @param labels Labels of the groups, see `.ct_free_groups()`.
 #' @return Named list of releases as from `.ct_release()`, but over all sets that a release touches. The
-#'   names are those of `free`, otherwise the parameters, with the groups if they were given.
+#'   names are those of `free`, otherwise the parameters, with the groups if they were given. Each release also
+#'   has `set` (number of the set of each member in `rows`), `named` and `asked`, see `.ct_tests()`.
 #' @keywords internal
 #' @noRd
 .ct_releases <- function(free, sets, pt, labels) {
@@ -222,6 +237,9 @@
                         .ct_list(unique(label[missing])), "."))
   }
 
+  row   <- known$row[match(par, known$par)]
+  asked <- data.frame(lhs = pt$lhs[row], op = pt$op[row], rhs = pt$rhs[row], group = labels[gid])
+  key   <- paste(parts$release, label)
   out <- lapply(seq_along(free$names), function(k) {
     picked <- unique(unlist(members[parts$release == k]))
     # the sets in the order given by the user
@@ -230,7 +248,9 @@
     })
     join <- function(what, by = c) do.call(by, lapply(one, `[[`, what))
     list(rows = join("rows"), con = join("con"), released = join("released"), out = join("out"),
-         stay = join("stay", rbind), lost = join("lost", rbind), df = sum(join("df")))
+         stay = join("stay", rbind), lost = join("lost", rbind), df = sum(join("df")),
+         set = rep(seq_along(one), lengths(lapply(one, `[[`, "rows"))),
+         named = free$names[k] != "", asked = asked[parts$release == k & !duplicated(key), ])
   })
   auto <- vapply(seq_along(out), function(k) {
     paste(unique(label[parts$release == k]), collapse = " + ")
@@ -586,7 +606,7 @@
 #' @param sets List of releases.
 #' @param label Their names, for the warnings.
 #' @param fit,pt,test See `.ct_refit()`.
-#' @return A list: `x2` and `p`, vectors, and `est`, a list with the estimates of the released
+#' @return A list: `x2`, `df` and `p`, vectors, and `est`, a list with the estimates of the released
 #'   parameters; `NA` where the refit or its test failed.
 #' @keywords internal
 #' @noRd
@@ -618,7 +638,7 @@
   value <- function(k) {
     vapply(refits, function(r) if (is.null(r$value)) NA_real_ else r$value[k], numeric(1))
   }
-  list(x2 = value(1L), p = value(3L), est = lapply(refits, function(r) {
+  list(x2 = value(1L), df = value(2L), p = value(3L), est = lapply(refits, function(r) {
     if (is.null(r$est)) NA_real_ else r$est
   }))
 }

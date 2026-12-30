@@ -1,4 +1,4 @@
-# Text below hopper_plot(), modification_plot(), resid_qq() and item_fit_plot() -------------------
+# Text below hopper_plot(), modification_plot(), constraint_plot(), resid_qq() and item_fit_plot() ---
 #
 # ggplot2 draws a caption in one font. The theme element of this file draws the same caption with
 # an italic p before a relation sign (APA style). In the interactive versions it also draws a
@@ -9,7 +9,7 @@
 .caption_italic <- "(?<![\\p{L}\\p{N}_.])p(?= (?:<|>|=))"
 
 # Italic in the tooltips and in the list of their abbreviations: statistical symbols as words
-.symbol_italic <- "(?<![\\p{L}\\p{N}_])(?:Mdn|SE|p|r|z)(?![\\p{L}\\p{N}_])"
+.symbol_italic <- "(?<![\\p{L}\\p{N}_])(?:Mdn|SE|df|p|r|z)(?![\\p{L}\\p{N}_])"
 
 #' Add the caption of a plot, with italics and the abbreviations of the tooltips
 #'

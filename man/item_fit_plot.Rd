@@ -127,6 +127,7 @@ Statistical Software}, 111(3), 1-40. \doi{10.18637/jss.v111.i03}
 the items next to those of the model
 
 Other lavDiag-visualization:
+\code{\link[=constraint_plot]{constraint_plot()}},
 \code{\link[=hopper_plot]{hopper_plot()}},
 \code{\link[=item_plot]{item_plot()}},
 \code{\link[=modification_plot]{modification_plot()}},

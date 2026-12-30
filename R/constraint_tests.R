@@ -157,7 +157,8 @@
 #'   for the number of refitted rows with a test.
 #' * `est_refit`: list column with the estimates of the refitted model, in the order of `epv`.
 #'
-#' @seealso [modification_indices()] for parameters that are fixed, [lavaan::lavTestScore()] for tests
+#' @seealso [constraint_plot()] for a plot of the tests or of the expected values,
+#'   [modification_indices()] for parameters that are fixed, [lavaan::lavTestScore()] for tests
 #'   of other constraints, [lavaan::lavTestLRT()] and [compare_fit()] to compare models.
 #'
 #' @examples
@@ -206,12 +207,32 @@
 #'
 #' @export
 constraint_tests <- function(fit, op = NULL, p_adjust = "holm", free = NULL, refit = FALSE) {
+  .ct_tests(fit, op, p_adjust, free, refit)$table
+}
 
+#' The table of constraint_tests() with what constraint_plot() needs besides
+#' @inheritParams constraint_tests
+#' @param call Environment of the exported function, which the error messages name.
+#' @return A list. `table` is the result of [constraint_tests()]. The other elements are in the order of its
+#'   rows:
+#'   * `members`: list of data frames, one row per value in `epv`: `lhs`, `op`, `rhs`, `group` (label, `""`
+#'     in a single group), `set` (number of the set within the release), `released` and `stays_equal`
+#'     (is the parameter still equal to another one after the release?);
+#'   * `asked`, only with `free`: list of data frames with the parameters as the user gave them: `lhs`, `op`,
+#'     `rhs` and `group` (`NA` for all groups);
+#'   * `named`: did the user name the release?
+#'   * `df_refit`: degrees of freedom of the difference test, `NA` without one;
+#'
+#'   and `scaled`, two logical values: are the score statistics (`score`) and the chi-square differences
+#'   (`refit`) scaled?
+#' @keywords internal
+#' @noRd
+.ct_tests <- function(fit, op, p_adjust, free, refit, call = rlang::caller_env()) {
   .assert_lavaan_fit(fit)
   .mi_check_op(op)
   p_adjust <- match.arg(p_adjust, stats::p.adjust.methods)
   free <- .ct_check_free(free, op)
-  if (!isTRUE(refit) && !isFALSE(refit)) rlang::abort("`refit` must be TRUE or FALSE.")
+  if (!isTRUE(refit) && !isFALSE(refit)) rlang::abort("`refit` must be TRUE or FALSE.", call = call)
 
   pt <- as.data.frame(lavaan::parTable(fit))
   .ct_check_fit(fit, pt)
@@ -221,7 +242,7 @@ constraint_tests <- function(fit, op = NULL, p_adjust = "holm", free = NULL, ref
     rlang::abort(paste0(
       "The model has no equality constraints to test. Parameters are held equal by `group.equal` ",
       "in multi-group models or by equal labels, for example \"f =~ a*x1 + a*x2\"."
-    ))
+    ), call = call)
   }
 
   found <- .ct_sets(con, pt, free_rows)
@@ -246,7 +267,7 @@ constraint_tests <- function(fit, op = NULL, p_adjust = "holm", free = NULL, ref
     )
     see <- "See lavaan::lavTestScore() for a test."
     if (length(sets) == 0L) {
-      rlang::abort(paste0("The model has no equal parameters to test. ", text, see))
+      rlang::abort(paste0("The model has no equal parameters to test. ", text, see), call = call)
     }
     rlang::warn(paste0(text, "The table does not contain ",
                        if (n_other == 1L) "it, and it stays" else "them, and they stay",
@@ -313,5 +334,16 @@ constraint_tests <- function(fit, op = NULL, p_adjust = "holm", free = NULL, ref
     out$p_refit_adjusted <- stats::p.adjust(out$p_refit, method = p_adjust)
   }
   if (n_groups == 1L) out$groups <- NULL
-  out[order(out$p_value, -out$x2), ]
+
+  o <- order(out$p_value, -out$x2)
+  df_refit <- rep(NA_real_, length(sets))
+  if (refit) df_refit[again] <- refits$df
+  list(
+    table    = out[o, ],
+    members  = lapply(sets[o], .ct_members, pt = pt, group = group),
+    asked    = if (!is.null(free)) lapply(sets[o], `[[`, "asked"),
+    named    = !is.null(free) & vapply(sets[o], function(set) isTRUE(set$named), logical(1)),
+    df_refit = df_refit[o],
+    scaled   = c(score = length(sets) > 0L && scores$scaled, refit = .cf_test_name(fit) != "standard")
+  )
 }

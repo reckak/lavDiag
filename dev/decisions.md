@@ -1934,6 +1934,56 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
 - **Decided by:** the maintainer (2026-12-30: arguments `refit` and `free`; groups in `free`, given as a table;
   method of the difference test); the implementer (rest).
 
+### 68. `constraint_plot()`: plots of the tests and of the expected values of `constraint_tests()`
+
+- **Date:** 2026-12-30.
+- **Decision:** a new exported function `constraint_plot(fit, y, op, n_max, title, p_adjust, level, free, refit,
+  abbreviate, interactive, labels)` with two values of `y`: `"x2"` (default), the test statistics in decreasing
+  order with the critical value of one test, and `"epv"`, the expected value of every member of a set minus
+  the common estimate. All numbers are those of `constraint_tests()` for the same arguments.
+
+  If the tests of the table have the same degrees of freedom, `y = "x2"` shows the original statistics.
+  Otherwise it shows for each test the chi-square value with 1 df that has the same p-value. The title of
+  the axis and the caption say so.
+- **Why:** the table does not show at a glance which sets stand out, and with three or more groups the test does
+  not say which group differs. Chi-square values with different df cannot be compared with each other or
+  with one line. The conversion keeps the order of the p-values and leaves tests with df = 1 unchanged.
+- **Details of the implementation**, chosen by the implementer:
+  - One panel for the statistics of all groups, because there is one correction for the whole table. The colour
+    shows the kind of parameter if there are several; the sign has no meaning for a set.
+  - The conversion depends on the whole table and not on the rows shown, so `n_max` does not change the axis. It is
+    computed from the logarithm of the p-value.
+  - Deviations from the common estimate instead of the values themselves, because the intercepts of
+    different items lie far apart and would hide the differences between the groups.
+  - The units are those of the variables. Kinds of parameters have separate panels with their own axis. The help
+    page says that items with different scales cannot be compared.
+  - No intervals, because lavaan returns no standard errors of the expected values. The caption says that the
+    vertical lines are none.
+  - Names at the points if a set has different parameters. A joint release has one position per set.
+  - All points of a set are filled or none, because the test belongs to the set.
+  - With `refit = TRUE` the order, the filled points and the heights are those of the difference test, also for
+    `"epv"`. For PML the conversion uses the degrees of freedom that lavaan estimates.
+  - Without any p-value (ULS and DWLS without a scaled test) `y = "x2"` is an error, and `"epv"` has the order of the
+    table.
+  - Colours for kinds and groups: those of Okabe and Ito without yellow, and a dark red. The first three to four
+    are the most different ones.
+- **Alternatives:**
+  - the statistic divided by df. Rejected: its critical value still depends on df (3.84, 3.00, 2.60 and
+    2.37 for 1 to 4 df at the level .05), and its order need not be that of the p-values;
+  - a critical value for each point. Rejected in favour of one line for all;
+  - expected values in their own units without the common estimate. Rejected: see above;
+  - standardized differences. Not added: `constraint_tests()` has none.
+- **Consequences:** a converted value is not the statistic of the table; the tooltip shows the original one. The body
+  of `constraint_tests()` is now the internal function `.ct_tests()`, which also returns what only the plot
+  needs. The result of `constraint_tests()` does not change.
+- **Evidence:** `test-constraint_plot.R` compares both plots with `constraint_tests()` and the conversion with
+  `qchisq()`, also for p-values below the smallest number; `test-plot_interactive.R` compares the tooltips.
+  The critical values divided by df are `qchisq(.95, 1:4) / 1:4`. Colours: worst pair of the first four under
+  simulated colour blindness 8.6 (difference in OKLab times 100; 8 is the usual target of the check that was
+  used, run once during the implementation, not in the repository).
+- **Decided by:** the maintainer (2026-12-30: the function, both plots, the conversion to 1 df); the implementer
+  (rest).
+
 ## Fit of single items
 
 ### 44. The test for the fit of single items uses Q1; the RMSD is reported as the size of the misfit
