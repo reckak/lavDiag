@@ -23,9 +23,10 @@ A tibble with one row per model, in the order of the arguments. Columns:
 \item \code{chisq}, \code{df}, \code{p_value}: chi-square test of the model.
 \item \code{variant}: variant of the next three columns, \code{"robust"}, \code{"scaled"} or \code{"standard"}.
 \item \code{cfi}, \code{tli}, \code{rmsea}, \code{srmr}, \code{aic}, \code{bic}: fit indices of \code{\link[lavaan:fitMeasures]{lavaan::fitMeasures()}}.
-\item \code{max_abs_resid}: largest absolute residual correlation.
-\item \code{n_resid_sig}: number of pairs of variables with a significant residual correlation (\code{p_adjusted < 0.05},
-Holm's correction within each group).
+\item \code{max_abs_resid}: largest absolute residual correlation; with \code{conditional.x = TRUE}, the largest absolute
+residual of the correlations and the standardized slopes (see \emph{Local fit}).
+\item \code{n_resid_sig}: number of these residuals that are significant (\code{p_adjusted < 0.05}, Holm's correction
+within each group).
 \item \code{d_cfi}, \code{d_tli}, \code{d_rmsea}, \code{d_srmr}, \code{d_aic}, \code{d_bic}, \code{d_max_abs_resid}: this model minus its reference.
 \item \code{nested}: is one of the two models nested in the other?
 \item \code{chisq_diff}, \code{df_diff}, \code{p_value_diff}: chi-square difference test between the model and its reference.
