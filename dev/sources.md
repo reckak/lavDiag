@@ -1,7 +1,7 @@
 # lavDiag reference sources
 
 Map of methodological articles, textbooks, and technical documentation stored
-in subfolders of `sources/` (142 indexed PDFs). The `sources/` directory is listed in
+in subfolders of `sources/` (145 indexed PDFs). The `sources/` directory is listed in
 `.gitignore` and `.Rbuildignore`, so copyrighted PDFs and large books stay out
 of Git and out of built package tarballs, while this index stays tracked in the
 repository.
@@ -24,6 +24,7 @@ section; the quick lookup below names it under every topic.
 | F1 | `sources/person_fit_distances/` | Person fit from distances and factor analysis, outliers and influential cases |
 | F2 | `sources/person_fit_irt/` | Person fit in IRT: statistics and their reference distributions |
 | F3 | `sources/careless_responding/` | Careless responding, response styles, and what to do with flagged persons |
+| G | `sources/simulation_studies/` | Design and reporting of simulation studies |
 
 ## Conventions
 
@@ -86,8 +87,9 @@ section; the quick lookup below names it under every topic.
 | Person fit, nonparametric statistics and comparisons of many statistics | Karabatsos (2003), Emons (2008), Tendeiro & Meijer (2014), Meijer & Sijtsma (2001), Beck et al. (2019) |
 | Person fit with missing responses; uncertainty of the item parameters | Block et al. (2025, residual distance), Zhang & Walker (2008); Cheng & Yuan (2010) |
 | Design of a simulation study on person fit | Rupp (2013) |
+| Planning and reporting any simulation study: checklist, number of replications, Monte Carlo standard errors, failed fits, studies of one's own method | Siepe et al. (2024) |
 | Careless responding, aberrant persons in the sample, what to do with flagged persons | Meade & Craig (2012), Hong, Steedle & Cheng (2020), Patton et al. (2019, refitting without flagged persons), Zijlstra et al. (2007, 2011), Jones et al. (2023), Niessen et al. (2016), Braeken & van Laar (2026), Qiu et al. (2024), Reise et al. (2016), Meijer & Tendeiro (2012) |
-| Response styles (preferring or avoiding the end categories, agreement): definitions, size, effect on results, power of person-fit statistics, modelling | Kline (2023, pp. 396–397), Plieninger (2017, size and bias), Conijn et al. (2014, share of person misfit explained), Emons (2008), Zijlstra et al. (2011), Ferrando, Vigil-Colet & Lorenzo-Seva (2016, seven kinds of inconsistent answers), Reise et al. (2016, p. 818), Maydeu-Olivares (2003, random intercept) |
+| Response styles (preferring or avoiding the end categories, agreement): definitions, size, effect on results, power of person-fit statistics, modelling | Kline (2023, pp. 396–397), Plieninger (2017, size and bias), Conijn et al. (2014, share of person misfit explained), Emons (2008), Zijlstra et al. (2011), Ferrando, Vigil-Colet & Lorenzo-Seva (2016, seven kinds of inconsistent answers), Reise et al. (2016, p. 818), Maydeu-Olivares & Coffman (2006, random intercept), Arias et al. (2024, answers that ignore the content) |
 | Influence of single cases on estimates and model comparisons (not the same as person fit) | Pek & MacCallum (2011), Sterba & Pek (2012), Lee & Wang (1996), Poon et al. (1999, ordinal items), Coffman & Millsap (2006, share of a case in the chi-square) |
 | Local misfit beyond global fit, causes of local dependence: `resid_cor()`, `hopper_plot()` | Kyriazos & Poga (2026), Black (2026), Thoemmes et al. (2018) |
 | Maximum-type tests, multiplier bootstrap, multiplicity control: `resid_reference()`, `hopper_plot()` | Guo & Tang (2021), Maydeu-Olivares & Liu (2015, pairwise z with Bonferroni/BH), Hothorn et al. (2008), Chernozhukov et al. (2013), Fan et al. (2018), Heiny et al. (2021), Leung & Drton (2018), Smith & Cribbie (2013) |
@@ -203,17 +205,33 @@ Folder: `sources/sem_measurement_models/`
   - Ch. 22 *Measurement Invariance* (pp. 393–413; categorical invariance `delta`/`theta` pp. 409–410).
   - Ch. 23 *Best Practices in SEM* (pp. 414–424; local-fit reporting & tabulation).
 
+### [x] Maydeu-Olivares & Coffman (2006) — Random intercept item factor analysis
+- **File:** `sources/sem_measurement_models/maydeu_olivares_2006_random_intercept_item_factor_analysis.pdf`
+- **Citation:** Maydeu-Olivares, A., & Coffman, D. L. (2006). Random intercept item factor analysis. *Psychological Methods, 11*(4), 344–362. https://doi.org/10.1037/1082-989X.11.4.344
+- **Type & length:** Journal article (model, example, small simulation study); 19 PDF pages (pp. 344–362).
+- **Used in:** planned person-fit function and its simulation study: size of agreement in real data, and how to model it instead of flagging persons.
+- **What to find here:**
+  - Model: the intercept of every item varies over persons by the same amount, y_ij = μ_i + ζ_j + λ_i′η_j + e_ij with var(ζ) = φ (Eqs. 4–5, p. 347). Covariance matrix φ11′ + ΛΨΛ′ + Θ (Eq. 7, p. 348).
+  - In software: one more factor with all loadings 1 and a free variance, uncorrelated with the others. The data cannot tell it from a substantive factor of this form (p. 349; proof pp. 361–362).
+  - Not invariant to recoding: recoded items need the loading −1 (p. 349; p. 362). To be fitted to covariances, not correlations (p. 349).
+  - Meant for idiosyncratic use of the scale, agreement and social desirability (pp. 344–345). Limit: the intercept has to be uncorrelated with the factors (pp. 347, 359).
+  - Example: Life Orientation Test, N = 389, 7 items with 5 categories treated as continuous, not recoded. Chi-square (df): one factor 185.78 (14), random intercept 19.63 (13), two factors 16.99 (13), bifactor 7.82 (7), CT-C(M−1) 10.02 (10) (Table 3, p. 352).
+  - **Size:** variance of the intercept .13 (SE .01), i.e. 10 to 13% of the variance of the items; the optimism factor explains 29 to 58% (p. 353).
+  - Power of the chi-square test to tell the models apart (8 items, ML, 1000 replications; Table 8, p. 358). If a random intercept with φ = .05 is left out, .93 of the samples with N = 200 reject the one-factor model. Two factors instead of a random intercept with φ = .15 are rejected in .27, .54, .77 and .97 (N = 200, 400, 600, 1000), a bifactor model hardly ever.
+  - ζ of a single person is not estimated with the model (p. 347).
+- **Key sections / equations / pages:** model pp. 346–349; ordinal items pp. 349–350; example pp. 350–355; simulation pp. 356–358; discussion pp. 358–360; appendix pp. 361–362.
+
 ### [x] Maydeu-Olivares (2003) — Random intercept item factor analysis (working paper)
 - **File:** `sources/sem_measurement_models/maydeu_olivares_2003_random_intercept_item_factor_analysis.pdf`
-- **Citation:** Maydeu Olivares, A. (2003). *Random intercept item factor analysis* (IE Working Paper WP 02/03). Instituto de Empresa. On SSRN as https://doi.org/10.2139/ssrn.1019956. An early version of Maydeu-Olivares & Coffman (2006), *Psychological Methods, 11*(4), 344–362, which is not in `sources/`.
+- **Citation:** Maydeu Olivares, A. (2003). *Random intercept item factor analysis* (IE Working Paper WP 02/03). Instituto de Empresa. On SSRN as https://doi.org/10.2139/ssrn.1019956. An early version of Maydeu-Olivares & Coffman (2006, entry above), which is the one to cite. Only here: the analysis of all eight items, the unrestricted two-factor model, and Satorra-Bentler tests.
 - **Type & length:** Working paper; 20 PDF pages (text pp. 1–10, tables pp. 11–14, appendices pp. 15–16; printed page = PDF page − 1).
 - **Used in:** planned person-fit function and its simulation study: size of agreement in real data, and how to model it instead of flagging persons.
 - **What to find here:**
   - Model: the intercept of every item varies over persons by the same amount, γ_ij = μ_i + ζ_j with variance φ, uncorrelated with factors and errors (Eq. 7, pp. 3–5). Covariance matrix φ11′ + ΛΨΛ′ + Θ (Eq. 9, p. 5).
   - Equivalent to one more orthogonal factor whose loadings are all 1 with variance φ, or all √φ with variance 1 (Eqs. 11–12, pp. 5–6; App. 1, p. 15). One parameter more than the model without it.
   - Not invariant to recoding: recoded items need the loading −1 instead of 1 (p. 6; App. 2, p. 16).
-  - Example: Life Orientation Test, N = 389, four positively and four negatively worded items with 5 categories, not recoded. Without item 11: one factor 161.05 (df = 14), with a random intercept 15.52 (df = 13, p = .13; Table 3, p. 13).
-  - Variance of the intercept .13 (SE .01; Table 4, p. 14), i.e. 11 to 13% of the variance of every item (our calculation with the SDs of Table 1, p. 11).
+  - Example: Life Orientation Test, N = 389, four positively and four negatively worded items with 5 categories, not recoded. Without item 11: one factor 161.05 (df = 14), with a random intercept 15.52 (df = 13; Table 3, p. 13). The printed p = .13 does not belong to these values, which give .28 (our check).
+  - Variance of the intercept .13 (SE .01; Table 4, p. 14), i.e. 11 to 13% of the variance of every item (our calculation with the SDs of Table 1, p. 11; the published article gives 10 to 13%).
   - In Table 2 (p. 12) the test of the random intercept against the unrestricted model has df = 5, but 19 − 13 = 6 (our check).
 - **Key sections / equations / pages:** Eqs. 1–12, pp. 3–5; example pp. 6–7; Tables 1–4, pp. 11–14; appendices pp. 15–16. No CFI, RMSEA or unique variances reported.
 
@@ -2056,6 +2074,44 @@ Folder: `sources/careless_responding/`
   - Limits: model fit, loadings and thresholds were not studied; nothing on finding single persons.
 - **Key sections / equations / pages:** weights p. 36; design pp. 37–39; Tables 1–2 pp. 41, 43; example pp. 46–47; limits pp. 48–49.
 
+### [x] Arias et al. (2024) — Factor mixture model for answers that ignore the content
+- **File:** `sources/careless_responding/arias_2024_non_content_response_styles_factor_mixture.pdf`
+- **Citation:** Arias, V. B., Ponce, F. P., Garrido, L. E., Nieto-Cañaveras, M. D., Martínez-Molina, A., & Arias, B. (2024). Detecting non-content-based response styles in survey data: An application of mixture factor analysis. *Behavior Research Methods, 56*, 3242–3258. https://doi.org/10.3758/s13428-023-02308-w
+- **Type & length:** Journal article, open access (simulation study and one real data set); 17 PDF pages (pp. 3242–3258).
+- **Used in:** planned person-fit function and its simulation study: probabilities for careless persons who prefer some categories; an alternative to person-fit statistics; how a few careless persons can look like a style of everybody.
+- **What to find here:**
+  - Careless persons, probabilities of the categories 1 to 5 (Table 2, p. 3246): acquiescent .05 .05 .10 .40 .40, dis-acquiescent the reverse, middle .025 .075 .80 .075 .025, random .20 each, patterned .05 .05 .20 .35 .35 for odd and .35 .35 .20 .05 .05 for even items. The authors call all of them response styles.
+  - Model: one factor, two latent classes. In the careless class all intercepts are equal and all loadings are equal (p. 3244; Fig. 1). Negatively worded items are not recoded; a person is flagged if the probability of this class is at least .50 (p. 3245).
+  - Simulation: 14 items with 5 categories, parameters from the answers of 203,090 persons, N = 500, 2000, 5000, 3 to 40% careless persons with the five kinds in equal parts, 100 datasets per cell (pp. 3246–3247). Results by kind are not reported.
+  - Half of the items worded negatively: .60 to .86 of the careless persons found, the more the larger their share; specificity .96 to .99 (Table 4, p. 3249). In data without careless persons .4% are flagged, unrelated to the factor score (r = .06, p. 3249).
+  - No negatively worded items: .40 to .74 found, specificity .67 to .98 (Table 5, p. 3250). In data without careless persons 13% are flagged, mostly with scores above the mean (r = .51, p. 3251). The authors advise against it (p. 3254).
+  - Real data: optimism (LOT-R), 6 items, N = 5928, 6.5% flagged. Without them the RMSEA of the one-factor model is .063 instead of .162 (Table 6, p. 3253), and the share of a random intercept in the common variance 6 instead of 20% (p. 3254).
+  - Limits: the factor model has to be right; ordinal answers are treated as continuous (p. 3255). No comparison with person-fit statistics or other indices.
+- **Key sections / equations / pages:** model pp. 3244–3245; Tables 1–2 p. 3246; Table 3 p. 3247; Tables 4–5 pp. 3249–3250; real data pp. 3251–3254; limits pp. 3254–3255. Link to the Mplus code and the data: p. 3246.
+
+---
+
+## G. Design and reporting of simulation studies
+
+Folder: `sources/simulation_studies/`
+
+### [x] Siepe et al. (2024) — Planning, preregistering and reporting simulation studies
+- **File:** `sources/simulation_studies/siepe_2024_simulation_studies_template.pdf`
+- **Citation:** Siepe, B. S., Bartoš, F., Morris, T. P., Boulesteix, A.-L., Heck, D. W., & Pawel, S. (2024). Simulation studies for methodological research in psychology: A standardized template for planning, preregistration, and reporting. *Psychological Methods.* Advance online publication. https://doi.org/10.1037/met0000695
+- **Type & length:** Journal article (review of 100 simulation studies, template, worked example); 22 PDF pages (cover and pp. 1–21; printed page = PDF page − 1).
+- **Used in:** all studies in `dev/simulations/`: checklist for the design and the README, Monte Carlo standard errors.
+- **What to find here:**
+  - Checklist ADEMP: aims, data-generating mechanism, estimands and other targets, methods, performance measures (Table 1, p. 3; pp. 3–6). Ways to combine conditions: all, some, one at a time (pp. 4–5).
+  - Monte Carlo standard errors and number of repetitions for bias, (R)MSE, empirical SE, coverage, rejection rates and means (Table 3, p. 7). Rejection rate: √(p(1 − p)/n), so n = p(1 − p)/SE². They hold for independent repetitions (p. 6). Several persons or items per dataset, and methods compared on the same datasets, are not treated (our reading).
+  - Number of repetitions: from the precision that is needed; for unknown values assume one, take the worst case (.50) or use a pilot (pp. 6–7). Example: 10,000 for a standard error of .005 at .50 (p. 13).
+  - Failed fits: report how often, where and for which method. Leaving them out only for the method that failed can make it look better (p. 6).
+  - Before the run: say which difference matters and what is acceptable (p. 7). Changes of the plan are possible if they are disclosed (p. 14).
+  - Authors who evaluate their own method may choose conditions that favour it (p. 5). Report all conditions, not only the favourable ones (p. 7).
+  - Seeds, also for parallel processes; `sessionInfo()`, operating system, code and intermediate results (p. 8).
+  - Review of 100 studies: 8% gave a reason for the number of repetitions, 77% no Monte Carlo error, 19% reported convergence (p. 11), 64% had no available code (p. 12).
+  - Template: https://github.com/bsiepe/ADEMP-PreReg (p. 12). The article does not print its questions.
+- **Key sections / equations / pages:** ADEMP pp. 3–8; Table 3 p. 7; pitfalls Table 4, p. 11; example pp. 12–15; recommendations Table 5, p. 16.
+
 ---
 
 ## Optional / not yet downloaded
@@ -2063,7 +2119,7 @@ Folder: `sources/careless_responding/`
 None of the works below has been read, except for the abstract of the second one. The first one has not been checked against a database.
 
 - **Bollen, K. A. (1989).** *Structural Equations with Latent Variables.* Wiley. *(Classic reference for LISREL matrix algebra, residual definitions, and delta-method derivations.)*
-- **Siepe, B. S., Bartoš, F., Morris, T. P., et al. (2024).** Simulation studies for methodological research in psychology: A standardized template for planning, preregistration, and reporting. *Psychological Methods.* https://doi.org/10.1037/met0000695 (free in PubMed Central, PMC7616844). *(Guide for all studies in `dev/simulations/`: what to report, formulas for Monte Carlo standard errors and for the number of replications. It builds on Morris, White & Crowther, 2019, https://doi.org/10.1002/sim.8086, open access.)*
+- **Morris, T. P., White, I. R., & Crowther, M. J. (2019).** Using simulation studies to evaluate statistical methods. *Statistics in Medicine, 38*(11), 2074–2102. https://doi.org/10.1002/sim.8086 (open access). *(Origin of ADEMP and of the formulas in Siepe et al., 2024, who refer to it for more measures, p. 6. Only needed for a measure that Siepe et al. do not cover.)*
 
 Candidates on person fit, with reasons and priorities: `dev/research_notes/person_fit.md`,
 "Works not yet in `sources/`".

@@ -2219,9 +2219,11 @@ A function for the fit of single persons is planned. The literature is summarize
   of another statistic with many careless persons, but flagged too many with few (Patton et al., 2019, Table 1, p. 316).
   Without any careless persons it would flag about .08 instead of .05 if everybody with p <= .05 is removed, and .055 with
   p <= .01 (calculated for normal items; log, section 8).
-- **What does the function say about the reason?** The test does not tell careless answers from a response style. With six
-  items of five categories it flags .51 of the persons who prefer the end categories and .71 of those who answer at random,
-  but nobody who avoids the ends, and agreement only if some items are worded negatively. If all people differ in their
+- **What does the function say about the reason?** The test does not tell careless answers from a response style. With
+  six items of five categories it flags .51 of the persons who prefer the end categories and .71 of those who answer
+  at random, but nobody who avoids the ends, .04 of those who mostly tick the middle category, and agreement as a
+  style and identical answers to all items only if some items are worded negatively. If all people differ in their
   preference for the ends, about .10 instead of .05 are flagged although the model fits well (exact; log, section 9).
-  Ferrando & Lorenzo-Seva (2016, p. 475) propose a second step for flagged persons: the regression of their answers on the
-  expected ones, whose slope is flat for random and steep for extreme answers. Open is whether the function offers it.
+  Ferrando & Lorenzo-Seva (2016, p. 475) propose a second step for flagged persons: the regression of their answers on
+  the expected ones, whose slope is flat for random and steep for extreme answers. Open is whether the function offers
+  it.

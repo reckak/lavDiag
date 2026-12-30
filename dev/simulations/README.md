@@ -308,11 +308,12 @@ beforehand. In short:
   correction over persons, fitting again without the flagged persons, and wrong assumptions change?
 - **Design:** part 1 with known parameters, 31 designs; parts 2 to 4 with estimated parameters, 205 cells and 30,300 datasets
   with N = 300 or 1000.
-- **Known so far** (`person-fit/design_checks.log`; no rates from simulated data): the exact distance agrees with the Monte
-  Carlo average of lavaan; with missing ordinal answers lavaan returns the distance over all items; for six items, a comparison
-  with all simulated persons is right on average only: it flags .009 to .073 of the persons who follow the model in groups
-  between -2 and 2 SD of the factor, and .001 to .039 beyond. Response styles are flagged, too, but not all: persons who prefer
-  the end categories often, persons who avoid them never, and agreement only if some items are worded negatively.
+- **Known so far** (`person-fit/design_checks.log`; no rates from simulated data): the exact distance agrees with the
+  Monte Carlo average of lavaan; with missing ordinal answers lavaan returns the distance over all items; for six items, a
+  comparison with all simulated persons is right on average only: it flags .009 to .073 of the persons who follow the
+  model in groups between -2 and 2 SD of the factor, and .001 to .039 beyond. Response styles are flagged, too, but not
+  all: persons who prefer the end categories often, persons who avoid them never, and agreement and identical answers to
+  all items only if some items are worded negatively. Persons who mostly tick the middle category are hardly ever flagged.
 
 ## Adding a study
 
@@ -322,6 +323,9 @@ beforehand. In short:
   versions of R and lavaan, dates, anything irregular). The two oldest studies
   are single scripts in this directory with a header comment instead; they
   predate this rule.
+- A checklist for planning and reporting a study, with formulas for Monte Carlo
+  standard errors and for the number of replications, is in Siepe et al. (2024;
+  `dev/sources.md`, section G).
 - Add a row to the index above, and record the decisions that follow from the
   study in `dev/decisions.md`, in the same pull request.
 - Fix the seeds per cell and replicate, so that a rerun reproduces the stored
