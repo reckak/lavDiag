@@ -10,6 +10,12 @@
   Fits with robust standard errors or a scaled test use the scaled statistic.
 * The column `epv` contains the values that the parameters are expected to have if only this set
   were released, by group or by parameter.
+* `free` tests releases of your choice instead: each element of the list is one release with one joint
+  test, for example `free = list(c("x3 ~ 1", "x7 ~ 1"), "visual =~ x3")`.
+* `refit = TRUE` also fits the model without the equalities of each row and adds the chi-square
+  difference test (`x2_refit`, `p_refit`, `p_refit_adjusted`) and the estimates of the refitted model
+  (`est_refit`). Use it if a parameter changes much after its release, because the score test and `epv`
+  only extrapolate from the fitted model.
 * Sets whose release gives a model that is not identified have no test, with a warning. The same
   holds if `lavaan::lavTestScore()` is numerically inaccurate, which can happen with variables
   on very different scales. A fit with an estimate at a bound is an error.

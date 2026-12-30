@@ -1851,13 +1851,55 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
   loading depends on the reference group, because the released model does; the help page recommends testing
   the loadings first. The score test extrapolates: with three random groups of the Holzinger-Swineford data,
   the test of `speed=~x9` was 3.19 and the likelihood ratio test 8.62 (df = 2), because one loading
-  changed from 1.0 to 2.4. The help page says that the refitted model decides.
+  changed from 1.0 to 2.4. The help page says that the refitted model decides. Entry 67 adds the
+  refitted model (`refit = TRUE`) and joint releases of several sets (`free`).
 - **Evidence:** `test-constraint_tests.R`: statistics against `lavTestScore()` for ML, MLR and WLSMV, against
   the likelihood ratio test, and for two orders of three groups; expected values against the refitted model;
   the cases without a test. Limit 1e-6: in the models tried during the implementation (two and three groups,
   ML, FIML, WLSMV, effect coding, labels within a group) the smallest eigenvalue was above 0.004 for
   identified and below 1e-14 for unidentified releases. No simulation study was run.
 - **Decided by:** the maintainer (interface, 2026-12-30); the implementer (rest).
+
+### 67. `constraint_tests()`: `free` for joint releases and `refit` for the refitted models
+
+- **Date:** 2026-12-30.
+- **Decision:** two new arguments. `free` is a list of releases; each element is one joint release of all sets
+  that contain its parameters, with one score test. `refit = TRUE` also fits the model without the
+  equalities of each row and appends the chi-square difference test and the estimates of that model. The
+  defaults (`free = NULL`, `refit = FALSE`) change nothing.
+- **Why:** the score test and the expected values extrapolate from the fitted model and can be far from the
+  refitted one (3.19 and 8.62, entry 61). Until now users had to refit the models themselves. Sets that
+  belong together, such as two intercepts, could only be tested one at a time.
+- **Details of the implementation**, chosen by the implementer:
+  - A parameter in `free` stands for every set that contains it, in all groups. `free` and `op` together are an
+    error, because both choose the rows.
+  - With `free`, the column `release` replaces `lhs`, `op` and `rhs`, and `est` is a list column.
+  - The model is refitted from the parameter table, options and sample statistics of the fit, not from the
+    call of the user, whose objects may have changed. lavaan starts from the estimates of the fit.
+  - A release without identification, or one that other constraints still imply, is not refitted. One with an
+    inaccurate score test is refitted.
+  - A refit that fails, does not converge or changes the degrees of freedom by another number than `df` is
+    `NA` with a warning. An inadmissible solution keeps its numbers, with the warning of lavaan.
+  - If only the difference test cannot be computed, for example for ULS without a scaled test or with
+    `test = "none"`, `est_refit` is still returned.
+- **Alternatives:**
+  - only score tests, and a refit by the user. Rejected: see above;
+  - `reestimate` as the name of the argument. The maintainer chose `refit`;
+  - the refitted results in the place of the score columns. Rejected: both can be compared, and the rows
+    keep their order;
+  - return the refitted models. Rejected: the table would hold large objects; `group.partial` gives the
+    model;
+  - releases in single groups of a set. Left for later;
+  - a column for the degrees of freedom of the difference test. Not added: they equal `df` for all
+    estimators that were tried except PML, for which lavaan estimates them. The help page says so.
+- **Consequences:** one more fit of the model per row. The results can differ in the last digits from those of
+  a model fitted with `group.partial`, because the starting values differ.
+- **Evidence:** `test-constraint_tests.R`: the joint score test against `lavTestScore(release = )`; difference
+  test and estimates against models fitted with `group.partial` or other labels for ML, MLR and WLSMV;
+  a label that another constraint uses; `ceq.simple = TRUE`; a joint release that is not identified although
+  its parts are; no convergence; negative variances; variables on very different scales. No simulation study was
+  run.
+- **Decided by:** the maintainer (2026-12-30: arguments `refit` and `free`); the implementer (rest).
 
 ## Fit of single items
 

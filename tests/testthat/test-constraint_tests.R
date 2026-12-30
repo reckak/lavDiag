@@ -37,10 +37,51 @@ expect_uni_tests <- function(fit, x2, p) {
   expect_identical(r$df, rep(1L, nrow(r)))
 }
 
+# One row of constraint_tests(refit = TRUE) against a model that was fitted on its own
+expect_refit <- function(r, fit, released, tolerance = 1e-4) {
+  lrt <- lavaan::lavTestLRT(fit, released)
+  expect_equal(r$x2_refit, lrt[["Chisq diff"]][2], tolerance = tolerance)
+  expect_equal(r$p_refit, lrt[["Pr(>Chisq)"]][2], tolerance = 10 * tolerance)
+  expect_equal(as.numeric(r$df), lrt[["Df diff"]][2])
+}
+
+# Estimates of parameters, in the order of `par`; those of all groups for each of them
+ct_est <- function(fit, par) {
+  pt <- lavaan::parTable(fit)
+  unlist(lapply(par, function(p) pt$est[ct_par(pt) == p]))
+}
+
 test_that("two groups: the tests are those of lavTestScore()", {
   expect_uni_tests(ct_fit("ml"), "X2", "p.value")
   expect_uni_tests(ct_fit("mlr"), "X2.scaled", "p.value.scaled")
   expect_uni_tests(ct_fit("wlsmv"), "X2.scaled", "p.value.scaled")
+})
+
+test_that("a joint release: score test of lavTestScore() and test of the refitted model", {
+  fit <- ct_fit("ml")
+  r <- constraint_tests(fit, free = c("x3 ~ 1", "visual =~ x2"), refit = TRUE)
+  expect_named(r, c("release", "groups", "x2", "df", "p_value", "p_adjusted", "est", "epv",
+                    "x2_refit", "p_refit", "p_refit_adjusted", "est_refit"))
+  expect_identical(r$release, "x3~1 + visual=~x2")
+  expect_identical(r$groups, "Pasteur, Grant-White")
+
+  pt <- lavaan::parTable(fit)
+  released <- which(pt$lhs[pt$op == "=="] %in% pt$plabel[ct_par(pt) %in% c("x3~1", "visual=~x2")])
+  score <- lavaan::lavTestScore(fit, release = released, univariate = FALSE, epc = TRUE)
+  expect_identical(r$df, 2L)
+  expect_equal(r$x2, score$test$X2, tolerance = 1e-8)
+  expect_named(r$epv[[1]], c("x3~1.Pasteur", "x3~1.Grant-White", "visual=~x2.Pasteur",
+                             "visual=~x2.Grant-White"))
+  par <- c("x3~1", "visual=~x2")
+  expect_equal(unname(r$epv[[1]]), unlist(lapply(par, function(p) {
+    score$epc$epv[ct_par(score$epc) == p]
+  })), tolerance = 1e-8)
+  expect_equal(unname(r$est[[1]]), ct_est(fit, par))
+
+  partial <- .fit_hs_cont(group = "school", group.equal = c("loadings", "intercepts"), group.partial = par)
+  expect_refit(r, fit, partial)
+  expect_named(r$est_refit[[1]], names(r$epv[[1]]))
+  expect_equal(unname(r$est_refit[[1]]), ct_est(partial, par), tolerance = 1e-4)
 })
 
 test_that("the table is a plain tibble in the documented order", {
@@ -63,6 +104,52 @@ test_that("the table is a plain tibble in the documented order", {
   simple <- .fit_hs_cont(group = "school", group.equal = c("loadings", "intercepts"),
                          ceq.simple = TRUE)
   expect_equal(constraint_tests(simple), r, tolerance = 1e-4)
+  # refitting adds columns and changes nothing else
+  refitted <- constraint_tests(ct_fit("ml"), op = "=~", p_adjust = "BH", refit = TRUE)
+  expect_identical(refitted[names(loadings)], loadings)
+  expect_equal(refitted$p_refit_adjusted, stats::p.adjust(refitted$p_refit, "BH"), tolerance = 1e-12)
+  expect_equal(constraint_tests(simple, op = "=~", p_adjust = "BH", refit = TRUE), refitted,
+               tolerance = 1e-3)
+})
+
+test_that("`free` chooses whole sets, by any of their parameters", {
+  skip_on_cran()
+  # both parameters are in the same set; its name comes from the list
+  one <- constraint_tests(ct_fit("labels"), free = list(both = c("visual=~x3", "visual =~x2"), "visual=~x2"))
+  expect_identical(one$release, c("both", "visual=~x2"))
+  expect_identical(one$df, c(1L, 1L))
+  expect_equal(one$x2, rep(constraint_tests(ct_fit("labels"))$x2, 2), tolerance = 1e-12)
+  # the names of a covariance in either order
+  covs <- .fit_hs_cont(group = "school", group.equal = c("loadings", "lv.covariances"))
+  r <- constraint_tests(covs, free = list("textual ~~ visual", "visual =~ x3"))
+  o <- constraint_tests(covs)
+  k <- match(r$release, ct_par(o))
+  expect_setequal(r$release, c("visual~~textual", "visual=~x3"))
+  expect_identical(r$x2, o$x2[k])
+  expect_equal(r$p_adjusted, stats::p.adjust(r$p_value, "holm"), tolerance = 1e-12)
+})
+
+test_that("refitted models with scaled tests, labels and constraints that stay", {
+  skip_on_cran()
+  mlr <- constraint_tests(ct_fit("mlr"), free = "x7 ~ 1", refit = TRUE)
+  expect_refit(mlr, ct_fit("mlr"), .fit_hs_cont(
+    group = "school", group.equal = c("loadings", "intercepts"), group.partial = "x7 ~ 1", estimator = "MLR"
+  ), tolerance = 1e-3)
+
+  wlsmv <- constraint_tests(ct_fit("wlsmv"), free = c("speed =~ x9", "textual =~ x5"), refit = TRUE)
+  partial <- lavaan::cfa(.model_hs_ord, .hs_ord(), ordered = TRUE, group = "school",
+                         group.equal = c("thresholds", "loadings"),
+                         group.partial = c("speed =~ x9", "textual =~ x5"))
+  expect_refit(wlsmv, ct_fit("wlsmv"), partial)
+  expect_equal(unname(wlsmv$est_refit[[1]]), ct_est(partial, c("speed=~x9", "textual=~x5")),
+               tolerance = 1e-4)
+
+  # `a` still belongs to x2 in b == 2*a after its release from x3
+  model <- "visual =~ x1 + a*x2 + %s*x3\ntextual =~ x4 + b*x5 + b*x6\nab := a*b\nb == 2*a"
+  fit <- .fit_hs_cont(sprintf(model, "a"))
+  expect_warning(r <- constraint_tests(fit, free = "visual =~ x3", refit = TRUE), "stays in place")
+  expect_refit(r, fit, .fit_hs_cont(sprintf(model, "c")))
+  expect_named(r$est_refit[[1]], c("visual=~x2", "visual=~x3"))
 })
 
 test_that("three groups: one joint test that does not depend on the order of the groups", {
@@ -164,6 +251,41 @@ test_that("a set whose release is not identified has no test", {
   expect_identical(r$x2, rep(NA_real_, 6))
 })
 
+test_that("sets can be identified alone and not together", {
+  skip_on_cran()
+  # all intercepts of a factor whose mean is free
+  free <- list(all = c("x1 ~ 1", "x2 ~ 1", "x3 ~ 1"), "x3 ~ 1", two = c("x1 ~ 1", "x2 ~ 1"))
+  w <- testthat::capture_warnings(r <- constraint_tests(ct_fit("ml"), free = free, refit = TRUE))
+  expect_length(w, 1)
+  expect_match(w, "test for all: .*not identified.*not refitted")
+  expect_identical(r$release[3], "all")
+  expect_true(all(is.na(r[3, c("x2", "p_value", "x2_refit", "p_refit", "p_refit_adjusted")])))
+  expect_true(all(is.na(c(r$epv[[3]], r$est_refit[[3]]))))
+  expect_false(anyNA(unlist(r[-3, -1])))
+  expect_equal(r$p_refit_adjusted[1:2], stats::p.adjust(r$p_refit[1:2], "holm"), tolerance = 1e-12)
+})
+
+test_that("a refit that fails or is inadmissible gives a warning with the name of the release", {
+  skip_on_cran()
+  # few iterations are enough for the estimates as starting values, but not for the released model
+  few <- .fit_hs_cont(group = "school", group.equal = c("loadings", "intercepts"), start = ct_fit("ml"),
+                      control = list(iter.max = 8))
+  free <- list("x3 ~ 1", "x7 ~ 1")
+  w <- testthat::capture_warnings(r <- constraint_tests(few, free = free, refit = TRUE))
+  expect_length(w, 1)
+  expect_match(w, "x3~1; x7~1: lavaan did not converge")
+  expect_true(all(is.na(unlist(r[c("x2_refit", "p_refit", "p_refit_adjusted", "est_refit")]))))
+  expect_equal(r$x2, constraint_tests(ct_fit("ml"), free = free)$x2, tolerance = 1e-4)
+
+  # a negative variance: the numbers stay
+  d <- .hs_cont()
+  d <- d[withr::with_seed(7, sample(nrow(d), 90)), ]
+  small <- lavaan::cfa(.model_hs_ord, d, group = "school", group.equal = c("loadings", "intercepts"))
+  expect_warning(r <- constraint_tests(small, free = list("speed =~ x8", "x3 ~ 1"), refit = TRUE),
+                 "equalities of speed=~x8: .*variances are negative")
+  expect_false(anyNA(unlist(r[-1])))
+})
+
 test_that("statistics that lavaan gets wrong are not returned", {
   skip_on_cran()
   # variables on very different scales
@@ -178,6 +300,11 @@ test_that("statistics that lavaan gets wrong are not returned", {
   tested <- !is.na(r$x2)
   expect_equal(r$x2[tested], o$x2[match(ct_par(r), ct_par(o))][tested], tolerance = 1e-3)
   if (!all(tested)) expect_warning(constraint_tests(fit), "similar scales")
+  # the refitted models do not depend on it
+  refitted <- suppressMessages(suppressWarnings(constraint_tests(fit, free = "x3 ~ 1", refit = TRUE)))
+  o <- constraint_tests(ct_fit("ml"), free = "x3 ~ 1", refit = TRUE)
+  expect_equal(refitted$x2_refit, o$x2_refit, tolerance = 1e-3)
+  expect_equal(refitted$est_refit[[1]] * 100, o$est_refit[[1]], tolerance = 1e-3)
   # an estimate at its bound
   model <- "visual =~ x1 + a*x2 + a*x3\ntextual =~ x4 + b*x5 + x6\nb < "
   expect_error(constraint_tests(.fit_hs_cont(paste0(model, "0.9"))), "at a bound")
@@ -194,6 +321,16 @@ test_that("warnings come once", {
   expect_match(w, "chi-square.*`x2`, `p_value` and `p_adjusted` are NA.*WLSMV")
   for (v in c("x2", "p_value", "p_adjusted")) expect_identical(r[[v]], rep(NA_real_, 6))
   expect_false(anyNA(unlist(r$epv)))
+  w <- testthat::capture_warnings(r <- constraint_tests(uls, refit = TRUE))
+  expect_length(w, 1)
+  expect_match(w, "`x2_refit`, `p_refit` and `p_refit_adjusted` are NA")
+  expect_identical(r$x2_refit, rep(NA_real_, 6))
+  expect_false(anyNA(unlist(r$est_refit)))
+  # robust standard errors scale the score test only
+  robust <- .fit_hs_cont(group = "school", group.equal = "loadings", estimator = "ULS",
+                         se = "robust.sem", test = "standard")
+  expect_warning(r <- constraint_tests(robust, free = "visual =~ x3", refit = TRUE), "no scaled test")
+  expect_identical(is.na(c(r$x2, r$x2_refit)), c(FALSE, TRUE))
   # a warning of lavTestScore() for each set
   boot <- suppressWarnings(.fit_hs_cont(group = "school", group.equal = "loadings",
                                         se = "bootstrap", bootstrap = 5))
@@ -208,6 +345,13 @@ test_that("models without a test and invalid arguments are errors", {
   expect_error(constraint_tests(fit, op = "="), "`op` must be")
   expect_error(constraint_tests(fit, p_adjust = "tukey"), "should be one of")
   expect_error(constraint_tests(.fit_cont()), "no equality constraints.*group.equal")
+  expect_error(constraint_tests(fit, refit = NA), "`refit` must be TRUE or FALSE")
+  expect_error(constraint_tests(fit, op = "=~", free = "visual =~ x2"), "either `op` or `free`")
+  for (free in list(1, NA_character_, "", character(), list(), list("visual =~ x2", 2))) {
+    expect_error(constraint_tests(fit, free = free), "`free` must be")
+  }
+  expect_error(constraint_tests(fit, free = c("visual =~ x2", "x9 ~ 1", "textual =~ x5")),
+               "hold equal: x9~1; textual=~x5\\. .*released: visual=~x2; visual=~x3")
 
   skip_on_cran()
   labels <- "visual =~ x1 + a*x2 + a*x3\ntextual =~ x4 + b*x5 + x6"

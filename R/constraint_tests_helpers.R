@@ -46,9 +46,9 @@
 #' @param con List from `.ct_constraints()`.
 #' @param pt Parameter table.
 #' @param free Row numbers of the free parameters in `pt`.
-#' @return A list: `sets`, a list with one element per set, each a list of `rows` (rows of `pt`)
-#'   and `con` (numbers of the constraints), in the order of the parameter table; and `other`,
-#'   the numbers of the constraints that are no simple equalities.
+#' @return A list: `sets`, a list with one element per set, each a list of `rows` (rows of `pt`),
+#'   `con` (numbers of the constraints) and `df` (number of parameters minus 1), in the order of the
+#'   parameter table; and `other`, the numbers of the constraints that are no simple equalities.
 #' @keywords internal
 #' @noRd
 .ct_sets <- function(con, pt, free) {
@@ -64,9 +64,65 @@
   }
   con_set <- vapply(which(simple), function(i) set[ends[[i]][1L]], integer(1))
   sets <- lapply(sort(unique(con_set)), function(s) {
-    list(rows = free[set == s], con = which(simple)[con_set == s])
+    rows <- free[set == s]
+    list(rows = rows, con = which(simple)[con_set == s], df = length(rows) - 1L)
   })
   list(sets = sets, other = which(!simple))
+}
+
+#' Check the argument `free` and remove the spaces from its parameters
+#' @return `NULL` or a list of character vectors, with the names given by the user.
+#' @keywords internal
+#' @noRd
+.ct_check_free <- function(free, op) {
+  if (is.null(free)) return(NULL)
+  if (!is.null(op)) {
+    rlang::abort("Use either `op` or `free`, not both: each of them chooses the rows of the table.")
+  }
+  if (is.character(free)) free <- list(free)
+  ok <- is.list(free) && length(free) > 0L && all(vapply(free, function(x) {
+    is.character(x) && length(x) > 0L && !anyNA(x) && all(grepl("\\S", x))
+  }, logical(1)))
+  if (!ok) {
+    rlang::abort(paste0(
+      "`free` must be a character vector of parameters or a list of such vectors, one per release, ",
+      "for example free = list(c(\"x3 ~ 1\", \"x7 ~ 1\"), \"visual =~ x3\")."
+    ))
+  }
+  lapply(free, function(x) gsub("\\s+", "", x))
+}
+
+#' Join the sets of parameters that the user releases together
+#' @param free List from `.ct_check_free()`.
+#' @param sets `sets` from `.ct_sets()`.
+#' @param pt Parameter table.
+#' @return Named list with one element per release, in the form of `sets`. The names are those of
+#'   `free`, otherwise the parameters.
+#' @keywords internal
+#' @noRd
+.ct_releases <- function(free, sets, pt) {
+  rows  <- unlist(lapply(sets, `[[`, "rows"))
+  known <- data.frame(par = paste0(pt$lhs, pt$op, pt$rhs)[rows],
+                      set = rep(seq_along(sets), lengths(lapply(sets, `[[`, "rows"))))
+  # A covariance has two names
+  name <- c(known$par, ifelse(pt$op == "~~", paste0(pt$rhs, pt$op, pt$lhs), NA)[rows])
+  unknown <- setdiff(unlist(free), name)
+  if (length(unknown) > 0L) {
+    rlang::abort(paste0(
+      "`free` has parameters that the model does not hold equal: ", .ct_list(unknown),
+      ". Parameters that can be released: ", .ct_list(unique(known$par), 10L), "."
+    ))
+  }
+  given <- if (is.null(names(free))) rep("", length(free)) else names(free)
+  out <- lapply(free, function(x) {
+    x <- unique(rep(known$par, 2L)[match(x, name)])
+    # all sets with one of the parameters, in the order given by the user
+    picked <- sets[unique(unlist(lapply(x, function(p) known$set[known$par == p])))]
+    list(rows = unlist(lapply(picked, `[[`, "rows")), con = unlist(lapply(picked, `[[`, "con")),
+         df = sum(vapply(picked, `[[`, integer(1), "df")), label = paste(x, collapse = " + "))
+  })
+  label <- vapply(out, `[[`, character(1), "label")
+  stats::setNames(out, ifelse(is.na(given) | given == "", label, given))
 }
 
 #' Score statistic, rank and identification with some constraints in place
@@ -105,16 +161,19 @@
   c(rank = rank, flat = sum(!known), x2 = n * sum(b^2 / e$values[known]))
 }
 
-#' Evaluate an expression and pass on each different warning once
+#' Evaluate an expression and pass on each different warning and message once
 #' @keywords internal
 #' @noRd
 .ct_warn_once <- function(expr) {
   seen <- character()
-  withCallingHandlers(expr, warning = function(w) {
-    msg <- conditionMessage(w)
-    if (msg %in% seen) invokeRestart("muffleWarning")
-    seen <<- c(seen, msg)
-  })
+  once <- function(restart) {
+    function(cond) {
+      msg <- conditionMessage(cond)
+      if (msg %in% seen) invokeRestart(restart)
+      seen <<- c(seen, msg)
+    }
+  }
+  withCallingHandlers(expr, warning = once("muffleWarning"), message = once("muffleMessage"))
 }
 
 #' Names for messages: the first `n` and the number of the others
@@ -163,7 +222,7 @@
 
 #' Score test and expected values of every set
 #'
-#' Each set is released alone: `release` of `lavaan::lavTestScore()` gets all its constraints, so
+#' Each element of `sets` is released alone: `release` of `lavaan::lavTestScore()` gets all its constraints, so
 #' the test is joint and the expected parameter values belong to this release only.
 #'
 #' lavaan counts the released constraints as degrees of freedom. It can hold the same equality
@@ -177,7 +236,7 @@
 #' too large. With variables on very different scales lavaan inverts the information
 #' inaccurately without saying so (same statistic for all sets); then the two values differ.
 #' @param fit A fitted lavaan object.
-#' @param sets List of sets from `.ct_sets()`.
+#' @param sets List of sets from `.ct_sets()` or of joint releases from `.ct_releases()`.
 #' @param jac Derivatives of all constraints.
 #' @return A list: `status` of each set, `x2`, `scaled` (is `x2` the scaled statistic?) and `epv`
 #'   (list with one vector per set, `NULL` without a test). The status is `"ok"`, `"implied"` (the
@@ -207,7 +266,7 @@
               scaled = FALSE, epv = vector("list", length(sets)))
   for (i in seq_along(sets)) {
     released <- sets[[i]]$con
-    df   <- length(sets[[i]]$rows) - 1L
+    df   <- sets[[i]]$df
     rest <- .ct_released(jac[-released, , drop = FALSE], score, info, n)
     if (full[["rank"]] - rest[["rank"]] < df) {
       out$status[i] <- "implied"
@@ -236,9 +295,10 @@
 #' Warnings about sets without a test
 #' @param status Status of each set, see `.ct_scores()`.
 #' @param label Name of each set.
+#' @param refit Is the model fitted again for the sets with the status `"ok"` or `"inaccurate"`?
 #' @keywords internal
 #' @noRd
-.ct_warn_untested <- function(status, label) {
+.ct_warn_untested <- function(status, label, refit) {
   why <- c(
     unidentified = "the model without these equalities is not identified",
     implied      = "other constraints of the model still imply these equalities",
@@ -247,8 +307,162 @@
   )
   for (s in intersect(names(why), status)) {
     rlang::warn(paste0(
-      "No test for ", .ct_list(label[status == s]), ": ", why[[s]],
-      ". `x2`, `p_value`, `p_adjusted` and `epv` are NA there."
+      "No ", if (refit) "score ", "test for ", .ct_list(label[status == s]), ": ", why[[s]],
+      ". `x2`, `p_value`, `p_adjusted` and `epv` are NA there.",
+      if (refit && s == "inaccurate") " The columns of the refitted model do not depend on it." else
+        if (refit) " The model is not refitted, so the columns of the refitted model are NA too."
     ))
   }
+}
+
+#' Warning about statistics without a chi-square distribution
+#' @param score,refit Which statistics are concerned: the score statistics, the chi-square
+#'   differences of the refitted models, or both.
+#' @keywords internal
+#' @noRd
+.ct_warn_not_chisq <- function(fit, score, refit) {
+  if (score) {
+    .warn_score_not_chisq(
+      fit, if (refit) "score statistics and chi-square differences" else "score statistics",
+      if (refit) "`x2`, `p_value`, `p_adjusted`, `x2_refit`, `p_refit` and `p_refit_adjusted`" else
+        "`x2`, `p_value` and `p_adjusted`"
+    )
+  } else {
+    rlang::warn(paste0(
+      "The chi-square differences of this ", lavaan::lavInspect(fit, "options")$estimator, " fit do ",
+      "not have a chi-square distribution, because it has no scaled test. `x2_refit`, `p_refit` and ",
+      "`p_refit_adjusted` are NA. Refit the model with a scaled test, for example with ",
+      "estimator = \"WLSMV\" or \"ULSMV\"."
+    ))
+  }
+}
+
+# Refitted models ---------------------------------------------------------------------------
+
+#' Parameter table without the equalities of a release
+#'
+#' * With rows `==`, those of the release are removed. With `ceq.simple = TRUE` equal
+#'   parameters share a number in `free` instead; all but the first of each set get an own number, and
+#'   the numbers are again those of lavaan, 1, 2, ... in the order of the rows.
+#' * A label stays with the first parameter that has it. `lavaan::lavaan()` does not derive equalities
+#'   from labels of a parameter table, but other constraints such as `b == 2*a` need the label, and
+#'   lavaan takes it for the first parameter, as in the score test.
+#' * The estimates stay in the table, because lavaan then starts from them.
+#' @param pt Parameter table of the fit.
+#' @param set One element of `.ct_sets()` or `.ct_releases()`.
+#' @keywords internal
+#' @noRd
+.ct_released_table <- function(pt, set) {
+  rows <- set$rows
+  pt$label[rows[duplicated(pt$label[rows])]] <- ""
+  pt$se <- NULL
+  eq <- which(pt$op == "==")
+  if (length(eq) > 0L) return(pt[-eq[set$con], , drop = FALSE])
+  own <- rows[duplicated(pt$free[rows])]
+  id  <- pt$free
+  id[own] <- max(id) + seq_along(own)
+  is_free <- id > 0L
+  pt$free[is_free] <- match(id[is_free], unique(id[is_free]))
+  pt
+}
+
+#' Options for the refitted models
+#'
+#' Standard errors, the baseline model and the bootstrap test are not needed for a chi-square difference
+#' test. Results of the rescaling of the variables that lavaan stores in the options are removed.
+#' @keywords internal
+#' @noRd
+.ct_refit_options <- function(fit) {
+  opt <- lavaan::lavInspect(fit, "options")
+  opt <- opt[!startsWith(names(opt), ".rescale")]
+  opt$se <- "none"
+  opt$baseline <- FALSE
+  opt$start <- "default"
+  opt$test <- setdiff(opt$test, "bollen.stine")
+  opt
+}
+
+#' Fit the model again without the equalities of one release and compare it with the fitted model
+#'
+#' Data, sample statistics and the saturated model are those of `fit`, so only the constraints differ.
+#' @param fit A fitted lavaan object.
+#' @param pt Its parameter table.
+#' @param set One element of `.ct_sets()` or `.ct_releases()`.
+#' @param options List from `.ct_refit_options()`.
+#' @param test Compute the chi-square difference test?
+#' @return A list: `est` (estimates of the released parameters), `value` (statistic, degrees of freedom and
+#'   p-value of the difference test), `failed` and `untested` (reasons why there is no model or
+#'   no test) and `text` (messages of lavaan). Elements that do not apply are `NULL`.
+#' @keywords internal
+#' @noRd
+.ct_refit <- function(fit, pt, set, options, test) {
+  table <- .ct_released_table(pt, set)
+  new <- .cf_try(lavaan::lavaan(
+    slot_par_table = as.list(table), slot_options = options, slot_sample_stats = fit@SampleStats,
+    slot_data = fit@Data, slot_cache = fit@Cache, sloth1 = fit@h1
+  ))
+  if (is.null(new$error) && !isTRUE(lavaan::lavInspect(new$value, "converged"))) {
+    new$error <- "lavaan did not converge."
+  }
+  if (!is.null(new$error)) return(list(failed = paste(c(new$error, new$warnings), collapse = " ")))
+
+  # A safeguard: lavaan has to release what the score test released. NA with test = "none"
+  df <- function(x) lavaan::lavInspect(x, "test")[[1L]]$df
+  released <- df(fit) - df(new$value)
+  if (!is.na(released) && released != set$df) {
+    return(list(failed = paste0("the degrees of freedom changed by ", released, " instead of ",
+                                set$df, ".")))
+  }
+  out <- list(est = lavaan::parTable(new$value)$est[match(set$rows, as.integer(rownames(table)))],
+              text = new$warnings)
+  if (!test) return(out)
+  lrt <- .cf_lrt(list(fit = fit, refit = new$value), scaled = .cf_test_name(fit) != "standard")
+  if (is.null(lrt$value)) {
+    out$untested <- paste(lrt$text, collapse = " ")
+  } else {
+    out$value <- lrt$value
+    out$text  <- c(out$text, lrt$text)
+  }
+  out
+}
+
+#' Refit the model for every release, with one warning per different message
+#' @param sets List of releases.
+#' @param label Their names, for the warnings.
+#' @param fit,pt,test See `.ct_refit()`.
+#' @return A list: `x2` and `p`, vectors, and `est`, a list with the estimates of the released
+#'   parameters; `NA` where the refit or its test failed.
+#' @keywords internal
+#' @noRd
+.ct_refits <- function(fit, pt, sets, label, test) {
+  if (test && length(sets) > 0L && .cf_test_name(fit) == "none") {
+    rlang::warn(paste0("`x2_refit`, `p_refit` and `p_refit_adjusted` are NA, because the model was ",
+                       "fitted with test = \"none\"."))
+    test <- FALSE
+  }
+  options <- .ct_refit_options(fit)
+  refits  <- lapply(sets, function(set) .ct_refit(fit, pt, set, options, test))
+
+  warn_each <- function(what, before, after = "") {
+    text <- lapply(refits, `[[`, what)
+    name <- rep(label, lengths(text))
+    text <- unlist(text)
+    for (msg in unique(text)) {
+      # not every message ends with a period
+      end <- if (nzchar(after) && !grepl("[.!?]$", msg)) "."
+      rlang::warn(paste0(before, .ct_list(unique(name[text == msg])), ": ", msg, end, after))
+    }
+  }
+  warn_each("failed", "The model could not be refitted without the equalities of ",
+            " `x2_refit`, `p_refit`, `p_refit_adjusted` and `est_refit` are NA there.")
+  warn_each("untested", "No chi-square difference test for the release of ",
+            " `x2_refit`, `p_refit` and `p_refit_adjusted` are NA there.")
+  warn_each("text", "Refitted model without the equalities of ")
+
+  value <- function(k) {
+    vapply(refits, function(r) if (is.null(r$value)) NA_real_ else r$value[k], numeric(1))
+  }
+  list(x2 = value(1L), p = value(3L), est = lapply(refits, function(r) {
+    if (is.null(r$est)) NA_real_ else r$est
+  }))
 }
