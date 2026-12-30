@@ -36,8 +36,8 @@ expect_measures <- function(r, i, fit, index = "", test = "") {
 }
 
 # The test of two models by lavaan
-expect_lrt <- function(r, i, fit1, fit0) {
-  lrt <- lavaan::lavTestLRT(fit1, fit0)
+expect_lrt <- function(r, i, fit1, fit0, method = "default") {
+  lrt <- lavaan::lavTestLRT(fit1, fit0, method = method)
   expect_equal(unname(unlist(r[i, cf_test_cols])),
                as.numeric(unlist(lrt[2, c("Chisq diff", "Df diff", "Pr(>Chisq)")])), tolerance = 1e-10)
 }
@@ -67,7 +67,7 @@ test_that("MLR: robust indices with the scaled test", {
   expect_identical(r$variant, rep("robust", 2))
   expect_measures(r, 1, cf_fit("mlr_configural"), ".robust", ".scaled")
   expect_measures(r, 2, cf_fit("mlr_metric"), ".robust", ".scaled")
-  expect_lrt(r, 2, cf_fit("mlr_configural"), cf_fit("mlr_metric"))
+  expect_lrt(r, 2, cf_fit("mlr_configural"), cf_fit("mlr_metric"), method = "satorra.2000")
 })
 
 test_that("WLSMV: scaled indices for all models if one has no robust ones", {
@@ -120,19 +120,31 @@ test_that("saturated models", {
   expect_equal(r$max_abs_resid[1], 0, tolerance = 1e-6)
   expect_identical(r$n_resid_sig[1], 0L)
   expect_identical(r$variant, rep("robust", 2))
-  expect_lrt(r, 2, sat, equal)
+  expect_lrt(r, 2, sat, equal, method = "satorra.2000")
 })
 
 test_that("a test or p-values that lavaan cannot compute are NA with its message", {
   skip_on_cran()
-  # negative scaling factor: lavaan returns the unscaled test instead
+  # lavaan has no Gamma matrix for clustered data with sampling weights
+  d <- .hs_cont()
+  d$cluster <- rep(1:43, each = 7)
+  d$weight  <- 1 + d$sex / 4
+  one <- "visual =~ x1 + x2 + x3 + x4"
+  fit <- function(model) {
+    suppressWarnings(lavaan::cfa(model, d, estimator = "MLR", cluster = "cluster", sampling.weights = "weight"))
+  }
+  free <- fit(paste0(one, "\nx1 ~~ x4"))
+  restricted <- fit(one)
+  w <- testthat::capture_warnings(r <- compare_fit(free, restricted))
+  expect_match(w, "`free` and `restricted`.*no chi-square difference test.*sampling weights", all = FALSE)
+  expect_identical(r$nested[2], TRUE)
+  expect_true(all(is.na(r[cf_test_cols])))
+  # with lavaan's default method the scaling factor of these data is negative
   d <- withr::with_seed(63, as.data.frame(matrix(stats::rt(360, 3), 60)) + stats::rt(60, 3))
   one <- "f =~ V1 + V2 + V3 + V4 + V5 + V6"
   free <- lavaan::cfa(paste0(one, "\nV1 ~~ V2"), d, estimator = "MLR")
   restricted <- lavaan::cfa(one, d, estimator = "MLR")
-  expect_warning(r <- compare_fit(free, restricted), "`free` and `restricted`.*factor is negative")
-  expect_identical(r$nested[2], TRUE)
-  expect_true(all(is.na(r[cf_test_cols])))
+  expect_lrt(compare_fit(free, restricted), 2, free, restricted, method = "satorra.2000")
 
   # the statistic of ULS without a scaled test is not chi-square distributed
   uls <- .fit_hs_cont(estimator = "ULS")

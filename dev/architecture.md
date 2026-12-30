@@ -115,8 +115,11 @@ fitted lavaan model (fit)
 +-- constraint_tests(fit) ...................... lavaan::lavTestScore() for each set of equal
 |     |                                          parameters: x2, p-values, expected values
 |     +-- .ct_constraints(), .ct_sets()   constraints of lavaan, joined to sets
+|     +-- .ct_check_free(), .ct_releases()  `free`: releases of the user over one or several sets
 |     +-- .ct_scores()                    test of each set; .ct_released(): rank, identification
 |                                         and an own computation of the statistic as a check
+|     +-- .ct_refits()                    refit = TRUE: .ct_refit() for each row, difference test
+|                                         with .cf_lrt() of compare_fit()
 +-- modification_indices(fit) .................. lavaan::modindices() as a tidy table with
 |                                                p-values, power and a decision
 |     +-- modification_plot(fit) .............. largest indices or standardized changes
@@ -179,7 +182,7 @@ Two patterns recur everywhere:
 | `item_fit_plot()` | `item_fit_plot.R` | `item_fit_plot_helpers.R`, `.item_fit_curve()`, `.item_fit_unit()`, `.global_envelope()`, `.plot_add_caption()`, `.fnum()`, `.tooltip_p()`, `.p_adjust_name()`, `.mi_check_share()` | ggplot | `test-item_fit_plot.R` |
 | `resid_cor()` | `resid_cor.R` | `.resid_type()`, `.resid_cor_table()`, `.resid_cor_p_values()` | tibble | `test-resid_cor.R` |
 | `modification_indices()` | `modification_indices.R` | `.mi_epc_se()`, `.mi_power()`, `.mi_decision()`, `.score_not_chisq()`, `.warn_score_not_chisq()`, `.p_adjust_by_group()`, `.mi_check_*()` | tibble | `test-modification_indices.R` |
-| `constraint_tests()` | `constraint_tests.R` | `constraint_tests_helpers.R`, `.mi_check_op()`, `.score_not_chisq()`, `.warn_score_not_chisq()` | tibble | `test-constraint_tests.R` |
+| `constraint_tests()` | `constraint_tests.R` | `constraint_tests_helpers.R`, `.mi_check_op()`, `.score_not_chisq()`, `.warn_score_not_chisq()`; with `refit = TRUE` `.cf_try()`, `.cf_lrt()`, `.cf_test_name()` | tibble | `test-constraint_tests.R` |
 | `modification_plot()` | `modification_plot.R` | `modification_indices()`, `.mi_plot_data()`, `.mi_plot_draw()`, `.mi_plot_caption()`, `plot_helpers.R`, `plot_interactive.R`, `plot_caption.R`, `.reorder_within()`, `.resid_ref_is_whole()` | ggplot, or `girafe` widget with `interactive = TRUE` | `test-modification_plot.R`, `test-plot_interactive.R` |
 | `resid_corrplot()` | `resid_corrplot.R` | `.resid_type()` | invisible `NULL`, or `recordedplot`(s) with `record = TRUE` | `test-resid_corrplot.R` |
 | `resid_qq()` | `resid_qq.R` | `resid_cor()`, `.is_single_group()`; `plot_interactive.R`, `plot_caption.R`; with a reference `resid_qq_helpers.R` and the parts of `resid_reference_helpers.R` | ggplot, or `girafe` widget with `interactive = TRUE` | `test-resid_qq.R`, `test-resid_qq_helpers.R`, `test-plot_interactive.R` |
@@ -1050,7 +1053,11 @@ to `item_fit_plot()`, which is always static. `p$labels$caption` is an ordinary 
 
 `constraint_tests()` returns a plain tibble with one row per set of equal parameters: `lhs`, `op`,
 `rhs`, `groups` (multi-group models only), `x2`, `df`, `p_value`, `p_adjusted`, `est` and the list
-column `epv`, ordered by p-value, `NA` last (`dev/decisions.md`, entry 61).
+column `epv`, ordered by p-value, `NA` last (`dev/decisions.md`, entry 61). With `free`, one row per
+release: `release` replaces `lhs`, `op` and `rhs`, and `est` is a list column with the names of `epv`.
+`groups` then lists the groups in which parameters are released.
+`refit = TRUE` appends `x2_refit`, `p_refit`, `p_refit_adjusted` and the list column `est_refit`; it
+changes neither the other columns nor the order of the rows (entry 67).
 
 - **Constraints.** `.ct_constraints()` takes the rows `==` of the parameter table and their
   derivatives from `lavInspect(fit, "con.jac")`. This matrix also has rows for bounds, so only its
@@ -1077,7 +1084,36 @@ column `epv`, ordered by p-value, `NA` last (`dev/decisions.md`, entry 61).
   With all constraints in place, the statistic has to be zero. It is not if an estimate is at a
   bound. `lavTestScore()` would then add the same amount to every test, so the function stops.
 - **No chi-square distribution.** `.score_not_chisq()` is shared with `modification_indices()`. `epv` stays.
-- Warnings of lavaan are passed on once, not once per set (`.ct_warn_once()`).
+- **Releases.** `.ct_release()` describes the release of some members of a set, and this is the only
+  representation: `rows` and `con` (all members and constraints of the set), `released`, `out` (members that
+  leave the others), `stay` and `lost` (equalities of two members that stay and that are released) and
+  `df`. With k of n members released, `df` is min(k, n - 1): if all are released, the first one is not in
+  `out`. Without `free`, `.ct_sets()` releases whole sets. `.ct_check_free()` brings a vector, list or data
+  frame into one table, and `.ct_releases()` joins the releases of all sets that one release touches.
+- **Constraints in another form.** lavaan ties all members of a set to the first one, so no row can be dropped
+  to release the first one alone. If a set keeps equal members, `.ct_rewritten()` gives `lavTestScore()` the
+  same fit with an equivalent matrix of constraints: the other constraints, `stay`, `lost`. It
+  replaces `Model@ceq.JAC` and the rows `==` in `ParTable`, which are all that `lavTestScore()` of lavaan 0.7-4
+  reads about the constraints. Estimates, scores, information and options do not depend on their form,
+  so nothing is fitted or bootstrapped again. This works in the same way for `ceq.simple = TRUE` and for
+  repeated constraints.
+- **Refit.** `.ct_refit()` calls `lavaan::lavaan()` with the parameter table of the fit (`slot_par_table`), its
+  options, data, sample statistics, cache and saturated model. `.ct_released_table()` changes the table:
+  - the rows `==` of the sets are replaced by the equalities `stay`; with `ceq.simple = TRUE` the parameters
+    `out` get own numbers in `free`, and the numbers are 1, 2, ... again in the order of the rows;
+  - a label stays with the first parameter that has it. lavaan makes no equalities from the labels of a
+    parameter table, but it needs the label for constraints such as `b == 2*a`, where it means the
+    first parameter, as in the score test;
+  - `est` stays, because lavaan 0.7-4 takes starting values from it (a column `start` is ignored).
+
+  Standard errors, the baseline model and the Bollen-Stine bootstrap are switched off (`.ct_refit_options()`).
+  The difference in degrees of freedom has to be `df` of the row, otherwise the refit counts as failed.
+  Rows with the status `"implied"` or `"unidentified"` are not refitted, `"inaccurate"` ones are.
+- **Difference test.** `.cf_lrt()` returns the scaled test if the fit has one. ULS and DWLS fits without a
+  scaled test have only `est_refit`. This can differ from the score test, which is also scaled for robust
+  standard errors. For PML, `lavTestLRT()` estimates the degrees of freedom; `p_refit` is lavaan's p-value.
+- Warnings and notes of lavaan are passed on once, not once per set (`.ct_warn_once()`); those of the
+  refits with the names of the releases.
 - Not supported, with an error: `sam()` (as in lavaan), inequality constraints (as in lavaan) and `efa()`
   blocks, whose rotation constraints `lavTestScore()` leaves out.
 
@@ -1482,8 +1518,12 @@ columns in snake_case without dots (`dev/decisions.md`, entry 62).
 - **Nesting.** Element `[i, j]` of `lavTestNET()$nested` says whether model i is nested in model j. lavaan
   orders the models by degrees of freedom and fills only the row of the model with more of them, or
   both directions if they have the same number. `.cf_nested()` reads these elements by name.
-- **Test of the difference.** `lavTestLRT(check_nested = FALSE)` for each pair. If the scaled test fails, for
-  example with a negative scaling factor, lavaan returns the unscaled one with a warning;
+- **Test of the difference.** `lavTestLRT(check_nested = FALSE)` for each pair, in `.cf_lrt()`, which
+  `constraint_tests(refit = TRUE)` also uses. Where lavaan would choose `"satorra.bentler.2001"` (first scaled test
+  `satorra.bentler`, `yuan.bentler` or `yuan.bentler.mplus`, not PML), the method is `"satorra.2000"`
+  (`dev/decisions.md`, entry 67); `scaled_shifted = TRUE` and `a_method = "delta"` are lavaan's defaults.
+  lavaan 0.7-4 has no such test for clustered data with sampling weights. If the scaled test fails,
+  lavaan stops or returns the unscaled one with a warning;
   `.cf_lrt()` sees this in the attribute `scaled` and returns no test. ULS and DWLS fits without a scaled
   test get none either: `lavTestLRT()` would refer their statistic to a chi-square distribution that
   it does not have.

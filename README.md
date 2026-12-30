@@ -66,7 +66,9 @@ models, returning tidy `tibble` outputs ready for plotting or downstream analysi
 * 🔹 **Tests of equality constraints**
   `constraint_tests()`: a score test for every set of parameters that the model holds equal, for
   example loadings and intercepts across groups, with p-values corrected for multiple testing and
-  the values that the parameters are expected to have if they were free.
+  the values that the parameters are expected to have if they were free. `free` tests several sets
+  together or releases parameters in single groups; `refit = TRUE` also fits the released models and
+  compares them with the original one.
 
 * 🔹 **Interactive plots**
   `hopper_plot()`, `modification_plot()` and `resid_qq()` with `interactive = TRUE` — HTML widgets

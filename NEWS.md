@@ -10,6 +10,15 @@
   Fits with robust standard errors or a scaled test use the scaled statistic.
 * The column `epv` contains the values that the parameters are expected to have if only this set
   were released, by group or by parameter.
+* `free` tests releases of your choice instead: each element of the list is one release with one joint
+  test, for example `free = list(c("x3 ~ 1", "x7 ~ 1"), "visual =~ x3")`. A data frame with the columns
+  `parameter`, `group` and `release` also releases parameters in some groups only. Parameters that are not
+  released stay equal to each other.
+* `refit = TRUE` also fits the model without the equalities of each row and adds the chi-square
+  difference test (`x2_refit`, `p_refit`, `p_refit_adjusted`) and the estimates of the refitted model
+  (`est_refit`). Use it if a parameter changes much after its release, because the score test and `epv`
+  only extrapolate from the fitted model. For MLR and MLM fits the difference test uses the method
+  `"satorra.2000"` of `lavaan::lavTestLRT()`, as in `compare_fit()`.
 * Sets whose release gives a model that is not identified have no test, with a warning. The same
   holds if `lavaan::lavTestScore()` is numerically inaccurate, which can happen with variables
   on very different scales. A fit with an estimate at a bound is an error.
@@ -88,7 +97,8 @@
 * New function `compare_fit()`. It puts the fit of two or more models in one tibble, for example of the
   models of a measurement invariance analysis: chi-square test, CFI, TLI, RMSEA, SRMR, AIC, BIC, the largest
   absolute residual correlation and the number of significant ones. `lavaan::lavTestLRT()` tests the
-  difference between nested models.
+  difference between nested models. For MLR and MLM fits it uses the method `"satorra.2000"`, not lavaan's
+  default, which rejected too many correct models in simulations with heavy-tailed data.
 * Each model is compared with the previous one or with the first one (`reference`). The rows keep the
   order of the arguments.
 * All models get the same variant of CFI, TLI and RMSEA (robust, scaled or standard), given in the column
