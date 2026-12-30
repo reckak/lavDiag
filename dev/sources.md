@@ -1,7 +1,7 @@
 # lavDiag reference sources
 
 Map of methodological articles, textbooks, and technical documentation stored
-in subfolders of `sources/` (145 indexed PDFs). The `sources/` directory is listed in
+in subfolders of `sources/` (144 indexed PDFs). The `sources/` directory is listed in
 `.gitignore` and `.Rbuildignore`, so copyrighted PDFs and large books stay out
 of Git and out of built package tarballs, while this index stays tracked in the
 repository.
@@ -207,7 +207,7 @@ Folder: `sources/sem_measurement_models/`
 
 ### [x] Maydeu-Olivares & Coffman (2006) — Random intercept item factor analysis
 - **File:** `sources/sem_measurement_models/maydeu_olivares_2006_random_intercept_item_factor_analysis.pdf`
-- **Citation:** Maydeu-Olivares, A., & Coffman, D. L. (2006). Random intercept item factor analysis. *Psychological Methods, 11*(4), 344–362. https://doi.org/10.1037/1082-989X.11.4.344
+- **Citation:** Maydeu-Olivares, A., & Coffman, D. L. (2006). Random intercept item factor analysis. *Psychological Methods, 11*(4), 344–362. https://doi.org/10.1037/1082-989X.11.4.344. The free version on SSRN (https://doi.org/10.2139/ssrn.1019956) is a draft of 2003 with fewer models and without the simulation; do not use it.
 - **Type & length:** Journal article (model, example, small simulation study); 19 PDF pages (pp. 344–362).
 - **Used in:** planned person-fit function and its simulation study: size of agreement in real data, and how to model it instead of flagging persons.
 - **What to find here:**
@@ -220,20 +220,6 @@ Folder: `sources/sem_measurement_models/`
   - Power of the chi-square test to tell the models apart (8 items, ML, 1000 replications; Table 8, p. 358). If a random intercept with φ = .05 is left out, .93 of the samples with N = 200 reject the one-factor model. Two factors instead of a random intercept with φ = .15 are rejected in .27, .54, .77 and .97 (N = 200, 400, 600, 1000), a bifactor model hardly ever.
   - ζ of a single person is not estimated with the model (p. 347).
 - **Key sections / equations / pages:** model pp. 346–349; ordinal items pp. 349–350; example pp. 350–355; simulation pp. 356–358; discussion pp. 358–360; appendix pp. 361–362.
-
-### [x] Maydeu-Olivares (2003) — Random intercept item factor analysis (working paper)
-- **File:** `sources/sem_measurement_models/maydeu_olivares_2003_random_intercept_item_factor_analysis.pdf`
-- **Citation:** Maydeu Olivares, A. (2003). *Random intercept item factor analysis* (IE Working Paper WP 02/03). Instituto de Empresa. On SSRN as https://doi.org/10.2139/ssrn.1019956. An early version of Maydeu-Olivares & Coffman (2006, entry above), which is the one to cite. Only here: the analysis of all eight items, the unrestricted two-factor model, and Satorra-Bentler tests.
-- **Type & length:** Working paper; 20 PDF pages (text pp. 1–10, tables pp. 11–14, appendices pp. 15–16; printed page = PDF page − 1).
-- **Used in:** planned person-fit function and its simulation study: size of agreement in real data, and how to model it instead of flagging persons.
-- **What to find here:**
-  - Model: the intercept of every item varies over persons by the same amount, γ_ij = μ_i + ζ_j with variance φ, uncorrelated with factors and errors (Eq. 7, pp. 3–5). Covariance matrix φ11′ + ΛΨΛ′ + Θ (Eq. 9, p. 5).
-  - Equivalent to one more orthogonal factor whose loadings are all 1 with variance φ, or all √φ with variance 1 (Eqs. 11–12, pp. 5–6; App. 1, p. 15). One parameter more than the model without it.
-  - Not invariant to recoding: recoded items need the loading −1 instead of 1 (p. 6; App. 2, p. 16).
-  - Example: Life Orientation Test, N = 389, four positively and four negatively worded items with 5 categories, not recoded. Without item 11: one factor 161.05 (df = 14), with a random intercept 15.52 (df = 13; Table 3, p. 13). The printed p = .13 does not belong to these values, which give .28 (our check).
-  - Variance of the intercept .13 (SE .01; Table 4, p. 14), i.e. 11 to 13% of the variance of every item (our calculation with the SDs of Table 1, p. 11; the published article gives 10 to 13%).
-  - In Table 2 (p. 12) the test of the random intercept against the unrestricted model has df = 5, but 19 − 13 = 6 (our check).
-- **Key sections / equations / pages:** Eqs. 1–12, pp. 3–5; example pp. 6–7; Tables 1–4, pp. 11–14; appendices pp. 15–16. No CFI, RMSEA or unique variances reported.
 
 ### [x] Savalei & Rosseel (2022) — Incomplete-data SEs and test statistics in `lavaan`
 - **File:** `sources/sem_measurement_models/savalei_2022_computational_options_incomplete_data_sem.pdf`
