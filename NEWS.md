@@ -436,6 +436,9 @@
   syntax), the diagram of a group also showed the variables that only other groups have, as nodes
   without connections. They are no longer drawn there.
 * `plot_cfa()`: group labels with characters such as `<` and `&` are shown as they are in the title.
+* `plot_cfa()`, `plot_cfa_mi()`: after the size of the window or of the viewer had changed, the diagram was
+  no longer centered and could be cut off. It is now fitted to the new size. If you have zoomed or moved the
+  view, the zoom and the point in the middle stay.
 * `plot_cfa()`: the tooltip of an edge often did not appear when the pointer was on its value, above all
   for curved covariances, or it was that of another edge. It also did not open again after the pointer
   had touched it. The value under the pointer, otherwise the nearest line, now decides. Parameters

@@ -509,6 +509,9 @@ test_that("tabs show the values of every group in one widget", {
     expect_identical(p$jsHooks$render[[1]]$code, .js_edge_tooltips(), ignore_attr = TRUE)
     expect_identical(p$jsHooks$render[[2]]$code, .js_edit_edges(), ignore_attr = TRUE)
     expect_identical(p$jsHooks$render[[3]]$code, .js_edit_nodes(), ignore_attr = TRUE)
+    # A change of the window size: the code that fits the view needs that for the size
+    expect_identical(p$x$OnceEvents$beforeDrawing, .js_resize(), ignore_attr = TRUE)
+    expect_identical(p$x$OnceEvents$afterDrawing, .js_fit_arcs(), ignore_attr = TRUE)
   }
   tabs <- pc_tabs(w)
   expect_identical(vapply(tabs, `[[`, "", "label"), lavaan::lavInspect(fit, "group.label"))

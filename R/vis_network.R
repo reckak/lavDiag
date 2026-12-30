@@ -35,7 +35,8 @@
       arrowStrikethrough = FALSE,
       font = list(background = "#FFFFFF", strokeWidth = 10, mono = TRUE)
     ) |>
-    visNetwork::visOptions(highlightNearest = list(enabled = TRUE, degree = 0))
+    visNetwork::visOptions(highlightNearest = list(enabled = TRUE, degree = 0)) |>
+    visNetwork::visEvents(type = "once", beforeDrawing = .js_resize())
 
   if (fit_arcs) {
     g <- g |> visNetwork::visEvents(type = "once", afterDrawing = .js_fit_arcs())

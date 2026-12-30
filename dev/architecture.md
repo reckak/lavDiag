@@ -1425,6 +1425,11 @@ in the diagram" below.
      from a table of character widths; a wider text would enlarge the circle.
    - With the columns of step 3 or with loops, `.js_fit_arcs()` extends `fit()` of the network: vis.js
      fits the view to the nodes and would cut off arcs and loops outside them.
+   - `.js_resize()` extends `fit()` too, for a change of the size: visNetwork calls `fit()` before vis.js
+     knows the new size of its canvas, so vis.js moved the centered view once more. `fit()` now updates the
+     size first and keeps a view that the user has zoomed or moved. It is set before the first
+     drawing, because `.js_fit_arcs()` uses its `net.lavDiagKeepView()`. The tests cannot check the effect;
+     compare a resized diagram with one loaded at the same size in a browser, after the size has settled.
    - With attached nodes, `.js_drag_attached()` moves them together with their variable. The handlers
      read `attached_to` and the positions at the start of every drag and keep nothing in between, so the
      nodes of the network may change between two drags. The tests cannot check this; it needs real
@@ -1462,7 +1467,7 @@ in the diagram" below.
      the order of the calls matters. For the grid, it passes on the event with the pointer at the
      place that belongs to the snapped node; vis.js and `.js_drag_attached()` then move everything by
      the same way. The grid and the outlines are left out while `net.lavDiagSaving` is set.
-   - `.js_fit_arcs()`, `.js_drag_attached()`, `.js_edge_tooltips()`, `.js_edit_edges()`,
+   - `.js_resize()`, `.js_fit_arcs()`, `.js_drag_attached()`, `.js_edge_tooltips()`, `.js_edit_edges()`,
      `.js_edit_nodes()` and `.js_svg()` use internals of vis.js 9.1.0 (`body.nodes`, `body.edges`, `body.eventListeners`,
      `body.view`, `canvas`, `renderer`, `edgeType`, `labelModule`, `drawLabel`, `_getViaCoordinates`, `getArrowData`, `interactionHandler`, `selectionHandler`). Check them when visNetwork moves to another version.
    - A list given as `layout` (`plot_cfa_export.R`) is a layout plus edits. `.check_layout_list()` checks

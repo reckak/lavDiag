@@ -156,19 +156,59 @@
   edges
 }
 
+#' JavaScript for a change of the size of the widget
+#'
+#' visNetwork then calls `fit()` without arguments. vis.js learns the new size of its canvas only later, and
+#' moves the view that `fit()` has centered already once more, by half of the change. `net.fit()` therefore
+#' updates the size first.
+#'
+#' A view that the user has zoomed or moved is kept: the zoom and the point in the middle stay. A call of
+#' `fit()` with options, for example by `visNetwork::visFit()` in Shiny, still sets the view.
+#' `net.lavDiagKeepView()` does both and tells whether the view was kept; `.js_fit_arcs()` needs it too.
+#' The function is an event handler before the first drawing (`this` is the network), so it runs before
+#' `.js_fit_arcs()`.
+#' @noRd
+#' @keywords internal
+.js_resize <- function() {
+  "function() {
+    var net = this, fit = net.fit, own = false, start;
+    net.on('zoom', function() { own = true; });
+    // Dragging a variable leaves the view as it is
+    net.on('dragStart', function() { start = net.getViewPosition(); });
+    net.on('dragEnd', function() {
+      var end = net.getViewPosition();
+      if (start && Math.hypot(end.x - start.x, end.y - start.y) * net.getScale() > 1) own = true;
+    });
+    net.lavDiagKeepView = function(options) {
+      var canvas = net.canvas.frame.canvas, scale = net.getScale();
+      if (options) own = !!options.nodes;
+      if (!canvas.clientWidth || !canvas.clientHeight) return own;
+      // Keeps the point in the middle, but changes the zoom
+      net.canvas.setSize();
+      if (options || !own) return false;
+      net.moveTo({position: net.getViewPosition(), scale: scale});
+      return true;
+    };
+    net.fit = function(options) {
+      if (!net.lavDiagKeepView(options)) fit.apply(net, arguments);
+    };
+  }"
+}
+
 #' JavaScript that makes the view include arcs and loops
 #'
 #' vis.js fits the view to the nodes only, so arcs outside the outer nodes would be cut off.
 #' With tabs, the view includes the nodes, arcs and loops of all groups (`net.lavDiagGroups`, set
 #' by `.js_tabs()`), so that nothing is cut off after a change of the group.
 #' The function is an event handler for the first drawing (`this` is the network). It extends
-#' `fit()`, because visNetwork calls `fit()` again when the size of the widget changes.
+#' `fit()`, because visNetwork calls `fit()` again when the size of the widget changes (`.js_resize()`).
 #' @noRd
 #' @keywords internal
 .js_fit_arcs <- function() {
   "function() {
     var net = this, fit = net.fit;
     net.fit = function(options) {
+      if (net.lavDiagKeepView(options)) return;
       fit.apply(net, arguments);
       if (options && options.nodes) return;
       var canvas = net.canvas.frame.canvas;
