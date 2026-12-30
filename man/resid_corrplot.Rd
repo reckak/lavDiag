@@ -57,6 +57,11 @@ the color legend is harmonized across groups by taking a common symmetric range
 group panel uses its own range. The is.corr flag is set automatically based
 on type (TRUE when type starts with "cor").
 
+For models fitted with \code{conditional.x = TRUE}, the plot shows the residual correlations of
+the variables given the covariates, without the covariates; the title says so.
+\code{\link{resid_cor}} also has the residuals of the slopes on the covariates, which show an
+omitted direct effect of a covariate best. See \strong{Models with covariates} there.
+
 If \code{record = TRUE}, returns a recorded plot object (single-group) or a named
 list of recorded plots (multi-group) created with \code{grDevices::recordPlot()}.
 You can later replay them with \code{grDevices::replayPlot()}.

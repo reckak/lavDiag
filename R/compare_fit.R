@@ -52,7 +52,8 @@
 #'
 #' If the residuals have no p-values, for example with `se = "bootstrap"`, `n_resid_sig` is `NA`, with a warning.
 #' With `conditional.x = TRUE`, the default of lavaan for ordinal items with exogenous covariates, both
-#' columns are `NA`. For large models the standard errors of the residuals take most of the time.
+#' columns also cover the residuals of the slopes on the covariates (see *Models with covariates* in
+#' [resid_cor()]). For large models the standard errors of the residuals take most of the time.
 #'
 #' @section Test of the difference:
 #' [lavaan::lavTestNET()] checks whether one of the two models is nested in the other, and

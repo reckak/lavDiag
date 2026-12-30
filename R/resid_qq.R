@@ -15,6 +15,13 @@
 #' If [lavaan::lavResiduals()] reports no z-statistics, they are computed as `cor / se`.
 #' If neither `z` nor `se` is available, the function stops.
 #'
+#' @section Models with covariates:
+#' For models fitted with `conditional.x = TRUE`, the default of lavaan for ordinal items with
+#' exogenous covariates, the residuals are those given the covariates, and pairs with a covariate
+#' show the residual of a slope, not of a correlation (see *Models with covariates* in
+#' [resid_cor()]). The caption says so. No reference band is available for these models; refit
+#' the model with `conditional.x = FALSE` for one.
+#'
 #' @section Reference band:
 #' With `reference = "robust"` or `"normal"`, vectors of all residual correlations are
 #' drawn from their asymptotic distribution under a correct model (*What the reference
@@ -346,6 +353,7 @@ resid_qq <- function(fit, n = 5, title = NULL,
   }
 
   r <- resid_cor(fit)
+  caption <- .resid_conditional_caption(fit)
 
   # ensure z exists; if not, try to compute from cor/se
   if (!("z" %in% names(r)) || all(is.na(r$z))) {
@@ -388,8 +396,8 @@ resid_qq <- function(fit, n = 5, title = NULL,
     }
 
     if (!is.null(title)) p <- p + ggplot2::labs(title = title)
-    if (!interactive) return(p)
-    return(.plot_widget(.plot_add_caption(p, NULL, .tooltip_glossary(r2$tooltip, "holm")), 1L))
+    p <- .plot_add_caption(p, caption, if (interactive) .tooltip_glossary(r2$tooltip, "holm"))
+    return(if (interactive) .plot_widget(p, 1L) else p)
   }
 
   # multi-group, panels in the order of the model
@@ -422,7 +430,6 @@ resid_qq <- function(fit, n = 5, title = NULL,
   }
 
   if (!is.null(title)) p <- p + ggplot2::labs(title = title)
-  if (!interactive) return(p)
-  .plot_add_caption(p, NULL, .tooltip_glossary(r2$tooltip, "holm")) |>
-    .plot_widget(nlevels(r2$group))
+  p <- .plot_add_caption(p, caption, if (interactive) .tooltip_glossary(r2$tooltip, "holm"))
+  if (interactive) .plot_widget(p, nlevels(r2$group)) else p
 }

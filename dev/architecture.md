@@ -838,12 +838,21 @@ CRAN that has this function (0.6-3 and later; checked in the sources up to 0.7-4
 
 ### Models with `conditional.x = TRUE`
 
-For these models `lavResiduals()` returns `res.cov`, `res.int`, `res.th`, `res.slopes`, `cov.x` and `mean.x`
-(with `.se` and `.z`) instead of `cov`, `mean` and `th`; in multi-group models each group has these elements.
-`.resid_assert_unconditional()` (`resid_cor_table.R`) stops for them with an error that recommends
-`conditional.x = FALSE`. `.resid_cor_table()` and `resid_corrplot()` call it, so it covers `resid_cor()`,
-`resid_qq()` and `hopper_plot()` too; with a reference, `.resid_reference_supported()` rejects the model first.
-See `dev/decisions.md`, entry 63.
+For these models (`.resid_conditional()`) `lavResiduals()` returns `res.cov`, `res.int`, `res.th`, `res.slopes`,
+`cov.x` and `mean.x` (with `.se` and `.z`) instead of `cov`, `mean` and `th`; in multi-group models each group has
+these elements.
+
+- `.resid_cor_table()` reads `res.cov` like `cov`, appends the rows of `res.slopes` (`.resid_slope_rows()`) and adds
+  the column `kind` after `pair`: `"correlation"` (`"covariance"` for `type = "raw"`) or `"slope"`. The column exists
+  for these models only, as `group` does for several groups. `cov.x` is always zero and left out.
+- lavaan standardizes the slopes for `"cor.bentler"` and `"cor.bollen"` alike: times the observed SD of the
+  covariate, divided by the observed residual SD of the variable (`lav_residuals()`, lavaan 0.7-4).
+- `resid_qq()`, `hopper_plot()` and `compare_fit()` use all rows. `.resid_conditional_caption()` is the sentence below
+  the two plots and in the titles of `resid_corrplot()`, which draws `res.cov` only. The tooltips call the
+  value of a slope `res. slope`.
+- `.resid_reference_supported()` rejects these models, so there is no reference.
+
+See `dev/decisions.md`, entry 65.
 
 ### `type`
 
@@ -1473,8 +1482,8 @@ columns in snake_case without dots (`dev/decisions.md`, entry 62).
   `.cf_lrt()` sees this in the attribute `scaled` and returns no test. ULS and DWLS fits without a scaled
   test get none either: `lavTestLRT()` would refer their statistic to a chi-square distribution that
   it does not have.
-- **Local fit.** One call of `resid_cor()` per model. It fails with `conditional.x = TRUE`, because
-  `lavResiduals()` then returns `res.cov` instead of `cov`; both columns are `NA`, with a warning.
+- **Local fit.** One call of `resid_cor()` per model. With `conditional.x = TRUE` the residuals of the slopes count
+  as well.
 - **Warnings** of lavaan are collected (`.cf_try()`) and passed on once each, with the names of the models.
 
 ## Parallelism

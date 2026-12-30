@@ -86,7 +86,8 @@ pairs behind them. \code{n_resid_sig} depends on the sample size, as every numbe
 
 If the residuals have no p-values, for example with \code{se = "bootstrap"}, \code{n_resid_sig} is \code{NA}, with a warning.
 With \code{conditional.x = TRUE}, the default of lavaan for ordinal items with exogenous covariates, both
-columns are \code{NA}. For large models the standard errors of the residuals take most of the time.
+columns also cover the residuals of the slopes on the covariates (see \emph{Models with covariates} in
+\code{\link[=resid_cor]{resid_cor()}}). For large models the standard errors of the residuals take most of the time.
 }
 
 \section{Test of the difference}{
