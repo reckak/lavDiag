@@ -21,7 +21,8 @@ ref_fit <- function(nm) {
   .ref_cache[[nm]]
 }
 
-ref_cols <- c("rank", "pair", "abs_cor", "median", "pointwise", "simultaneous", "p_value")
+ref_cols <- c("rank", "pair", "abs_cor", "median", "pointwise", "simultaneous", "p_value",
+              "p_largest")
 ref_cols_qq <- c("pair", "z", "expected", "median", "tail", "lower", "upper", "p_value")
 
 # Observed part of the table against resid_cor(). The tolerance is needed for

@@ -287,7 +287,8 @@ simulation studies cited as evidence are indexed in
 studies) and PR #48 (implementation), both merged on 2026-12-22. The evidence
 is in `dev/simulations/hopper-reference/`: `README.md` and the summary tables
 it names. Rejection rates below are for a correct model at a nominal level of
-0.05 unless stated otherwise.
+0.05 unless stated otherwise. A later study, `dev/simulations/hopper-power/`, covers one-factor models and
+other kinds of misfit (entry 66).
 
 Limits of this evidence (README, "Limitations"): three-factor models with 9
 and 30 indicators, N = 200, 500 and 1000, the 15 largest residuals,
@@ -638,6 +639,40 @@ misspecification; missing data with 9 indicators only.
     names the reason.
   - FIML fits with uncorrelated factors of three indicators each now stop by default,
     as they did for `"normal"` (entry 18). The error names `information = "observed"`.
+
+### 66. A second p-value, that of the largest residual, next to that of the envelope
+
+- **Date:** 2026-12-30.
+- **Decision:**
+  - `resid_reference(plot = "hopper")` has a new last column `p_largest`: the p-value of the largest residual
+    alone, from the same draws. It is the `p_value` of the same call with `n_max = 1` and the same `seed`. In a
+    multi-group model it is one joint test of the largest residual of every group.
+  - The caption of `hopper_plot()` gives both p-values if there is a reference. Before, it gave none.
+  - `p_value` stays the main test, because it is the one that agrees with the simultaneous limit (entry 16). The
+    other columns, the defaults and all numbers are unchanged.
+  - The help page says when each test has more power, and that the test has to be chosen in advance or each of
+    the two compared with half the level.
+- **Why:** neither test is better in general. The envelope has more power if the misfit is spread over many pairs,
+  the largest residual if it is in one pair, and a user does not know in advance which it is.
+- **Alternatives:**
+  - the column only, without the caption. Rejected: who uses only the plot would not see either p-value;
+  - one combined test in place of the envelope: the smaller of the two p-values, calibrated with the same draws
+    (`minp`). It holds the level and is at most .07 below the better test. Rejected: the p-value would no longer
+    agree with the band, so that a point could be above the band with p > .05, and the reverse;
+  - a smaller default of `n_max`. With 5 residuals the envelope is up to .17 below the better test;
+  - a simulated test of SRMR = 0. It has more power than the envelope for most kinds of spread misfit, but finds
+    one omitted covariance in the model with 30 items in .05 of the datasets, and says nothing about single pairs.
+- **Evidence:** `dev/simulations/hopper-power/`, tables in its `README.md` from `results_actions/level.csv` and
+  `power.csv`; nominal level .05, 2000 replicates per correct and 1000 per misspecified cell.
+  - Level (27 cells): at most .054 for the largest residual and .052 for the envelope. Rejecting if either is
+    significant at .05: up to .086; each at .025: at most .046.
+  - Power, N = 500, normal data, largest residual / envelope: one omitted residual covariance .43 to .51 / .30 to
+    .38; cross-loadings .18 and .34 / .57 and .59; method factor of 5 of 10 items .19 / .59, of 15 of 30 items
+    .16 / .36, of 3 of 9 items .45 / .39; omitted factor with 10 items .44 / .53.
+  - Both miss an omitted factor in the model with 30 items (.04 and .05), where the standardized residuals and
+    the chi-square test reach .81 to .95. With heavy tails neither exceeds .14.
+- **Limits of this evidence:** N = 500 for power, one size per kind of misfit, one group, complete data.
+- **Decided by:** the maintainer, between the column with the caption (recommended) and the column alone.
 
 ## Reference for the residual Q-Q plot
 

@@ -48,6 +48,15 @@
 #'   correct model has at least one above it with a probability of more than
 #'   `1 - level`.
 #'
+#' The caption gives the p-values of two tests, whichever band is drawn. In a multi-group plot
+#' both are joint over all panels.
+#' * The envelope test compares all residuals shown (`p_value` in [resid_reference()]). It
+#'   agrees with the simultaneous band.
+#' * The other test is about the largest residual alone (`p_largest`). It can disagree with the
+#'   band. With one residual per panel, both tests are the same, and there is one p-value.
+#'
+#' See *How to read the reference* before you use both.
+#'
 #' Use `reference = "normal"` only for normal continuous data, or for a model
 #' fitted to summary statistics, for which no other reference is available. With
 #' heavy-tailed data its band is far too low and rejects most correct models (see
@@ -128,9 +137,10 @@
 #'   to be given here because lavaan does not keep the labels of the data. Variables without
 #'   a label are shown by name only. Not used with `interactive = FALSE`.
 #'
-#' @return A `ggplot2` object. A caption describes the points and the band; remove it with
-#'   `+ ggplot2::labs(caption = NULL)`. The *p* in it is italic unless you change the theme
-#'   element `plot.caption` or add a complete theme such as [ggplot2::theme_bw()].
+#' @return A `ggplot2` object. A caption describes the points and the band and gives the p-values
+#'   of the reference; remove it with `+ ggplot2::labs(caption = NULL)`. The *p* in it is italic
+#'   unless you change the theme element `plot.caption` or add a complete theme such as
+#'   [ggplot2::theme_bw()].
 #'
 #'   With `interactive = TRUE`, an HTML widget of class `girafe`. Its tooltips show the
 #'   residual correlation with its sign, standard error, z-statistic and p-values from
@@ -150,7 +160,7 @@
 #' Modeling, 16*(4), 561-582. \doi{10.1080/10705510903203433}
 #'
 #' @seealso [resid_reference()] for the reference values as a table with the
-#'   p-value, [resid_cor()] for all residuals with their p-values, [resid_corrplot()],
+#'   p-values, [resid_cor()] for all residuals with their p-values, [resid_corrplot()],
 #'   [modification_plot()] for the largest modification indices
 #' @family lavDiag-visualization
 #' @importFrom rlang .data
@@ -234,7 +244,7 @@ hopper_plot <- function(fit, title = NULL, n_max = 15, sep = "___",
     ggplot2::geom_hline(yintercept = cutoff, linetype = "dotted")
   }
   caption <- c(
-    if (!is.null(ref)) .hopper_plot_caption(reference, band, level, multi_group),
+    if (!is.null(ref)) .hopper_plot_caption(ref, reference, band, level, multi_group),
     .plot_points_caption(df$significant, tab[["p_value"]], if (multi_group) tab$group,
                          p_adjust, level),
     .resid_conditional_caption(fit)

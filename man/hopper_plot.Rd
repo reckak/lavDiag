@@ -86,9 +86,10 @@ to be given here because lavaan does not keep the labels of the data. Variables 
 a label are shown by name only. Not used with \code{interactive = FALSE}.}
 }
 \value{
-A \code{ggplot2} object. A caption describes the points and the band; remove it with
-\code{+ ggplot2::labs(caption = NULL)}. The \emph{p} in it is italic unless you change the theme
-element \code{plot.caption} or add a complete theme such as \code{\link[ggplot2:theme_bw]{ggplot2::theme_bw()}}.
+A \code{ggplot2} object. A caption describes the points and the band and gives the p-values
+of the reference; remove it with \code{+ ggplot2::labs(caption = NULL)}. The \emph{p} in it is italic
+unless you change the theme element \code{plot.caption} or add a complete theme such as
+\code{\link[ggplot2:theme_bw]{ggplot2::theme_bw()}}.
 
 With \code{interactive = TRUE}, an HTML widget of class \code{girafe}. Its tooltips show the
 residual correlation with its sign, standard error, z-statistic and p-values from
@@ -152,6 +153,17 @@ correct model has at least one above it with a probability of more than
 \code{1 - level}.
 }
 
+The caption gives the p-values of two tests, whichever band is drawn. In a multi-group plot
+both are joint over all panels.
+\itemize{
+\item The envelope test compares all residuals shown (\code{p_value} in \code{\link[=resid_reference]{resid_reference()}}). It
+agrees with the simultaneous band.
+\item The other test is about the largest residual alone (\code{p_largest}). It can disagree with the
+band. With one residual per panel, both tests are the same, and there is one p-value.
+}
+
+See \emph{How to read the reference} before you use both.
+
 Use \code{reference = "normal"} only for normal continuous data, or for a model
 fitted to summary statistics, for which no other reference is available. With
 heavy-tailed data its band is far too low and rejects most correct models (see
@@ -206,6 +218,13 @@ p. 569), and power can be low (see \emph{Evidence and limits} in
 continuous data, where the robust limits are too high. A residual below the
 limit is not thereby small: in a small sample the limits themselves are
 large.
+\item \strong{Two p-values.} The main one is that of the envelope test of all residuals shown
+(\code{p_value}), because it agrees with the band. The test of the largest residual alone
+(\code{p_largest}) has more power if a single pair is misspecified, and less if the misfit is
+spread over many pairs. Choose one of the two before you look at the results, or compare
+both with half of the significance level (0.025 each instead of 0.05). In simulations,
+reporting whichever was significant rejected up to 8.6\% of the correct models at the 5\%
+level (see \emph{Evidence and limits} in \code{\link[=resid_reference]{resid_reference()}}).
 \item \strong{Look at the size of the residuals as well.} A rule of thumb is that
 absolute residual correlations above 0.10 may signal appreciable
 disagreement between model and data; Kline (2023, p. 119) considers it
@@ -252,7 +271,7 @@ Modeling, 16}(4), 561-582. \doi{10.1080/10705510903203433}
 }
 \seealso{
 \code{\link[=resid_reference]{resid_reference()}} for the reference values as a table with the
-p-value, \code{\link[=resid_cor]{resid_cor()}} for all residuals with their p-values, \code{\link[=resid_corrplot]{resid_corrplot()}},
+p-values, \code{\link[=resid_cor]{resid_cor()}} for all residuals with their p-values, \code{\link[=resid_corrplot]{resid_corrplot()}},
 \code{\link[=modification_plot]{modification_plot()}} for the largest modification indices
 
 Other lavDiag-visualization:

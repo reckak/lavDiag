@@ -37,7 +37,8 @@
   )
 }
 
-#' Caption that explains the reference band of hopper_plot()
+#' Caption that explains the reference band of hopper_plot(), with the p-values
+#' @param ref Tibble from `.hopper_reference()`.
 #' @param reference `"robust"` or `"normal"`.
 #' @param band `"simultaneous"` or `"pointwise"`.
 #' @param level Coverage of the limit.
@@ -45,12 +46,52 @@
 #' @return Single string.
 #' @keywords internal
 #' @noRd
-.hopper_plot_caption <- function(reference, band, level, multi_group) {
+.hopper_plot_caption <- function(ref, reference, band, level, multi_group) {
   paste0(
     "Expected under a correct model (",
     switch(reference, robust = "robust", normal = "normal-theory"), " reference):\n",
     "shaded up to the ", band, " ", format(100 * level), "% limit",
     if (multi_group && band == "simultaneous") " (joint over all groups)",
-    ", dashed line = median"
+    ", dashed line = median\n",
+    .hopper_tests_caption(ref, level, multi_group)
   )
+}
+
+#' Sentence of the caption about the two tests of `.hopper_reference()`
+#'
+#' With one residual per group there is only one test. With several groups the sentence is too long
+#' for one line of a plot that is 7 inches wide.
+#' @inheritParams .hopper_plot_caption
+#' @return Single string.
+#' @keywords internal
+#' @noRd
+.hopper_tests_caption <- function(ref, level, multi_group) {
+  n         <- max(ref$rank)
+  largest   <- paste0("largest residual", if (multi_group) " per group")
+  p_largest <- .hopper_caption_p(ref$p_largest[1], level)
+  if (n == 1L) {
+    return(paste0("Test of the ", largest, ": p ", p_largest,
+                  if (multi_group) " (joint over all groups)"))
+  }
+  paste0(
+    "Envelope test of the ", n, " largest residuals", if (multi_group) " per group", ": p ",
+    .hopper_caption_p(ref$p_value[1], level), if (multi_group) ",\n" else "; ",
+    largest, " alone: p ", p_largest, if (multi_group) " (both joint over all groups)"
+  )
+}
+
+#' Format a p-value for the caption
+#'
+#' Three decimals. There are more if the rounded value, or the bound of a very small one, would not
+#' show on which side of `1 - level` the p-value is: with `level = 0.95`, 0.0504 stays 0.0504.
+#' @param p Single p-value.
+#' @param level 1 minus the significance level. The test rejects if `p <= 1 - level`.
+#' @return Single string that begins with `=` or `<`.
+#' @keywords internal
+#' @noRd
+.hopper_caption_p <- function(p, level) {
+  alpha  <- 1 - level + 1e-8   # rounding error of 1 - level, as in .envelope_n_out()
+  digits <- 3
+  while (10^-digits > alpha || (round(p, digits) <= alpha) != (p <= alpha)) digits <- digits + 1
+  if (p < 10^-digits) paste("<", .fnum(10^-digits, digits)) else paste("=", .fnum(p, digits))
 }

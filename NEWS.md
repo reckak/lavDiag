@@ -194,6 +194,12 @@
   distribution of the residuals (Maydeu-Olivares & Shi, 2017) without
   refitting the model. In multi-group models the test is joint over all
   groups.
+* The table also has the p-value of the largest residual alone, `p_largest`, and the caption of
+  `hopper_plot()` gives both p-values if there is a reference. In simulations the joint test had more power
+  if the misfit was spread over many pairs, for example with omitted cross-loadings, and the largest residual
+  if one residual covariance was omitted. `p_value`, the p-value of the joint test, is the one that agrees
+  with the band. Choose one of the two before you look at the results, or compare each with half the level:
+  using whichever is significant rejected up to 8.6% of the correct models at the level 5%.
 * `hopper_plot()` gets the arguments `reference = c("none", "robust",
   "normal")`, `band = c("simultaneous", "pointwise")`, `level`, `n_draws` and
   `seed`, which add this reference to the plot as a shaded band with a dashed

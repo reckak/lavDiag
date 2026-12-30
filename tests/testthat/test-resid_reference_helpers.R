@@ -916,17 +916,24 @@ test_that(".hopper_reference() returns one row per rank with the observed residu
   x <- .hopper_reference(fit, n_draws = 1000, seed = 1)
   expect_s3_class(x, "tbl_df")
   expect_named(x, c("group", "rank", "pair", "cor", "abs_cor", "median", "pointwise",
-                    "simultaneous", "p_value"))
+                    "simultaneous", "p_value", "p_largest"))
   expect_type(x$group, "character")
   expect_type(x$rank, "integer")
   expect_type(x$pair, "character")
-  for (v in names(x)[4:9]) expect_type(x[[v]], "double")
+  for (v in names(x)[4:10]) expect_type(x[[v]], "double")
   expect_identical(x$group, rep("1", 15))
   expect_identical(x$rank, 1:15)
   r <- resid_cor(fit)[1:15, ]
   expect_identical(x$pair, r$pair)
   expect_identical(x$cor, r$cor)
   expect_identical(x$abs_cor, r$abs_cor)
+  # `p_largest`: the usual Monte Carlo test of the largest residual, for every `n_max`
+  a <- .resid_cor_acov(fit, "data")
+  s <- withr::with_seed(1, .resid_reference_curves(a$B, a$pairs, 1000, 1))$curves
+  expect_equal(x$p_largest, rep((1 + sum(s >= x$abs_cor[1])) / 1001, 15))
+  expect_false(x$p_largest[1] == x$p_value[1])
+  y <- .hopper_reference(fit, n_max = 1, n_draws = 1000, seed = 1)
+  expect_identical(c(y$p_value, y$p_largest), x$p_largest[1:2])
 })
 
 test_that(".hopper_reference() summarizes the simulated curves", {
@@ -940,6 +947,12 @@ test_that(".hopper_reference() summarizes the simulated curves", {
   env <- .global_envelope(x$abs_cor, s$curves, 0.9)
   expect_equal(x$simultaneous, env$upper)
   expect_equal(x$p_value, rep(env$p_value, 8))
+  # one joint test of the largest residual of each group, as with `n_max = 1`
+  env <- .global_envelope(x$abs_cor[c(1, 5)], s$curves[, c(1, 5)], 0.9)
+  expect_equal(x$p_largest, rep(env$p_value, 8))
+  expect_false(x$p_largest[1] == x$p_value[1])
+  expect_identical(.hopper_reference(fit, n_max = 1, n_draws = 500, seed = 11)$p_value,
+                   x$p_largest[1:2])
   # observed values by group, groups in the order of the fit
   expect_identical(x$group, rep(c("Pasteur", "Grant-White"), each = 4))
   r <- resid_cor(fit)

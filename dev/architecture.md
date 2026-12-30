@@ -111,7 +111,7 @@ fitted lavaan model (fit)
 |               +-- .resid_ref_unavailable()      only after an error of the above: which other
 |               |                                 reference works? (also in .resid_qq_reference())
 |               +-- .resid_reference_curves()     ordered |B z|, z standard normal
-|               +-- .global_envelope()            simultaneous limit and p-value
+|               +-- .global_envelope()            simultaneous limit, `p_value`, `p_largest`
 +-- constraint_tests(fit) ...................... lavaan::lavTestScore() for each set of equal
 |     |                                          parameters: x2, p-values, expected values
 |     +-- .ct_constraints(), .ct_sets()   constraints of lavaan, joined to sets
@@ -1089,7 +1089,7 @@ correlations with their distribution under a correct model. Both call
 `.hopper_reference()`, so they agree exactly for the same `seed`. With
 `plot = "qq"`, `resid_reference()` returns the reference of the next section
 instead. The simulations behind the design are in
-`dev/simulations/hopper-reference/` (`README.md` there).
+`dev/simulations/hopper-reference/` and `dev/simulations/hopper-power/` (`README.md` there).
 
 1. **Covariance matrix.** Under a correct model the residuals are asymptotically
    N(0, V) with V = D Q Γ Q' D / n, Q = I - Δ(Δ'WΔ)⁻¹Δ'W and D the scaling of
@@ -1142,7 +1142,10 @@ instead. The simulations behind the design are in
    test with the extreme rank length ordering over all ranks of all groups
    (Myllymäki & Mrkvička, 2024, Definition 2.1 and Appendix A.2).
    `check_envelope_get.R` in the simulation directory compares
-   `.global_envelope()` with the GET package.
+   `.global_envelope()` with the GET package. `p_largest` is the same test with the first rank
+   of every group only, on the same curves, so it equals `p_value` of a call with `n_max = 1` and the
+   same `seed` (`dev/decisions.md`, entry 66). The simultaneous limit agrees with `p_value`, not with
+   `p_largest`. `.hopper_plot_caption()` shows both.
 4. **Unavailable references** (`dev/decisions.md`, entry 32; also for `resid_qq()`). The
    checks of a reference (`.resid_ref_observed()` and, for the Q-Q plot,
    `.resid_qq_prepare()`) give only the reason in their errors. The engines catch such an
@@ -1200,8 +1203,10 @@ with a single rank gets a bar and a dashed segment instead.
 Limitations: the band is conservative for non-normal continuous data,
 increasingly so in larger models; power against a single local misfit is low in
 large models; `"normal"` rejects most correct models when the data have heavy
-tails; N below 200, `n_max` other than 15 and multi-group models were not
-simulated. With the expected information, i.e. by default and for `"normal"`, the
+tails; both p-values miss an omitted factor in a large model, which the standardized
+residuals and the chi-square test find; N below 200 and multi-group models were not
+simulated, and `n_max` only with 1, 5 and 15. With the expected information, i.e. by default and for
+`"normal"`, the
 function stops for FIML fits with uncorrelated factors of three indicators: the
 residuals within a factor then have no asymptotic variance, but unlike with
 complete data they are not zero. The error recommends the call with
