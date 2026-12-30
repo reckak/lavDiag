@@ -363,7 +363,9 @@ decisions were fixed there beforehand. In short:
   results and all methods analyse the same data sets.
 - Track scripts, summary tables (CSV), run logs and the README. Per-cell
   result files (`*.rds`) and smoke runs (`results*_smoke/`) are ignored by
-  `.gitignore` (decision 24). No absolute paths in tracked files; the scripts
+  `.gitignore` (decision 24). Before you remove a worktree in which a study
+  ran, copy them to `simulation-results/<study>/` in the main checkout, which
+  is ignored too. No absolute paths in tracked files; the scripts
   run from the repository root.
 - The number of worker processes must not exceed the cores available on the
   machine. Workers load the installed lavDiag, not the code of the working
