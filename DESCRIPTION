@@ -14,7 +14,9 @@ Description: Diagnostics and visualization tools for latent variable models
     model curve comparison using generalized additive models for both
     continuous and ordinal indicators (item_data(), item_plot()) via 'mgcv'
     (Wood, 2017, ISBN:9781498728331), a simulation-based test of the fit of
-    single items (item_fit()), residual diagnostics including
+    single items (item_fit()), a test of the fit of single persons
+    (person_fit(); Mansolf and Reise, 2018
+    <doi:10.1080/10705511.2017.1367926>), residual diagnostics including
     residual correlation tables and plots (resid_cor(), resid_corrplot())
     using 'corrplot' (Wei and Simko, 2021 <https://github.com/taiyun/corrplot>),
     and Q–Q checks of residual z-statistics (resid_qq()), optionally with

@@ -1,4 +1,5 @@
-# Internal helpers of item_fit(): checks of the model, refitting a lavaan model to
+# Internal helpers of item_fit(), some of them shared with person_fit() (the argument `fun` names
+# the function in the messages): checks of the model, refitting a lavaan model to
 # other data, simulating data from a fit, the binned statistics of an item and the
 # replicates of the reference.
 #
@@ -33,7 +34,7 @@
 
 # Checks of the model and data ----------------------------------------------------
 
-#' Reject models that item_fit() does not support
+#' Reject models that item_fit() or person_fit() does not support
 #'
 #' Multilevel and non-converged models are rejected earlier by `.assert_lavaan_fit()`; a
 #' model whose refit does not reproduce its estimates is rejected by
@@ -41,43 +42,52 @@
 #'
 #' @param fit lavaan object.
 #' @param info `model_info(fit)`.
+#' @param fun Name of the exported function for the messages.
+#' @param refit Will the model be fitted again? If not, fits of sam(), with sampling weights or
+#'   with `cluster` pass, because only their estimates are used.
 #' @return Invisibly `NULL`; aborts for unsupported models.
 #' @noRd
 #' @keywords internal
-.item_fit_check_model <- function(fit, info) {
+.item_fit_check_model <- function(fit, info, fun = "item_fit", refit = TRUE) {
+  simulates <- fun == "item_fit"                              # refits to simulated datasets
   if (inherits(fit, "blavaan")) {
     rlang::abort(paste0(
-      "item_fit() does not support blavaan models: the reference refits the model with ",
-      "lavaan to every simulated dataset."
+      fun, "() does not support blavaan models",
+      if (simulates) ": the reference refits the model with lavaan to every simulated dataset", "."
     ))
   }
-  .pv_check_model(fit, info, .pv_est_list(fit), fun = "item_fit")
+  .pv_check_model(fit, info, .pv_est_list(fit), fun = fun)
 
   opt <- lavaan::lavInspect(fit, "options")
-  # The parameter table of a sam() fit holds its estimates as starting values, and its options
-  # switch the estimation off: refitting would return the same estimates for any data
-  if (identical(tolower(opt$estimator), "none")) {
-    rlang::abort("item_fit() does not support models fitted with lavaan::sam(); use cfa() or sem().")
-  }
-  if (isTRUE(opt$.sampling.weights) || isTRUE(opt$.sampling.weights.cluster)) {
-    rlang::abort(paste0(
-      "item_fit() does not support models fitted with sampling weights: the simulated ",
-      "datasets of the reference have none."
-    ))
-  }
-  if (isTRUE(opt$.clustered) || length(info$cluster_var)) {
-    rlang::abort(paste0(
-      "item_fit() does not support models fitted with `cluster`: the simulated datasets of ",
-      "the reference have independent cases."
-    ))
+  if (refit) {
+    call <- if (simulates) "item_fit()" else paste0(fun, "(refit = TRUE)")
+    # The parameter table of a sam() fit holds its estimates as starting values, and its options
+    # switch the estimation off: refitting would return the same estimates for any data
+    if (identical(tolower(opt$estimator), "none")) {
+      rlang::abort(paste0(call, " does not support models fitted with lavaan::sam(); use cfa() or sem()."))
+    }
+    if (isTRUE(opt$.sampling.weights) || isTRUE(opt$.sampling.weights.cluster)) {
+      rlang::abort(paste0(
+        call, " does not support models fitted with sampling weights: ",
+        if (simulates) "the simulated datasets of the reference have none."
+        else "the model would be fitted again without them."
+      ))
+    }
+    if (isTRUE(opt$.clustered) || length(info$cluster_var)) {
+      rlang::abort(paste0(
+        call, " does not support models fitted with `cluster`: ",
+        if (simulates) "the simulated datasets of the reference have independent cases."
+        else "the model would be fitted again without it."
+      ))
+    }
   }
   if (isTRUE(opt$.rv) || isTRUE(opt$.dv)) {
-    rlang::abort("item_fit() does not support models with random slopes or definition variables.")
+    rlang::abort(paste0(fun, "() does not support models with random slopes or definition variables."))
   }
   if (!isTRUE(suppressWarnings(lavaan::lavInspect(fit, "post.check")))) {
     rlang::abort(paste0(
       "The solution of the model is not admissible (lavInspect(fit, \"post.check\") is FALSE), ",
-      "for example because of a negative variance. item_fit() needs a proper solution; fix ",
+      "for example because of a negative variance. ", fun, "() needs a proper solution; fix ",
       "the model first."
     ))
   }
@@ -86,16 +96,17 @@
 
 #' Data of the fitted model, one matrix per group
 #'
+#' @param fun Name of the exported function for the messages.
 #' @return List of plain matrices with the same columns: ordinal items as lavaan's codes
 #'   1..K, `NA` for missing values.
 #' @noRd
 #' @keywords internal
-.item_fit_data <- function(fit, info) {
+.item_fit_data <- function(fit, info, fun = "item_fit") {
   dat <- tryCatch(
     lavaan::lavInspect(fit, "data"),
     error = function(e) {
       rlang::abort(paste0(
-        "item_fit() needs the raw data of the model, and lavInspect(fit, \"data\") failed. ",
+        fun, "() needs the raw data of the model, and lavInspect(fit, \"data\") failed. ",
         "Models fitted to summary statistics are not supported."
       ), parent = e)
     }
@@ -103,7 +114,7 @@
   dat <- unname(lapply(.fs_as_list(dat), .fs_plain_matrix))
   ov  <- info$observed_variables
   if (!all(vapply(dat, function(x) setequal(colnames(x), ov), NA))) {
-    rlang::abort("item_fit() needs the same observed variables in every group.")
+    rlang::abort(paste0(fun, "() needs the same observed variables in every group."))
   }
   lapply(dat, function(x) x[, ov, drop = FALSE])
 }
@@ -111,10 +122,11 @@
 #' Measurement model and latent moments of every group
 #'
 #' @param data Data of the groups (`.item_fit_data()`).
+#' @param fun Name of the exported function for the messages.
 #' @return List of `.pv_group_params()`, one per group; aborts for improper solutions.
 #' @noRd
 #' @keywords internal
-.item_fit_params <- function(fit, info, data) {
+.item_fit_params <- function(fit, info, data, fun = "item_fit") {
   G       <- length(data)
   est     <- .pv_est_list(fit)
   mean_lv <- .fs_as_list(lavaan::lavInspect(fit, "mean.lv"))
@@ -122,7 +134,7 @@
   lapply(seq_len(G), function(g) {
     where <- if (G > 1L) paste0(" in group '", info$group_labels[g], "'") else ""
     .pv_group_params(est[[g]], mean_lv[[g]], cov_lv[[g]], data[[g]], ov_ord = info$ov_ordinal,
-                     lv = info$latent_variables, where = where, fun = "item_fit")
+                     lv = info$latent_variables, where = where, fun = fun)
   })
 }
 
@@ -199,13 +211,18 @@
 #' the model-implied standard deviations; thresholds are standardized already.
 #'
 #' @param tolerance Largest difference allowed.
+#' @param fun Name of the exported function for the messages.
 #' @return Invisibly the largest difference; aborts if it exceeds `tolerance`.
 #' @noRd
 #' @keywords internal
-.item_fit_check_refit <- function(fit, data, spec, tolerance = 1e-3) {
+.item_fit_check_refit <- function(fit, data, spec, tolerance = 1e-3, fun = "item_fit") {
   fail <- function(..., parent = NULL) {
     rlang::abort(paste0(
-      "item_fit() cannot use this model: the reference refits it to simulated data, and ",
+      if (fun == "item_fit") {
+        "item_fit() cannot use this model: the reference refits it to simulated data, and "
+      } else {
+        paste0(fun, "() cannot fit this model again (`refit = TRUE`): ")
+      },
       ..., ". Models that lavaan::lavaan() cannot fit again from the parameter table and the ",
       "options of `fit` are not supported."
     ), parent = parent)
@@ -242,11 +259,12 @@
 #' @param par Parameters of the groups from which `data` was simulated (`tau` gives the
 #'   numbers of categories). lavaan stops when a category is absent in a group.
 #' @param info `model_info()` of the observed fit; names only.
+#' @param fun Name of the exported function for the messages.
 #' @return `list(par = )`, the parameters of the new fit, or `list(reason = , message = )`
 #'   with one of `.item_fit_reasons`.
 #' @noRd
 #' @keywords internal
-.item_fit_try <- function(data, par, spec, info) {
+.item_fit_try <- function(data, par, spec, info, fun = "item_fit") {
   complete <- all(mapply(function(y, p) {
     all(vapply(names(p$tau)[p$ord], function(j) {
       length(unique(stats::na.omit(y[, j]))) == length(p$tau[[j]]) + 1L
@@ -261,7 +279,7 @@
   }
   # Stops for solutions at the border, e.g. a correlation of 1, from which no plausible values
   # can be drawn
-  new <- tryCatch(.item_fit_params(fit, info, data), error = identity)
+  new <- tryCatch(.item_fit_params(fit, info, data, fun = fun), error = identity)
   if (inherits(new, "error")) {
     return(list(reason = "improper solution", message = conditionMessage(new)))
   }

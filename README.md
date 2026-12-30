@@ -44,6 +44,11 @@ models, returning tidy `tibble` outputs ready for plotting or downstream analysi
   with p-values from simulated datasets to which the model is fitted again, and the RMSD as the size
   of the misfit. `item_fit_plot()` shows where an item deviates, with a band from the same datasets.
 
+* 🔹 **Fit of single persons**
+  `person_fit()` — a test for every person of whether their answers contradict each other according to the
+  model, for example because of careless answers. Persons with similar factor scores are compared.
+  `refit = TRUE` fits the model again without the conspicuous persons, who distort the estimates.
+
 * 🔹 **Residual diagnostics**
 
   * `resid_cor()` — extract residual correlations
@@ -137,6 +142,10 @@ fit_items <- item_fit(fit, seed = 1)
 fit_items
 item_fit_plot(fit_items)
 
+# Persons whose answers do not fit the model
+fit_persons <- person_fit(fit, seed = 1)
+head(fit_persons[order(fit_persons$p_value), ])
+
 # Residual correlation plot
 resid_corrplot(fit, type = "cor.bentler")
 
@@ -149,7 +158,7 @@ resid_reference(fit, seed = 1)
 
 ## Parallelization
 
-`item_data()`, `item_fit()` and `prepare()` use [`future`](https://cran.r-project.org/package=future)
+`item_data()`, `item_fit()`, `person_fit()` and `prepare()` use [`future`](https://cran.r-project.org/package=future)
 and [`furrr`](https://cran.r-project.org/package=furrr) backends; choose the backend with their
 `plan` and `workers` arguments or with `future::plan()`. `factor_scores()` uses the parallel
 scoring built into `lavaan::lavPredict()` and has a `workers` argument. No function starts more
