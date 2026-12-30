@@ -275,6 +275,7 @@ p-values, \code{\link[=resid_cor]{resid_cor()}} for all residuals with their p-v
 \code{\link[=modification_plot]{modification_plot()}} for the largest modification indices
 
 Other lavDiag-visualization:
+\code{\link[=constraint_plot]{constraint_plot()}},
 \code{\link[=item_fit_plot]{item_fit_plot()}},
 \code{\link[=item_plot]{item_plot()}},
 \code{\link[=modification_plot]{modification_plot()}},

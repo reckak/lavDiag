@@ -174,6 +174,7 @@ plot_cfa_mi(fit_mg, groups = "tabs", export = TRUE)
 in order.
 
 Other lavDiag-visualization:
+\code{\link[=constraint_plot]{constraint_plot()}},
 \code{\link[=hopper_plot]{hopper_plot()}},
 \code{\link[=item_fit_plot]{item_fit_plot()}},
 \code{\link[=item_plot]{item_plot()}},

@@ -1,7 +1,7 @@
-# interactive = TRUE and `labels` of hopper_plot(), modification_plot() and resid_qq(), and the text
-# below the plots (plot_caption.R). The plots themselves are tested in the files of the three
-# functions; here the tooltips are read from the finished widget and compared with resid_cor()
-# and modification_indices().
+# interactive = TRUE and `labels` of hopper_plot(), modification_plot(), constraint_plot() and
+# resid_qq(), and the text below the plots (plot_caption.R). The plots themselves are tested in the
+# files of the functions; here the tooltips are read from the finished widget and compared with
+# resid_cor(), modification_indices() and constraint_tests().
 
 # Fits that several tests need, each computed once
 pi_cache <- new.env()
@@ -108,7 +108,7 @@ test_that("`interactive` is checked, and ggiraph is asked for before the computa
                         .package = "rlang")
   local_mocked_bindings(.resid_cor_table = function(...) stop("slow part"),
                         modification_indices = function(...) stop("slow part"))
-  for (f in list(hopper_plot, modification_plot, resid_qq)) {
+  for (f in list(hopper_plot, modification_plot, constraint_plot, resid_qq)) {
     expect_error(f(fit, interactive = NA), "`interactive` must be TRUE or FALSE")
     expect_error(f(fit, interactive = TRUE), "ggiraph is missing")
     expect_error(f(fit, interactive = TRUE, labels = "a"), "`labels` must be")
@@ -241,6 +241,57 @@ test_that("tooltips leave out what does not exist", {
   tab <- tibble::tibble(v1 = "x1", v2 = "x2", pair = "x1-x2", cor = 0.1, abs_cor = 0.1)
   expect_identical(pi_spaces(.resid_tooltip(tab, tab, "holm", NULL, FALSE)),
                    "<b>x1-x2</b><br>res. <i>r</i> = 0.100")
+})
+
+# ---- constraint_plot() -----------------------------------------------------------
+
+test_that("constraint_plot(): the tooltips have the numbers of constraint_tests()", {
+  skip_on_cran()
+  skip_if_not_installed("ggiraph")
+  model <- "visual =~ x1 + c(a, a)*x2 + c(a, a)*x3\ntextual =~ x4 + c(b, b)*x5 + x6"
+  fit <- .fit_hs_cont(model, group = "school")
+  tab <- constraint_tests(fit, refit = TRUE)
+  tab <- tab[order(tab$p_refit), ]
+  labels <- c(x2 = "Cubes", textual = "Verbal")
+  # tests with 3 and 1 df: the original statistics and the converted one, which is the height
+  w <- constraint_plot(fit, refit = TRUE, interactive = TRUE, labels = labels)
+  x <- pi_lines(w)
+  expect_heights(w, pi_number(x, "1-df \u03c7\u00b2"))
+  numbers <- function(x2, df, p, adj) {
+    p <- ifelse(p < 0.001, "< 0.001", sprintf("= %.3f", p))
+    adj <- ifelse(adj < 0.001, "< 0.001", sprintf("= %.3f", adj))
+    paste0("\u03c7\u00b2 = ", sprintf("%.2f", x2), ", df = ", df, ", p ", p, ", adj. p ", adj)
+  }
+  score <- numbers(tab$x2, tab$df, tab$p_value, tab$p_adjusted)
+  lrt   <- numbers(tab$x2_refit, tab$df, tab$p_refit, tab$p_refit_adjusted)
+  i <- which(tab$df == 3)
+  expect_identical(pi_spaces(x[[i]])[1:5], c(
+    "visual =~ x2, x3", "x2: Cubes", "Groups: Pasteur, Grant-White",
+    paste("Score test:", score[i]), paste0("Refitted: \u0394", lrt[i])
+  ))
+  expect_identical(pi_spaces(x[[3 - i]])[2], "textual: Verbal")
+
+  # one point per member of a set
+  w <- constraint_plot(fit, y = "epv", refit = TRUE, interactive = TRUE)
+  x <- pi_lines(w)
+  expect_identical(pi_first(x), c(rep(c("visual =~ x2", "visual =~ x3"), 2), rep("textual =~ x5", 2))
+                   [if (i == 1) 1:6 else c(5:6, 1:4)])
+  expect_identical(pi_group(x)[pi_first(x) == "textual =~ x5"], c("Pasteur", "Grant-White"))
+  expect_equal(pi_number(x, "common"), signif(rep(tab$est, tab$df + 1), 3))
+  expect_equal(pi_number(x, "expected"), signif(unlist(tab$epv, use.names = FALSE), 3))
+  expect_equal(pi_number(x, "refitted"), signif(unlist(tab$est_refit, use.names = FALSE), 3))
+  expect_heights(w, pi_number(x, "diff."))
+  expect_identical(pi_spaces(x[[1]])[4:5], c(paste("Score test:", score[1]),
+                                             paste0("Refitted: \u0394", lrt[1])))
+
+  # a release: its name, what it releases and which parameters stay equal
+  free <- list("my release" = "visual =~ x2")
+  x <- pi_lines(constraint_plot(fit, free = free, interactive = TRUE))
+  expect_identical(x[[1]][1:2], c("my release", "Released: visual=~x2"))
+  x <- pi_lines(constraint_plot(fit, y = "epv", free = free, interactive = TRUE))
+  equal <- vapply(x, function(l) any(startsWith(l, "Stays equal")), NA)
+  expect_identical(equal, pi_first(x) == "visual =~ x3")
+  expect_true(all(vapply(x, function(l) "Release: my release" %in% l, NA)))
 })
 
 # ---- resid_qq() ------------------------------------------------------------------

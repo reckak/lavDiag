@@ -119,7 +119,16 @@ fitted lavaan model (fit)
 |     +-- .ct_scores()                    test of each set; .ct_released(): rank, identification
 |                                         and an own computation of the statistic as a check
 |     +-- .ct_refits()                    refit = TRUE: .ct_refit() for each row, difference test
-|                                         with .cf_lrt() of compare_fit()
+|     |                                   with .cf_lrt() of compare_fit()
+|     +-- constraint_plot(fit) .............. test statistics, or expected values minus the
+|           |                             common estimate (constraint_plot_helpers.R)
+|           +-- .ct_tests()               the table and what the plot needs besides; also the
+|           |                             body of constraint_tests()
+|           +-- .ct_plot_test()           statistic, conversion to 1 df, critical value, order
+|           +-- .ct_plot_x2(), .ct_draw_x2()    y = "x2", with .plot_ranked()
+|           +-- .ct_plot_epv(), .ct_draw_epv()  y = "epv"
+|           +-- .ct_plot_caption()
+|           +-- plot_interactive.R        .ct_tooltip(); points and widget
 +-- modification_indices(fit) .................. lavaan::modindices() as a tidy table with
 |                                                p-values, power and a decision
 |     +-- modification_plot(fit) .............. largest indices or standardized changes
@@ -183,6 +192,7 @@ Two patterns recur everywhere:
 | `resid_cor()` | `resid_cor.R` | `.resid_type()`, `.resid_cor_table()`, `.resid_cor_p_values()` | tibble | `test-resid_cor.R` |
 | `modification_indices()` | `modification_indices.R` | `.mi_epc_se()`, `.mi_power()`, `.mi_decision()`, `.score_not_chisq()`, `.warn_score_not_chisq()`, `.p_adjust_by_group()`, `.mi_check_*()` | tibble | `test-modification_indices.R` |
 | `constraint_tests()` | `constraint_tests.R` | `constraint_tests_helpers.R`, `.mi_check_op()`, `.score_not_chisq()`, `.warn_score_not_chisq()`; with `refit = TRUE` `.cf_try()`, `.cf_lrt()`, `.cf_test_name()` | tibble | `test-constraint_tests.R` |
+| `constraint_plot()` | `constraint_plot.R` | `constraint_plot_helpers.R`, `.ct_tests()`, `plot_helpers.R`, `plot_interactive.R`, `plot_caption.R`, `.mi_check_share()`, `.resid_ref_is_whole()` | ggplot, or `girafe` widget with `interactive = TRUE` | `test-constraint_plot.R`, `test-plot_interactive.R` |
 | `modification_plot()` | `modification_plot.R` | `modification_indices()`, `.mi_plot_data()`, `.mi_plot_draw()`, `.mi_plot_caption()`, `plot_helpers.R`, `plot_interactive.R`, `plot_caption.R`, `.reorder_within()`, `.resid_ref_is_whole()` | ggplot, or `girafe` widget with `interactive = TRUE` | `test-modification_plot.R`, `test-plot_interactive.R` |
 | `resid_corrplot()` | `resid_corrplot.R` | `.resid_type()` | invisible `NULL`, or `recordedplot`(s) with `record = TRUE` | `test-resid_corrplot.R` |
 | `resid_qq()` | `resid_qq.R` | `resid_cor()`, `.is_single_group()`; `plot_interactive.R`, `plot_caption.R`; with a reference `resid_qq_helpers.R` and the parts of `resid_reference_helpers.R` | ggplot, or `girafe` widget with `interactive = TRUE` | `test-resid_qq.R`, `test-resid_qq_helpers.R`, `test-plot_interactive.R` |
@@ -209,16 +219,17 @@ Shared internal helpers:
 - `.pv_check_model()`, `.pv_group_params()` and `.pv_group_draws()`
   (`plausible_values_helpers.R`): checks, parameters and sampler of `plausible_values()`, also
   used by `item_fit()`.
-- `plot_helpers.R`, for `hopper_plot()` and `modification_plot()`, in part also for `plot_cfa_mi()`
-  (`.sign_colours`, `.plot_significant()`, `.plot_points_caption()`): `.plot_ranked()` (points ordered
-  by size, with scales, legends, zero on the y axis and panels), `.plot_ranked_line()`,
+- `plot_helpers.R`, for `hopper_plot()`, `modification_plot()` and `constraint_plot()`, in part also for
+  `plot_cfa_mi()` (`.sign_colours`, `.plot_significant()`, `.plot_points_caption()`): `.plot_ranked()`
+  (points ordered by size, with scales, legends, zero on the y axis and panels), `.plot_ranked_line()`,
+  `.plot_shape_scale()` and `.plot_position_axis()` (parts of it that `constraint_plot(y = "epv")` also uses),
   `.plot_significant()` (which points are filled), `.plot_points_caption()`, and
   `.plot_short_names()` with `.short_names()` and `.use_short_names()` (`abbreviate`). See "Plots of
   ordered points" below. `.p_adjust_name()` (name of a correction) also serves the tooltips.
-- `plot_interactive.R`, for `hopper_plot()`, `modification_plot()` and `resid_qq()`: arguments
+- `plot_interactive.R`, for `hopper_plot()`, `modification_plot()`, `constraint_plot()` and `resid_qq()`: arguments
   `interactive` and `labels`, text of the tooltips, layer of the points, widget. The only code that
   calls ggiraph, which is in Suggests. See "Interactive plots" below.
-- `plot_caption.R`, for the same three functions and `item_fit_plot()`: `.plot_add_caption()` and the
+- `plot_caption.R`, for the same four functions and `item_fit_plot()`: `.plot_add_caption()` and the
   theme element that draws italics and, in the interactive version, the explanation of the
   abbreviations. See "Text below the plots" below.
 - `%||%` (`null_coalescing.R`), `.is_single_group()`, `.fnum()`, `.ci()`,
@@ -969,9 +980,10 @@ also checks `op`, `p_adjust`, `level` and `delta`.
 
 ### Plots of ordered points
 
-`hopper_plot()` and `modification_plot()` share `plot_helpers.R` (`dev/decisions.md`, entry 43). Each
-builds a table with one row per point (`.hopper_plot_data()`, `.mi_plot_data()`) and passes it to
-`.plot_ranked()` with its own layers below the points.
+`hopper_plot()`, `modification_plot()` and `constraint_plot(y = "x2")` share `plot_helpers.R`
+(`dev/decisions.md`, entries 43 and 68). Each builds a table with one row per point (`.hopper_plot_data()`,
+`.mi_plot_data()`, `.ct_plot_x2()`) and passes it to `.plot_ranked()` with its own layers below the points.
+The colours show the sign by default; `constraint_plot()` passes another mapping and other colours.
 
 - **Panels and positions.** `group` is a factor in the order of the model. The x axis is ordered by
   `rank` within the group; its levels are made of the full names and end with the number of the group.
@@ -982,12 +994,12 @@ builds a table with one row per point (`.hopper_plot_data()`, `.mi_plot_data()`)
 - **y axis.** It includes zero in every panel (`ggplot2::expand_limits()`).
 - **Short names.** `abbreviate` changes the labels only. `.plot_short_names()` shortens all names of the
   model (`lavaan::lavNames()`, observed and latent) in one call of `base::abbreviate()`. The short form of
-  a name is therefore the same in all panels, for all other arguments and in both functions, and no two
+  a name is therefore the same in all panels, for all other arguments and in all functions, and no two
   names share one.
 
 ### Interactive plots
 
-`hopper_plot()`, `modification_plot()` and `resid_qq()` have the arguments `interactive` and `labels`
+`hopper_plot()`, `modification_plot()`, `constraint_plot()` and `resid_qq()` have the arguments `interactive` and `labels`
 (`dev/decisions.md`, entries 58 and 59). The code is in `plot_interactive.R`. The plot is the same ggplot in
 both versions; only the layer of the points, the text below the plot and the class of the result differ.
 
@@ -1002,6 +1014,9 @@ both versions; only the layer of the points, the text below the plot and the cla
      sampling variance if there is a reference, and `z` in `resid_qq()` with a reference.
    - `.mi_tooltip()` uses the columns of `modification_indices()`, which `.mi_plot_data()` keeps. It
      leaves out `sepc_all` of variances and response scales.
+   - `.ct_tooltip()` takes the statistics from the table of `constraint_tests()`: one tooltip per row with
+     `y = "x2"`, one per member of a set with `y = "epv"`. The explanations of its symbols (`.ct_glossary()`)
+     depend on the fit, so they are passed to `.tooltip_glossary()`.
    - `.tooltip_line()` joins several statistics of one line, each a symbol and a value, and leaves out
      missing ones. The symbols in `.symbol_italic` become italic; no-break spaces keep a symbol and its
      value in one line.
@@ -1023,7 +1038,7 @@ both versions; only the layer of the points, the text below the plot and the cla
 
 ### Text below the plots
 
-`.plot_add_caption()` (`plot_caption.R`) adds the caption to the three plots, static and interactive, and
+`.plot_add_caption()` (`plot_caption.R`) adds the caption to these four plots, static and interactive, and
 to `item_fit_plot()`, which is always static. `p$labels$caption` is an ordinary string. The theme element
 `plot.caption` gets the additional class `lavdiag_caption`, for which the package has a method of
 `ggplot2::element_grob()`.
@@ -1116,6 +1131,25 @@ changes neither the other columns nor the order of the rows (entry 67).
   refits with the names of the releases.
 - Not supported, with an error: `sam()` (as in lavaan), inequality constraints (as in lavaan) and `efa()`
   blocks, whose rotation constraints `lavTestScore()` leaves out.
+
+`constraint_plot()` (entry 68) draws this table. `constraint_tests()` returns the element `table` of
+`.ct_tests()`; the plot also uses the others, which the table does not contain: the members of the sets with
+their parameter, group and set, whether they stay equal, the parameters asked for in `free`, whether the user
+named the release, the degrees of freedom of the difference tests, and whether the statistics are scaled.
+
+- **Test.** `.ct_plot_test()` takes the columns of the score test, or with `refit = TRUE` those of the
+  difference test. If the degrees of freedom differ between any rows of the table, the statistics are converted
+  to 1 df through the logarithm of the p-value, so p-values below the smallest number do not become
+  zero. For PML the degrees of freedom are those that lavaan estimates (`df_refit`), so the values belong to
+  `p_refit`. The rows are ordered by the converted value, which is the order of the p-values without ties at
+  zero.
+- **Expected values.** `.ct_plot_epv()` has one row per member of a set and one position per release and
+  set, because every set has its own common estimate. Points of a set are dodged in the order of the
+  members. Sets with different parameters get a name at each point (ggrepel, with a fixed seed).
+- **Colours.** `.ct_colours` belong to the kinds of parameters (`.ct_kinds`) or to the groups in the order of the
+  model, so a colour does not depend on the rows shown. From nine groups on, the viridis scale of ggplot2.
+- **Labels.** Sets are named as in `modification_plot()`, releases as in the column `release`. Short names are
+  applied to the parameters before the names are built, so names given by the user do not change.
 
 ## Reference for the largest residual correlations
 

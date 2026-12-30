@@ -211,9 +211,10 @@ Modeling, 16}(4), 561-582. \doi{10.1080/10705510903203433}
 \seealso{
 \code{\link[=modification_indices]{modification_indices()}} for the numbers as a table, with power and a decision;
 \code{\link[=plot_cfa_mi]{plot_cfa_mi()}} for the indices in the path diagram of the model; \code{\link[=hopper_plot]{hopper_plot()}} for the
-largest residual correlations.
+largest residual correlations; \code{\link[=constraint_plot]{constraint_plot()}} for equality constraints.
 
 Other lavDiag-visualization:
+\code{\link[=constraint_plot]{constraint_plot()}},
 \code{\link[=hopper_plot]{hopper_plot()}},
 \code{\link[=item_fit_plot]{item_fit_plot()}},
 \code{\link[=item_plot]{item_plot()}},
