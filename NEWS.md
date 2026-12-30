@@ -370,6 +370,11 @@
 * `plot_cfa()`: the arrows of regressions pointed from the outcome to the predictor. For `y ~ x` the
   arrow now points from `x` to `y`. **This changes the diagram of every model with regressions, in
   every layout.** The values, labels and tooltips were right and stay the same.
+* `resid_cor()`, `resid_corrplot()`, `resid_qq()` and `hopper_plot()` stopped with errors such as "'data'
+  must be of a vector type, was 'NULL'" for models fitted with `conditional.x = TRUE`, the default of
+  lavaan for ordinal items with exogenous covariates. These models are still not supported, but the
+  error now gives the reason and what to do: refit the model with `conditional.x = FALSE`. The help page
+  of `resid_cor()` describes what this changes.
 * `plot_cfa()`: if the groups of a model have different variables (`group: 1`, `group: 2` in the model
   syntax), the diagram of a group also showed the variables that only other groups have, as nodes
   without connections. They are no longer drawn there.

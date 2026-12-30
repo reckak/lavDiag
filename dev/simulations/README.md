@@ -21,6 +21,7 @@ of the index are its entries.
 | `item_fit()` with missing data | Does `item_fit()` with its defaults keep its level when data are missing completely at random or at random, and how much power is lost compared with complete data? The level is kept, except for ordinal items (pairwise deletion) with data missing at random and N = 1000; power falls with the share of missing values. | `item-fit-missing/` (with its own `README.md`) | none yet (open question) |
 | Error rates and power of modification indices | Do the p-values of `modification_indices()` hold their level under a correct model, without and with Holm's correction, and does its `power` match the actual rejection rate? Yes, if the estimator suits the data; plain ML with heavy-tailed data rejects far too often, also after the correction. | `modification-indices/` (with its own `README.md`) | 40 |
 | Reference band or Holm's correction for modification indices | Would a reference band by rank in `modification_plot()` detect misspecified models more often than Holm's correction? Not reliably; a step-down test of the maximum gains a little in every cell. | `modification-band/` (with its own `README.md`) | 50 |
+| Residuals of models with a covariate | Are the standard errors of the residuals of lavaan right with `conditional.x = FALSE`, which lavDiag recommends, and with `TRUE`, which it does not support? Yes for both, also for a covariate with two values. | `conditional-x-residuals/` (with its own `README.md`) | 63 |
 
 ## Share of re-scored cases
 

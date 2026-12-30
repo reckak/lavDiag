@@ -1225,6 +1225,29 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
 - **Decided by:** the maintainer: the grouping, the place of the explanation and the italics in static plots.
   The details: the implementer.
 
+### 63. Residual functions: a clear error for models with `conditional.x = TRUE`
+
+- **Date:** 2026-12-30.
+- **Decision:** `resid_cor()`, `resid_corrplot()`, `resid_qq()` and `hopper_plot()` stop for these models with an
+  error that gives the reason and recommends to refit the model with `conditional.x = FALSE`
+  (`.resid_assert_unconditional()`). Before, they stopped with errors of base R. `resid_reference()` had
+  an error of its own already, which is unchanged.
+- **Why:** `lavaan::lavResiduals()` returns `res.cov` (residuals of the items given the covariates) and
+  `res.slopes` (slopes of the items on the covariates) for these models, not `cov`. lavaan sets the option
+  for ordinal items with exogenous covariates by itself, so ordinary models are concerned.
+- **Alternatives:**
+  - Read `res.cov` in place of `cov`: the table would leave out the pairs of an item and a covariate
+    without saying so, and these show an omitted direct effect best.
+  - Support with rows for `res.slopes`: possible, but it changes what the table contains, so it is for
+    the maintainer to decide; see "Open questions".
+- **Evidence:**
+  - `dev/simulations/conditional-x-residuals/`: with `conditional.x = FALSE` the standard errors of the
+    residuals are right, also for a covariate with two values, although lavaan warns about the covariance
+    matrix of the estimates there (`summary.csv`); the direct effect in `direct_effect.csv`.
+  - `test-resid_cor.R`, "models with conditional.x = TRUE are an error that says what to do": the error, and
+    that the recommended call works for the four functions, with a reference band and for two groups.
+- **Decided by:** the implementer; the maintainer is informed in the pull request.
+
 ## Path diagrams
 
 ### 46. `plot_cfa()`: `layout`, `direction` and `curvature`
@@ -2022,6 +2045,14 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
 
 Nothing here is decided; the pull request that settles a question adds its entry
 above, with the evidence.
+
+- **Should the residual functions support models with `conditional.x = TRUE`?** They stop with an error
+  (entry 63). The standard errors of lavaan for these models are right, for `res.cov` and for `res.slopes`
+  (`dev/simulations/conditional-x-residuals/summary.csv`), so support is possible. To decide: whether the
+  table contains the slopes as pairs of an item and a covariate, although they are standardized slopes and no
+  correlations; how `resid_corrplot()` shows them, as the matrix has no covariates; and how the output says
+  that the residuals of the items are those given the covariates. `resid_reference()` and the bands would
+  need a covariance matrix of their own for these models and could stay unsupported.
 
 The study `dev/simulations/item-fit-reference/` leaves the following questions about `item_fit()`
 (entries 44 to 46) open. Paths are relative to that directory; its `README.md`, "Results", explains the
