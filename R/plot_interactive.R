@@ -333,9 +333,10 @@
   )
 }
 
-#' Tooltips of constraint_plot()
+#' Tooltips of constraint_plot(), and of the constraints in plot_cfa_mi()
 #'
-#' @param df Data of the points, from `.ct_plot_x2()` or `.ct_plot_epv()`.
+#' @param df Data of the points, from `.ct_plot_x2()` or `.ct_plot_epv()`. For `"epv"` it can also have
+#'   `held_equal` (text that names the set) and `one_df` (statistic converted to 1 df).
 #' @param tests,test Lists from `.ct_tests()` and `.ct_plot_test()`.
 #' @param y,p_adjust,refit Arguments of [constraint_plot()].
 #' @param labels Result of `.plot_item_labels()`.
@@ -393,13 +394,17 @@
     lines     = c(
       list(
         if (free) .escape_html(paste0("Release: ", row_name)),
+        if (!is.null(df[["held_equal"]])) {
+          ifelse(is.na(df$held_equal), NA, .escape_html(paste0("Held equal: ", df$held_equal)))
+        },
         if (!all(is.na(equal))) equal,
         .tooltip_line(common = .tooltip_signif(df$common),
                       expected = .tooltip_signif(df$expected),
                       refitted = if (refit) .tooltip_signif(df$value),
                       "diff." = .tooltip_signif(df$height))
       ),
-      lines
+      lines,
+      list(if (!is.null(df[["one_df"]])) .tooltip_line("1-df \u03c7\u00b2" = .fnum(df$one_df, 2)))
     )
   )
 }

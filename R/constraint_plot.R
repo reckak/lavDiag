@@ -78,8 +78,8 @@
 #'   with `refit = TRUE` those of both tests, and with `y = "epv"` the common estimate and the
 #'   expected value.
 #'
-#' @seealso [constraint_tests()] for the numbers as a table; [modification_plot()] for parameters
-#'   that are fixed.
+#' @seealso [constraint_tests()] for the numbers as a table; [plot_cfa_mi()] for the tests in
+#'   the path diagram of the model; [modification_plot()] for parameters that are fixed.
 #' @family lavDiag-visualization
 #'
 #' @examples

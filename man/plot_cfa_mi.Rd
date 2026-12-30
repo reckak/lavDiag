@@ -2,7 +2,7 @@
 % Please edit documentation in R/plot_cfa_mi.R
 \name{plot_cfa_mi}
 \alias{plot_cfa_mi}
-\title{Path diagram with modification indices}
+\title{Path diagram with modification indices and tests of equality constraints}
 \usage{
 plot_cfa_mi(
   fit,
@@ -11,6 +11,7 @@ plot_cfa_mi(
   p_adjust = "holm",
   level = 0.95,
   delta = c(`=~` = 0.4, `~` = 0.1, `~~` = 0.1),
+  constraints = TRUE,
   ...
 )
 }
@@ -21,17 +22,16 @@ composites and \code{blavaan} models are not supported.}
 \item{y}{What the added lines show at first: \code{"mi"} (default) for the modification index or \code{"epc"}
 for the standardized EPC. The buttons in the diagram change it.}
 
-\item{op}{Character vector of the operators to return, or \code{NULL} (default) for
-all: \code{"=~"} (loadings), \code{"~~"} (covariances), \code{"~"} (regressions), \code{"~1"}
-(intercepts and means), \code{"|"} (thresholds) and \code{"~*~"} (response scales). The
-p-values are corrected for the number of rows that are returned, so choose
-\code{op} before you look at the results.}
+\item{op}{Character vector of the operators to include, or \code{NULL} (default) for all: \code{"=~"} (loadings),
+\code{"~~"} ((co)variances), \code{"~"} (regressions), \code{"~1"} (intercepts), \code{"|"} (thresholds) and \code{"~*~"}
+(response scales). It applies to the modification indices and to the equality constraints. The
+p-values are corrected for the number of parameters or sets that are included, so choose \code{op} before
+you look at the results.}
 
-\item{p_adjust}{Character; the correction of the p-values for multiple testing
-in the column \code{p_adjusted}, one of the methods of \code{\link[stats:p.adjust]{stats::p.adjust()}}: \code{"holm"}
-(default), \code{"hochberg"}, \code{"hommel"}, \code{"bonferroni"}, \code{"BH"}, \code{"BY"}, \code{"fdr"}
-(the same as \code{"BH"}) or \code{"none"}. In multi-group models each group is
-corrected separately.}
+\item{p_adjust}{Character; the correction of the p-values for multiple testing, one of the methods of
+\code{\link[stats:p.adjust]{stats::p.adjust()}}: \code{"holm"} (default), \code{"hochberg"}, \code{"hommel"}, \code{"bonferroni"}, \code{"BH"}, \code{"BY"},
+\code{"fdr"} (the same as \code{"BH"}) or \code{"none"}. The section "Significance" says which tests are corrected
+together.}
 
 \item{level}{Number between 0 and 1. \code{1 - level} is the significance level of the opaque lines, and
 \code{level} is the confidence level of the EPC in the tooltips of the added lines. The confidence
@@ -41,6 +41,10 @@ intervals in the tooltips of the model stay at 95\%.}
 used for the power and the decision in the tooltips. Either a vector with operators as names or
 one number without a name for all operators.}
 
+\item{constraints}{\code{TRUE} (default) or \code{FALSE}. \code{FALSE} leaves out the view \emph{Constraints} and its
+tests, which can take long, for example with the estimator \code{"PML"}. For a model without equality
+constraints the argument has no effect.}
+
 \item{...}{Arguments of \code{\link[=plot_cfa]{plot_cfa()}}, with their names: \code{standardized}, \code{include_r2}, \code{layout},
 \code{direction}, \code{curvature}, \code{variances}, \code{covariances}, \code{intercepts}, \code{groups}, \code{colors} and
 \code{export}. They have the same defaults and the same meaning as there. \code{curvature} also applies to the
@@ -49,13 +53,14 @@ covariances among the added lines. \code{covariances = FALSE} leaves out only th
 }
 \value{
 A list of \pkg{visNetwork} \code{htmlwidget}s, as from \code{\link[=plot_cfa]{plot_cfa()}}: one per group, or a single
-one for single-group models and with \code{groups = "tabs"}. A model without a line to add, for example
-a saturated one, is an error.
+one for single-group models and with \code{groups = "tabs"}. A model without a line to add and without
+tests of equal parameters, for example a saturated one, is an error.
 }
 \description{
 Draws the diagram of \code{\link[=plot_cfa]{plot_cfa()}} and adds the modification indices of the model as further
-lines. Buttons above the diagram switch between the model, the indices and both. All numbers of the
-added lines are those of \code{\link[=modification_indices]{modification_indices()}} for the same arguments.
+lines. Buttons above the diagram switch between the model, the indices and both. For a model with
+equal parameters, a further button shows the tests of these constraints on the lines of the model.
+All numbers are those of \code{\link[=modification_indices]{modification_indices()}} and \code{\link[=constraint_tests]{constraint_tests()}} for the same arguments.
 }
 \section{What the added lines show}{
 
@@ -83,24 +88,66 @@ variables. If one of them is significant, the text below the diagram names it. A
 that is zero by construction, such as that of a covariance of exogenous covariates, has no line.
 }
 
+\section{The view \emph{Constraints}}{
+
+Modification indices belong to fixed parameters. Parameters that the model holds equal, such as the
+loadings and intercepts of a multi-group model with \code{group.equal}, or parameters with the same label,
+have a line in the diagram already. This view adds no lines. It shows the tests of
+\code{\link[=constraint_tests]{constraint_tests()}} on the lines of these parameters. Each test asks what would happen if one set of
+equal parameters were free and all other constraints stayed in place.
+\itemize{
+\item \strong{Color:} blue-green if the value of the parameter is expected to be higher than the common estimate
+of the set, red if lower. Each group shows its own expected value, so the colors tell which group
+differs and in which direction. For a negative loading, a higher value is a weaker one.
+\item \strong{Width:} the score statistic of the set, so all lines of a set have the same width. The widths
+of all groups are on one scale. Sets of different size have tests with different degrees of freedom. The
+width then shows the chi-square value with 1 degree of freedom that has the same p-value, as in
+\code{\link[=constraint_plot]{constraint_plot()}}, and the text below the diagram says so.
+\item \strong{Value:} the expected value minus the common estimate, only on significant lines. It is in the units
+of the variables, also with \code{standardized}, so items with different scales cannot be compared.
+\item \strong{Tooltip:} the common estimate, the expected value, their difference, the statistic with its degrees
+of freedom, and the p-values. If the set has different parameters or does not include all groups, the
+tooltip lists what is held equal.
+\item \strong{Thin gray lines} without a value are all other parameters: fixed ones, free ones, and
+equal ones without a test. The numbers in the circles of residual variances stay those of the model.
+}
+
+Intercepts and variances have a line only if they are drawn, with \code{intercepts = TRUE} and
+\code{variances = "loops"} or \code{"nodes"}. Thresholds and response scales have none. The text below the diagram
+names parameters that are significant but not drawn.
+
+The button is missing if the model has no equal parameters or if none of them can be tested.
+\code{\link[=constraint_tests]{constraint_tests()}} does not support some models that can be drawn, for example models with
+inequality constraints. A warning then gives the reason.
+}
+
 \section{Significance}{
 
 Lines that are significant after the correction for multiple testing (\code{p_adjusted} below
 \code{1 - level}) are opaque and have their value on them. All others are pale, and their value is
-only in the tooltip. The correction covers the whole table of \code{\link[=modification_indices]{modification_indices()}}, also the
+only in the tooltip.
+\itemize{
+\item \strong{Modification indices:} the correction covers the whole table of \code{\link[=modification_indices]{modification_indices()}}, also the
 parameters that are not drawn. In multi-group models each group is corrected separately.
+\item \strong{Constraints:} the correction covers the whole table of \code{\link[=constraint_tests]{constraint_tests()}}, also the sets that are
+not drawn. There is one correction for all groups together, because the constraints link the groups.
+}
 
-For the estimators ULS and DWLS without robust standard errors or a scaled test, the index does not
-have a chi-square distribution. \code{\link[=modification_indices]{modification_indices()}} then warns. All added lines look the same,
-have no values on them, and there is no button for the ones that are not significant.
+For the estimators ULS and DWLS without robust standard errors or a scaled test, neither statistic has
+a chi-square distribution. \code{\link[=modification_indices]{modification_indices()}} and \code{\link[=constraint_tests]{constraint_tests()}} then warn. All added lines
+and all lines of equal parameters look the same, except for the color, have no values on them, and there
+is no button for the ones that are not significant.
 }
 
 \section{How to use the controls}{
 
 \itemize{
-\item \emph{Show}: \emph{Model} shows the diagram of \code{\link[=plot_cfa]{plot_cfa()}}, \emph{MI} only the added lines, \emph{Model + MI} both.
-\item \emph{Width and value}: the modification index or the standardized EPC.
-\item \emph{Nonsignificant: shown} hides the pale lines, \emph{Nonsignificant: hidden} shows them again.
+\item \emph{Show}: \emph{Model} shows the diagram of \code{\link[=plot_cfa]{plot_cfa()}}, \emph{MI} only the added lines, \emph{Model + MI} both, and
+\emph{Constraints} the tests of the equal parameters. If there is no index to draw, there are only
+\emph{Model} and \emph{Constraints}.
+\item \emph{Width and value}: the modification index or the standardized EPC of the added lines.
+\item \emph{Nonsignificant: shown} hides the pale lines, \emph{Nonsignificant: hidden} shows them again. In the view
+\emph{Constraints}, the gray lines of the other parameters stay.
 }
 
 The buttons also work with the keyboard (Tab, then Enter or the space bar). They change neither the
@@ -130,9 +177,11 @@ regressions, these are often the lines between the same two variables.
 standardized EPC too.
 \item \strong{Standardized changes of loadings and of covariances are different measures}, one of a
 standardized loading and one of a (residual) correlation, although they share one scale of widths.
+\item \strong{The tests of equal parameters are exploratory too.} Release one set at a time. The expected values
+extrapolate from the fitted model; \code{constraint_tests(refit = TRUE)} fits the released models.
 }
 
-See \code{\link[=modification_indices]{modification_indices()}} for details.
+See \code{\link[=modification_indices]{modification_indices()}} and \code{\link[=constraint_tests]{constraint_tests()}} for details.
 }
 
 \examples{
@@ -165,13 +214,21 @@ fit_mg <- lavaan::cfa(
   estimator = "MLR", group = "school"
 )
 plot_cfa_mi(fit_mg, groups = "tabs", export = TRUE)
+
+# Equal loadings and intercepts: the button "Constraints" shows which school differs, and where
+fit_equal <- lavaan::cfa(
+  HS.model,
+  data = lavaan::HolzingerSwineford1939,
+  group = "school", group.equal = c("loadings", "intercepts")
+)
+plot_cfa_mi(fit_equal, groups = "tabs", intercepts = TRUE)
 }
 
 }
 \seealso{
 \code{\link[=plot_cfa]{plot_cfa()}} for the diagram without the indices and for the arguments in \code{...};
-\code{\link[=modification_indices]{modification_indices()}} for the numbers as a table; \code{\link[=modification_plot]{modification_plot()}} for the largest ones,
-in order.
+\code{\link[=modification_indices]{modification_indices()}} and \code{\link[=constraint_tests]{constraint_tests()}} for the numbers as tables; \code{\link[=modification_plot]{modification_plot()}} and
+\code{\link[=constraint_plot]{constraint_plot()}} for the largest ones, in order.
 
 Other lavDiag-visualization:
 \code{\link[=constraint_plot]{constraint_plot()}},

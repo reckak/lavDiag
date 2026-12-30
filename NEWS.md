@@ -100,6 +100,10 @@
 * Indices that are significant after the correction for multiple testing are opaque and have their
   value on the line. The others are pale, and a button hides them. Tooltips show the p-values, the
   change with its confidence interval, the power and the decision.
+* For models with equality constraints, the button *Constraints* shows the results of `constraint_tests()` on
+  the lines of the equal parameters. The color shows whether the value in this group is expected to be higher or
+  lower than the common estimate if the set were free, the width the test statistic, and the value on
+  significant lines the expected difference. `constraints = FALSE` skips these tests.
 * The text below the diagram explains the lines, the correction for multiple testing and which
   parameters `op` selected.
 * It accepts all arguments of `plot_cfa()`, whose interface and results do not change. A layout that was
@@ -436,6 +440,9 @@
   syntax), the diagram of a group also showed the variables that only other groups have, as nodes
   without connections. They are no longer drawn there.
 * `plot_cfa()`: group labels with characters such as `<` and `&` are shown as they are in the title.
+* `plot_cfa()`, `plot_cfa_mi()`: after the size of the window or of the viewer had changed, the diagram was
+  no longer centered and could be cut off. It is now fitted to the new size. If you have zoomed or moved the
+  view, the zoom and the point in the middle stay.
 * `plot_cfa()`: the tooltip of an edge often did not appear when the pointer was on its value, above all
   for curved covariances, or it was that of another edge. It also did not open again after the pointer
   had touched it. The value under the pointer, otherwise the nearest line, now decides. Parameters
