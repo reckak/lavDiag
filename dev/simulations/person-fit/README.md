@@ -431,6 +431,37 @@ deletion for ordinal ones, whose estimates are not consistent under `mar` (`../i
 | everybody prefers or avoids the end categories to some degree: thresholds stretched by exp(-v), v normal with SD .4 | `cont`, `ord5` |
 | everybody agrees to some degree, with every second item worded negatively: shift normal with SD .2; RMSEA .063 and .062, CFI .952 and .927 with continuous items [log 3] | `cont`, `ord5` |
 
+## Details of parts 2 to 4 that the code settles
+
+Written down before the run.
+
+- **Nodes of the grid.** Estimates can need a finer grid than the population values: a small residual variance or
+  strongly correlated factors make the integrand narrow. The step is at most 1.45 times the standard deviation of
+  the posterior in its narrowest direction, computed as if all items were continuous, and never larger than in
+  part 1. The error of the distance then stays below about 2e-4 (`check.R`, section 11).
+- **All three factors at once.** If the estimated correlations of three factors do not come from one common factor,
+  which part 1 uses to save time, the grid covers all three factors. With N = 300 this concerns 0 to 8% of the
+  datasets that were tried.
+- **Fitting again.** All rounds of a dataset start from the same random numbers as its first analysis, so that a
+  round does not differ from the one before by simulation error alone. If nobody is removed at first, the first
+  p-values count as those of the last round. An error in a round makes only this version of this dataset fail.
+- **`ctad`** gives way to `post` whenever the answered items hold no information about a factor.
+- **The persons of part 4** are those of part 2. The errors of the violations are transformed from the normal ones by
+  their quantiles, so that the violations can be compared within pairs of datasets.
+- **Skewed factors.** Their groups use the skewed values. The lowest possible value is -1.41, so that the group
+  below -2 is empty with one factor. The transformation lowers the correlation of the factors from .30 to .28.
+- **Groups of estimated scores.** The mean of a person's scores is divided by its standard deviation under the
+  model: that of the simulated persons, or for continuous items the one that follows from the estimates.
+- **Bias of the loadings.** It is not computed for `ord5` and `ord5s` analysed as continuous, whose loadings have
+  another scale. For rule 5, "careless persons" are the cells with `random` and `half`, "styles" those with `extreme`
+  and `agree_rev`; the absolute values of the mean errors are averaged over the cells.
+- **Rule 4 with `post` or `ctad`.** Part 1 has no corrections for these two: with 500 replicates no p-value is below
+  .002, so that Holm's correction could not find anybody among 1000 persons. If one of them wins rule 2, the rule
+  makes no proposal for ordinal items, and the maintainer gets the tables of part 2 instead.
+- **Rule 6, a tie.** If `post` and `ctad` keep the level in equally many of the eight cells, the one with the smaller
+  mean of the largest deviations is used. If `chisq` keeps it in fewer than six for continuous items, there is no
+  proposal.
+
 ## Measures
 
 - **Wrongly flagged:** share of the persons who follow the model with p <= .05 (also .01), overall and by group of
@@ -575,8 +606,8 @@ From the repository root. The study needs lavaan and mgcv; lavDiag is needed for
 loads it from the working tree. Settings are environment variables, described in the headers of the scripts.
 
 ```sh
-Rscript dev/simulations/person-fit/check.R 1                         # sections 1 to 6, up to 2 minutes each
-SIM_PLAN=table Rscript dev/simulations/person-fit/chunk_plan.R       # lists the cells
+Rscript dev/simulations/person-fit/check.R 1                         # sections 1 to 14, up to 2 minutes each
+SIM_CELLS='^p1_' SIM_PLAN=table Rscript dev/simulations/person-fit/chunk_plan.R    # lists the cells of part 1
 
 export SIM_OUT=results_local
 SIM_CELL=p1_one12_ord3 SIM_FROM=1 SIM_TO=20 SIM_WORKERS=6 Rscript dev/simulations/person-fit/run_chunk.R
@@ -591,15 +622,22 @@ On GitHub with `.github/workflows/item-fit-study.yaml`; the steps and limits are
 ```sh
 gh workflow run item-fit-study.yaml --ref <branch> -f study=person-fit -f cells='^p1_' -f lavaan=cran \
   -f out=results_part1
+gh workflow run item-fit-study.yaml --ref <branch> -f study=person-fit -f cells='^p[234]_' -f chunk=300 \
+  -f lavaan=cran -f out=results_parts2to4
 ```
+
+`chunk=300` makes one job of every cell, 205 in all; GitHub allows 256. `summarise.R` works on part 1 or on parts 2
+to 4, never on both in one directory.
 
 | File | Content |
 |---|---|
 | `design_checks.R`, `design_checks.log` | what the design rests on |
 | `common.R` | models, persons, distance, references; settings, cells and seeds |
 | `part1.R` | one block of part 1, and the exact version for six items |
+| `parts2to4.R` | one dataset of parts 2 to 4: data, fit, tests, fitting again |
 | `chunk_plan.R`, `run_chunk.R` | the study in chunks |
-| `summarise.R` | puts the chunks together, writes the tables and applies the rules |
+| `summarise.R`, `summary_functions.R` | put the chunks together, write the tables and apply the rules |
+| `seeds.R` | how much the p-values depend on the simulated persons and the seed |
 | `check.R`, `check.log`, `check_fork.log` | checks of the code; the last one with the maintainer's fork of lavaan |
 | `readme_tables.R` | tables of "Results of part 1", between the comments `readme_tables: ...` and `end ...`, and the numbers quoted in its text |
 | `results_part1/` | tables of part 1 |

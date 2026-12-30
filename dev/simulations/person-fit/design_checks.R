@@ -16,6 +16,7 @@ timed <- function(expr) system.time(expr)[["elapsed"]]
 options(width = 120)
 
 source("dev/simulations/person-fit/common.R")
+for (f in PF_CODE[-1L]) source(f)
 
 cat(if (!length(args) || args[1L] == "1") {
   paste0("lavaan ", utils::packageVersion("lavaan"), " - ", R.version.string, "\n")
@@ -104,17 +105,9 @@ if (wants("3")) {
   for (model in c("one12", "three12")) for (size in c(0.2, 0.3, -0.2, -0.3)) {
     agree <- max(-size, 0)
     size  <- max(size, 0)
-    par <- pf_population(model, "cont")
-    q <- ncol(par$Phi)
-    L <- matrix(0, 12L, q)
-    L[cbind(1:12, par$factor)] <- par$lambda
-    if (q == 3L) L[1L, 2L] <- size                       # omitted cross-loading of item 1 on factor 2
-    common <- L %*% par$Phi %*% t(L)
-    theta  <- diag(1 - diag(common))
-    for (pair in if (q == 3L) list(5:6, 9:10) else list(1:2, 5:6, 9:10)) {
-      theta[pair[1L], pair[2L]] <- theta[pair[2L], pair[1L]] <- size * sqrt(prod(diag(theta)[pair]))
-    }
-    S <- common + theta + agree^2 * tcrossprod(rep(c(1, -1), 6L))
+    par   <- pf_population(model, "cont")
+    wrong <- pf_wrong_model(par, size)
+    S <- wrong$loadings %*% par$Phi %*% t(wrong$loadings) + wrong$theta + agree^2 * tcrossprod(rep(c(1, -1), 6L))
     dimnames(S) <- rep(list(paste0("y", 1:12)), 2L)
     fit <- suppressMessages(lavaan::cfa(pf_syntax(par), sample.cov = S, sample.nobs = 1e6, std.lv = TRUE,
                                         sample.cov.rescale = FALSE, correlation = FALSE))
@@ -176,33 +169,12 @@ if (wants("5")) {
 
 if (wants("6")) {
   cat("\n6. Cells of parts 2 to 4 and computing time with one process\n")
-  base   <- c("one12", "three12")
-  weak   <- c("one12w", "three12w")
-  kinds  <- c("random", "half", "midpoint", "reversed", "straight_rev", "extreme", "agree_rev")
-  cell   <- function(model, type, N = 1000, share = 0.1, kind = "random", miss = "none") {
-    expand.grid(model = model, type = type, N = N, share = share, kind = if (all(share == 0)) "" else kind, miss = miss,
-                stringsAsFactors = FALSE, KEEP.OUT.ATTRS = FALSE)
-  }
-  violations <- function(type, kind) transform(cell(base, type, kind = kind), share = 0)
-  blocks <- list(
-    "2a level"      = rbind(cell(PF_MAIN, c("cont", "ord5"), c(300, 1000), 0),
-                            cell(c("one06", base), "ord3", c(300, 1000), 0),
-                            cell(base, c("ord2", "ord5s", "mixed"), c(300, 1000), 0),
-                            cell(weak, c("cont", "ord5"), 1000, 0)),
-    "2b kinds"      = rbind(cell(base, c("cont", "ord3", "ord5"), kind = kinds),
-                            cell("three12", c("cont", "ord3", "ord5"), kind = "one_factor"),
-                            cell(base, c("cont", "ord3", "ord5"), N = 300)),
-    "2c shares"     = cell(base, c("cont", "ord5"), share = c(0.05, 0.2, 0.3), kind = c("random", "half")),
-    "2d scales"     = rbind(cell(c(setdiff(PF_MAIN, base), weak), c("cont", "ord5")),
-                            cell(base, c("ord2", "ord5s", "mixed"))),
-    "3 missing"     = rbind(cell(base, c("cont", "ord5"), c(300, 1000), 0, miss = c("mcar15", "mcar30", "mar")),
-                            cell(base, c("cont", "ord5"), c(300, 1000), miss = c("mcar15", "mcar30", "mar"))),
-    "4 assumptions" = rbind(violations("cont", c("t5", "skewed errors", "skewed factors", "wrong model", "ord5 as cont",
-                                                 "ord5s as cont", "all extreme", "all agree_rev")),
-                            violations("ord5", c("skewed factors", "wrong model", "all extreme", "all agree_rev"))))
-  cells <- do.call(rbind, Map(function(name, x) cbind(block = name, x), names(blocks), blocks))
-  stopifnot(!anyDuplicated(cells[-1L]))
-  cells$datasets <- ifelse(cells$N == 300, 300, 100)
+  cells <- pf_cells()
+  cells <- cells[cells$part > 1L, ]
+  names(cells)[names(cells) == "blocks"] <- "datasets"
+  cells$block <- c(`2a` = "2a level", `2b` = "2b kinds", `2c` = "2c shares", `2d` = "2d scales", `3` = "3 missing",
+                   `4` = "4 assumptions")[cells$block]
+  stopifnot(!anyDuplicated(cells[setdiff(names(cells), c("id", "idx"))]))
 
   # Seconds per dataset, from section 5 (rounded up): fit, distances, 20000 simulated persons, scaled; and 500
   # replicates of every person. Continuous items: 0.15, with missing values (FIML) 0.9.
@@ -211,15 +183,14 @@ if (wants("6")) {
   rownames(shared) <- rownames(repl) <- PF_MAIN
   at  <- cbind(sub("w$", "", cells$model), as.character(cells$N))
   ord <- cells$type != "cont"
-  refit <- cells$block %in% c("2a level", "2b kinds", "2c shares") & cells$N == 1000 & cells$model %in% base &
-    cells$type %in% c("cont", "ord5") & cells$kind %in% c("", "random", "half", "extreme", "agree_rev")
+  refit <- cells$refit
   # refit: 5 rounds; pattern: 500 replicates of every person with the missing items of the person;
   # replicates: once, and in the cells with a refit twice more, for the last rounds of its two versions
   hours <- data.frame(
-    h_main       = ifelse(ord, shared[at], ifelse(cells$miss == "none", 0.15, 0.9)),
+    h_main       = ifelse(ord, shared[at], ifelse(cells$missing == "none", 0.15, 0.9)),
     h_refit      = ifelse(refit, ifelse(ord, 5 * shared[at], 0.8), 0),
-    h_pattern    = ifelse(ord & cells$miss != "none", repl[at], 0),
-    h_replicates = ifelse(ord & cells$miss == "none", repl[at] * (1 + 2 * refit), 0)) * cells$datasets / 3600
+    h_pattern    = ifelse(ord & cells$missing != "none", repl[at], 0),
+    h_replicates = ifelse(ord & cells$missing == "none", repl[at] * (1 + 2 * refit), 0)) * cells$datasets / 3600
   per <- function(x) tapply(x, cells$block, sum)
   tab <- data.frame(cells = per(rep(1, nrow(cells))), not_cont = per(+ord), refitted = per(+refit),
                     datasets = per(cells$datasets), lapply(hours, function(h) round(per(h), 1)))
@@ -230,7 +201,8 @@ if (wants("6")) {
   # Part 1: two references with 500 replicates of every person: 2000 persons in each of six groups of factor
   # values and of the kinds random, half, extreme and agree_rev (several factors: also one_factor). The rest
   # takes minutes. five20 is taken as 1.3 times three24. Six items: exact; continuous items: no replicates.
-  part1   <- c(rep(setdiff(PF_MAIN, "one06"), each = 4L), base, weak, "five20", "five20")
+  part1   <- c(rep(setdiff(PF_MAIN, "one06"), each = 4L), "one12", "three12", "one12w", "three12w", "five20",
+               "five20")
   persons <- 2 * (6 + ifelse(grepl("^one", part1), 4, 5))                            # in 1000
   sec     <- c(repl[, "1000"], five20 = 1.3 * repl[["three24", "1000"]])[sub("w$", "", part1)]
   cat(sprintf("   part 1: %d simulated designs, %.0f hours\n", length(part1), sum(2 * persons * sec) / 3600))

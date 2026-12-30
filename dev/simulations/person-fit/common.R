@@ -1,8 +1,9 @@
 # Models, persons, the distance and its references for the study of person fit (README.md). Sourced by all
 # other scripts; run from the repository root. Sourcing it needs base R only: lavaan and mgcv are loaded by the
-# functions that need them. What only part 1 needs is in part1.R.
+# functions that need them. What only part 1 needs is in part1.R, what only parts 2 to 4 need in parts2to4.R.
 
-PF_DIR <- file.path("dev", "simulations", "person-fit")
+PF_DIR  <- file.path("dev", "simulations", "person-fit")
+PF_CODE <- file.path(PF_DIR, c("common.R", "part1.R", "parts2to4.R"))       # the code that the results depend on
 
 # Settings and versions ---------------------------------------------------------------
 
@@ -41,9 +42,7 @@ pf_versions <- function() {
   tmp <- tempfile()
   on.exit(unlink(tmp))
   con <- file(tmp, "wb")
-  for (f in c("common.R", "part1.R")) {
-    writeLines(c(f, readLines(file.path(PF_DIR, f), warn = FALSE)), con, sep = "\n", useBytes = TRUE)
-  }
+  for (f in PF_CODE) writeLines(c(basename(f), readLines(f, warn = FALSE)), con, sep = "\n", useBytes = TRUE)
   close(con)
   list(lavaan = as.character(utils::packageVersion("lavaan", lib.loc = dirname(path))),
        mgcv = as.character(utils::packageVersion("mgcv")), code = unname(tools::md5sum(tmp)))
@@ -64,7 +63,7 @@ pf_cluster <- function(workers) {
     Sys.setenv(SIM_LAVAAN_LIB = lib)
     for (f in files) sys.source(f, envir = globalenv())
     get("pf_versions", envir = globalenv())()
-  }, getwd(), file.path(PF_DIR, c("common.R", "part1.R")), lib), error = function(e) {
+  }, getwd(), PF_CODE, lib), error = function(e) {
     parallel::stopCluster(cl)
     stop(e)
   })
@@ -85,9 +84,13 @@ PF_MAIN <- c("one06", "one12", "one24", "three12", "three24")
 PF_PERCENT <- list(ord2 = c(50, 50), ord3 = c(1, 1, 1) * 100 / 3, ord5 = c(10, 20, 40, 20, 10),
                    ord5s = c(40, 30, 15, 10, 5))
 
-# One row per cell. `blocks`: how many independent blocks (part 1) make up the cell; exact cells have one. The seeds
-# are computed from `part` and `idx`, the position within the part: append rows, never insert or reorder them.
-pf_cells <- function() {
+# One row per cell. `blocks`: how many independent blocks (part 1) or datasets (parts 2 to 4) make up the cell; exact
+# cells have one. The seeds are computed from `part` and `idx`, the position within the part: append rows, never insert
+# or reorder them. Parts 2 to 4 only (else NA): `block` of README.md; N persons, of whom `share` deviate as in `kind`
+# ("none": nobody); kind of `missing` answers; `violation` of the assumptions; `refit`: the model is fitted again.
+pf_cells <- function() rbind(pf_cells_1(), pf_cells_2to4())
+
+pf_cells_1 <- function() {
   cross <- function(model, type) {
     expand.grid(type = type, model = model, KEEP.OUT.ATTRS = FALSE, stringsAsFactors = FALSE)
   }
@@ -95,7 +98,48 @@ pf_cells <- function() {
              cross(c("one12w", "three12w"), "ord5"), cross("five20", c("ord3", "ord5")), cross(PF_MAIN, "cont"))
   exact <- g$model == "one06" & g$type != "cont"
   data.frame(id = paste("p1", g$model, g$type, sep = "_"), part = 1L, idx = seq_len(nrow(g)), model = g$model,
-             type = g$type, exact = exact, blocks = ifelse(exact, 1L, 20L))
+             type = g$type, exact = exact, blocks = ifelse(exact, 1L, 20L), block = NA_character_, N = NA_integer_,
+             share = NA_real_, kind = NA_character_, missing = NA_character_, violation = NA_character_, refit = FALSE)
+}
+
+PF_MISSING    <- c("mcar15", "mcar30", "mar")
+# `ord5_as_cont`: the answers are ord5, the model is fitted to them as if they were continuous
+PF_VIOLATIONS <- c("t5", "skew_errors", "skew_factors", "wrong_model", "ord5_as_cont", "ord5s_as_cont", "all_extreme",
+                   "all_agree_rev")
+
+pf_cells_2to4 <- function() {
+  base <- c("one12", "three12")
+  weak <- c("one12w", "three12w")
+  both <- c("cont", "ord5")
+  more <- c("cont", "ord3", "ord5")
+  rest <- c("ord2", "ord5s", "mixed")
+  cross <- function(block, model, type, N = 1000L, share = 0.1, kind = "random", missing = "none", violation = "none") {
+    if (all(share == 0)) kind <- "none"
+    expand.grid(block = block, model = model, type = type, N = N, share = share, kind = kind, missing = missing,
+                violation = violation, KEEP.OUT.ATTRS = FALSE, stringsAsFactors = FALSE)
+  }
+  size <- c(300L, 1000L)
+  g <- rbind(
+    cross("2a", PF_MAIN, both, size, 0), cross("2a", c("one06", base), "ord3", size, 0),
+    cross("2a", base, rest, size, 0), cross("2a", weak, both, share = 0),
+    cross("2b", base, more, kind = c("random", "half", "midpoint", "reversed", "straight_rev", "extreme", "agree_rev")),
+    cross("2b", "three12", more, kind = "one_factor"), cross("2b", base, more, 300L),
+    cross("2c", base, both, share = c(0.05, 0.2, 0.3), kind = c("random", "half")),
+    cross("2d", c(setdiff(PF_MAIN, base), weak), both), cross("2d", base, rest),
+    cross("3", base, both, size, 0, missing = PF_MISSING), cross("3", base, both, size, missing = PF_MISSING),
+    cross("4", base, "cont", share = 0, violation = PF_VIOLATIONS),
+    cross("4", base, "ord5", share = 0, violation = c("skew_factors", "wrong_model", "all_extreme", "all_agree_rev"))
+  )
+  part <- as.integer(substr(g$block, 1L, 1L))
+  who  <- ifelse(g$kind == "none", "none", paste0(g$kind, round(100 * g$share)))
+  id   <- paste0("p", part, "_", g$model, "_", g$type,
+                 ifelse(part == 4L, paste0("_", g$violation), paste0("_N", g$N, "_", who)),
+                 ifelse(part == 3L, paste0("_", g$missing), ""))
+  refit <- part == 2L & g$block != "2d" & g$N == 1000L & g$model %in% base & g$type %in% both &
+    g$kind %in% c("none", "random", "half", "extreme", "agree_rev")
+  data.frame(id = id, part = part, idx = stats::ave(part, part, FUN = seq_along), model = g$model, type = g$type,
+             exact = FALSE, blocks = ifelse(g$N == 300L, 300L, 100L),
+             g[c("block", "N", "share", "kind", "missing", "violation")], refit = refit)
 }
 
 # Seed of one step of a block (part 1) or dataset: the numbers of the part (at most 20), cell (999), block (999) and
@@ -104,6 +148,14 @@ pf_cells <- function() {
 pf_seed <- function(cell, block, step) {
   stopifnot(cell$idx <= 999L, block <= 999L, step <= 99L)
   as.integer(cell$part * 1e8 + cell$idx * 1e5 + block * 100 + step)
+}
+
+# Seed of a step of the data of parts 2 to 4. It depends on the model, N and the dataset only, so that cells with other
+# items, deviating persons or missing answers start from the same persons. Part 10 of pf_seed() is not a part of
+# the study. Append models to PF_MODELS, never insert or reorder them.
+pf_data_seed <- function(cell, dataset, step) {
+  stopifnot(cell$N %in% c(300L, 1000L))
+  pf_seed(list(part = 10L, idx = 2L * match(cell$model, names(PF_MODELS)) - (cell$N == 300L)), dataset, step)
 }
 
 # Models and data ---------------------------------------------------------------------
@@ -132,11 +184,11 @@ pf_latent <- function(eta, par) {
   }, numeric(n))
   matrix(z, n, dimnames = list(NULL, paste0("y", seq_along(par$lambda))))
 }
-pf_answers <- function(eta, par) {
-  y <- pf_latent(eta, par)
-  for (j in which(lengths(par$tau) > 0L)) y[, j] <- findInterval(y[, j], par$tau[[j]]) + 1
-  y
+pf_categories <- function(z, par) {
+  for (j in which(lengths(par$tau) > 0L)) z[, j] <- findInterval(z[, j], par$tau[[j]]) + 1
+  z
 }
+pf_answers <- function(eta, par) pf_categories(pf_latent(eta, par), par)
 pf_traits <- function(n, par) matrix(stats::rnorm(n * ncol(par$Phi)), n) %*% chol(par$Phi)
 
 # Groups of factor values: by the mean of the factors, standardized with its SD in the population
@@ -240,6 +292,13 @@ pf_kind <- function(kind, par) {
   out
 }
 
+# Value of a continuous item within the category `cat` of its thresholds `cuts`, from its normal distribution;
+# u: uniform random numbers
+pf_within <- function(cat, u, cuts) {
+  below <- stats::pnorm(c(-Inf, cuts, Inf))
+  stats::qnorm(below[cat] + u * (below[cat + 1] - below[cat]))
+}
+
 # Answers of the persons with the latent responses z (pf_latent()) if they depart from the model in this way
 pf_depart <- function(z, kind, par) {
   how <- pf_kind(kind, par)
@@ -254,10 +313,7 @@ pf_depart <- function(z, kind, par) {
       findInterval(chosen[, j], cumsum(how$prob[j, -k])) + 1
     }
     if (how$flip[j]) cat <- k + 1 - cat
-    z[, j] <- if (!is.null(par$tau[[j]])) cat else if (!how$redraw[j]) x else {
-      below <- stats::pnorm(c(-Inf, par$cuts[[j]], Inf))
-      stats::qnorm(below[cat] + within[, j] * (below[cat + 1] - below[cat]))
-    }
+    z[, j] <- if (!is.null(par$tau[[j]])) cat else if (!how$redraw[j]) x else pf_within(cat, within[, j], par$cuts[[j]])
   }
   z
 }
@@ -343,12 +399,14 @@ pf_quadratic <- function(x, lambda, theta, grid) {
 
 # Loadings of the factors on one common factor that gives their correlations, so that they are independent given this
 # common factor g: eta_s = a_s g + sqrt(1 - a_s^2) u_s. With equal correlations rho, a_s = sqrt(rho); for three
-# factors a_1 = sqrt(rho_12 rho_13 / rho_23) and so on (Spearman's triads).
-pf_common <- function(Phi) {
+# factors a_1 = sqrt(rho_12 rho_13 / rho_23) and so on (Spearman's triads). If there is no such factor (estimated
+# correlations with a negative product, or a loading of 1 or more), an error or, with or_null = TRUE, NULL.
+pf_common <- function(Phi, or_null = FALSE) {
   q <- ncol(Phi)
   r <- Phi[lower.tri(Phi)]
-  a <- if (max(r) - min(r) < 1e-9) rep(sqrt(r[1L]), q) else if (q == 3L) sqrt(prod(r)) / r[3:1]
-  if (is.null(a) || anyNA(a) || max(a) >= 1 || max(abs(tcrossprod(a) + diag(1 - a^2) - Phi)) > 1e-9) {
+  a <- if (prod(r) >= 0) if (max(r) - min(r) < 1e-9) rep(sqrt(r[1L]), q) else if (q == 3L) sqrt(prod(r)) / r[3:1]
+  if (is.null(a) || anyNA(a) || max(abs(a)) >= 1 || max(abs(tcrossprod(a) + diag(1 - a^2) - Phi)) > 1e-9) {
+    if (or_null) return(NULL)
     stop("The correlations of the factors do not come from one common factor.", call. = FALSE)
   }
   a
@@ -396,6 +454,49 @@ pf_integrate <- function(loglik, Phi, grid, common) {
 
 pf_nodes <- function(par) if (ncol(par$Phi) == 1L) 41L else 21L
 pf_grid  <- function(nodes) seq(-5, 5, length.out = nodes)
+
+# How to integrate with estimated parameters, as arguments of pf_distance(): with the common factor if there is one,
+# otherwise over the grid of all three factors, and with as many nodes as the estimates need.
+#
+# With the step h, the sum over a grid instead of the integral of a normal density with the covariance matrix V has a
+# relative error of about 2 exp(-2 pi^2 n'Vn / h^2) for the whole-numbered vector n (not 0) with the smallest n'Vn
+# (Poisson's summation formula). V is the covariance matrix of the variables of the grid given the answers. All
+# items are taken as continuous, because ordinal ones have less information. A step of at most PF_STEP sqrt(n'Vn) keeps
+# this error below 2e-4; the models of the study with their population parameters then need no more nodes than
+# pf_nodes(). `needed`: the number of nodes by this rule. Beyond PF_MOST (one or a common factor, all factors)
+# time and memory set a limit, and `nodes` is smaller than `needed`.
+PF_STEP <- 1.45
+PF_MOST <- c(line = 401L, cube = 61L)
+pf_integration <- function(par) {
+  q     <- ncol(par$Phi)
+  info  <- vapply(seq_len(q), function(s) sum((par$lambda^2 / par$theta)[par$factor == s]), 0)
+  needs <- function(precision) {
+    n  <- as.matrix(expand.grid(rep(list(-1:1), ncol(precision))))
+    n  <- n[rowSums(n != 0) > 0, , drop = FALSE]
+    sd <- sqrt(min(rowSums((n %*% solve(precision)) * n)))
+    max(pf_nodes(par), ceiling(10 / (PF_STEP * sd)) + 1)
+  }
+  a <- if (q > 1L) pf_common(par$Phi, or_null = q == 3L)
+  if (q == 1L) {
+    needed <- needs(as.matrix(1 + info))
+  } else if (!is.null(a)) {                              # the common factor and the factors
+    by     <- 1 / (1 - a^2)
+    needed <- needs(rbind(c(1 + sum(a^2 * by), -a * by), cbind(-a * by, diag(by + info))))
+  }
+  common <- q == 1L || !is.null(a)
+  if (q == 3L) {
+    cube <- needs(solve(par$Phi) + diag(info))
+    # A loading close to 1 makes the common factor the slower way: 6 nodes^2 products per person against 3 nodes^3
+    if (!common || (2 * needed^2 > cube^3 && cube <= PF_MOST[["cube"]])) {
+      common <- FALSE
+      needed <- cube
+    }
+  }
+  nodes <- min(needed, PF_MOST[[if (common) "line" else "cube"]])
+  size  <- if (common) nodes else nodes^2                # numbers per person in the largest matrix
+  list(nodes = as.integer(nodes), common = common, batch = as.integer(max(100, min(10000, 5e6 %/% size))),
+       needed = needed)
+}
 
 # Expected squared residual distance of the answers of a person, without Monte Carlo.
 #
@@ -508,25 +609,32 @@ pf_p <- function(own, sim, lower = FALSE) {
 # Hilferty), and standardize them by their mean and variance among simulated persons with the same scores.
 # Value: the standardized distances of the simulated persons and of the persons to be tested. Both are predicted in
 # one call: predict() rounds the scores to a grid that depends on all rows, and persons with the same answers have
-# to get the same value.
-pf_scaled <- function(d2_sim, scores_sim, d2, scores, df, k = 10L) {
-  u    <- function(x) ((x / df)^(1 / 3) - (1 - 2 / (9 * df))) / sqrt(2 / (9 * df))
-  name <- function(x) stats::setNames(as.data.frame(x), paste0("s", seq_len(ncol(x))))
-  rhs  <- paste0("s(s", seq_len(ncol(scores)), ", k = ", k, ")", collapse = " + ")
-  sim  <- name(scores_sim)
-  sim$u     <- u(d2_sim)
+# to get the same value. With missing answers: df and df_sim, the degrees of freedom of every person, and linear and
+# linear_sim, matrices whose columns enter the two models as linear terms.
+pf_scaled <- function(d2_sim, scores_sim, d2, scores, df, k = 10L, df_sim = df, linear_sim = NULL, linear = NULL) {
+  u    <- function(x, df) ((x / df)^(1 / 3) - (1 - 2 / (9 * df))) / sqrt(2 / (9 * df))
+  name <- function(x, linear) {
+    x <- stats::setNames(as.data.frame(x), paste0("s", seq_len(ncol(x))))
+    if (is.null(linear)) x else cbind(x, stats::setNames(as.data.frame(linear), paste0("m", seq_len(ncol(linear)))))
+  }
+  rhs  <- paste(c(paste0("s(s", seq_len(ncol(scores)), ", k = ", k, ")"),
+                  if (!is.null(linear)) paste0("m", seq_len(ncol(linear)))), collapse = " + ")
+  sim  <- name(scores_sim, linear_sim)
+  at   <- rbind(sim, name(scores, linear))
+  sim$u     <- u(d2_sim, df_sim)
   mean_fit  <- mgcv::bam(stats::as.formula(paste("u ~", rhs)), data = sim, discrete = TRUE)
   sim$sq    <- stats::residuals(mean_fit)^2 + 1e-8
   var_fit   <- mgcv::bam(stats::as.formula(paste("sq ~", rhs)), data = sim, family = stats::Gamma("log"), discrete = TRUE)
-  at        <- name(rbind(scores_sim, scores))
-  z <- as.numeric((u(c(d2_sim, d2)) - stats::predict(mean_fit, at)) / sqrt(stats::predict(var_fit, at, type = "response")))
+  z <- as.numeric((c(sim$u, u(d2, df)) - stats::predict(mean_fit, at)) /
+                    sqrt(stats::predict(var_fit, at, type = "response")))
   list(sim = z[seq_along(d2_sim)], own = z[-seq_along(d2_sim)])
 }
 
 # The reference `post`: R draws of the factor values of the persons `rows` from their posterior on the grid, given
 # own = pf_distance(lik = TRUE). Several factors are drawn jointly: the common factor g first, then the factors, which
-# are independent given g. Value: R successive rows per person, one column per factor.
-pf_draw <- function(own, rows, R, par) {
+# are independent given g. Without a common factor (common = FALSE, three factors): the first factor, the second given
+# the first, and the third given both. Value: R successive rows per person, one column per factor.
+pf_draw <- function(own, rows, R, par, common = TRUE) {
   nodes  <- ncol(own$lik[[1L]])
   grid   <- pf_grid(nodes)
   lik    <- lapply(own$lik, function(l) t(l[rows, , drop = FALSE]))
@@ -541,6 +649,16 @@ pf_draw <- function(own, rows, R, par) {
     at
   }
   if (length(lik) == 1L) return(matrix(grid[pick(lik[[1L]] * stats::dnorm(grid), person)]))
+  if (!common) {
+    eta    <- as.matrix(expand.grid(grid, grid, grid))
+    prior  <- matrix(exp(-0.5 * rowSums((eta %*% solve(par$Phi)) * eta)), nodes^2)     # factors 1 and 2 x factor 3
+    two    <- array(prior %*% lik[[3L]], c(nodes, nodes, length(rows))) * rep(lik[[2L]], each = nodes)
+    two    <- aperm(two, c(2L, 1L, 3L))                  # factor 2 x factor 1 x persons, the items of factor 1 left out
+    first  <- pick(lik[[1L]] * colSums(two), person)
+    second <- pick(matrix(two, nodes), (person - 1L) * nodes + first)
+    weight <- t(prior[(second - 1L) * nodes + first, , drop = FALSE]) * lik[[3L]][, person, drop = FALSE]
+    return(cbind(grid[first], grid[second], grid[pick(weight, seq_along(person))]))
+  }
   link <- pf_links(par$Phi, grid)
   g    <- pick(stats::dnorm(grid) * Reduce(`*`, Map(crossprod, link, lik)), person)
   each <- rep(seq_along(rows), each = nodes)             # one column for every person and value of g
@@ -552,8 +670,9 @@ pf_draw <- function(own, rows, R, par) {
 # Information of the items about their factor at the factor values eta (persons x factors): sum over the items of
 # lambda^2 / theta * sum((difference of the normal densities at the thresholds)^2 / P), the expected information of the
 # probit model for ordinal answers (sum(P'^2 / P)); lambda^2 / theta for a continuous item. Every item loads on one
-# factor, so that the information matrix of a person is diagonal.
-pf_information <- function(eta, par) {
+# factor, so that the information matrix of a person is diagonal. there: persons x items, whether the item is answered
+# (default: all are); only the answered items count.
+pf_information <- function(eta, par, there = NULL) {
   info <- 0 * eta
   for (j in seq_along(par$lambda)) {
     s <- par$factor[j]
@@ -563,6 +682,7 @@ pf_information <- function(eta, par) {
       rowSums((f[, -1L, drop = FALSE] - f[, -ncol(f), drop = FALSE])^2 /
                 pf_category_prob(cuts, par$lambda[j], par$theta[j], eta[, s]))
     }
+    if (!is.null(there)) share <- share * there[, j]
     info[, s] <- info[, s] + par$lambda[j]^2 / par$theta[j] * share
   }
   info
@@ -572,10 +692,10 @@ pf_information <- function(eta, par) {
 # with the information J and the covariance matrix Phi of the factors, the shrinkage of the scores s is undone,
 # s* = (I + J(s)^-1 Phi^-1) s, and factor values are drawn from N(s*, (Phi^-1 + J(s*))^-1).
 # Value: R successive rows per person.
-pf_draw_ctad <- function(scores, R, par) {
+pf_draw_ctad <- function(scores, R, par, there = NULL) {
   inverse <- solve(par$Phi)
-  star    <- scores + scores %*% inverse / pf_information(scores, par)
-  info    <- pf_information(star, par)
+  star    <- scores + scores %*% inverse / pf_information(scores, par, there)
+  info    <- pf_information(star, par, there)
   q       <- ncol(scores)
   z       <- matrix(stats::rnorm(nrow(scores) * R * q), q)
   draws   <- lapply(seq_len(nrow(scores)), function(i) {   # U'U = precision, so U^-1 z has its inverse as covariance

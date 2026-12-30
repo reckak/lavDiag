@@ -20,6 +20,7 @@ rules     <- read("rules")
 chunks    <- read("chunks")
 
 cells   <- pf_cells()
+cells   <- cells[cells$part == 1L, ]
 designs <- cells[cells$type != "cont", ]
 types   <- unique(designs$type)
 REFS    <- c("chisq", "pop", "scaled", "post", "ctad")

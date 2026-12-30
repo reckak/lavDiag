@@ -1,12 +1,14 @@
 # Runs a simulation study on GitHub, started by hand only: dev/simulations/item-fit-reference
 # (default), dev/simulations/item-fit-missing, dev/simulations/hopper-power or
 # dev/simulations/person-fit, input `study`. The last three ignore the inputs `reference` and `ml`
-# and are run with `lavaan` = cran. In person-fit, "datasets" are the blocks of part 1: every cell
-# gets its own number of them, but at most `datasets`; `datasets_misfit` is ignored, and `cells` =
-# p1_ takes all cells. A job may take 6 hours at most, so the cells are divided into chunks of
-# datasets: `plan` lists them, `run` computes one chunk per job, `merge` puts them together and
-# summarises them. See "Running on GitHub Actions" in the README of the study. Inputs reach the
-# scripts through environment variables only.
+# and are run with `lavaan` = cran. In person-fit, "datasets" are the blocks of part 1 and the
+# datasets of parts 2 to 4: every cell gets its own number of them, but at most `datasets`;
+# `datasets_misfit` is ignored. Part 1 is run with `cells` = ^p1_, parts 2 to 4 with `cells` =
+# ^p[234]_ and `chunk` = 300 (one job per cell, 205 jobs); never both in one run. A job may take 6
+# hours at most, so the cells are divided into chunks of datasets: `plan` lists them, `run`
+# computes one chunk per job, `merge` puts them together and summarises them. See "Running on
+# GitHub Actions" in the README of the study. Inputs reach the scripts through environment
+# variables only.
 on:
   workflow_dispatch:
     inputs:
@@ -24,7 +26,7 @@ on:
         type: string
         default: _ord_
       datasets:
-        description: Datasets per cell with the correct model (person-fit - at most so many blocks per cell)
+        description: Datasets per cell with the correct model (person-fit - at most so many blocks or datasets per cell)
         type: string
         default: '300'
       datasets_misfit:
@@ -32,7 +34,7 @@ on:
         type: string
         default: '150'
       chunk:
-        description: Datasets (person-fit - blocks) per job
+        description: Datasets per job (person-fit - blocks in part 1, 300 for parts 2 to 4)
         type: string
         default: '100'
       reference:
