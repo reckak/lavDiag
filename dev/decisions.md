@@ -2427,54 +2427,62 @@ numbers.
   Another ordering variable has not been studied.
 
 A function for the fit of single persons is planned. The literature is summarized in
-`dev/research_notes/person_fit.md`. A simulation study of these questions, with rules for the decisions, is described in
-`dev/simulations/person-fit/README.md`. Part 1, with known parameters, has been run; parts 2 to 4, with estimated
-parameters, have not. The maintainer decided on 30 December 2026, before the first run, that equal treatment of persons
-counts more than power: a reference has to keep the level in groups of persons with similar factor values to be a
-candidate, and power decides only among the candidates (rules 1 and 2 of the study, with the reason). "Log" below is
-`design_checks.log`, "part 1" the section "Results of part 1" of that README. Open are:
+`dev/research_notes/person_fit.md`. A simulation study of these questions, with rules for the decisions that were
+fixed before the run, is described in `dev/simulations/person-fit/README.md`; all its parts have been run. The
+maintainer decided on 30 December 2026, before the first run, that equal treatment of persons counts more than power: a
+reference has to keep the level in groups of persons with similar factor values to be a candidate, and power decides
+only among the candidates (rules 1 and 2 of the study, with the reason). The maintainer has not yet decided on the
+proposals that follow from the rules. "Log" below is `design_checks.log`, "part 1" and "parts 2 to 4" are the sections
+with results of that README. Open are:
 
-- **Which reference gives the p-values for ordinal and mixed items?** Candidates are persons simulated from
-  the fitted model, only those of them with similar factor scores, replicates at the score of each person that
-  are scored again, and chi-square, which flags too few persons but is preferred by Mansolf & Reise (2018, p. 97).
-  Molenaar & Hoijtink (1990, p. 102) argue against the first one, because it confuses an unusual trait value with
-  an unusual pattern. The level has to be compared by trait value, not only overall. Exact rates for one factor with six
-  items and known parameters (log, section 7) speak for another candidate: all simulated persons, after the distances are
-  standardized by their mean and SD at the same factor scores. With 3 or 5 categories it flags .039 to .065 of the persons in
-  groups by trait value between -2 and 2, against .009 to .073 without the standardization, but it finds .01 to .08 less of the
-  persons who answer at random, and with 3 categories .18 less of those who agree with every item if half of the items are
-  worded negatively (log, section 9). With 2 categories neither keeps the level.
-  In part 1 (26 designs with ordinal or mixed items, 6 to 24 items, 1 to 5 factors) the standardized distances keep the
-  level in 25 designs, two kinds of replicates of every person in 19 each, all simulated persons without the
-  standardization in 12, and chi-square in none. The standardized distances have less power than all simulated persons
-  only with 2 or 3 categories. Their p-values depend on the simulated sample for persons with scores that few simulated
-  persons have. How they do with estimated parameters is not known yet. The maintainer decided on 30 December 2026 that both
-  kinds of replicates go on to part 2, although rule 1 of the study lets only one of them: they are equal in the number of
-  designs, and they need much less time than the design had assumed.
+- **Which reference gives the p-values for ordinal and mixed items?** Candidates are chi-square, which flags too few
+  persons but is preferred by Mansolf & Reise (2018, p. 97); all persons simulated from the fitted model, against
+  which Molenaar & Hoijtink (1990, p. 102) argue, because they confuse an unusual trait value with an unusual pattern;
+  the same persons after their distances have been standardized by the mean and SD at the same factor scores, which is
+  our own proposal; and two kinds of replicates of every person that are scored again, drawn from the posterior or
+  around the corrected score. In this order they keep the level in 0, 12, 25, 19 and 19 of 26 designs with known
+  parameters (part 1) and in 0, 18, 30, 24 and 25 of 30 cells with estimated ones (parts 2 to 4). At the same level the
+  standardized distances find .58 of the deviating persons and all simulated persons .61; of those who answer at random
+  .12 less with two categories, .08 less with three or with five skewed ones, and less than .01 less with five symmetric
+  ones. Rule 2 proposes the standardized distances. They fail with six items of two categories (part 1), and their
+  p-values depend on the simulated persons where scores are rare: near .05 the SD between two seeds is .004 to .005, and
+  about .01 for the lowest and highest 2.5% of the scores, with 20,000 simulated persons and half of it with 100,000.
+- **Whose calculation of the distance?** The one of lavaan takes 2 to 3 minutes for 20,000 simulated persons and 12
+  ordinal items. The exact one of the study takes up to a second (3 seconds for 100,000 persons with the reference), but
+  it is code of our own and covers only uncorrelated errors and items that load on one factor each.
 - **One statistic for all factors, or also one per factor?** Conijn et al. (2014, p. 127) recommend both, with a
   correction within the person. For independent clusters the statistic splits exactly (Ferrando, 2009, Eq. 5, p. 113).
-  In part 1 the parts together with the overall test find at most .04 more of the persons who answer at random on one factor,
-  and .05 to .09 less of those who do so on all or on half of the items. By rule 3 of the study the test gets no statistic
-  per factor; the maintainer has to confirm it.
-- **How are the p-values corrected over persons?** The articles do not settle this for hundreds of tests. For ordinal
-  items only "no correction" passes rule 4 of the study with the standardized distances (part 1): Holm finds .23 of the
-  persons found without a correction, and after Benjamini-Hochberg .068 of the flagged persons are flagged wrongly
-  (limit .06). Continuous items follow in part 2.
-- **What happens with continuous items that are not normal?** The chi-square reference assumes normal data.
+  In part 1 the parts together with the overall test find at most .04 more of the persons who answer at random on one
+  factor, and .05 to .09 less of those who do so on all or on half of the items; part 2 agrees. Rule 3 proposes no
+  statistic per factor.
+- **How are the p-values corrected over persons?** The articles do not settle this for hundreds of tests. Holm finds .17
+  (continuous items, part 2) and .23 (ordinal ones, standardized distances, part 1) of the persons found without a
+  correction. After Benjamini-Hochberg .011 of the flagged persons are flagged wrongly with continuous items, but .068
+  with ordinal ones (part 1; limit .06). Rule 4 therefore proposes no correction as the default. With estimated
+  parameters Benjamini-Hochberg does better for ordinal items: at most .04 are wrong in the 29 of 57 cells in which it
+  finds at least .05 of the deviating persons. Without a correction .24 (continuous) and .34 (ordinal) of the flagged
+  persons are flagged wrongly on average, .45 if 5% of the persons are careless and .05 if 30% are.
+- **What happens with continuous items that are not normal?** With heavy-tailed or skewed errors .09 to .10 of the persons
+  are flagged instead of .05 (part 4). Skewed items with five categories that are analysed as continuous give .085 and
+  .114, and very unequal rates: .20 to .30 of the persons above 1 SD and at most .01 of those below -1. Rule 7 proposes a
+  warning on the help page, and for such ordinal items a message of the function or a reference of their own.
 - **What happens with missing data?** For continuous items chi-square with the observed items minus the factors holds in
-  the simulation of Block et al. (2025, Table 3, p. 1135). lavaan 0.7-4 returns the distance 0 for persons without any item of a
-  factor, so they need a rule of their own (`NA` or the other factors only). For ordinal items lavaan returns the distance over all
-  items, with the missing answers averaged out (log, section 2). Chi-square with the observed items minus the factors does not
-  belong to it, and a simulated reference has to have the same missing answers.
+  the simulation of Block et al. (2025, Table 3, p. 1135) and in all 12 cells of part 3. lavaan 0.7-4 returns the
+  distance 0 for persons without any item of a factor; the study used the distance over their other factors. For ordinal
+  items lavaan returns the distance over all items, with the missing answers averaged out (log, section 2). With this
+  distance, simulated persons who get the missing answers of random observed persons, and the number of missing answers in
+  the two models that standardize, the level is kept in all 12 cells of part 3. Rule 6 proposes both.
 - **Are persons tested once, or is the model fitted again without the flagged ones?** Fitting again restored level and power
   of another statistic with many careless persons, but flagged too many with few (Patton et al., 2019, Table 1, p. 316).
-  Without any careless persons it would flag about .08 instead of .05 if everybody with p <= .05 is removed, and .055 with
-  p <= .01 (calculated for normal items; log, section 8).
+  Without the persons with p <= .01 our statistic finds .19 more of the careless persons if there are 20 or 30% of them,
+  flags at most .055 of the others in any of 44 cells, and the mean absolute bias of the loadings falls from .066 to
+  .026. Removing the persons who are flagged after Benjamini-Hochberg gains less (.12 and .039). Rule 5 proposes to offer
+  this as an option.
 - **What does the function say about the reason?** The test does not tell careless answers from a response style. With
   six items of five categories it flags .51 of the persons who prefer the end categories and .71 of those who answer
   at random, but nobody who avoids the ends, .04 of those who mostly tick the middle category, and agreement as a
-  style and identical answers to all items only if some items are worded negatively. If all people differ in their
-  preference for the ends, about .10 instead of .05 are flagged although the model fits well (exact; log, section 9).
-  Ferrando & Lorenzo-Seva (2016, p. 475) propose a second step for flagged persons: the regression of their answers on
-  the expected ones, whose slope is flat for random and steep for extreme answers. Open is whether the function offers
-  it.
+  style and identical answers to all items only if some items are worded negatively (exact; log, section 9). If all
+  people differ in their preference for the ends, .10 to .14 are flagged instead of .05 although the model fits well
+  (part 4). Ferrando & Lorenzo-Seva (2016, p. 475) propose a second step for flagged persons: the regression of their
+  answers on the expected ones, whose slope is flat for random and steep for extreme answers. Open is whether the function
+  offers it.

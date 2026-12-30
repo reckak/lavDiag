@@ -1,8 +1,9 @@
 # Person fit: what the literature says for a planned function
 
-Notes for a function that tests how well the responses of single persons fit a lavaan model. The
-function does not exist yet and nothing here is decided; the open points are listed in
-`dev/decisions.md`, "Open questions". Single articles: `dev/sources.md`, sections F1 to F3.
+Notes for a function that tests how well the responses of single persons fit a lavaan model. The function does not
+exist yet and nothing here is decided; the open points are listed in `dev/decisions.md`, "Open questions". Single
+articles: `dev/sources.md`, sections F1 to F3. "The study" is our simulation study `dev/simulations/person-fit/`; its
+results are in its `README.md`.
 
 **How far this is checked.** 63 articles were read in full in December 2026, 62 of them by subagents. The
 formulas and passages marked (checked) and a sample of the reported numbers were compared with the PDFs a
@@ -74,7 +75,7 @@ and 8; the text on p. 121, checked, calls the fit still acceptable).
   (2001, pp. 117, 129), Tendeiro & Meijer (2014, p. 255), Sinharay (2016b) and `PerFit` (Tendeiro et al., 2016,
   p. 15) use or recommend simulated references for other statistics.
 
-**From which persons to simulate.** This is the main open question about the plan.
+**From which persons to simulate.** The literature does not settle this; it was the main question of the study.
 
 | Reference | Used by | Property |
 |---|---|---|
@@ -87,12 +88,13 @@ and 8; the text on p. 121, checked, calls the fit still acceptable).
 - de la Torre & Deng first undo the shrinkage of the score and draw the trait of every replicate from an
   approximate posterior around it. The formula is for one factor with a standard normal prior (Eqs. 5-6, p. 163,
   checked). lavaan's default scores for ordinal items (EBM) shrink too.
-- **A cheaper candidate (inference, not in any article):** draw one large sample of persons from the fitted
-  model, score it once, and compare each observed person with the simulated persons who have similar factor
-  scores. This is the grouping of Molenaar & Hoijtink applied to one shared reference. With few answer patterns it fails,
-  because similar persons mostly have the same answers. It works better to standardize the distances of all simulated persons
-  by their mean and SD at the same scores. For six items and known parameters the rates can be calculated exactly
-  (`dev/simulations/person-fit/README.md`, "Exact rates for the shortest scale").
+- **A cheaper candidate (inference, not in any article):** draw one large sample of persons from the fitted model,
+  score it once, and compare each observed person with the simulated persons who have similar factor scores. This is
+  the grouping of Molenaar & Hoijtink applied to one shared reference. With few answer patterns it fails, because
+  similar persons mostly have the same answers. It works better to standardize the distances of all simulated persons
+  by their mean and SD at the same scores. In the study this reference (`scaled`) kept the level in 25 of 26 designs
+  with known and in all 30 cells with estimated parameters, more than replicates around the score (19 and 25), from
+  the posterior (19 and 24), all simulated persons (12 and 18) and chi-square (none).
 - For ordinal items the level has to be examined **by trait value**. Even replicates at the person's score drift
   with 10 items (Sinharay, 2016b, Figure 1, p. 71), and overall rates hide deviations: with a wrong model the
   overall rate was at most .080, but up to about .27 at extreme trait values (Hong, Monroe & Falk, 2020, Table 3,
@@ -128,12 +130,14 @@ FIML): if a person has at least one item of every factor, the values equal the e
 would look like a perfect fit. The function has to return `NA` for them, or compute the distance over the other factors
 itself.
 
-**Ordinal items.** No article found. For them lavaan 0.7-4 does something else than for continuous items: it returns the
-distance over **all** items, with the missing answers averaged out, not the one over the observed items (checked,
-`dev/simulations/person-fit/design_checks.log`, section 2). Its mean is $p - q$ whatever is missing, so chi-square with $p_i - q$
-degrees of freedom does not belong to it. Given which items are missing, it orders persons almost like the distance over the
-observed items (rank correlations of .954 to 1.000). A person without any item of a factor gets a usable value, not 0. A
-simulated reference has to repeat the missing answers of the person (inference).
+**Ordinal items.** No article found. For them lavaan 0.7-4 does something else than for continuous items: it returns
+the distance over **all** items, with the missing answers averaged out, not the one over the observed items (checked,
+`dev/simulations/person-fit/design_checks.log`, section 2). Its mean is $p - q$ whatever is missing, so chi-square
+with $p_i - q$ degrees of freedom does not belong to it. Given which items are missing, it orders persons almost like
+the distance over the observed items (rank correlations of .954 to 1.000). A person without any item of a factor gets
+a usable value, not 0. A simulated reference has to take the missing answers into account (inference). In the study it
+was enough to give every simulated person those of a random observed person, and to put the number of missing answers
+per factor into the two models that standardize the distances.
 
 **Other statistics.** Zhang & Walker (2008) compared four treatments of binary items missing completely at random. Using
 only the observed items was best (p. 476, checked) and scoring missing answers as wrong was worst. Whatever the treatment,
@@ -147,9 +151,10 @@ rejection rates.
   persons the Type I error at the level .05 was .00-.01 (Conijn et al., 2014, Table 1, p. 126). A reference
   simulated from these estimates inherits the bias.
 - The distance of the raw items suffers most: with 10, 20 and 30% of the persons answering all items at random, it
-  found .80, .26 and .02 of them (Hong, Steedle & Cheng, 2020, Table 5, p. 324). It estimates mean and covariance
-  from the same sample, while $l_z$ got the true item parameters in that study, so the two are not comparable. How
-  much $d_r$ loses is not known (inference).
+  found .80, .26 and .02 of them (Hong, Steedle & Cheng, 2020, Table 5, p. 324). It estimates mean and covariance from
+  the same sample, while $l_z$ got the true item parameters in that study, so the two are not comparable. In the study
+  $d_r$ found .83 to .89 of the persons who answered 12 items with five categories at random if they were 5% of the
+  sample, .62 to .69 if they were 20%, and .49 to .55 if they were 30%.
 - Outliers and bad leverage cases distort estimates and the test statistic, good leverage cases hardly change it
   (Yuan & Zhong, 2008, pp. 335-336). One outlier in 50 cases raised T from 2.70 to 16.69 with 8 degrees of freedom
   (Yuan & Bentler, 2000, Table 5, p. 53).
@@ -157,11 +162,12 @@ rejection rates.
   p. 95) knew of no robust estimator for ordinal items. Removing flagged persons and fitting again is an old
   suggestion without a guarantee (Braeken & van Laar, 2026, p. 113). Removing single conspicuous answers helped
   $l_z$ for binary items, but let the level rise to .35 in some conditions (Qiu et al., 2024, Table 3, p. 72).
-- The best evidence for fitting again is Patton et al. (2019), for $l_z^*$ and 40 binary items: fit without the flagged
-  persons, test **all** persons again, repeat until the flags are stable. With 30% of persons answering at random, false
-  positives rose from .005 to .065 (level .05) and detection from .76 to above .99 (Table 1, p. 316, checked). With less
-  extreme carelessness detection reached only .44 to .46 (Table 2, p. 330, checked). With 10% careless persons the procedure
-  flagged too many. It has not been tried with $d_r$.
+- The best evidence for fitting again is Patton et al. (2019), for $l_z^*$ and 40 binary items: fit without the
+  flagged persons, test **all** persons again, repeat until the flags are stable. With 30% of persons answering at
+  random, false positives rose from .005 to .065 (level .05) and detection from .76 to above .99 (Table 1, p. 316,
+  checked). With less extreme carelessness detection reached only .44 to .46 (Table 2, p. 330, checked). With 10%
+  careless persons the procedure flagged too many. In the study, with $d_r$ and without the persons with p <= .01, it
+  did not (at most .055), and with 30% random answers it found .81 to .84 instead of .48 to .52.
 - Whether removal helps depends on the kind of carelessness. It reduced the bias of alpha and of a validity correlation under
   random answers, but usually not under faking or extreme responding (Zijlstra et al., 2011, Table 2, p. 203; p. 205). The
   change in global fit
@@ -285,7 +291,8 @@ missing data. New in lavDiag would be: lavaan fits, ordinal and mixed items, a s
 1. Take $d_r^2$ from lavaan with `method = "ML"`; no own statistic is needed, except for persons without any item of a factor.
 2. The plot of $d_r$ against $d_f$ (Yuan & Hayashi, 2010, p. 339) can use `type = "lv"` directly.
 3. For continuous items chi-square with $p - q$ degrees of freedom; for ordinal and mixed items a simulated reference
-   in which every simulated person is scored again. Which one is open.
+   in which every simulated person is scored again. By its rules the study proposes the one with standardized
+   distances.
 4. The help page should say: check the model and the items first (Meijer & Tendeiro, 2012, p. 759); a flag does
    not give the reason and is no ground for removing a person (Niessen et al., 2016, p. 10; Molenaar & Hoijtink, 1990,
    p. 102, checked); person misfit and influence on the results are different things (Pek & MacCallum, 2011, pp. 225-226;
@@ -294,7 +301,8 @@ missing data. New in lavDiag would be: lavaan fits, ordinal and mixed items, a s
 
 ## What a simulation study has to answer
 
-The design that follows from this list is in `dev/simulations/person-fit/README.md`.
+The design that follows from this list is in `dev/simulations/person-fit/README.md`. All of it has been run except
+several groups, which the tests of the package have to check.
 
 - Level overall **and by trait value**: chi-square, persons from the population, simulated persons with similar
   scores, replicates at the person's score that are scored again.

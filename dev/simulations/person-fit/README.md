@@ -2,10 +2,12 @@
 
 Developer material, not part of the built package (`dev/` is in `.Rbuildignore`).
 
-**Status: part 1 has been run ("Results of part 1"), parts 2 to 4 have not.** With known parameters the new
-reference `scaled` keeps the level in 25 of 26 designs, the two references with replicates in 19 each, a comparison
-with all simulated persons in 12, and chi-square in none. All three go on to part 2, besides chi-square and all
-simulated persons.
+**Status: all parts have been run** ("Results of part 1", "Results of parts 2 to 4"). The new reference `scaled`
+keeps the level in 25 of 26 designs with known parameters and in all 30 ordinal and mixed cells with estimated
+ones. The two references with replicates do so in 19 designs each and in 24 and 25 cells, a comparison with all
+simulated persons in 12 and 18, and chi-square in none. The rules fixed before the run therefore propose `scaled`
+for ordinal and mixed items and chi-square for continuous ones, no correction over persons by default, and fitting
+again without the flagged persons as an option. The maintainer decides (`dev/decisions.md`).
 
 The design rests on `design_checks.R`. It compares the distance of lavaan with an exact calculation, measures
 computing times, counts the cells, and computes a few rates that need no simulation. Its output,
@@ -440,8 +442,8 @@ Written down before the run.
   the posterior in its narrowest direction, computed as if all items were continuous, and never larger than in
   part 1. The error of the distance then stays below about 2e-4 (`check.R`, section 11).
 - **All three factors at once.** If the estimated correlations of three factors do not come from one common factor,
-  which part 1 uses to save time, the grid covers all three factors. With N = 300 this concerns 0 to 8% of the
-  datasets that were tried.
+  which part 1 uses to save time, the grid covers all three factors. In the run this was so for 0 to 7% of the
+  datasets of a cell with N = 300, and for none with N = 1000.
 - **Fitting again.** All rounds of a dataset start from the same random numbers as its first analysis, so that a
   round does not differ from the one before by simulation error alone. If nobody is removed at first, the first
   p-values count as those of the last round. An error in a round makes only this version of this dataset fail.
@@ -569,11 +571,11 @@ process, rounded:
 | 3 | 5 | 4 | 3 |
 | 4 | 0.6 | 1.3 | 1.1 |
 
-Parts 2 to 4 are estimates from times measured with five processes at once [log 5, log 6]. The two references with
-replicates were measured again with the code of part 1: 500 replicates of 1000 persons with estimated parameters
-and five categories take 5 to 7 seconds with `post` and 4 to 6 with `ctad` for 12 and 24 items (four processes at
-once; not stored). With the first version of `pf_distance()` it was 34 to 46 seconds, and the design had assumed
-163 hours for one of them.
+Parts 2 to 4 are estimates from times measured with five processes at once [log 5, log 6]; the run took 58 hours
+(39, 17 and 2.4). The two references with replicates were measured again with the code of part 1: 500 replicates of
+1000 persons with estimated parameters and five categories take 5 to 7 seconds with `post` and 4 to 6 with `ctad`
+for 12 and 24 items (four processes at once; not stored). With the first version of `pf_distance()` it was 34 to 46
+seconds, and the design had assumed 163 hours for one of them.
 
 The study runs on GitHub Actions (decision of the maintainer, 30 December 2026), where up to 80 processes work at the
 same time.
@@ -585,10 +587,11 @@ takes about 3 hours of parts 2 to 4.
 ## Order of work
 
 1. Code of part 1 and its checks (`check.R`, output in `check.log`, with the fork in `check_fork.log`). Done.
-2. Part 1. Done. **Stop:** the maintainer confirms which references go on.
-3. Code of parts 2 to 4 and its checks; trial with 4 datasets per cell: times, errors, datasets that are not analysed.
-4. Parts 2 to 4.
-5. Results into this file, decisions into `dev/decisions.md`; then the function.
+2. Part 1. Done. **Stop:** the maintainer confirms which references go on. Done.
+3. Code of parts 2 to 4 and its checks; trial with 4 datasets per cell: times, errors, datasets that are not
+   analysed. Done.
+4. Parts 2 to 4. Done.
+5. Results into this file (done), decisions into `dev/decisions.md`; then the function.
 
 `check.R` has to show, before anything is run:
 
@@ -614,6 +617,9 @@ SIM_CELL=p1_one12_ord3 SIM_FROM=1 SIM_TO=20 SIM_WORKERS=6 Rscript dev/simulation
 Rscript dev/simulations/person-fit/summarise.R
 unset SIM_OUT
 Rscript dev/simulations/person-fit/readme_tables.R                   # tables of this file, from results_part1/
+Rscript dev/simulations/person-fit/readme_tables_2to4.R              # from results_parts2to4/ and results_seeds/
+
+SIM_WORKERS=4 Rscript dev/simulations/person-fit/seeds.R             # writes results_seeds/seeds.csv, 18 minutes
 ```
 
 On GitHub with `.github/workflows/item-fit-study.yaml`; the steps and limits are described in
@@ -639,8 +645,8 @@ to 4, never on both in one directory.
 | `summarise.R`, `summary_functions.R` | put the chunks together, write the tables and apply the rules |
 | `seeds.R` | how much the p-values depend on the simulated persons and the seed |
 | `check.R`, `check.log`, `check_fork.log` | checks of the code; the last one with the maintainer's fork of lavaan |
-| `readme_tables.R` | tables of "Results of part 1", between the comments `readme_tables: ...` and `end ...`, and the numbers quoted in its text |
-| `results_part1/` | tables of part 1 |
+| `readme_tables.R`, `readme_tables_2to4.R`, `readme_functions.R` | tables of the two sections with results, between the comments `readme_tables: ...` and `end ...`, and the numbers quoted in the text |
+| `results_part1/`, `results_parts2to4/`, `results_seeds/` | tables of `summarise.R` and `seeds.R` |
 
 ## Results of part 1
 
@@ -990,7 +996,431 @@ one process instead of the 163 that the design had assumed for one.
 2. **`post` and `ctad` are computed in part 3 from the start**, and not only if `scaled` does not keep the level. They
    have become cheap, and rule 2 may choose one of them.
 3. **The comparison of seeds in part 2 looks at the persons with the lowest and the highest scores separately**,
-   because the p-values of `scaled` are least stable there.
+   because the p-values of `scaled` are least stable there. Few of the 1000 persons of a dataset have such a score
+   and a p-value near .05, so that 20,000 more are drawn from the model. `post` and `ctad` are compared as well,
+   with 500 and 2000 replicates.
+
+The rules for the decisions were not changed.
+
+## Results of parts 2 to 4
+
+Parts 2 to 4 ran on 30 December 2026 on GitHub Actions (run 52807771191): 205 cells with 30,300 datasets, 58 hours
+with one process, 1 hour and 49 minutes in all. The numbers come from the CSV files in `results_parts2to4/`, and
+`readme_tables_2to4.R` writes the tables. Means are taken over cells. The standard error of an overall rate is at
+most .001, that of a share found at most .008, and at the same level mostly at most .006 (highest .018).
+
+- **Rule 2.** The reference is `scaled`. It keeps the level in all 30 ordinal and mixed cells, `ctad` in 25, `post`
+  in 24, `pop` in 18 and `chisq` in none. No other one is within two cells of it, so that power does not enter.
+- **Rule 3.** One statistic per factor is not added. This was decided in part 1.
+- **Rule 4.** The default is no correction over persons, because with `scaled` nothing else passed in part 1.
+- **Rule 5.** Fitting again is offered, and both versions pass. With 20 or 30% careless persons, the one with p <=
+  .01 finds .19 more of them, the one with Benjamini-Hochberg .12 more.
+- **Rule 6.** With missing answers the distance of lavaan over all items is used with `scaled`, and for continuous
+  items the one over the answered items with `chisq`. Both keep the level in all eight cells.
+- **Rule 7.** The help page has to warn if continuous items have heavy-tailed or skewed errors. Skewed ordinal
+  items analysed as continuous need a message, or a reference of their own.
+- **Rule 8.** If people differ in how much they prefer the ends of the scale, .10 to .14 of all persons are flagged.
+
+### Level with estimated parameters
+
+In how many of the cells without deviating persons the level is kept. The power is the mean over the 57 ordinal and
+mixed cells of 2b to 2d, at the same level.
+
+<!-- readme_tables: rule2 -->
+
+| Reference | `ord2` (4) | `ord3` (6) | `ord5` (12) | `ord5s` (4) | `mixed` (4) | All (30) | Near a limit | Mean largest deviation | Found at the same level | Seconds per dataset |
+|---|---|---|---|---|---|---|---|---|---|---|
+| `chisq` | 0 | 0 | 0 | 0 | 0 | 0 | 0 | .044 | .607 | .0 |
+| `pop` | 0 | 2 | 12 | 0 | 4 | 18 | 1 | .037 | .607 | .2 |
+| `scaled` | 4 | 6 | 12 | 4 | 4 | 30 | 0 | .012 | .578 | 1.1 |
+| `post` | 0 | 4 | 12 | 4 | 4 | 24 | 4 | .029 | .598 | 2.9 |
+| `ctad` | 2 | 4 | 11 | 4 | 4 | 25 | 3 | .021 | .592 | 2.6 |
+
+<!-- end rule2 -->
+
+- **Estimating the parameters hardly matters**, not even with N = 300: the overall rates of `chisq`, `pop` and
+  `scaled` differ from those of part 1 by at most .003, on average by less than .001.
+- **`scaled`** flags .050 to .052 overall, .041 to .062 in the groups that count and .019 to .069 beyond them. The
+  only design in which it failed in part 1, six items with two categories, is not among the 30 cells.
+- **The others** err as in part 1. `pop` is right on average (.049 to .052), but flags .011 to .075 in the single
+  groups. `post` flags too few persons with two or three categories (.039 to .046), `ctad` too many with three
+  factors (.051 to .066).
+
+Mean rate by group of true factor values, beyond the 95% quantile of their squared distance (several factors only),
+and by the estimated score:
+
+<!-- readme_tables: groups2 -->
+
+| Items | Reference | Overall | below -2 | -2 to -1 | -1 to 0 | 0 to 1 | 1 to 2 | above 2 | Distance above 95% | Score below -2 | Score above 2 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| `cont` | `chisq` | .050 | .050 | .049 | .050 | .051 | .048 | .047 | .049 | .050 | .045 |
+| ordinal, mixed | `chisq` | .016 | .006 | .012 | .017 | .019 | .014 | .008 | .009 | .005 | .006 |
+| ordinal, mixed | `pop` | .050 | .014 | .032 | .055 | .061 | .041 | .020 | .023 | .010 | .014 |
+| ordinal, mixed | `scaled` | .050 | .051 | .053 | .049 | .050 | .052 | .053 | .046 | .043 | .046 |
+| ordinal, mixed | `post` | .047 | .023 | .038 | .050 | .053 | .041 | .027 | .029 | .018 | .021 |
+| ordinal, mixed | `ctad` | .054 | .033 | .047 | .057 | .058 | .050 | .037 | .042 | .026 | .031 |
+
+<!-- end groups2 -->
+
+With `pop` a person with a very low or high *score* is flagged with a probability of only .010 to .014, with
+`scaled` of .043 to .046.
+
+### Power with estimated parameters
+
+Share found at the same level, in brackets with the p-values as they are. N = 1000, 10% deviating persons, means
+over `one12` and `three12` (`one_factor`: `three12`). The five columns on the right are about `ord3` and `ord5`:
+
+<!-- readme_tables: kinds2 -->
+
+| Answers | `cont`, `chisq` | `chisq` | `pop` | `scaled` | `post` | `ctad` |
+|---|---|---|---|---|---|---|
+| `random` | .882 (.775) | .706 (.405) | .706 (.619) | .663 (.577) | .693 (.596) | .685 (.615) |
+| `half` | .641 (.539) | .492 (.239) | .491 (.418) | .452 (.382) | .479 (.395) | .468 (.417) |
+| `one_factor` | .325 (.277) | .251 (.106) | .252 (.219) | .246 (.213) | .252 (.211) | .253 (.244) |
+| `midpoint` | .315 (.266) | .254 (.096) | .254 (.222) | .206 (.181) | .236 (.199) | .221 (.207) |
+| `reversed` | .602 (.507) | .595 (.268) | .595 (.508) | .525 (.442) | .573 (.476) | .553 (.489) |
+| `straight_rev` | .458 (.408) | .558 (.537) | .559 (.537) | .542 (.537) | .549 (.537) | .545 (.537) |
+| `extreme` | .642 (.548) | .444 (.241) | .443 (.387) | .483 (.427) | .465 (.399) | .478 (.436) |
+| `agree_rev` | .788 (.665) | .488 (.215) | .488 (.419) | .444 (.378) | .475 (.394) | .462 (.414) |
+
+<!-- end kinds2 -->
+
+- **Equal treatment costs power if there are few or skewed categories.** At the same level, `scaled` finds .12 less
+  than `pop` of the persons who answer at random with two categories, .08 less with three or with five skewed ones,
+  and less than .01 less with five symmetric ones or mixed items.
+- Of the persons who prefer the ends of the scale, `scaled` finds .06 more with five categories and .02 more with
+  three.
+
+By share of deviating persons:
+
+<!-- readme_tables: shares -->
+
+| Model | Answers | Share | `cont`, `chisq`: wrongly flagged | `cont`, `chisq`: found | `cont`, `chisq`: found at the same level | `ord5`, `scaled`: wrongly flagged | `ord5`, `scaled`: found | `ord5`, `scaled`: found at the same level |
+|---|---|---|---|---|---|---|---|---|
+| `one12` | nobody | 0% | .050 |  |  | .051 |  |  |
+| `one12` | `random` | 5% | .025 | .885 | .922 | .027 | .890 | .929 |
+| `one12` | `random` | 10% | .013 | .820 | .917 | .015 | .830 | .919 |
+| `one12` | `random` | 20% | .004 | .682 | .908 | .005 | .693 | .901 |
+| `one12` | `random` | 30% | .001 | .518 | .895 | .002 | .546 | .881 |
+| `one12` | `half` | 5% | .033 | .640 | .691 | .036 | .619 | .667 |
+| `one12` | `half` | 10% | .024 | .551 | .654 | .027 | .537 | .636 |
+| `one12` | `half` | 20% | .015 | .402 | .583 | .018 | .402 | .574 |
+| `one12` | `half` | 30% | .010 | .279 | .507 | .013 | .295 | .510 |
+| `three12` | nobody | 0% | .050 |  |  | .050 |  |  |
+| `three12` | `random` | 5% | .027 | .801 | .856 | .027 | .828 | .872 |
+| `three12` | `random` | 10% | .015 | .729 | .846 | .015 | .761 | .864 |
+| `three12` | `random` | 20% | .005 | .589 | .829 | .005 | .625 | .841 |
+| `three12` | `random` | 30% | .002 | .441 | .813 | .002 | .488 | .818 |
+| `three12` | `half` | 5% | .034 | .604 | .652 | .035 | .585 | .630 |
+| `three12` | `half` | 10% | .024 | .528 | .627 | .026 | .516 | .607 |
+| `three12` | `half` | 20% | .013 | .404 | .588 | .015 | .396 | .570 |
+| `three12` | `half` | 30% | .009 | .296 | .539 | .011 | .298 | .526 |
+
+<!-- end shares -->
+
+**Careless persons hide themselves.** The more there are, the more the estimates are those of a mixture. With 30%
+random answers, only .002 of the other persons are flagged, and .49 to .55 of the careless ones instead of .83 to
+.89 with 5%. At the same level the test would still find .82 to .88. The order of the persons is thus still right,
+but the p-values are too large. This is the reason for fitting again.
+
+### Statistics per factor in part 2
+
+`three12`, N = 1000, 10% deviating persons. Share found with the p-values as they are, in brackets wrongly flagged.
+`parts`: the three distances per factor, `all`: these and the overall one, corrected within the person:
+
+<!-- readme_tables: factors2 -->
+
+| Items | Reference | Answers | `overall` | `parts_bh` | `parts_holm` | `all_bh` | `all_holm` |
+|---|---|---|---|---|---|---|---|
+| `cont` | `chisq` | `one_factor` | .277 (.035) | .296 (.039) | .292 (.039) | .280 (.033) | .267 (.030) |
+| `cont` | `chisq` | `random` | .729 (.015) | .629 (.018) | .614 (.018) | .661 (.015) | .635 (.013) |
+| `cont` | `chisq` | `half` | .528 (.024) | .445 (.027) | .433 (.027) | .462 (.023) | .436 (.021) |
+| `ord3` | `scaled` | `one_factor` | .139 (.043) | .126 (.045) | .123 (.044) | .123 (.040) | .113 (.038) |
+| `ord3` | `scaled` | `random` | .348 (.030) | .283 (.036) | .270 (.035) | .301 (.031) | .276 (.029) |
+| `ord3` | `scaled` | `half` | .238 (.037) | .195 (.042) | .188 (.041) | .199 (.036) | .184 (.034) |
+| `ord5` | `scaled` | `one_factor` | .286 (.036) | .315 (.039) | .313 (.039) | .303 (.034) | .292 (.032) |
+| `ord5` | `scaled` | `random` | .761 (.015) | .658 (.021) | .642 (.020) | .695 (.017) | .675 (.016) |
+| `ord5` | `scaled` | `half` | .516 (.026) | .416 (.031) | .404 (.030) | .444 (.026) | .422 (.024) |
+
+<!-- end factors2 -->
+
+As in part 1, the parts bring little even for the kind they are made for: the overall test and the parts together
+(`all_bh`) find .02 more of the `one_factor` persons with five categories, as many with continuous items, .02 less
+with three categories, and .04 to .07 less of the others.
+
+### Correction over persons in part 2
+
+Means over the cells of 2b to 2d, with 5 to 30% deviating persons:
+
+<!-- readme_tables: corrections2 -->
+
+| Items | Reference | None: found | None: wrong among the flagged | Holm: found | Holm: wrong among the flagged | Holm: datasets with a wrong flag | BH: found | BH: wrong among the flagged |
+|---|---|---|---|---|---|---|---|---|
+| `cont` | `chisq` | .570 | .236 | .099 | .002 | .004 | .215 | .011 |
+| ordinal, mixed | `chisq` | .366 | .165 | .024 | .000 | .000 | .066 | .000 |
+| ordinal, mixed | `pop` | .518 | .320 | .074 | .068 | .008 | .191 | .080 |
+| ordinal, mixed | `scaled` | .491 | .345 | .058 | .081 | .009 | .168 | .089 |
+| ordinal, mixed | `post` | .501 | .317 | .000 |  | .000 | .087 | .005 |
+| ordinal, mixed | `ctad` | .520 | .345 | .000 |  | .000 | .094 | .005 |
+
+<!-- end corrections2 -->
+
+- **No correction:** on average .24 of the flagged persons are flagged wrongly with continuous items and .34 with
+  `scaled`. This depends on how many careless persons there are: with five categories it is .45 with 5% of them
+  (`random` and `half`), .23 with 10% and .05 with 30%.
+- **Holm** finds .17 of the persons found without a correction with continuous items and .12 with `scaled`.
+- **Benjamini-Hochberg** passes for continuous items (.011 of the flagged are wrong, the limit is .06). With
+  `scaled` the mean of .089 comes from the cells in which it finds less than .05 of the deviating persons, so that
+  a few wrong flags weigh heavily. In the 29 cells with more, at most .040 of the flagged are wrong. Rule 4 judges
+  ordinal items by part 1, though, where `scaled` had .068.
+- **`post` and `ctad`:** with 500 replicates no p-value is below .002, so that Holm's correction never finds anybody.
+
+### Fitting again
+
+Three numbers per column: the first fit, fitting again without the persons with p <= .01, and without those flagged
+after Benjamini-Hochberg. Means over `one12` and `three12`, N = 1000. The bias is the mean error of the loadings.
+Continuous items, `chisq`:
+
+<!-- readme_tables: refit_cont -->
+
+| Answers | Share | Wrongly flagged | Found | Bias of the loadings | Refits |
+|---|---|---|---|---|---|
+| nobody | 0% | .050 / .055 / .050 |  | -.001 / +.000 / -.001 | 1.0 / .0 |
+| `random` | 5% | .026 / .048 / .040 | .843 / .890 / .878 | -.018 / -.003 / -.008 | 1.3 / 1.0 |
+| `random` | 10% | .014 / .045 / .037 | .775 / .882 / .865 | -.036 / -.006 / -.012 | 2.0 / 2.0 |
+| `random` | 20% | .004 / .035 / .029 | .635 / .858 / .836 | -.072 / -.015 / -.022 | 3.1 / 3.9 |
+| `random` | 30% | .001 / .022 / .015 | .479 / .806 / .699 | -.110 / -.033 / -.060 | 4.7 / 5.1 |
+| `half` | 5% | .033 / .046 / .038 | .622 / .674 / .643 | -.015 / -.007 / -.012 | 1.0 / 1.0 |
+| `half` | 10% | .024 / .041 / .029 | .539 / .641 / .578 | -.029 / -.014 / -.024 | 1.7 / 1.0 |
+| `half` | 20% | .014 / .027 / .016 | .403 / .545 / .434 | -.059 / -.036 / -.054 | 2.2 / 1.0 |
+| `half` | 30% | .010 / .016 / .010 | .288 / .402 / .298 | -.090 / -.069 / -.088 | 2.2 / .8 |
+| `extreme` | 10% | .023 / .042 / .031 | .548 / .622 / .584 | +.013 / +.022 / +.018 | 1.5 / 1.1 |
+| `agree_rev` | 10% | .020 / .044 / .028 | .665 / .885 / .772 | -.020 / -.003 / -.013 | 2.5 / 1.7 |
+
+<!-- end refit_cont -->
+
+`ord5`, `scaled`:
+
+<!-- readme_tables: refit_ordinal -->
+
+| Answers | Share | Wrongly flagged | Found | Bias of the loadings | Refits |
+|---|---|---|---|---|---|
+| nobody | 0% | .050 / .055 / .051 |  | -.001 / +.003 / -.001 | 1.0 / .1 |
+| `random` | 5% | .027 / .050 / .041 | .859 / .904 / .891 | -.032 / -.002 / -.011 | 1.3 / 1.1 |
+| `random` | 10% | .015 / .047 / .039 | .796 / .896 / .882 | -.060 / -.006 / -.016 | 2.0 / 2.0 |
+| `random` | 20% | .005 / .037 / .032 | .659 / .875 / .862 | -.114 / -.019 / -.027 | 3.0 / 3.8 |
+| `random` | 30% | .002 / .025 / .024 | .517 / .837 / .814 | -.166 / -.042 / -.051 | 4.5 / 6.3 |
+| `half` | 5% | .036 / .047 / .039 | .602 / .654 / .620 | -.021 / -.007 / -.017 | 1.0 / .9 |
+| `half` | 10% | .026 / .041 / .030 | .527 / .621 / .556 | -.041 / -.017 / -.035 | 1.6 / 1.0 |
+| `half` | 20% | .017 / .028 / .018 | .399 / .523 / .420 | -.079 / -.047 / -.074 | 2.1 / .9 |
+| `half` | 30% | .012 / .018 / .012 | .296 / .389 / .305 | -.115 / -.088 / -.112 | 1.9 / .7 |
+| `extreme` | 10% | .025 / .045 / .033 | .647 / .709 / .675 | -.005 / +.012 / +.003 | 1.6 / 1.1 |
+| `agree_rev` | 10% | .030 / .041 / .031 | .540 / .682 / .553 | -.034 / -.013 / -.032 | 1.8 / .6 |
+
+<!-- end refit_ordinal -->
+
+- **It undoes much of the hiding.** With 30% random answers .81 to .84 of the careless persons are found instead of
+  .48 to .52, while less than .03 of the others are flagged.
+- **It costs little if nobody deviates:** .055 instead of .050 are flagged with p <= .01, .050 to .051 with
+  Benjamini-Hochberg. The highest rate of all 44 cells is .055 (limit .075).
+- **p <= .01 is the better version here:** it finds more in every row.
+- **Bias, careless persons:** the mean absolute bias of the loadings falls from .066 to .026 (p <= .01) and .039
+  (Benjamini-Hochberg).
+- **Bias, styles:** it falls from .018 to .013 and .016. With `extreme`, however, the loadings become too large
+  (`cont`: .022 instead of .013; `ord5`: .012 instead of -.005).
+- **Carelessness on half of the items** remains a problem. With 30% of such persons .39 to .40 are found, and the
+  loadings are still .07 to .09 too low.
+- The model is fitted again one to six times on average. All but 4% of the datasets of one cell (continuous items,
+  30% random answers, Benjamini-Hochberg) settle within ten rounds.
+
+### Missing answers
+
+MCAR: 15 or 30% missing completely at random, MAR: depending on item 1. Rates by number of missing answers with
+MCAR and without deviating persons, power with 10% `random`:
+
+<!-- readme_tables: missing2 -->
+
+| Items | Reference | Distance | MCAR: level kept (of 8) | Near a limit | Mean largest deviation | 0 missing | 1-2 missing | 3 or more missing | MAR: level kept (of 4) | MCAR: found at the same level (as they are) | MAR: found at the same level (as they are) |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| `cont` | `chisq` | `answered` | 8 | 0 | .007 | .048 | .050 | .049 | 4 | .775 (.659) | .759 (.640) |
+| `ord5` | `chisq` | `all` | 0 | 0 | .047 | .025 | .017 | .010 | 0 | .795 (.520) | .781 (.504) |
+| `ord5` | `chisq` | `answered` | 0 | 0 | .043 | .025 | .023 | .025 | 0 | .793 (.593) | .777 (.572) |
+| `ord5` | `pop` | `all` | 4 | 4 | .034 | .073 | .061 | .042 | 0 | .795 (.690) | .780 (.670) |
+| `ord5` | `pop` | `answered` | 0 | 0 | .117 | .167 | .082 | .022 | 0 | .743 (.641) | .717 (.625) |
+| `ord5` | `scaled` | `all` | 8 | 2 | .013 | .040 | .047 | .054 | 4 | .792 (.688) | .777 (.661) |
+| `ord5` | `scaled` | `answered` | 8 | 0 | .013 | .051 | .051 | .051 | 1 | .787 (.682) | .771 (.659) |
+| `ord5` | `post` | `all` | 8 | 0 | .020 | .051 | .050 | .049 | 1 | .795 (.688) | .781 (.665) |
+| `ord5` | `post` | `answered` | 8 | 0 | .021 | .051 | .050 | .049 | 1 | .790 (.683) | .776 (.661) |
+| `ord5` | `ctad` | `all` | 8 | 0 | .010 | .056 | .055 | .052 | 0 | .791 (.697) | .776 (.673) |
+| `ord5` | `ctad` | `answered` | 8 | 0 | .010 | .056 | .056 | .055 | 0 | .790 (.701) | .775 (.679) |
+
+<!-- end missing2 -->
+
+- **`scaled` keeps the level with both distances** in the eight MCAR cells. Over all items it does so in the four
+  MAR cells, too, over the answered ones in one of them.
+- With the distance over all items, persons with many missing answers are flagged slightly more often than those
+  without any (.054 and .040), with the one over the answered items equally often. The two cells near a limit have
+  three factors and 30% missing, where only 1.4% of the persons have no missing answer; .028 and .032 of these are
+  flagged.
+- **`pop` does not work with missing answers**, because it compares persons with different numbers of answers. It
+  flags persons without missing answers .073 (all items) or .167 (answered items) of the time.
+- With MAR, persons without missing answers are flagged more often with every reference, also with `chisq` and
+  continuous items (.064 to .068). This is a property of the design: persons with a low answer to item 1 have few
+  missing answers and larger distances. With known parameters, a separate simulation gives .065 as well (not
+  stored).
+
+### Wrong assumptions
+
+`!`: more than .075 wrongly flagged, `!!`: more than .10 for ordinal items analysed as continuous.
+
+<!-- readme_tables: violations -->
+
+| Violation | Items | Model | `chisq` | `pop` | `scaled` | `post` | `ctad` |
+|---|---|---|---|---|---|---|---|
+| `t5` | `cont` | `one12` | .094! |  |  |  |  |
+| `t5` | `cont` | `three12` | .087! |  |  |  |  |
+| `skew_errors` | `cont` | `one12` | .104! |  |  |  |  |
+| `skew_errors` | `cont` | `three12` | .094! |  |  |  |  |
+| `skew_factors` | `cont` | `one12` | .050 |  |  |  |  |
+| `skew_factors` | `cont` | `three12` | .050 |  |  |  |  |
+| `skew_factors` | `ord5` | `one12` | .025 | .055 | .052 | .052 | .054 |
+| `skew_factors` | `ord5` | `three12` | .025 | .052 | .052 | .051 | .059 |
+| `wrong_model` | `cont` | `one12` | .053 |  |  |  |  |
+| `wrong_model` | `cont` | `three12` | .052 |  |  |  |  |
+| `wrong_model` | `ord5` | `one12` | .025 | .054 | .055 | .053 | .056 |
+| `wrong_model` | `ord5` | `three12` | .027 | .055 | .055 | .054 | .062 |
+| `ord5_as_cont` | `cont` | `one12` | .047 |  |  |  |  |
+| `ord5_as_cont` | `cont` | `three12` | .044 |  |  |  |  |
+| `ord5s_as_cont` | `cont` | `one12` | .114!! |  |  |  |  |
+| `ord5s_as_cont` | `cont` | `three12` | .085! |  |  |  |  |
+
+<!-- end violations -->
+
+- **Continuous items need normal errors.** With heavy tails .09 are flagged, with skewed errors .09 to .10; .04 to
+  .05 have p <= .01.
+- **Skewed factors and a slightly wrong model hardly matter:** .050 to .055 with `chisq` for continuous items and
+  `scaled` for ordinal ones. With skewed factors, however, `scaled` flags .07 of the persons between -2 and -1, and
+  .03 to .04 of those between 1 and 2.
+- **Ordinal items analysed as continuous are treated very unequally**, even if the overall rate is right. With
+  symmetric answers (.044 to .047 overall) hardly any persons beyond 2 SD are flagged (.001 to .018). With skewed
+  ones (.085 to .114) it is at most .01 of the persons below -1 and .20 to .30 of those above 1.
+
+### Response styles in all people
+
+Share flagged by the strength of the style, in standard deviations of the style:
+
+<!-- readme_tables: styles2 -->
+
+| Style | Items | Model | Reference | Overall | below -1.5 | -1.5 to -.5 | -.5 to .5 | .5 to 1.5 | above 1.5 |
+|---|---|---|---|---|---|---|---|---|---|
+| `all_extreme` | `cont` | `one12` | `chisq` | .116 | .000 | .005 | .059 | .245 | .511 |
+| `all_extreme` | `cont` | `three12` | `chisq` | .102 | .000 | .005 | .052 | .212 | .446 |
+| `all_extreme` | `ord5` | `one12` | `scaled` | .140 | .000 | .001 | .048 | .316 | .682 |
+| `all_extreme` | `ord5` | `three12` | `scaled` | .127 | .000 | .001 | .045 | .280 | .628 |
+| `all_agree_rev` | `cont` | `one12` | `chisq` | .054 | .136 | .047 | .033 | .049 | .137 |
+| `all_agree_rev` | `cont` | `three12` | `chisq` | .053 | .130 | .048 | .031 | .050 | .135 |
+| `all_agree_rev` | `ord5` | `one12` | `scaled` | .053 | .112 | .048 | .037 | .050 | .118 |
+| `all_agree_rev` | `ord5` | `three12` | `scaled` | .054 | .114 | .050 | .036 | .049 | .120 |
+
+<!-- end styles2 -->
+
+- **Preference for the ends:** .10 to .14 are flagged, and .45 to .68 of the persons whose style is more than 1.5
+  SD above the mean. Persons who avoid the ends are hardly ever flagged (at most .005).
+- **Agreement, if every second item is worded negatively:** .053 to .054 are flagged overall, .11 to .14 at both ends.
+
+### Unusually small distances in part 2
+
+Share of persons for whom at most .05 of the simulated distances are as small as their own:
+
+<!-- readme_tables: small2 -->
+
+| Items | Reference | Follow the model | `random` | `half` | `one_factor` | `midpoint` | `reversed` | `straight_rev` | `extreme` | `agree_rev` |
+|---|---|---|---|---|---|---|---|---|---|---|
+| `cont` | `chisq` | .050 | .000 | .002 | .012 | .012 | .004 | .149 | .009 | .000 |
+| ordinal, mixed | `chisq` | .010 | .000 | .000 | .002 | .004 | .001 | .263 | .000 | .000 |
+| ordinal, mixed | `pop` | .048 | .003 | .007 | .019 | .035 | .006 | .263 | .003 | .002 |
+| ordinal, mixed | `scaled` | .049 | .004 | .008 | .021 | .036 | .006 | .263 | .003 | .002 |
+| ordinal, mixed | `post` | .043 | .003 | .007 | .018 | .034 | .006 | .263 | .002 | .002 |
+| ordinal, mixed | `ctad` | .044 | .003 | .006 | .016 | .033 | .006 | .263 | .003 | .002 |
+
+<!-- end small2 -->
+
+The kinds that have small distances (`moderate`, `straight` and `middle` in part 1) are not in part 2. Of the
+others only `straight_rev` stands out.
+
+### Number of simulated persons and seeds
+
+Two datasets with 1000 persons, 10% of them `random`, tested with 100 seeds (`post`, `ctad` and the distance of
+lavaan: 20). SD of p: standard deviation over the seeds for p-values around .05 (.02 to .10), for 20,000 additional
+persons who follow the model and for the 2.5% of them with the lowest and the highest scores (one number: for the
+1000 persons of the dataset). Other decision: probability that two seeds decide differently about a person, without
+a correction, with Holm and with Benjamini-Hochberg:
+
+<!-- readme_tables: seeds -->
+
+| Reference | Distance | Size | `one12`: SD of p (all / lowest / highest scores) | `one12`: other decision (none / Holm / BH) | `three12`: SD of p (all / lowest / highest scores) | `three12`: other decision (none / Holm / BH) |
+|---|---|---|---|---|---|---|
+| `pop` | exact | 2,000 | .0056 / .0059 / .0055 | .0031 / .0000 / .0053 | .0051 / .0053 / .0052 | .0055 / .0000 / .0082 |
+| `pop` | exact | 5,000 | .0033 / .0035 / .0032 | .0022 / .0000 / .0034 | .0036 / .0038 / .0037 | .0042 / .0000 / .0055 |
+| `pop` | exact | 10,000 | .0023 / .0024 / .0023 | .0018 / .0000 / .0021 | .0024 / .0025 / .0024 | .0034 / .0000 / .0036 |
+| `pop` | exact | 20,000 | .0017 / .0018 / .0017 | .0015 / .0064 / .0015 | .0015 / .0016 / .0016 | .0024 / .0060 / .0031 |
+| `pop` | exact | 100,000 | .0007 / .0007 / .0007 | .0012 / .0029 / .0007 | .0008 / .0008 / .0008 | .0013 / .0030 / .0012 |
+| `pop` | lavaan | 2,000 | .0048 | .0027 / .0000 / .0053 | .0048 | .0050 / .0000 / .0087 |
+| `scaled` | exact | 2,000 | .0095 / .0255 / .0265 | .0039 / .0000 / .0072 | .0127 / .0249 / .0234 | .0093 / .0000 / .0085 |
+| `scaled` | exact | 5,000 | .0064 / .0154 / .0167 | .0023 / .0000 / .0047 | .0095 / .0168 / .0194 | .0064 / .0000 / .0052 |
+| `scaled` | exact | 10,000 | .0046 / .0102 / .0115 | .0015 / .0000 / .0022 | .0068 / .0118 / .0123 | .0049 / .0000 / .0029 |
+| `scaled` | exact | 20,000 | .0036 / .0116 / .0098 | .0011 / .0038 / .0012 | .0051 / .0089 / .0102 | .0035 / .0067 / .0021 |
+| `scaled` | exact | 100,000 | .0017 / .0053 / .0044 | .0001 / .0021 / .0001 | .0028 / .0052 / .0060 | .0016 / .0037 / .0011 |
+| `scaled` | lavaan | 2,000 | .0123 | .0034 / .0000 / .0030 | .0133 | .0090 / .0000 / .0071 |
+| `post` | exact | 500 | .0096 | .0046 / .0000 / .0238 | .0103 | .0084 / .0000 / .0000 |
+| `post` | exact | 2,000 | .0052 | .0023 / .0000 / .0056 | .0052 | .0050 / .0000 / .0058 |
+| `ctad` | exact | 500 | .0102 | .0055 / .0000 / .0236 | .0100 | .0087 / .0000 / .0000 |
+| `ctad` | exact | 2,000 | .0054 | .0023 / .0000 / .0055 | .0049 | .0048 / .0000 / .0062 |
+
+<!-- end seeds -->
+
+- **With 20,000 simulated persons**, as in the study, p-values around .05 have an SD of .002 with `pop` and of .004
+  to .005 with `scaled`, which is .009 to .012 at the lowest and highest scores. Two seeds decide differently about
+  .1 to .3% of the persons of the dataset, and about .3 to .5% of the 20,000 others.
+- **100,000** halve this (.002 to .003 and .004 to .006) and take 2 to 3 seconds.
+- Holm's correction cannot find anybody among 1000 persons with fewer than 20,000.
+- 500 replicates (`post`, `ctad`) give an SD of .010, 2000 of .005.
+- **The distance of lavaan** is as good as the exact one with equally many simulated persons, but takes 25 seconds
+  for 2000 of them instead of .2 to .5.
+
+### Datasets that were not analysed
+
+40 of the 30,300 datasets, all with N = 300 and none because of an error in the analysis:
+
+<!-- readme_tables: lost -->
+
+| Cell | Planned | Analysed | Missing category | Improper solution |
+|---|---|---|---|---|
+| `p2_one24_ord5_N300_none` | 300 | 299 | 1 | 0 |
+| `p2_three12_ord3_N300_none` | 300 | 299 | 0 | 1 |
+| `p2_three12_ord2_N300_none` | 300 | 292 | 0 | 8 |
+| `p2_one12_ord5s_N300_none` | 300 | 294 | 6 | 0 |
+| `p2_three12_ord5s_N300_none` | 300 | 289 | 11 | 0 |
+| `p3_three12_cont_N300_none_mcar30` | 300 | 299 | 0 | 1 |
+| `p3_three12_ord5_N300_none_mcar30` | 300 | 297 | 0 | 3 |
+| `p3_three12_ord5_N300_none_mar` | 300 | 298 | 1 | 1 |
+| `p3_three12_cont_N300_random10_mcar30` | 300 | 299 | 0 | 1 |
+| `p3_three12_ord5_N300_random10_mcar30` | 300 | 297 | 0 | 3 |
+| `p3_three12_ord5_N300_random10_mar` | 300 | 297 | 0 | 3 |
+
+<!-- end lost -->
+
+The two additive models of `scaled` gave a warning in 4 of 22,651 analyses, those for the parts per factor in 3%.
+
+### Checks of parts 2 to 4
+
+- All tables and rules were calculated again from the chunks with separate code: same numbers.
+- The first four datasets of every cell were also computed on Windows, with mgcv 1.9-5 instead of 1.9-4: all 6.7
+  million decisions at .05 are the same.
+- A program in another language, with its own data, distance and references, gave the same rates within the errors
+  of simulation in the nine cells that were tried, and the same p-values for the same persons in six datasets (not
+  stored).
+- `chisq` flags .049 to .051 of the persons with continuous items, as it must.
 
 ## What the study will not show
 
@@ -1005,7 +1435,7 @@ one process instead of the 163 that the design had assumed for one.
   475) suggest a second step, the regression of the answers on their expected values, whose slope is flat for
   random and steep for extreme answers. Whether the function offers it is an open question (`dev/decisions.md`).
 - **Answers missing depending on the unobserved answer itself.**
-- **Which calculation the package will use.** This depends on the reference: with the distance of lavaan, 20,000
-  simulated persons and 12 items take about 2 minutes, 500 replicates of 1000 persons about an hour [log 4]. The
-  exact calculation needs up to 1 second and 4 to 7 seconds with the code of part 1 (not stored), but it is code of
-  our own that has to be maintained.
+- **Which calculation the package will use.** With the distance of lavaan, the 20,000 simulated persons of `scaled`
+  take 2 to 3 minutes for 12 items ([log 4]; `results_seeds/seeds.csv`: 25 seconds for 2000 simulated and 1000
+  observed ones). The exact calculation takes up to a second, but it is code of our own that has to be maintained,
+  and it covers only uncorrelated errors and items on one factor each.
