@@ -13,6 +13,11 @@
 #' group panel uses its own range. The is.corr flag is set automatically based
 #' on type (TRUE when type starts with "cor").
 #'
+#' For models fitted with \code{conditional.x = TRUE}, the plot shows the residual correlations of
+#' the variables given the covariates, without the covariates; the title says so.
+#' \code{\link{resid_cor}} also has the residuals of the slopes on the covariates, which show an
+#' omitted direct effect of a covariate best. See \strong{Models with covariates} there.
+#'
 #' If \code{record = TRUE}, returns a recorded plot object (single-group) or a named
 #' list of recorded plots (multi-group) created with \code{grDevices::recordPlot()}.
 #' You can later replay them with \code{grDevices::replayPlot()}.
@@ -78,7 +83,6 @@ resid_corrplot <- function(fit,
                            record = FALSE) {
   .assert_lavaan_fit(fit)
   type <- .resid_type(type)
-  .resid_assert_unconditional(fit)
 
   if (utils::packageVersion("corrplot") < "0.90") {
     stop("`resid_corrplot()` requires corrplot >= 0.90 (supports `col.lim`). ",
@@ -91,8 +95,11 @@ resid_corrplot <- function(fit,
   # only the residuals; the rest takes long for large models and fails for some fits
   rs <- lavaan::lavResiduals(fit, type = type, se = FALSE, zstat = FALSE, summary = FALSE)
   ng <- lavaan::lavInspect(fit, "ngroups")
+  element <- if (.resid_conditional(fit)) "res.cov" else "cov"
+  note    <- .resid_conditional_caption(fit, slopes = FALSE)
 
   draw_one <- function(mat, ttl = NULL, lim = NULL, record = FALSE) {
+    if (!is.null(note)) ttl <- paste(c(ttl, note), collapse = ": ")
     mat <- as.matrix(mat)
     corrplot::corrplot.mixed(
       mat,
@@ -108,14 +115,14 @@ resid_corrplot <- function(fit,
   }
 
   if (identical(ng, 1L)) {
-    mat <- rs$cov
+    mat <- rs[[element]]
     lim <- if (isTRUE(common_scale)) max(abs(mat), na.rm = TRUE) else NULL
     res <- draw_one(mat, ttl = NULL, lim = lim, record = record)
     if (record) return(res)
     return(invisible(NULL))
   }
 
-  mats <- lapply(rs, function(lst) lst$cov)
+  mats <- lapply(rs, function(lst) lst[[element]])
   labs <- tryCatch(lavaan::lavInspect(fit, "group.label"), error = function(e) NULL)
   if (is.null(labs) || length(labs) != length(mats)) {
     labs <- names(mats)

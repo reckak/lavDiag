@@ -314,6 +314,19 @@
   in the alphabetical order of their labels. It said that the rows were sorted by pair.
   The order itself did not change.
 
+### Residuals of models with covariates: `resid_cor()`, `resid_corrplot()`, `resid_qq()`, `hopper_plot()`
+
+* These functions now support models fitted with `conditional.x = TRUE`, the default of lavaan for
+  ordinal items with exogenous covariates. Before, they stopped with errors such as "'data' must be of a
+  vector type, was 'NULL'". `compare_fit()` supports them too.
+* For these models `resid_cor()` has a new column `kind`. The rows `"correlation"` (or `"covariance"`) are residuals
+  of two variables given the covariates; the rows `"slope"` are residuals of the slopes of a variable on
+  a covariate, which can show an omitted direct effect. The tables of other models are unchanged.
+* `hopper_plot()` and `resid_qq()` show both kinds and say so below the plot. `resid_corrplot()` shows the
+  variables without the covariates.
+* `resid_reference()` and the reference bands are still not available for these models. The error now
+  recommends to refit the model with `conditional.x = FALSE`.
+
 ### Plausible values: `plausible_values()`
 
 * New function `plausible_values()`. It draws plausible values: random draws
@@ -390,11 +403,6 @@
 * `plot_cfa()`: the arrows of regressions pointed from the outcome to the predictor. For `y ~ x` the
   arrow now points from `x` to `y`. **This changes the diagram of every model with regressions, in
   every layout.** The values, labels and tooltips were right and stay the same.
-* `resid_cor()`, `resid_corrplot()`, `resid_qq()` and `hopper_plot()` stopped with errors such as "'data'
-  must be of a vector type, was 'NULL'" for models fitted with `conditional.x = TRUE`, the default of
-  lavaan for ordinal items with exogenous covariates. These models are still not supported, but the
-  error now gives the reason and what to do: refit the model with `conditional.x = FALSE`. The help page
-  of `resid_cor()` describes what this changes.
 * `plot_cfa()`: if the groups of a model have different variables (`group: 1`, `group: 2` in the model
   syntax), the diagram of a group also showed the variables that only other groups have, as nodes
   without connections. They are no longer drawn there.

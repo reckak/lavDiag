@@ -87,6 +87,15 @@ their variance is not always 1. The reference band takes all of this into accoun
 If \code{\link[lavaan:lavResiduals]{lavaan::lavResiduals()}} reports no z-statistics, they are computed as \code{cor / se}.
 If neither \code{z} nor \code{se} is available, the function stops.
 }
+\section{Models with covariates}{
+
+For models fitted with \code{conditional.x = TRUE}, the default of lavaan for ordinal items with
+exogenous covariates, the residuals are those given the covariates, and pairs with a covariate
+show the residual of a slope, not of a correlation (see \emph{Models with covariates} in
+\code{\link[=resid_cor]{resid_cor()}}). The caption says so. No reference band is available for these models; refit
+the model with \code{conditional.x = FALSE} for one.
+}
+
 \section{Reference band}{
 
 With \code{reference = "robust"} or \code{"normal"}, vectors of all residual correlations are

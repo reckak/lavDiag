@@ -2,8 +2,9 @@
 
 ## Question
 
-`resid_cor()` and the plots of residuals do not support models fitted with `conditional.x = TRUE`
-and recommend `conditional.x = FALSE` (`dev/decisions.md`, entry 63).
+When the study was run, `resid_cor()` and the plots of residuals did not support models fitted with
+`conditional.x = TRUE` and recommended `conditional.x = FALSE` (`dev/decisions.md`, entry 63). They support them
+since entry 65; the reference bands still need `conditional.x = FALSE`.
 
 1. Does the recommendation work: are the standard errors that lavaan gives for the residuals with
    `conditional.x = FALSE` right, also for a covariate with two values, for which lavaan warns that the

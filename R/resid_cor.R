@@ -54,21 +54,32 @@
 #'
 #' \strong{Models with covariates}
 #'
-#' Models fitted with \code{conditional.x = TRUE} are not supported here, nor in
-#' \code{\link{resid_corrplot}}, \code{\link{resid_qq}}, \code{\link{hopper_plot}} and
-#' \code{\link{resid_reference}}. This is the default of lavaan for models with ordinal items
-#' and exogenous covariates, for example \code{f =~ y1 + y2 + y3} with \code{f ~ age}. Refit such
-#' a model with \code{conditional.x = FALSE}. The covariates then belong to the analyzed
-#' variables:
+#' For models with ordinal items and exogenous covariates, for example \code{f =~ y1 + y2 + y3} with
+#' \code{f ~ age}, lavaan sets \code{conditional.x = TRUE} by default. It then analyzes the other
+#' variables given the covariates, and the table has two kinds of rows, named in the column
+#' \code{kind}:
 #' \itemize{
-#'   \item The residuals include the pairs of an item and a covariate. A large one can point to
-#'         a direct effect of the covariate on the item.
-#'   \item The estimates can differ slightly from those with \code{conditional.x = TRUE}. For
-#'         ordinal items lavaan then also estimates the means and variances of the covariates.
-#'   \item For a covariate with two values, lavaan can warn that the covariance matrix of the
-#'         estimated parameters is not positive definite. The reason is that the variance of
-#'         such a covariate follows from its mean.
+#'   \item \code{"correlation"} (\code{"covariance"} for \code{type = "raw"}): two variables that are
+#'         no covariates. The residual is that of their correlation \emph{given the covariates}, that is
+#'         after the effect of the covariates has been removed.
+#'   \item \code{"slope"}: a variable and a covariate. The residual is the observed minus the
+#'         model-implied slope of the variable on the covariate, given the other covariates.
+#'         A large one can point to a direct effect of the covariate on an item. The slopes are
+#'         standardized with the observed standard deviation of the covariate and the observed standard
+#'         deviation of the variable given the covariates; for \code{type = "raw"} they are not
+#'         standardized. A slope is not a correlation and can exceed 1.
 #' }
+#' The correction for multiple testing covers both kinds of rows together. Pairs of two covariates are left out,
+#' because the model does not explain them.
+#'
+#' With \code{conditional.x = FALSE} the covariates belong to the analyzed variables, and all rows are
+#' ordinary residual correlations, without the column \code{kind}. The values differ from those
+#' above, because they are not given the covariates. The estimates can differ slightly too: for
+#' ordinal items lavaan then also estimates the means and variances of the covariates. For a
+#' covariate with two values, it can warn that the covariance matrix of the estimated parameters is
+#' not positive definite, because the variance of such a covariate follows from its mean.
+#' \code{\link{resid_reference}} and the reference bands of \code{\link{hopper_plot}} and
+#' \code{\link{resid_qq}} need \code{conditional.x = FALSE}.
 #'
 #' \strong{p-values}
 #'
@@ -117,6 +128,9 @@
 #' \itemize{
 #'   \item \code{v1}, \code{v2} – variable names in the pair
 #'   \item \code{pair} – canonical pair label \code{"v1-v2"} with alphabetical ordering via \code{pmin/pmax}
+#'   \item \code{kind} – \code{"correlation"} (\code{"covariance"} for \code{type = "raw"}) or
+#'         \code{"slope"}; only for models fitted with \code{conditional.x = TRUE}, see
+#'         \strong{Models with covariates}
 #'   \item \code{cor} – the residual: a residual correlation, or a residual
 #'         covariance for \code{type = "raw"}
 #'   \item \code{abs_cor} – absolute value of \code{cor}
@@ -146,6 +160,12 @@
 #' r <- resid_cor(fit)
 #' r[r$p_adjusted < 0.05, c("pair", "cor", "z", "p_value", "p_adjusted")]
 #' resid_cor(fit, p_adjust = "BH")      # false discovery rate instead
+#'
+#' # A covariate: slopes of the items on it, and the other residuals given the covariate
+#' fit_x <- lavaan::sem("visual =~ x1 + x2 + x3 + x4
+#'                       visual ~ ageyr",
+#'                      data = lavaan::HolzingerSwineford1939, conditional.x = TRUE)
+#' resid_cor(fit_x)
 #'
 #' # Multi-group example (group by school)
 #' fit_mg <- lavaan::cfa(

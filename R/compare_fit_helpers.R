@@ -265,11 +265,6 @@
   n_sig   <- rep(NA_integer_, length(fits))
   for (i in seq_along(fits)) {
     name <- names(fits)[i]
-    if (isTRUE(lavaan::lavInspect(fits[[i]], "options")$conditional.x)) {
-      add(name, paste0("`max_abs_resid` and `n_resid_sig` are NA, because resid_cor() does not support ",
-                       "models with conditional.x = TRUE."))
-      next
-    }
     r <- .cf_try(resid_cor(fits[[i]]))
     add(name, r$warnings)
     reason <- r$error

@@ -24,6 +24,14 @@
 #' (see *p-values* in [resid_cor()]). The band with `reference = "robust"` does not assume
 #' normal data.
 #'
+#' @section Models with covariates:
+#' For models fitted with `conditional.x = TRUE`, the default of lavaan for ordinal items with
+#' exogenous covariates, the residuals are those given the covariates, and pairs with a covariate
+#' show the residual of a standardized slope, not of a correlation (see *Models with covariates* in
+#' [resid_cor()]). The caption says so. Both kinds are ordered by size together, although their
+#' scales differ. No reference band is available for these models; refit
+#' the model with `conditional.x = FALSE` for one.
+#'
 #' @section Reference band:
 #' With `reference = "robust"` or `"normal"`, a shaded area runs from zero to the
 #' upper limit chosen by `band`, and a dashed line shows the median, both for
@@ -228,7 +236,8 @@ hopper_plot <- function(fit, title = NULL, n_max = 15, sep = "___",
   caption <- c(
     if (!is.null(ref)) .hopper_plot_caption(reference, band, level, multi_group),
     .plot_points_caption(df$significant, tab[["p_value"]], if (multi_group) tab$group,
-                         p_adjust, level)
+                         p_adjust, level),
+    .resid_conditional_caption(fit)
   )
   p <- .plot_ranked(
     df,
@@ -236,7 +245,8 @@ hopper_plot <- function(fit, title = NULL, n_max = 15, sep = "___",
                   list(.plot_ranked_line(df))),
     corrected = p_adjust != "none",
     x         = "Variable pair",
-    y         = "Absolute residual correlation",
+    y         = if (.resid_conditional(fit)) "Absolute residual correlation or slope" else
+      "Absolute residual correlation",
     colour    = "Sign"
   )
   p <- .plot_add_caption(p, if (length(caption)) paste(caption, collapse = "\n"),
