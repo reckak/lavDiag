@@ -116,25 +116,46 @@ pf_statistics <- function(reference, overall, parts) {
   out
 }
 
-# p-values of the references `post` and `ctad` for the persons with the answers y. `seeds`: named by reference.
-# Value: per reference `overall`, `low` (small distances) and `parts`; `sec`: seconds.
-pf_replicated <- function(y, par, seeds) {
-  own  <- pf_distance(y, par, common = TRUE, lik = TRUE)
-  R    <- PF_REPLICATES
-  rows <- split(seq_len(nrow(y)), (seq_len(nrow(y)) - 1L) %/% PF_TOGETHER)
-  lapply(stats::setNames(nm = names(seeds)), function(reference) {
+# p-values of the references `post` and `ctad` for the persons with the answers y. `seeds`: named by reference; R:
+# replicates per person; missing: one or both distances of pf_distance(), for the same replicates, which get the
+# missing items of the person; how: nodes, common and batch of pf_distance(). `ctad` is not defined for persons without
+# information about one of the factors; they get the p-values of `post`, which has to be the first reference then.
+# Value: per reference `overall` and `low` (small distances), one column per distance, and `parts` of the first
+# distance; `sec`: seconds.
+pf_replicated <- function(y, par, seeds, R = PF_REPLICATES, missing = "observed",
+                          how = list(nodes = pf_nodes(par), common = TRUE)) {
+  distances <- function(y, lik = FALSE) lapply(missing, function(m) {
+    do.call(pf_distance, c(list(y, par, missing = m, lik = lik && m == missing[1L]), how[names(how) != "needed"]))
+  })
+  at_least <- function(sim, own) (1 + colSums(matrix(sim, R) >= rep(own - 1e-9, each = R))) / (1 + R)
+  own   <- distances(y, lik = TRUE)
+  there <- if (anyNA(y)) !is.na(y)
+  undefined <- rowSums(pf_information(own[[1L]]$scores, par, there) == 0) > 0
+  out <- list()
+  for (reference in names(seeds)) {
     started <- proc.time()[["elapsed"]]
     set.seed(seeds[[reference]])
-    p <- lapply(rows, function(i) {
-      eta <- if (reference == "post") pf_draw(own, i, R, par) else pf_draw_ctad(own$scores[i, , drop = FALSE], R, par)
-      sim <- pf_distance(pf_answers(eta, par), par, common = TRUE)
-      at_least <- function(sim, own) (1 + colSums(matrix(sim, R) >= rep(own - 1e-9, each = R))) / (1 + R)
-      cbind(at_least(sim$d2, own$d2[i]), at_least(-sim$d2, -own$d2[i]),
-            vapply(seq_len(ncol(eta)), function(s) at_least(sim$parts[, s], own$parts[i, s]), numeric(length(i))))
+    rows <- if (reference == "post") seq_len(nrow(y)) else which(!undefined)
+    p <- lapply(split(rows, (seq_along(rows) - 1L) %/% PF_TOGETHER), function(i) {
+      eta <- if (reference == "post") pf_draw(own[[1L]], i, R, par, how$common) else {
+        pf_draw_ctad(own[[1L]]$scores[i, , drop = FALSE], R, par, there[i, , drop = FALSE])
+      }
+      sim <- pf_answers(eta, par)
+      if (!is.null(there)) sim[!there[rep(i, each = R), ]] <- NA
+      sim <- distances(sim)
+      over <- function(p_of) matrix(unlist(Map(p_of, sim, own)), length(i))            # persons x distances
+      list(overall = over(function(sim, own) at_least(sim$d2, own$d2[i])),
+           low = over(function(sim, own) at_least(-sim$d2, -own$d2[i])),
+           parts = matrix(at_least(sim[[1L]]$parts, own[[1L]]$parts[i, ]), length(i)))
     })
-    p <- do.call(rbind, p)
-    list(overall = p[, 1L], low = p[, 2L], parts = p[, -(1:2), drop = FALSE], sec = proc.time()[["elapsed"]] - started)
-  })
+    p <- do.call(Map, c(list(f = rbind), unname(p)))
+    if (length(rows) < nrow(y)) p <- Map(function(all, some) {
+      all[rows, ] <- some
+      all
+    }, out$post[names(p)], p)
+    out[[reference]] <- c(p, sec = proc.time()[["elapsed"]] - started)
+  }
+  out
 }
 
 # Tables ------------------------------------------------------------------------------

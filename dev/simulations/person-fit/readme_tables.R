@@ -10,6 +10,7 @@
 # "Designs" are the 26 cells with ordinal or mixed items; means are unweighted means over the designs.
 
 source(file.path("dev", "simulations", "person-fit", "common.R"))
+source(file.path(PF_DIR, "readme_functions.R"))
 if (!nzchar(Sys.getenv("SIM_OUT"))) Sys.setenv(SIM_OUT = "results_part1")
 dir   <- pf_out_dir()
 read  <- function(name) utils::read.csv(file.path(dir, paste0(name, ".csv")))
@@ -20,6 +21,7 @@ rules     <- read("rules")
 chunks    <- read("chunks")
 
 cells   <- pf_cells()
+cells   <- cells[cells$part == 1L, ]
 designs <- cells[cells$type != "cont", ]
 types   <- unique(designs$type)
 REFS    <- c("chisq", "pop", "scaled", "post", "ctad")
@@ -36,27 +38,6 @@ own$near_limit <- own$near_limit %in% TRUE               # NA in a trial with on
 ordinal <- own[own$type != "cont", ]
 found   <- power[power$statistic == "overall", ]
 away    <- found[found$type != "cont", ]
-
-# Format ------------------------------------------------------------------------------
-
-# .054 instead of 0.054, with a sign for differences; empty if there is no number
-num <- function(x, digits = 3L, sign = FALSE) {
-  text <- sprintf(paste0(if (sign) "%+." else "%.", digits, "f"), round(x, digits) + 0)
-  ifelse(is.na(x), "", sub("^([+-]?)0\\.", "\\1.", text))
-}
-in_brackets <- function(x, y, ...) paste0(num(x, ...), ifelse(is.na(x) | is.na(y), "", paste0(" (", num(y), ")")))
-code  <- function(x) paste0("`", x, "`")
-md <- function(x) {
-  x[] <- lapply(x, as.character)                         # otherwise apply() pads whole numbers with spaces
-  c(paste0("| ", paste(names(x), collapse = " | "), " |"), paste0("|", strrep("---|", ncol(x))),
-    apply(x, 1L, function(r) paste0("| ", paste(r, collapse = " | "), " |")))
-}
-# Data frame of a column of names and the columns of a matrix of texts
-framed <- function(first, name, cells) {
-  out <- data.frame(first, cells, check.names = FALSE, row.names = NULL)
-  names(out)[seq_along(name)] <- name
-  out
-}
 
 # Look-up -----------------------------------------------------------------------------
 
@@ -209,29 +190,7 @@ colnames(cont) <- code(rows)
 tables$cont <- md(framed(data.frame(code(PF_MAIN), num(value(own, "rate", id, "chisq"))), c("Model", "Follow the model"),
                          cbind(cont, "`random`, `lz`" = num(value(found, "power", id, "lz", "random")))))
 
-# README.md ---------------------------------------------------------------------------
-
-file <- file.path(dirname(dir), "README.md")
-text <- if (file.exists(file)) readLines(file, encoding = "UTF-8") else character()
-written <- character()
-for (k in names(tables)) {
-  from <- which(text == paste0("<!-- readme_tables: ", k, " -->"))
-  to   <- which(text == paste0("<!-- end ", k, " -->"))
-  if (!length(from) && !length(to)) {
-    cat("\nTable `", k, "` has no place in README.md:\n\n", sep = "")
-    writeLines(tables[[k]])
-    next
-  }
-  if (length(from) != 1L || length(to) != 1L || to < from) stop("The comments of the table '", k, "' are not a pair.", call. = FALSE)
-  text    <- c(text[seq_len(from)], "", tables[[k]], "", text[to:length(text)])
-  written <- c(written, k)
-}
-if (length(written)) {
-  con <- file(file, "wb")
-  writeLines(text, con, useBytes = TRUE)
-  close(con)
-  cat("\nTables written to README.md:", toString(written), "\n")
-}
+write_tables(tables, file.path(dirname(dir), "README.md"))
 
 # Numbers for the text ----------------------------------------------------------------
 

@@ -257,7 +257,7 @@ All checks of section 3 passed.
    PASS  one12   p-values of `post`: RMS difference 0.0361, expected from the number of replicates 0.0341, mean difference 0.0040; share <= .05: 0.043 and 0.033
     INFO  one12: p of `post` 0.035928 0.237525 0.275449 0.952096 | `ctad` 0.053892 0.221557 0.273453 0.950100
    PASS  one12   draws of `ctad`, 6 persons: means within 2.0 standard errors of the formula, covariances within 2.1%
-   PASS  one12   `scaled` with EBM scores (10000 simulated persons, 14 s) instead of posterior means: RMS difference of p 0.0004, largest 0.0023; other decision for 0 of 300 persons and 0.0004 of the simulated ones
+   PASS  one12   `scaled` with EBM scores (10000 simulated persons, 20 s) instead of posterior means: RMS difference of p 0.0004, largest 0.0023; other decision for 0 of 300 persons and 0.0004 of the simulated ones
     INFO  one12: p of `scaled` 0.053795 0.236776 0.285571 0.952605 | with EBM scores 0.053895 0.236876 0.285371 0.952305
     INFO  three12: loadings 0.541376 0.578006 0.728569 0.814062 | p (chi-square) 0.861771 0.085805 0.666852 0.442531
    PASS  three12 posterior means: plausible_values() - pf_distance() in standard errors: mean -0.04, SD 0.99; pf_draw(): 0.06, 1.02
@@ -266,7 +266,7 @@ All checks of section 3 passed.
    PASS  three12 p-values of `post`: RMS difference 0.0333, expected from the number of replicates 0.0331, mean difference 0.0055; share <= .05: 0.057 and 0.070
     INFO  three12: p of `post` 0.946108 0.057884 0.760479 0.477046 | `ctad` 0.926148 0.065868 0.714571 0.467066
    PASS  three12 draws of `ctad`, 6 persons: means within 2.4 standard errors of the formula, covariances within 1.9%
-   PASS  three12 `scaled` with EBM scores (4000 simulated persons, 16 s) instead of posterior means: RMS difference of p 0.0005, largest 0.0027; other decision for 0 of 300 persons and 0.0000 of the simulated ones
+   PASS  three12 `scaled` with EBM scores (4000 simulated persons, 24 s) instead of posterior means: RMS difference of p 0.0005, largest 0.0027; other decision for 0 of 300 persons and 0.0000 of the simulated ones
     INFO  three12: p of `scaled` 0.928768 0.049238 0.712322 0.481880 | with EBM scores 0.929518 0.049988 0.712572 0.481880
 
 All checks of section 4 passed.
@@ -317,3 +317,176 @@ All checks of section 5 passed.
    PASS  chunks.csv: 58 chunks, those of a subdirectory too
 
 All checks of section 6 passed.
+
+7. Cells and seeds of parts 2 to 4; part 1 is unchanged
+   PASS  205 cells; by block (2a, 2b, 2c, 2d, 3, 4): cells 42, 51, 24, 16, 48, 24; ordinal or mixed 30, 34, 12, 11, 24, 8; fitted again 4, 16, 24, 0, 0, 0; datasets 8000, 6300, 2400, 1600, 9600, 2400, as in design_checks.log
+   PASS  different ids of letters, digits and _, different designs; 44 cells with refits, 30 ordinal or mixed ones in 2a
+   PASS  ids such as p2_one12_ord5_N1000_random10, p2_one12_ord5_N300_none, p3_three12_cont_N300_random10_mcar15, p3_one12_ord5_N1000_none_mar, p4_one12_cont_t5
+   PASS  part 1: the 31 cells and their numbers are those of results_part1/level.csv
+   PASS  seeds of part 1 as before; 121200 seeds of analyses and 41800 of data, all different, also from part 1
+   PASS  pf_exact_cell() for p1_one06_ord3 against results_part1/: 64 rates of level.csv, largest difference 1e-16; 220 of power.csv, 2e-15
+   PASS  chunk_plan.R: 205 jobs with SIM_CHUNK = 300
+   PASS  chunk_plan.R refuses more jobs than GitHub allows
+
+All checks of section 7 passed.
+
+8. Data of parts 2 to 4
+   PASS  one12: the same factor values and latent responses for cont, ord2, ord3, ord5, ord5s, mixed
+   PASS  one12 ord5: 10% deviating persons are the first 100, all others as without them (random, half, midpoint, reversed, straight_rev, extreme, agree_rev)
+   PASS  one12: 50, 100, 200 and 300 persons with `random` or `half`; those of a smaller share are part of the larger one
+   PASS  one12: random answers to continuous items lie in the intervals of the categories chosen with ord5
+   PASS  three12: the same factor values and latent responses for cont, ord2, ord3, ord5, ord5s, mixed
+   PASS  three12 ord5: 10% deviating persons are the first 100, all others as without them (random, half, midpoint, reversed, straight_rev, extreme, agree_rev, one_factor)
+   PASS  three12: 50, 100, 200 and 300 persons with `random` or `half`; those of a smaller share are part of the larger one
+   PASS  three12: random answers to continuous items lie in the intervals of the categories chosen with ord5
+   PASS  complete data as in part 2, 20 datasets of 8 cells; what is missing with mcar15 is missing with mcar30; mcar does not depend on items or persons
+   PASS  mcar15 and mcar30: shares 0.1499 0.3004, largest z of 16 1.28
+   PASS  mar: items 1 and 2 are always answered; share of missing answers by the answer to item 1 0.097 0.101 0.249 0.398 0.399 (one12.ord5.none), largest z of 40 1.48
+   Violations, 100 datasets with 1000 persons
+   PASS  one12   t5           item 1: mean -0.005, variance 1.014, skewness -0.14; distance from the distribution times sqrt(n) at most 1.56, correlations at most 0.008; the order of the normal errors is kept
+   PASS  one12   skew_errors  item 1: mean -0.004, variance 0.996, skewness 1.41; distance from the distribution times sqrt(n) at most 1.56, correlations at most 0.008; the order of the normal errors is kept
+   PASS  one12   skew_factors: mean 0.001, variance 1.000, skewness 1.42; distance times sqrt(n) at most 0.81; errors as in part 2, ord5 from the same latent responses
+   PASS  one12   wrong_model   RMSEA 0.067, CFI 0.951; in design_checks.log 0.068, 0.950; ord5 from the same latent responses
+   PASS  one12   all_agree_rev RMSEA 0.063, CFI 0.953; in design_checks.log 0.063, 0.952; ord5 from the same latent responses
+   PASS  one12   all_agree_rev: the values are those of part 2, shifted by .2 times the style, up and down in turn; style: mean -0.004, SD 0.998
+   PASS  one12   all_extreme: shares of the categories, also in proportion to the style, largest z 2.72; end categories 0.014 0.244 0.586 of the answers below -1.5, between and above 1.5 SD; same categories with cont, values within them 1.31, 1.55
+   PASS  one12   ord5_as_cont, ord5s_as_cont: the answers of part 2
+   PASS  three12 t5           item 1: mean -0.001, variance 0.995, skewness 0.03; distance from the distribution times sqrt(n) at most 1.08, correlations at most 0.008; the order of the normal errors is kept
+   PASS  three12 skew_errors  item 1: mean -0.000, variance 1.000, skewness 1.40; distance from the distribution times sqrt(n) at most 1.08, correlations at most 0.008; the order of the normal errors is kept
+   PASS  three12 skew_factors: mean 0.008, variance 1.015, skewness 1.41; distance times sqrt(n) at most 1.40; errors as in part 2, ord5 from the same latent responses; correlations 0.278 0.273 0.278
+   PASS  three12 wrong_model   RMSEA 0.065, CFI 0.936; in design_checks.log 0.065, 0.935; ord5 from the same latent responses
+   PASS  three12 all_agree_rev RMSEA 0.062, CFI 0.926; in design_checks.log 0.062, 0.927; ord5 from the same latent responses
+   PASS  three12 all_agree_rev: the values are those of part 2, shifted by .2 times the style, up and down in turn; style: mean -0.004, SD 1.001
+   PASS  three12 all_extreme: shares of the categories, also in proportion to the style, largest z 3.17; end categories 0.014 0.245 0.582 of the answers below -1.5, between and above 1.5 SD; same categories with cont, values within them 1.72, 1.48
+   PASS  three12   ord5_as_cont, ord5s_as_cont: the answers of part 2
+
+All checks of section 8 passed.
+
+9. One dataset with missing answers against a plain calculation person by person
+   PASS  p3_three12_ord5_N300_random10_mcar30: estimates as with the default WLSMV of lavaan
+   PASS     p of `chisq`, all items, against lavPredict(mdist = TRUE): RMS difference 0.0072, error of lavaan 0.0072
+   PASS     distance over all      items, 36 persons, 2000 simulated ones: largest difference of p for `chisq` 7.3e-07, `pop` 0.0000, `scaled` 0.0005 (a rank is 0.0005); 0 persons and 0 simulated ones without a degree of freedom
+   PASS     distance over answered items, 36 persons, 2000 simulated ones: largest difference of p for `chisq` 1.4e-06, `pop` 0.0000, `scaled` 0.0005 (a rank is 0.0005); 2 persons and 104 simulated ones without a degree of freedom
+   PASS     12 persons without any item of a factor; no p-value is missing
+   PASS     `post`, distance over all      items: 18 persons, 200 plain replicates: z of the difference of p: mean -0.28, root mean square 1.04, largest 2.10
+   PASS     `post`, distance over answered items: 18 persons, 200 plain replicates: z of the difference of p: mean -0.21, root mean square 1.00, largest 2.00
+   PASS     `ctad`, distance over all      items: 6 persons, 200 plain replicates: z of the difference of p: mean 0.85, root mean square 1.10, largest 2.00; 12 persons get `post`
+   PASS     `ctad`, distance over answered items: 6 persons, 200 plain replicates: z of the difference of p: mean 0.51, root mean square 0.90, largest 2.00; 12 persons get `post`
+   PASS     counts by group, steps of .001 and corrections agree with the p-values of the persons
+   PASS  p3_one12_ord5_N300_none_mar: estimates as with the default WLSMV of lavaan
+   PASS     p of `chisq`, all items, against lavPredict(mdist = TRUE): RMS difference 0.0074, error of lavaan 0.0073
+   PASS     distance over all      items, 36 persons, 2000 simulated ones: largest difference of p for `chisq` 4.9e-07, `pop` 0.0000, `scaled` 0.0005 (a rank is 0.0005); 0 persons and 0 simulated ones without a degree of freedom
+   PASS     distance over answered items, 36 persons, 2000 simulated ones: largest difference of p for `chisq` 4.9e-07, `pop` 0.0000, `scaled` 0.0000 (a rank is 0.0005); 2 persons and 106 simulated ones without a degree of freedom
+   PASS     1 persons without any item of a factor; no p-value is missing
+   PASS     `post`, distance over all      items: 18 persons, 200 plain replicates: z of the difference of p: mean -0.20, root mean square 1.02, largest 2.17
+   PASS     `post`, distance over answered items: 18 persons, 200 plain replicates: z of the difference of p: mean -0.29, root mean square 0.97, largest 2.17
+   PASS     `ctad`, distance over all      items: 17 persons, 200 plain replicates: z of the difference of p: mean -0.05, root mean square 0.99, largest 1.99; 1 persons get `post`
+   PASS     `ctad`, distance over answered items: 17 persons, 200 plain replicates: z of the difference of p: mean -0.10, root mean square 0.88, largest 1.78; 1 persons get `post`
+   PASS     counts by group, steps of .001 and corrections agree with the p-values of the persons
+   PASS  p3_three12_cont_N300_none_mcar30: p against lavPredict() with the answered items, largest difference 5.0e-07; 10 persons without any item of a factor by formula
+   PASS  p3_one12_cont_N300_random10_mar: p against lavPredict() with the answered items, largest difference 5.0e-07; 0 persons without any item of a factor by formula
+
+All checks of section 9 passed.
+
+10. With the population parameters instead of the estimates: the level of part 1
+   PASS  three12 ord3, 24 datasets with 1000 persons, 25 tests: share with p <= .05, `chisq` 0.003; `pop` 0.049; `scaled` 0.051; `post` 0.044; `ctad` 0.063
+    INFO  chisq  0.0032, part 1 0.0030, z 0.40
+    INFO  pop    0.0492, part 1 0.0511, z -1.08
+    INFO  scaled 0.0510, part 1 0.0516, z -0.36
+    INFO  post   0.0443, part 1 0.0451, z -0.50
+    INFO  ctad   0.0625, part 1 0.0632, z -0.36
+    INFO  all 25: z mean -1.08, SD 0.65, largest 1.86
+   PASS  425 rates at .01 and by group of factor values, distance and score: z mean -0.46, SD 0.69, largest 2.10
+   PASS  unusually small distances: 0.000 0.050 0.049 0.047 0.040, part 1 0.000 0.050 0.051 0.047 0.041
+   PASS  p2_three12_cont_N1000_none: SD of the mean score by formula 0.7062, 200000 simulated persons 0.7070
+   PASS  p3_three12_cont_N1000_none_mcar30: SD of the mean score by formula 0.6766, 200000 simulated persons 0.6771
+
+All checks of section 10 passed.
+
+11. Grids chosen from the estimates against finer ones: root mean square and largest differences, 1000 simulated persons
+   PASS  p2_three12_ord2_N300_none, dataset 24: full grid, 30 nodes: distance 5e-06 (4e-05), scores 4e-06; with 21 nodes 7e-04 (7e-03), 6e-04
+   PASS  p2_three12_ord2_N300_none, dataset 34: common factor, 51 nodes: distance 2e-06 (9e-06), scores 3e-06; with 21 nodes 4e-03 (2e-02), 7e-03
+   PASS  p2_three12_ord2_N300_none, dataset 21: full grid, 26 nodes: distance 5e-06 (4e-05), scores 3e-06; with 21 nodes 2e-04 (1e-03), 9e-05
+   PASS  p2_three12_ord3_N300_random10, dataset 7: full grid, 21 nodes: distance 3e-06 (3e-05), scores 4e-06; with 21 nodes 3e-06 (3e-05), 4e-06
+   PASS  p2_three12_ord5_N300_random10, dataset 83: common factor, 53 nodes: distance 7e-06 (2e-04), scores 1e-05; with 21 nodes 1e-03 (7e-03), 2e-03
+   PASS  p2_three24_ord5_N300_none, dataset 1: common factor, 24 nodes: distance 6e-05 (2e-03), scores 3e-05; with 21 nodes 2e-04 (2e-03), 2e-04
+   PASS  p3_three12_ord5_N300_random10_mcar30, dataset 83: full grid, 30 nodes: distance 4e-06 (8e-05), scores 8e-06; with 21 nodes 6e-04 (3e-03), 8e-04
+   PASS  p3_three12_ord5_N300_random10_mcar30, dataset 83, all items: full grid, 30 nodes: distance 6e-06 (1e-04), scores 8e-06; with 21 nodes 8e-04 (3e-03), 8e-04
+   PASS  p3_three12_ord5_N300_random10_mcar30, dataset 96: common factor, 260 nodes: distance 8e-07 (5e-06), scores 1e-06; with 21 nodes 1e-01 (9e-01), 5e-02
+   PASS  p3_three12_ord5_N300_random10_mcar30, dataset 96, all items: common factor, 260 nodes: distance 9e-07 (1e-05), scores 1e-06; with 21 nodes 1e-01 (9e-01), 5e-02
+   PASS  one12 ord5 with a residual variance of .01: 73 nodes: distance 1e-05, scores 2e-05
+   pf_draw(): the grid of all three factors against the common factor, and against the posterior distribution
+   PASS  correlations 0.50 0.30 0.30, common factor: 10 persons, 20000 draws: means within 2.4 and covariances within 4.0 standard errors of the posterior
+   PASS  correlations 0.50 0.30 0.30, full grid: 10 persons, 20000 draws: means within 2.6 and covariances within 2.1 standard errors of the posterior
+   PASS  p-values of `post` with both, 40 persons, 4000 replicates: z of the difference SD 0.91, largest 2.18; `ctad`, whose draws are the same: largest difference 0.0000
+   PASS  correlations 0.43 0.35 0.12, full grid: 10 persons, 20000 draws: means within 3.4 and covariances within 2.7 standard errors of the posterior
+
+All checks of section 11 passed.
+
+12. Fitting again against a plain loop
+   PASS  p2_one12_cont_N1000_random20, dataset 1, p01: 3 refits, 149 persons removed, changed 0.005; p-values and errors of the loadings as with lavaan
+   PASS  p2_one12_cont_N1000_random20, dataset 1, bh : 3 refits, 131 persons removed, changed 0.009; p-values and errors of the loadings as with lavaan
+   PASS  p2_three12_cont_N1000_half30, dataset 2, p01: 3 refits, 73 persons removed, changed 0.005; p-values and errors of the loadings as with lavaan
+   PASS  p2_three12_cont_N1000_half30, dataset 2, bh : 1 refits, 4 persons removed, changed 0.006; p-values and errors of the loadings as with lavaan
+   PASS  p2_one12_cont_N1000_none, dataset 3, p01: 1 refits, 6 persons removed, changed 0.001; p-values and errors of the loadings as with lavaan
+   PASS  p2_one12_cont_N1000_none, dataset 3, bh : 0 refits, 0 persons removed, changed 0.000; p-values and errors of the loadings as with lavaan
+   PASS  p2_three12_ord5_N1000_random20, dataset 1, p01 pop    3 refits, 136 persons removed; same p-values, also of `post` and `ctad` with the last estimates
+   PASS  p2_three12_ord5_N1000_random20, dataset 1, p01 scaled 3 refits, 137 persons removed; same p-values
+   PASS  p2_three12_ord5_N1000_random20, dataset 1, bh  pop    2 refits, 89 persons removed; same p-values, also of `post` and `ctad` with the last estimates
+   PASS  p2_three12_ord5_N1000_random20, dataset 1, bh  scaled 3 refits, 112 persons removed; same p-values
+   PASS  a category that only removed persons chose: 4 versions failed (missing category: y1), the first analysis is kept
+   PASS  a category that nobody chose: not analysed, missing category
+   PASS  an item that is the mean of the others: not converged
+   PASS  p2_three12_ord2_N300_none, dataset 50: improper solution, smallest residual variance -0.021, smallest eigenvalue of the factors 0.596
+   PASS  flags that change in every round: stopped after 10 refits
+   PASS  nobody flagged: no refit; an error in a later round is recorded
+
+All checks of section 12 passed.
+
+13. Parts 2 to 4: chunks, processes and batches
+   PASS  p3_three12_ord5_N300_random10_mcar15: datasets 9 to 11 in one chunk with 1 process and in two chunks with 2
+   PASS     the steps of .001 hold every person, for every test and status
+   PASS     p-values of all persons are stored up to dataset 10
+   PASS     dataset 10 in this process with batches of 777 patterns
+   PASS     a chunk that exists is not computed again
+   PASS  p2_three12_cont_N1000_agree_rev10: datasets 9 to 11 in one chunk with 1 process and in two chunks with 2
+   PASS     the steps of .001 hold every person, for every test and status
+   PASS     p-values of all persons are stored up to dataset 10
+   PASS     dataset 10 in this process with batches of 777 patterns
+   PASS     a chunk that exists is not computed again
+   PASS  p2_one24_cont_N1000_random10: steps of .001 with p-values down to 3e-14: every person is counted, for every status
+   PASS  datasets that the cell does not have are refused
+
+All checks of section 13 passed.
+
+14. summarise.R for parts 2 to 4 against a calculation by hand from invented persons
+   PASS  cells.csv: 205 cells, 950 of 1025 datasets analysed, one cell without any; largest difference 5e-14
+   PASS  level.csv: 1252 rows, rates by group, standard errors, largest deviation, kept (222) and near a limit (893); largest difference 5e-16
+   PASS  power.csv: 813 rows, also at the same level with the jackknife that leaves out one dataset at a time; largest difference 5e-16
+   PASS  corrected.csv: 3060 rows, largest difference 5e-16
+   PASS  refit.csv: 44 cells, 220 rows, 78 failures; compared on the datasets that all versions finished; largest difference 4e-15
+   PASS  paired.csv: 572 rows, largest difference 5e-16
+   PASS  rule 2: 30 cells for the level (kept in 9, 7, 8, 9, 5), 57 for the power; means as from the tables
+   PASS  rule 4: 34 continuous cells, ordinal items from part 1, none there for `post`
+   PASS  rule 5: gain, highest rate, decision and errors of the loadings for four references and two versions
+   PASS  rule 6: 8 continuous and 8 ordinal cells
+   PASS  rules 7 and 8: rates of 15 cells with other violations and 8 with styles
+   PASS  a trial with fewer datasets is marked as preliminary
+   PASS  readme_tables_2to4.R: `kinds2` from the persons, 8 kinds, 96 numbers as printed
+   PASS     `refit_cont` and `refit_ordinal`, 11 rows each; without a proposal of rule 2 the reference that keeps the level in most cells is used
+   PASS     the text around the tables stays; a trial and a cell without any dataset are noted
+   The decisions, with numbers for every outcome
+   PASS  rule 2: no proposal if the best reference keeps the level in 22 cells, one with 23
+   PASS     three cells behind the best one is too far; .10 less power is too little, .02 less is enough
+   PASS     then the smallest deviation, and if it is equal the fastest one, among all three or two of them
+   PASS  rule 4: Holm, Benjamini-Hochberg, none; undecided only if a missing number decides
+   PASS  rule 5: passes, too little gain, too many wrongly flagged in one cell
+   PASS  rule 6: the distance of lavaan unless the other one keeps the level in two cells more
+   PASS     below six cells the better one of `post` and `ctad`, if equal the one with the smaller deviation
+   PASS  the whole chain if `scaled` wins: no correction, version bh offered, distance of lavaan with `scaled`, warnings of rule 7
+   Real datasets with few simulated persons
+   PASS  4 cells with 3 datasets: the same tables from one and from two chunks per cell
+   PASS  a missing dataset is refused
+   PASS  chunks of part 1 and of parts 2 to 4 in one directory are refused
+
+All checks of section 14 passed.

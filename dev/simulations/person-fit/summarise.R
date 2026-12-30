@@ -1,13 +1,16 @@
-# Summary tables of part 1 (README.md) from the chunks of run_chunk.R.
+# Summary tables (README.md) from the chunks of run_chunk.R, of part 1 or of parts 2 to 4, never both in one directory.
 #
 #   SIM_OUT=results Rscript dev/simulations/person-fit/summarise.R
 #
-# Reads all .rds files in <SIM_OUT>/chunks and its subdirectories. Stops if a block of a cell is missing or occurs
-# twice, or if the chunks differ in the versions of lavaan or mgcv, the code or `few`. Cells without any chunk are
-# left out. With fewer blocks than planned, SIM_DATASETS has to be that of chunk_plan.R. Needs base R only.
+# Reads all .rds files in <SIM_OUT>/chunks and its subdirectories. "Blocks" are the blocks of part 1 and the datasets of
+# parts 2 to 4. Stops if a block of a cell is missing or occurs twice, or if the chunks differ in the versions of lavaan
+# or mgcv, the code or `few`. Cells without any chunk are left out. With fewer blocks than planned, SIM_DATASETS has to
+# be that of chunk_plan.R. Needs base R only.
 #
-# Writes to <SIM_OUT>:
+# Writes to <SIM_OUT>, for all parts:
 #   chunks.csv     one row per chunk: blocks, seconds per block, versions, operating system
+#
+# Part 1:
 #   level.csv      persons who follow the model, one row per cell and test: share with p <= .05 (`rate`) and its standard
 #                  error, by group of factor values (trait_1 to trait_6), of their squared distance (distance_1 to _4,
 #                  several factors) and of the estimated score (score_1 to _6); share with p <= .01 and with an unusually
@@ -21,21 +24,50 @@
 # The persons of the six groups of factor values are weighted by the shares of the groups in the population, divided by
 # their number in the group. Rates are ratios of sums over the blocks; their standard errors come from the variation
 # between the blocks, exact cells have none.
+#
+# Parts 2 to 4. A test is a reference, a statistic, a distance (`answered` or `all` items) and a version (`none`: the
+# first fit, `p01` and `bh`: after fitting again). Rates are shares of all persons of the analysed datasets, of a version
+# only of those in which it finished; their standard errors come from the variation between the datasets:
+#   cells.csv      one row per cell: datasets planned, analysed and lost by reason, grids, persons without any item of a
+#                  factor, calls of mgcv and those with a warning, errors of the loadings, seconds per dataset by step
+#   level.csv      persons who follow the model, one row per cell and test: as in part 1, also by the number of missing
+#                  answers (missing_1 to _3: 0, 1-2, 3 or more) and the strength of the style (style_1 to _5); `kept` also
+#                  in the groups by missing answers
+#   power.csv      persons who deviate, one row per cell and test; power_same: at the cut-off at which .05 of the others are
+#                  flagged, found from the p-values of all datasets in steps of .001, standard error by the jackknife
+#   corrected.csv  corrections over persons: share found, share of wrongly flagged among the flagged and among those who
+#                  follow the model, share of datasets with a wrongly flagged person
+#   refit.csv      fitting again: rates and errors of the loadings before and after, on the datasets in which all
+#                  references and versions finished; refits, shares of datasets without a refit, with ten, and with
+#                  ten without having settled
+#   paired.csv     every other reference minus `scaled`, for the same persons
+#   rules.csv      rules 2 and 4 to 8; also printed
 
 source(file.path("dev", "simulations", "person-fit", "common.R"))
+source(file.path(PF_DIR, "summary_functions.R"))
 out_dir <- pf_out_dir()
-options(width = 150)
+options(width = 170)
 
 # Chunks ------------------------------------------------------------------------------
 
 files <- list.files(file.path(out_dir, "chunks"), pattern = "\\.rds$", recursive = TRUE)
 if (!length(files)) stop("No chunks in ", file.path(out_dir, "chunks"), ".", call. = FALSE)
-chunks <- lapply(stats::setNames(nm = files), function(f) readRDS(file.path(out_dir, "chunks", f)))
+read_chunk <- function(f) readRDS(file.path(out_dir, "chunks", f))
+# The datasets of parts 2 to 4 would take several GB together, so they are read again cell by cell
+chunks <- lapply(stats::setNames(nm = files), function(f) {
+  x <- read_chunk(f)
+  if (x$cell$part > 1L) x$blocks <- lapply(x$blocks, `[`, c("block", "sec"))
+  x
+})
+first  <- vapply(chunks, function(x) x$cell$part == 1L, NA)
+if (any(first) && !all(first)) stop("Chunks of part 1 and of parts 2 to 4 are in one directory.", call. = FALSE)
 cells  <- pf_cells()
+cells  <- cells[(cells$part == 1L) == first[1L], ]
 id     <- vapply(chunks, function(x) x$cell$id, "")
 for (f in files) {
   x <- chunks[[f]]
-  if (!isTRUE(all.equal(x$cell, cells[match(x$cell$id, cells$id), ], check.attributes = FALSE))) {
+  # Chunks from before parts 2 to 4 were added lack the columns that only these use
+  if (!isTRUE(all.equal(x$cell, cells[match(x$cell$id, cells$id), names(x$cell)], check.attributes = FALSE))) {
     stop(f, " does not belong to a cell of pf_cells().", call. = FALSE)
   }
   if (!identical(vapply(x$blocks, `[[`, 0L, "block"), x$from:x$to)) {
@@ -55,6 +87,7 @@ same("SIM_FEW", function(x) x$few)
 
 cells  <- cells[cells$id %in% id, ]
 wanted <- pmin(cells$blocks, pf_env_int("SIM_DATASETS", 300L))
+in_order <- function(x) x[order(vapply(x, `[[`, 0L, "block"))]
 blocks <- lapply(stats::setNames(seq_along(cells$id), cells$id), function(i) {
   x      <- unlist(lapply(unname(chunks[id == cells$id[i]]), `[[`, "blocks"), recursive = FALSE)
   number <- vapply(x, `[[`, 0L, "block")
@@ -63,7 +96,7 @@ blocks <- lapply(stats::setNames(seq_along(cells$id), cells$id), function(i) {
   }
   absent <- setdiff(seq_len(wanted[i]), number)
   if (length(absent)) stop(cells$id[i], ": blocks ", toString(absent), " are missing.", call. = FALSE)
-  x[order(number)]
+  in_order(x)
 })
 write_table <- function(x, name) utils::write.csv(x, file.path(out_dir, name), row.names = FALSE)
 write_table(do.call(rbind, lapply(chunks, function(x) {
@@ -73,16 +106,34 @@ write_table(do.call(rbind, lapply(chunks, function(x) {
              R_version = x$platform$R, os = x$platform$os)
 })), "chunks.csv")
 
-# Rates -------------------------------------------------------------------------------
+# Parts 2 to 4 ------------------------------------------------------------------------
 
-# Ratio of the sums of x and n over the blocks and its standard error: linearized, the ratio changes by the sum of
-# x - rate n divided by the sum of n
-ratio <- function(x, n) {
-  if (anyNA(x) || sum(n) == 0) return(c(NA_real_, NA_real_))
-  rate <- sum(x) / sum(n)
-  k    <- length(x)
-  c(rate, if (k > 1L) sqrt(k / (k - 1) * sum((x - rate * n)^2)) / sum(n) else NA)
+if (!first[1L]) {
+  tables <- lapply(seq_along(cells$id), function(i) {
+    cell <- cells[i, ]
+    all  <- in_order(unlist(lapply(files[id == cell$id], function(f) read_chunk(f)$blocks), recursive = FALSE))
+    ok   <- all[vapply(all, `[[`, "", "status") == "ok"]
+    out  <- list(cells = cell_table(cell, all, wanted[i]))
+    if (!length(ok)) return(out)
+    s <- stack_datasets(ok)
+    c(out, list(level = level_table(cell, s), power = power_table(cell, s), corrected = corrected_table(cell, s),
+                refit = refit_table(cell, s, ok), paired = paired_table(cell, s)))
+  })
+  names_of <- c("cells", "level", "power", "corrected", "refit", "paired")
+  tables   <- lapply(stats::setNames(nm = names_of), function(name) {
+    x <- do.call(rbind, lapply(tables, `[[`, name))
+    if (!is.null(x)) rownames(x) <- NULL
+    x
+  })
+  for (name in names_of) if (!is.null(tables[[name]])) write_table(tables[[name]], paste0(name, ".csv"))
+  cat(nrow(cells), "of the 205 cells of parts 2 to 4;", sum(tables$cells$analysed), "of", sum(tables$cells$planned),
+      "datasets analysed\n")
+  part1 <- file.path(PF_DIR, "results_part1", "rules.csv")
+  write_table(rules_2to4(tables, utils::read.csv(part1)), "rules.csv")
+  quit(save = "no")
 }
+
+# Part 1: rates -----------------------------------------------------------------------
 
 # Sums of one column of the tables `what` of all blocks as an array: ... x block; empty groups are 0
 cube <- function(x, what, column, by) {
@@ -98,7 +149,6 @@ test_columns <- function(cell, test) {
   part <- strsplit(test, " ")[[1L]]
   data.frame(cell = cell$id, model = cell$model, type = cell$type, reference = part[1L], statistic = part[2L])
 }
-number <- function(name, n) paste0(name, "_", seq_len(n))
 
 level <- do.call(rbind, lapply(cells$id, function(i) {
   cell <- cells[cells$id == i, ]
@@ -118,18 +168,13 @@ level <- do.call(rbind, lapply(cells$id, function(i) {
     rate    <- overall("p05", "all 1")
     # The rates that decide: overall, the four groups between -2 and 2, the three below the 95% quantile of the distance
     decides <- cbind(rate, trait[, 2:5], if (several) distance[, 1:3])
-    lower   <- c(0.04, rep(0.025, ncol(decides) - 1L))
-    upper   <- c(0.06, rep(0.075, ncol(decides) - 1L))
-    inside  <- decides[1L, ] >= lower - 1e-9 & decides[1L, ] <= upper + 1e-9
-    close   <- pmin(abs(decides[1L, ] - lower), abs(decides[1L, ] - upper)) <= 2 * decides[2L, ]
-    kept    <- all(inside)
-    # If the level is kept, one rate close to its limit makes this uncertain; if not, all rates outside have to be close
-    near    <- !cell$exact && if (kept) any(close) else all(close[!inside])
+    judged  <- judge_level(decides)
     data.frame(test_columns(cell, test), blocks = ncol(weight), rate = rate[1L], se = rate[2L],
                t(stats::setNames(c(trait[1L, ], distance[1L, ], score[1L, ]),
                                  c(number("trait", 6L), number("distance", 4L), number("score", 6L)))),
                rate_01 = overall("p01", "all 1")[1L], low = overall("low", "all 1")[1L],
-               max_deviation = max(abs(c(trait[1L, ], distance[1L, ]) - 0.05), na.rm = TRUE), kept = kept, near_limit = near)
+               max_deviation = max(abs(c(trait[1L, ], distance[1L, ]) - 0.05), na.rm = TRUE), kept = judged$kept,
+               near_limit = !cell$exact && judged$near)
   }))
 }))
 write_table(level, "level.csv")
@@ -153,14 +198,14 @@ power[number("trait", 6L)] <- lapply(power[number("trait", 6L)], function(x) ife
 rownames(power) <- NULL
 write_table(power, "power.csv")
 
-# Rules -------------------------------------------------------------------------------
+# Part 1: rules -----------------------------------------------------------------------
 
 rules <- NULL
 note  <- function(rule, reference, measure, value) {
   rules <<- rbind(rules, data.frame(rule = rule, reference = reference, measure = measure, value = as.numeric(value)))
 }
 ordinal <- cells$id[cells$type != "cont"]                # with the mixed ones
-all_ordinal <- pf_cells()$id[pf_cells()$type != "cont"]
+all_ordinal <- with(pf_cells(), id[part == 1L & type != "cont"])
 cat(length(ordinal), "of the", length(all_ordinal), "ordinal and mixed cells\n")
 
 if (length(ordinal)) {

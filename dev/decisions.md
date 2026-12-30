@@ -2216,6 +2216,245 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
   correct models, .833 and .800 for curved items.
 - **Decided by:** the maintainer.
 
+## Fit of single persons
+
+### 70. Person fit: simulated persons with standardized distances by default, all simulated persons on request
+
+- **Date:** 2026-12-30. Not implemented yet; the function gets its own plan.
+- **Decision:** for ordinal and mixed items, the planned function for the fit of single persons compares the
+  distance of a person with those of persons simulated from the fitted model. The user can choose between two
+  ways (definitions in `dev/simulations/person-fit/README.md`, "References"):
+  - **by default**, every distance is first standardized by the mean and SD of the simulated distances at the
+    same factor scores (`scaled` in the study);
+  - **on request**, the distances are compared as they are with those of all simulated persons (`pop` in the
+    study).
+
+  The help page describes the advantages and disadvantages of both.
+- **Why:** the function judges single persons. The maintainer therefore decided on the same day, before the
+  first run of the study, that equal treatment of persons counts more than power: a reference has to keep the
+  level in groups of persons with similar factor values to be a candidate, and power decides only among the
+  candidates (rules 1 and 2 of the study). Of the references studied, only the default keeps the level in all 30
+  ordinal and mixed cells of part 2. It costs power if the items have few or skewed categories. The other way is
+  for users who only preselect persons for a closer look and accept unequal treatment for more power. It needs
+  no simulation of its own.
+- **For the help page** (part 2 of the study with N = 300 and 1000; ranges over the cells, but means for the
+  scores and for the shares found; missing answers: part 3, with the distance of lavaan over all items):
+
+  | | By default (`scaled`) | On request (`pop`) |
+  |---|---|---|
+  | Level kept | in 30 of 30 cells | in 18 of 30 cells |
+  | Wrongly flagged overall | .050 to .052 | .049 to .052 |
+  | Wrongly flagged in the inner groups of factor values | .041 to .062 | .011 to .075 |
+  | Wrongly flagged with an estimated score below -2 / above 2 | .043 / .046 | .010 / .014 |
+  | Random answers found at the same level: two categories | .415 | .533 |
+  | three categories / five skewed ones | .436 / .531 | .515 / .611 |
+  | five symmetric categories / mixed items | .865 / .880 | .870 / .882 |
+  | Preference for the ends found at the same level: three / five categories | .236 / .729 | .220 / .667 |
+  | SD of p-values near .05 between seeds, 20,000 simulated persons: all scores / lowest and highest 2.5% | .004 to .005 / .009 to .012 | .002 / .002 |
+  | Missing answers: level kept | in 12 of 12 cells | in 4 of 12 cells |
+
+  With five symmetric categories and mixed items the choice hardly matters for the level, which `pop` keeps in
+  all 16 cells, and for random answers.
+- **Alternatives:**
+  - the default without a choice, as rule 2 of the study proposes;
+  - `pop` as the default. It finds more random answers with few or skewed categories, but flags persons with
+    average scores more often than those with low or high ones. Molenaar & Hoijtink (1990, p. 102) object to
+    this comparison, because it confuses an unusual trait value with an unusual pattern;
+  - replicates of every single person, drawn from the posterior (`post`) or around the corrected score (`ctad`):
+    they keep the level in 24 and 25 of the 30 cells and take 2.9 and 2.6 instead of 1.1 seconds per dataset;
+  - chi-square, which Mansolf & Reise (2018, p. 97) prefer for ordinal items. It flags too few persons and keeps
+    the level in none of the 30 cells.
+- **Evidence:** `dev/simulations/person-fit/`: `results_parts2to4/level.csv` (level, missing answers),
+  `results_parts2to4/power.csv` (power), `results_seeds/seeds.csv` (runs), and the tables in "Results of parts 2
+  to 4" of its `README.md`.
+- **Limits of this evidence:** both ways fail with six items of two categories, with .021 to .065 (`scaled`) and
+  .022 to .068 (`pop`) in the four groups between -2 and 2 (`results_part1/level.csv`). Studied were one group,
+  items that load on one factor each, uncorrelated errors, and simulated instead of real careless answers. The
+  default is our own proposal and not taken from an article.
+- **Decided by:** the maintainer, after the results of all parts. What else belongs to this choice is in "Open
+  questions".
+
+### 71. Person fit: a warning if ordinal items are analysed as continuous
+
+- **Date:** 2026-12-30. Not implemented yet; the function gets its own plan.
+- **Decision:** if an item that is continuous in the fitted model has only few different values, the planned
+  function for the fit of single persons warns and recommends a model with ordinal items (`ordered = TRUE`), for
+  which its p-values come from simulated persons (entry 70). Up to how many values it warns is open ("Open
+  questions").
+- **Why:** chi-square does not fit such items. Persons who follow the model are then flagged very unequally
+  often, depending on their factor value. With symmetric answers the overall rate looks right all the same, so
+  that nothing in the result points to the problem. With an ordinal model for the same answers the persons are
+  treated almost equally. Shares wrongly flagged, 12 items with five categories, N = 1000, one factor / three
+  factors:
+
+  | Model | Answers | Overall | below -2 | -2 to -1 | -1 to 0 | 0 to 1 | 1 to 2 | above 2 |
+  |---|---|---|---|---|---|---|---|---|
+  | continuous, chi-square | symmetric | .047 / .044 | .001 / .013 | .026 / .037 | .058 / .049 | .058 / .050 | .029 / .034 | .005 / .018 |
+  | continuous, chi-square | skewed | .114 / .085 | .000 / .001 | .001 / .010 | .030 / .040 | .168 / .111 | .303 / .196 | .235 / .240 |
+  | ordinal, `scaled` | symmetric | .051 / .050 | .050 / .052 | .054 / .054 | .049 / .047 | .050 / .050 | .054 / .050 | .057 / .069 |
+  | ordinal, `scaled` | skewed | .051 / .050 | .041 / .049 | .059 / .060 | .054 / .053 | .047 / .045 | .044 / .047 | .055 / .055 |
+
+- **Alternatives:**
+  - only a note on the help page, which is easily overlooked;
+  - a reference of its own for such models, which rule 7 of the study names as the other possibility.
+    **Postponed** by the maintainer, because it has not been studied ("Open questions").
+- **Evidence:** `dev/simulations/person-fit/results_parts2to4/level.csv`: `p4_*_ord5_as_cont` and
+  `p4_*_ord5s_as_cont` with `chisq`, and the same answers with an ordinal model in `p2_one12_*` and
+  `p2_three12_*` with `scaled`.
+- **Limits of this evidence:** items with five categories only.
+- **Decided by:** the maintainer. Rule 7 of the study, fixed before the run, asked for a message or a reference
+  of its own if more than .10 are wrongly flagged.
+
+### 72. Person fit: chi-square for continuous items, without a choice of the reference
+
+- **Date:** 2026-12-30. Not implemented yet; the function gets its own plan.
+- **Decision:** if all items of the fitted model are continuous, the p-values come from chi-square with items
+  minus factors degrees of freedom. If the user asks for one of the two references of entry 70, the function
+  says that it is not used.
+- **Why:** with normal errors and known parameters the distance has exactly this distribution for every factor
+  value (`dev/research_notes/person_fit.md`, "Reference distribution"). The study shows that the estimation of
+  the parameters hardly matters: .049 to .051 of the persons are flagged in all and .046 to .053 in the inner
+  groups. A simulation would only add time and random differences between the p-values of two runs.
+- **Alternatives:** the references of entry 70 for continuous items, too. The study did not compute them for
+  such items.
+- **Evidence:** `dev/simulations/person-fit/`, `results_parts2to4/level.csv`: `chisq` keeps the level in all 12
+  cells with continuous items and without deviating persons (6 to 24 items, one or three factors, N = 300 and
+  1000).
+- **Limits of this evidence:** normal errors (entry 77), and items that really are continuous (entry 71).
+- **Decided by:** the maintainer.
+
+### 73. Person fit: one test over all factors, none per factor
+
+- **Date:** 2026-12-30. Not implemented yet; the function gets its own plan.
+- **Decision:** the function tests every person once, with the distance over all items, also if the model has
+  several factors.
+- **Why:** a test per factor is meant for persons who are careless on one factor only, but it hardly finds more
+  of them and loses power for the others. Share found with the overall test and the tests per factor together,
+  corrected within the person by Benjamini-Hochberg, minus the share found with the overall test alone (part 2:
+  N = 1000, 10% careless persons):
+
+  | Random answers | Ordinal, mixed (`scaled`, part 1) | Five categories (`scaled`, part 2) | Three categories (`scaled`, part 2) | Continuous (`chisq`, part 2) |
+  |---|---|---|---|---|
+  | on one factor | +.007 | +.016 | -.017 | +.002 |
+  | on half of the items | -.062 | -.073 | -.039 | -.067 |
+  | on all items | -.056 | -.067 | -.047 | -.068 |
+
+  Rule 3 of the study, fixed before the run, asked for at least .05 more in the first row and at most .05 less
+  in the others.
+- **Alternatives:** the overall test together with one per factor, as Conijn et al. (2014, p. 127) recommend for
+  another statistic. If every item loads on one factor and the errors are uncorrelated, the distance splits
+  exactly into one part per factor (Ferrando, 2009, Eq. 5, p. 113), so that such tests could be added later.
+- **Evidence:** `dev/simulations/person-fit/`, `results_part1/power.csv` and `results_parts2to4/power.csv`; "One
+  statistic per factor" and "Statistics per factor in part 2" in its `README.md`.
+- **Limits of this evidence:** three factors with 4 or 8 items each.
+- **Decided by:** the maintainer.
+
+### 74. Person fit: no correction over persons by default
+
+- **Date:** 2026-12-30. Not implemented yet; the function gets its own plan.
+- **Decision:** by default the p-values are not corrected for the number of persons. Holm's correction and the
+  one of Benjamini and Hochberg can be chosen.
+- **Why:** with hundreds of persons a correction costs most of the power. Holm's finds .17 (continuous items,
+  part 2) and .23 (ordinal and mixed ones, part 1) of the persons found without a correction; rule 4 of the
+  study asks for half of them. After Benjamini-Hochberg .011 of the flagged persons are flagged wrongly with
+  continuous items, but .068 with ordinal and mixed ones (part 1), where the rule allows .06.
+- **Consequences:**
+  - Many flags are wrong if few persons are careless. Of the flagged persons .45 are flagged wrongly if 5% of
+    the sample are careless, .23 with 10, .09 with 20 and .05 with 30% (five categories, `scaled`, part 2). If
+    nobody deviates, about .05 of all persons are flagged. The help page has to say this.
+  - The default differs from that of `item_fit()`, `modification_indices()` and the other functions, which use
+    Holm's correction. The help page has to say this as well.
+- **Alternatives:** Holm or Benjamini-Hochberg by default. With estimated parameters Benjamini-Hochberg does
+  better for ordinal and mixed items: at most .04 of the flagged persons are flagged wrongly in the 29 of 57
+  cells in which it finds at least .05 of the deviating ones. But the rule judges these items by part 1. With
+  `pop` instead of the default reference it would have passed (.050).
+- **Evidence:** `dev/simulations/person-fit/`, `results_part1/corrected.csv` and
+  `results_parts2to4/corrected.csv`; "Correction over persons" and "Correction over persons in part 2" in its
+  `README.md`.
+- **Decided by:** the maintainer.
+
+### 75. Person fit: fitting again without flagged persons is an option
+
+- **Date:** 2026-12-30. Not implemented yet; the function gets its own plan.
+- **Decision:** by default the model is fitted once, to all persons. On request it is fitted again without the
+  persons with p <= .01, all persons are tested again, and so on, until these persons hardly change (in the
+  study: at most 1% of them, or ten rounds). The p-values of the last round count for all persons, also for
+  those who were left out.
+- **Why:** careless persons distort the estimates and so hide themselves. If 30% of the persons answer at
+  random, one fit finds .48 (continuous items) and .52 (five categories) of them, fitting again .81 and .84.
+  Means over the cells (12 items, N = 1000, default reference):
+
+  | | One fit | Again without p <= .01 | Again without those flagged after Benjamini-Hochberg |
+  |---|---|---|---|
+  | Careless persons found, 20 or 30% of the sample | .460 | .654 | .583 |
+  | Wrongly flagged if nobody deviates | .050 | .055 | .050 |
+  | Wrongly flagged, highest of the 44 cells | .051 | .055 | .051 |
+  | Mean absolute bias of the loadings, careless persons | .066 | .026 | .039 |
+  | Mean absolute bias of the loadings, response styles | .018 | .013 | .016 |
+
+- **Consequences:** the model is fitted one to five times more on average. If some persons prefer the end
+  categories, the loadings become too large (.022 instead of .013 with continuous items, .012 instead of -.005
+  with five categories). The help page has to say both.
+- **Alternatives:**
+  - always fitting again. The p-values would then belong to other estimates than those of the user's model,
+    without the user having asked for it;
+  - leaving out the persons who are flagged after Benjamini-Hochberg. This gains less (table) and needs up to
+    eight more fits on average;
+  - no such option.
+- **Evidence:** `dev/simulations/person-fit/`, `results_parts2to4/refit.csv`; "Fitting again" in its
+  `README.md`. The procedure follows Patton et al. (2019, p. 313). Their statistic flagged too many persons if
+  few were careless (Table 1, p. 316), ours does not. With `pop` the results are almost the same.
+- **Limits of this evidence:** complete data, 12 items with five categories or continuous ones, one or three
+  factors, N = 1000. If 30% of the persons are careless on half of the items, still only .39 to .40 of them are
+  found.
+- **Decided by:** the maintainer.
+
+### 76. Person fit: missing answers
+
+- **Date:** 2026-12-30. Not implemented yet; the function gets its own plan.
+- **Decision:**
+  - **Continuous items:** the distance over the answered items of a person, and chi-square with answered items
+    minus factors degrees of freedom.
+  - **Ordinal items:** the distance of lavaan over all items, in which the missing answers are averaged out.
+    Every simulated person gets the missing answers of a randomly drawn observed person, and the two models that
+    standardize the distances also contain the number of missing answers per factor.
+  - **`pop` (entry 70)** cannot be used if answers are missing. It stops with an error that names the default.
+- **Why:** both ways keep the level in all 12 cells of part 3: with 15 and 30% of the answers missing completely
+  at random, and with answers missing depending on item 1, also for persons with none, one or two, or more
+  missing answers. `pop` does so in 4 of the 12, because it compares persons with different numbers of answers:
+  those without missing answers are flagged .060 to .116 of the time.
+- **Alternatives:**
+  - the distance over the answered items for ordinal items, too. With the default reference it keeps the level
+    in the eight cells with answers missing completely at random, but in only one of the four others;
+  - replicates of every single person, who have exactly the missing answers of this person. They keep the level
+    in the same eight cells, but in at most one of the four others, and take longer;
+  - `pop` within groups of persons with equally many missing answers, which has not been studied.
+- **Evidence:** `dev/simulations/person-fit/`, `results_parts2to4/level.csv` (part 3) and "Missing answers" in
+  its `README.md`; what lavaan returns: `design_checks.log`, section 2. For continuous items also Block et al.
+  (2025, Table 3, p. 1135), with known parameters.
+- **Limits of this evidence:** 12 continuous items or items with five categories. Not studied are mixed items,
+  answers that are missing because of the unobserved answer itself, and fitting again (entry 75) with missing
+  answers. Persons without any item of a factor: "Open questions".
+- **Decided by:** the maintainer.
+
+### 77. Person fit: the help page warns about continuous items with errors that are not normal
+
+- **Date:** 2026-12-30. Not implemented yet; the function gets its own plan.
+- **Decision:** the help page says that with continuous items the p-values are too small if the errors have
+  heavy tails or are skewed.
+- **Why:** .087 and .094 of the persons who follow the model are flagged with heavy tails (t distribution with 5
+  degrees of freedom) and .094 and .104 with skewed errors (skewness 1.4), instead of .05. Rule 7 of the study
+  asks for a warning on the help page above .075. Skewed factors (.050) and a slightly wrong model (.052 and
+  .053) do no harm.
+- **Consequences:** the help page must not present the order of the distances as a safe way out. With skewed
+  errors it depends on the score: .03 to .04 of the persons with an estimated score below -2 are flagged, but
+  .21 to .23 of those above 2.
+- **Alternatives:** a warning of the function, as for ordinal items (entry 71). The distribution of an item
+  alone would not justify it, because it does not show whether the errors or the factors are skewed.
+- **Evidence:** `dev/simulations/person-fit/`, `results_parts2to4/level.csv`: `p4_*_cont_t5`,
+  `p4_*_cont_skew_errors`, `p4_*_cont_skew_factors` and `p4_*_cont_wrong_model` (12 items, N = 1000).
+- **Decided by:** the maintainer.
+
 ## Comparison of models
 
 ### 62. `compare_fit()`: one table for several models, with checks that they are comparable
@@ -2427,52 +2666,38 @@ numbers.
   Another ordering variable has not been studied.
 
 A function for the fit of single persons is planned. The literature is summarized in
-`dev/research_notes/person_fit.md`. A simulation study of these questions, with rules for the decisions, is described in
-`dev/simulations/person-fit/README.md`. Part 1, with known parameters, has been run; parts 2 to 4, with estimated
-parameters, have not. The maintainer decided on 30 December 2026, before the first run, that equal treatment of persons
-counts more than power: a reference has to keep the level in groups of persons with similar factor values to be a
-candidate, and power decides only among the candidates (rules 1 and 2 of the study, with the reason). "Log" below is
-`design_checks.log`, "part 1" the section "Results of part 1" of that README. Open are:
+`dev/research_notes/person_fit.md`; the simulation study behind entries 70 to 77 is described in
+`dev/simulations/person-fit/README.md`. "Log" below is `design_checks.log`, "part 1" and "part 4" are parts of that
+study. Open for the plan of the function are:
 
-- **Which reference gives the p-values for ordinal and mixed items?** Candidates are persons simulated from
-  the fitted model, only those of them with similar factor scores, replicates at the score of each person that
-  are scored again, and chi-square, which flags too few persons but is preferred by Mansolf & Reise (2018, p. 97).
-  Molenaar & Hoijtink (1990, p. 102) argue against the first one, because it confuses an unusual trait value with
-  an unusual pattern. The level has to be compared by trait value, not only overall. Exact rates for one factor with six
-  items and known parameters (log, section 7) speak for another candidate: all simulated persons, after the distances are
-  standardized by their mean and SD at the same factor scores. With 3 or 5 categories it flags .039 to .065 of the persons in
-  groups by trait value between -2 and 2, against .009 to .073 without the standardization, but it finds .01 to .08 less of the
-  persons who answer at random, and with 3 categories .18 less of those who agree with every item if half of the items are
-  worded negatively (log, section 9). With 2 categories neither keeps the level.
-  In part 1 (26 designs with ordinal or mixed items, 6 to 24 items, 1 to 5 factors) the standardized distances keep the
-  level in 25 designs, two kinds of replicates of every person in 19 each, all simulated persons without the
-  standardization in 12, and chi-square in none. The standardized distances have less power than all simulated persons
-  only with 2 or 3 categories. Their p-values depend on the simulated sample for persons with scores that few simulated
-  persons have. How they do with estimated parameters is not known yet.
-- **One statistic for all factors, or also one per factor?** Conijn et al. (2014, p. 127) recommend both, with a
-  correction within the person. For independent clusters the statistic splits exactly (Ferrando, 2009, Eq. 5, p. 113).
-  In part 1 the parts together with the overall test find at most .04 more of the persons who answer at random on one factor,
-  and .05 to .09 less of those who do so on all or on half of the items. By rule 3 of the study the test gets no statistic
-  per factor; the maintainer has to confirm it.
-- **How are the p-values corrected over persons?** The articles do not settle this for hundreds of tests. For ordinal
-  items only "no correction" passes rule 4 of the study with the standardized distances (part 1): Holm finds .23 of the
-  persons found without a correction, and after Benjamini-Hochberg .068 of the flagged persons are flagged wrongly
-  (limit .06). Continuous items follow in part 2.
-- **What happens with continuous items that are not normal?** The chi-square reference assumes normal data.
-- **What happens with missing data?** For continuous items chi-square with the observed items minus the factors holds in
-  the simulation of Block et al. (2025, Table 3, p. 1135). lavaan 0.7-4 returns the distance 0 for persons without any item of a
-  factor, so they need a rule of their own (`NA` or the other factors only). For ordinal items lavaan returns the distance over all
-  items, with the missing answers averaged out (log, section 2). Chi-square with the observed items minus the factors does not
-  belong to it, and a simulated reference has to have the same missing answers.
-- **Are persons tested once, or is the model fitted again without the flagged ones?** Fitting again restored level and power
-  of another statistic with many careless persons, but flagged too many with few (Patton et al., 2019, Table 1, p. 316).
-  Without any careless persons it would flag about .08 instead of .05 if everybody with p <= .05 is removed, and .055 with
-  p <= .01 (calculated for normal items; log, section 8).
+- **What else belongs to the choice of the reference (entry 70)?** `scaled` and `pop` are the working names of the
+  study; the names in the package are open. Proposed is to offer no other reference for ordinal and mixed items,
+  neither chi-square nor replicates of every single person (`post`, `ctad`). For the help page it is proposed to say
+  that the reference is chosen before the analysis and not by the number of flagged persons, and that `pop` is meant
+  for preselecting persons whose answers are then looked at, not for comparing or removing persons.
+- **How many simulated persons?** The p-values of the default depend on the simulated persons where scores are rare:
+  near .05 the SD between two seeds is .004 to .005, and about .01 for the lowest and highest 2.5% of the scores, with
+  20,000 simulated persons and half of it with 100,000, which take 2 to 3 seconds (`results_seeds/seeds.csv`).
+- **Is there a message for very short scales with two categories?** With six such items neither reference keeps the
+  level (part 1), and `scaled` finds .33 of the persons who answer at random.
+- **Whose calculation of the distance?** The one of lavaan takes 2 to 3 minutes for 20,000 simulated persons and 12
+  ordinal items. The exact one of the study takes up to a second (3 seconds for 100,000 persons with the reference), but
+  it is code of our own and covers only uncorrelated errors and items that load on one factor each.
+- **Up to how many different values of an item does the function warn (entry 71)?** The study analysed items with five
+  categories as continuous and no others, so that it gives no limit. The number of values may not be enough as a
+  criterion, because with equally many categories skewed answers do much more harm than symmetric ones. A short
+  simulation with more categories can settle this with the plan of the function.
+- **Does the function later get a reference for ordinal items in a continuous model?** Postponed (entry 71). The
+  simulated persons would get answers in the same categories, and their distances would come from the continuous model
+  of the user. This needs a simulation study of its own.
+- **What happens with missing answers that entry 76 does not cover?** For continuous items lavaan 0.7-4 returns the
+  distance 0 for persons without any item of a factor, which looks like a perfect fit; the study used the distance
+  over their other factors. Mixed items with missing answers were not studied.
 - **What does the function say about the reason?** The test does not tell careless answers from a response style. With
   six items of five categories it flags .51 of the persons who prefer the end categories and .71 of those who answer
   at random, but nobody who avoids the ends, .04 of those who mostly tick the middle category, and agreement as a
-  style and identical answers to all items only if some items are worded negatively. If all people differ in their
-  preference for the ends, about .10 instead of .05 are flagged although the model fits well (exact; log, section 9).
-  Ferrando & Lorenzo-Seva (2016, p. 475) propose a second step for flagged persons: the regression of their answers on
-  the expected ones, whose slope is flat for random and steep for extreme answers. Open is whether the function offers
-  it.
+  style and identical answers to all items only if some items are worded negatively (exact; log, section 9). If all
+  people differ in their preference for the ends, .10 to .14 are flagged instead of .05 although the model fits well
+  (part 4). Ferrando & Lorenzo-Seva (2016, p. 475) propose a second step for flagged persons: the regression of their
+  answers on the expected ones, whose slope is flat for random and steep for extreme answers. Open is whether the function
+  offers it.
