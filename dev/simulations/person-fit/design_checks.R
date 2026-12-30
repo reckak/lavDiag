@@ -556,16 +556,22 @@ if (wants("9")) {
   turn <- c(1, -1)                                       # shift of the items by turns, after recoding
 
   if ("sizes" %in% part) {
-    # Plieninger (2017), example with the Big Five: variance 1.02 of the extreme style, whose weights are 1 0 0 0 1 on
-    # the logit scale; .14 of agreement; .59, .54, 1.20, .65, .89 of the traits
+    # Plieninger (2017, pp. 46-47), 50 Big Five items with 5 categories, logit scale: variance 1.02 of the extreme style,
+    # whose weights are 1 0 0 0 1; .14 of agreement with the weights 0 0 0 1 1, so that it moves only the threshold
+    # between the categories 3 and 4; .59, .54, 1.20, .65, .89 of the traits
     end <- 0.2                                           # both end categories of ord5
     at  <- vapply(c(-1, 1), function(sd) stats::plogis(stats::qlogis(end) + sd * sqrt(1.02)), 0)
     cat(sprintf(paste0("   Extreme style of variance 1.02: persons 1 SD below / above the mean choose the end categories ",
                        "in %.3f / %.3f of the answers,\n   as if their thresholds were stretched by exp(%.2f) / exp(%.2f)\n"),
                 at[1L], at[2L], log(stats::qnorm(at[1L] / 2) / stats::qnorm(end / 2)),
                 log(stats::qnorm(at[2L] / 2) / stats::qnorm(end / 2))))
-    share <- 0.14 / mean(c(0.59, 0.54, 1.20, 0.65, 0.89)) * mean(pf_population("one06", "cont")$lambda^2)
-    cat(sprintf("   Agreement of variance .14: %.3f of the variance of our items, SD %.2f\n", share, sqrt(share)))
+    # In relation to the trait, whose SD moves a threshold by the loading; a shift of all thresholds that changes the
+    # expected answer equally is smaller by the share of this threshold in the sum of the densities
+    one  <- sqrt(0.14 / mean(c(0.59, 0.54, 1.20, 0.65, 0.89))) * mean(pf_population("one06", "cont")$lambda)
+    dens <- stats::dnorm(pf_population("one06", "ord5")$tau[[2L]])
+    cat(sprintf(paste0("   Agreement of variance .14 moves the threshold between the categories 3 and 4 of our items with an SD of ",
+                       "%.2f;\n   all thresholds would have to move with an SD of %.2f to change the mean answer as much\n"),
+                one, one * dens[3L] / sum(dens)))
   }
 
   if ("cont" %in% part) {

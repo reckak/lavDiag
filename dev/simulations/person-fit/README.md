@@ -138,10 +138,12 @@ model is fitted without it, `scaled` flags, with six items of five categories [l
 - **agreement, all items worded in one direction:** .050. It is hidden in the loadings, which become too high (.55
   to .82 instead of .50 to .80).
 
-An SD of .4 is about what Plieninger (2017) estimated for 50 Big Five items (a variance of 1.02 on the logit
-scale), so that `extreme` persons, with a factor of exp(-.8), are 2 SD above the mean. Agreement explained 4 to 5%
-of the item variance in the BFI-2 (Martins et al., 2023) and 10 to 13% in a test of optimism (Maydeu-Olivares &
-Coffman, 2006), which means SDs of .2 to .36. These three articles are not in `sources/`; only excerpts were read.
+An SD of .4 is about what Plieninger (2017, pp. 46-47) estimated for 50 Big Five items (a variance of 1.02 on the
+logit scale) [log 9], so that `extreme` persons, with a factor of exp(-.8), are 2 SD above the mean. The size of
+agreement differs between questionnaires. In the same data it changes the mean answer as much as a shift of all
+thresholds with an SD of .09 [log 9]; the SD is about .2 in the BFI-2 (Martins et al., 2023, not in `sources/`;
+only an excerpt was read) and .34 to .36 in a test of optimism (11 to 13% of the item variance; calculated from
+Maydeu-Olivares, 2003, Tables 1 and 4). The study takes .2.
 
 ### Fitting again
 
@@ -478,8 +480,8 @@ of a cell.
 ## What the study will not show
 
 - **Models** with cross-loadings, correlated errors, second-order factors, covariates, or a factor for agreement in
-  the fitted model. The last one is the usual remedy if some items are worded negatively (Maydeu-Olivares &
-  Coffman, 2006). The distance of lavaan covers them, the exact calculation does not.
+  the fitted model. The last one is a remedy if some items are worded negatively (Maydeu-Olivares, 2003, pp. 5-6).
+  The distance of lavaan covers them, the exact calculation does not.
 - **Several groups.** The reference is simulated for every group with its own parameters, so that nothing new is
   expected; the tests of the package have to check it.
 - **Real careless answers**, which are harder to find than simulated ones (Niessen et al., 2016, p. 8), and persons
