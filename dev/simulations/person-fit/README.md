@@ -2,9 +2,10 @@
 
 Developer material, not part of the built package (`dev/` is in `.Rbuildignore`).
 
-**Status: part 1 has been run ("Results of part 1"), parts 2 to 4 have not.** With known parameters the new reference
-`scaled` keeps the level in 25 of 26 designs, the two references with replicates in 19 each, a comparison with all
-simulated persons in 12, and chi-square in none. The maintainer has to confirm which references go on.
+**Status: part 1 has been run ("Results of part 1"), parts 2 to 4 have not.** With known parameters the new
+reference `scaled` keeps the level in 25 of 26 designs, the two references with replicates in 19 each, a comparison
+with all simulated persons in 12, and chi-square in none. All three go on to part 2, besides chi-square and all
+simulated persons.
 
 The design rests on `design_checks.R`. It compares the distance of lavaan with an exact calculation, measures
 computing times, counts the cells, and computes a few rates that need no simulation. Its output,
@@ -347,7 +348,16 @@ No model is fitted. This part compares the references in their pure form and dec
 ## Part 2: estimated parameters, with and without deviating persons
 
 The model is fitted to the whole sample, deviating persons included, as with real data. 300 datasets with N = 300 or
-100 with N = 1000, that is 90,000 to 100,000 persons per cell. 133 cells:
+100 with N = 1000, that is 90,000 to 100,000 persons per cell. The references are `chisq` for continuous items, and
+`chisq`, `pop`, `scaled`, `post` and `ctad` for ordinal and mixed ones.
+
+**The same persons in many cells.** The factor values and latent responses of a dataset depend only on the model, N
+and the number of the dataset. All types of items, kinds of deviating persons and kinds of missing answers start
+from them, so that cells can be compared within pairs of datasets. The deviating persons are always the first ones
+of the dataset, and those of a small share are among those of a larger one. Their number is fixed (5, 10, 20 or 30%
+of N).
+
+133 cells:
 
 | Block | Models | Items | N | Deviating persons | Cells |
 |---|---|---|---|---|---|
@@ -375,8 +385,10 @@ The same datasets answer three more questions:
   answers but usually not under extreme ones in Zijlstra et al., 2011, p. 205). The model is fitted without the
   persons with p <= .01, all persons are tested again, and so on, until at most 1% of them change (Patton et al.,
   2019, p. 313) or 10 rounds are over. A second version removes the persons who are flagged at .05 after
-  Benjamini-Hochberg. A reference with replicates is used in the last round only, because of its time; the rounds
-  before it use `pop`.
+  Benjamini-Hochberg. "Change" means that a person was removed for this round and is not flagged now, or the other
+  way round. The p-values of the last round count, for all persons, also the removed ones. `chisq` (continuous
+  items), `pop` and `scaled` have rounds of their own. A reference with replicates is used in the last round only,
+  because of its time; the rounds before it use `pop`.
 
 **Number of simulated persons and seeds.** For two datasets (`one12` and `three12`, `ord5`, N = 1000): 2000, 5000,
 10,000, 20,000 and 100,000 simulated persons, 100 seeds each, and 2000 persons with the distance of lavaan instead
@@ -401,9 +413,9 @@ deletion for ordinal ones, whose estimates are not consistent under `mar` (`../i
   - `pop` and `scaled`, where every simulated person gets the missing items of a randomly drawn observed person,
     and the two models of `scaled` contain the number of missing answers per factor as linear terms besides the
     scores. This costs no more than with complete data;
-  - only if `scaled` does not keep the level: the better one of `post` and `ctad`, whose replicates get the missing
-    items of the person themselves. This respects every pattern exactly, but takes the longest. For persons without
-    any item of a factor `ctad` is not defined (J is singular); they get `post`.
+  - `post` and `ctad`, whose replicates get the missing items of the person themselves. This respects every pattern
+    exactly, but takes the longest. For persons without any item of a factor `ctad` is not defined (J is singular);
+    they get `post`.
 
 ## Part 4: wrong assumptions, and response styles in all people
 
@@ -495,8 +507,8 @@ groups, the outer ones included.
    where the level also has to be kept by the number of missing answers. First the distance for ordinal items: that
    of lavaan, unless the one over the answered items keeps the level in at least two cells more. Then the
    reference: the one of rule 2 (continuous items: `chisq`) is used if it keeps the level in at least six of the
-   eight cells. If it does not, `post` or `ctad` is run for ordinal items, and the help page gives its time. `mar`
-   is reported only, because the estimates of ordinal items are biased there.
+   eight cells. If it does not, the better one of `post` and `ctad` is used for ordinal items, and the help page
+   gives its time. `mar` is reported only, because the estimates of ordinal items are biased there.
 7. **Wrong assumptions:** more than .075 wrongly flagged leads to a warning on the help page. More than .10 for
    items with five categories analysed as continuous, which is common, leads to a message of the function or to a
    new question: a reference for such items.
@@ -928,14 +940,19 @@ or give the same answer to all items, hardly any of whom the test finds. No rule
 
 ### What follows for parts 2 to 4
 
-By rule 1, `chisq`, `pop`, `scaled` and `ctad` go on. **Proposal: `post` as well.** It keeps the level in as many
-designs as `ctad`, the two err in opposite directions (`post` flags too few persons with two categories, `ctad` too
-many with several factors), and both together cost about 48 hours with one process instead of the 163 that the
-design had assumed for one. This would be a change of the plan after the first run. It adds a competitor for
-`scaled` and does not favour it. The maintainer decides.
+By rule 1, `chisq`, `pop`, `scaled` and `ctad` go on. **The maintainer decided on 30 December 2026 that `post` goes
+on as well.** It keeps the level in as many designs as `ctad`, the two err in opposite directions (`post` flags too
+few persons with two categories, `ctad` too many with several factors), and both together cost about 48 hours with
+one process instead of the 163 that the design had assumed for one.
 
-The comparison of seeds in part 2 has to look at the persons with the lowest and the highest scores separately,
-because the p-values of `scaled` are least stable there.
+## Changes of the plan after part 1
+
+1. **`post` goes on besides `scaled` and `ctad`**, although rule 1 lets only two of them (decision of the
+   maintainer, see above). It adds a competitor for `scaled` and does not favour it.
+2. **`post` and `ctad` are computed in part 3 from the start**, and not only if `scaled` does not keep the level. They
+   have become cheap, and rule 2 may choose one of them.
+3. **The comparison of seeds in part 2 looks at the persons with the lowest and the highest scores separately**,
+   because the p-values of `scaled` are least stable there.
 
 ## What the study will not show
 

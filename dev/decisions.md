@@ -2396,7 +2396,9 @@ candidate, and power decides only among the candidates (rules 1 and 2 of the stu
   level in 25 designs, two kinds of replicates of every person in 19 each, all simulated persons without the
   standardization in 12, and chi-square in none. The standardized distances have less power than all simulated persons
   only with 2 or 3 categories. Their p-values depend on the simulated sample for persons with scores that few simulated
-  persons have. How they do with estimated parameters is not known yet.
+  persons have. How they do with estimated parameters is not known yet. The maintainer decided on 30 December 2026 that both
+  kinds of replicates go on to part 2, although rule 1 of the study lets only one of them: they are equal in the number of
+  designs, and they need much less time than the design had assumed.
 - **One statistic for all factors, or also one per factor?** Conijn et al. (2014, p. 127) recommend both, with a
   correction within the person. For independent clusters the statistic splits exactly (Ferrando, 2009, Eq. 5, p. 113).
   In part 1 the parts together with the overall test find at most .04 more of the persons who answer at random on one factor,
