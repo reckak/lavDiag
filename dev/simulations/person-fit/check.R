@@ -2029,6 +2029,68 @@ if (wants("14")) {
   check(grepl("PRELIMINARY: 87 of 87 cells, partly with fewer datasets than planned", gsub(" +", " ", text)),
         "a trial with fewer datasets is marked as preliminary")
 
+  # Two tables of README.md from the persons, compared as printed: up to half a unit of the last digit
+  marks <- function(k) c(paste0("<!-- readme_tables: ", k, " -->"), "old", paste0("<!-- end ", k, " -->"))
+  names_2 <- c("rule2", "groups2", "kinds2", "shares", "factors2", "corrections2", "refit_cont", "refit_ordinal",
+               "missing2", "violations", "styles2", "small2", "lost")
+  writeLines(c("before", unlist(lapply(names_2, marks)), "after"), file.path(root, "README.md"))
+  said    <- run("readme_tables_2to4.R", SIM_OUT = "results_n")$output
+  readme  <- readLines(file.path(root, "README.md"))
+  printed <- function(k) {                               # list of rows, each a list of the numbers in a column
+    lines <- readme[seq(which(readme == marks(k)[1L]) + 4L, which(readme == marks(k)[3L]) - 2L)]
+    lapply(strsplit(lines, " *[|] *"), function(x) {
+      lapply(regmatches(x[-1L], gregexpr("[-+]?[0-9]*[.][0-9]+", x[-1L])), as.numeric)
+    })
+  }
+  mean_cells <- function(ids, f) mean(vapply(ids, f, 0), na.rm = TRUE)
+  kinds <- c("random", "half", "one_factor", "midpoint", "reversed", "straight_rev", "extreme", "agree_rev")
+  off   <- unlist(Map(function(row, kind) {
+    id <- new$id[new$part == 2L & new$N == 1000L & new$kind == kind & new$share == 0.1 &
+                   new$model %in% c("one12", "three12")]
+    column <- function(type, r) {
+      id <- id[grepl(paste0("_(", type, ")_"), id)]
+      t  <- paste(r, "overall answered none")
+      c(mean_cells(id, function(i) if (length(done[[i]])) same_by_hand(done[[i]], t) else NA),
+        mean_cells(id, function(i) if (length(done[[i]])) mean(unlist(lapply(done[[i]], function(b) {
+          b$raw$p[b$raw$away, t] <= 0.05
+        }))) else NA))
+    }
+    expected <- c(list(column("cont", "chisq")), lapply(REFS, function(r) column("ord3|ord5", r)))
+    Map(gap, row[-1L], expected)
+  }, printed("kinds2"), kinds))
+  check(length(off) == 48L && max(off) < 0.0005 + 1e-9,
+        "readme_tables_2to4.R: `kinds2` from the persons, 8 kinds, 96 numbers as printed")
+
+  best <- vapply(REFS, function(r) sum(a$kept[a$reference == r]), 0)
+  best <- names(sort(-best + vapply(REFS, function(r) mean(a$max_deviation[a$reference == r]), 0) / 1000))[1L]
+  if (any(vapply(REFS, function(r) rule(2, r, "chosen") %in% 1, NA))) stop("The invented rates allow a proposal.")
+  used <- if (best == "chisq") "pop" else best           # ordinal models are not fitted again with `chisq`
+  rows <- c("none", paste0("random", c(5, 10, 20, 30)), paste0("half", c(5, 10, 20, 30)), "extreme10", "agree_rev10")
+  off  <- unlist(lapply(list(c("refit_cont", "cont", "chisq"), c("refit_ordinal", "ord5", used)), function(z) {
+    own <- if (z[3L] %in% c("post", "ctad")) "pop" else z[3L]
+    Map(function(row, who) {
+      id <- paste0("p2_", c("one12", "three12"), "_", z[2L], "_N1000_", who)
+      x  <- lapply(id, function(i) Filter(function(b) all(is.na(b$refit$reason)), done[[i]]))
+      over <- function(f) mean(vapply(x[lengths(x) > 0L], function(x) f(x), 0))
+      share <- function(away) vapply(c("none", "p01", "bh"), function(v) over(function(x) {
+        mean(unlist(lapply(x, function(b) b$raw$p[b$raw$away == away, paste(z[3L], "overall answered", v)] <= 0.05)))
+      }), 0)
+      again <- function(column) vapply(c("p01", "bh"), function(v) over(function(x) mean(vapply(x, function(b) {
+        b$refit[[column]][b$refit$version == v & b$refit$reference == own]
+      }, 0))), 0)
+      before <- over(function(x) mean(vapply(x, function(b) b$bias[["mean"]], 0)))
+      c(gap(row[[3L]], share(FALSE)), if (who == "none") length(row[[4L]]) else gap(row[[4L]], share(TRUE)),
+        gap(row[[5L]], c(before, again("bias"))), gap(row[[6L]], again("refits")) / 100)
+    }, printed(z[1L]), rows)
+  }))
+  check(length(off) == 88L && max(off) < 0.0005 + 1e-9 && grepl(paste("deviation\\):", best), said),
+        "   `refit_cont` and `refit_ordinal`, 11 rows each; without a proposal of rule 2 the reference that keeps the ",
+        "level in most cells is used")
+  check(readme[1L] == "before" && readme[length(readme)] == "after" && !any(readme == "old") &&
+          all(unlist(lapply(names_2, marks)) %in% c(readme, "old")) && grepl("NOTE: a trial, 205 cells", said) &&
+          grepl("no dataset could be analysed in p4_one12_cont_t5", said) && !grepl("has no place", said),
+        "   the text around the tables stays; a trial and a cell without any dataset are noted")
+
   cat("   The decisions, with numbers for every outcome\n")
   f <- function(name) get(name, functions)
   named <- function(...) stats::setNames(c(...), REFS)

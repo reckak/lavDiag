@@ -472,6 +472,9 @@ All checks of section 13 passed.
    PASS  rule 6: 8 continuous and 8 ordinal cells
    PASS  rules 7 and 8: rates of 15 cells with other violations and 8 with styles
    PASS  a trial with fewer datasets is marked as preliminary
+   PASS  readme_tables_2to4.R: `kinds2` from the persons, 8 kinds, 96 numbers as printed
+   PASS     `refit_cont` and `refit_ordinal`, 11 rows each; without a proposal of rule 2 the reference that keeps the level in most cells is used
+   PASS     the text around the tables stays; a trial and a cell without any dataset are noted
    The decisions, with numbers for every outcome
    PASS  rule 2: no proposal if the best reference keeps the level in 22 cells, one with 23
    PASS     three cells behind the best one is too far; .10 less power is too little, .02 less is enough
