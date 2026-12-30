@@ -551,7 +551,8 @@ if (wants("8")) {
 }
 
 if (wants("9")) {
-  cat("\n9. Response styles. Every second item is worded negatively and recoded in the rows with `rev`\n")
+  cat("\n9. Response styles, and careless persons who prefer some categories. Every second item is worded negatively and\n",
+      "   recoded in the rows with `rev`\n", sep = "")
   part <- if (length(args) > 1L) args[2L] else c("sizes", "cont", "ord2", "ord3", "ord5", "ord5s")
   turn <- c(1, -1)                                       # shift of the items by turns, after recoding
 
@@ -599,13 +600,29 @@ if (wants("9")) {
   for (type in intersect(names(PF_PERCENT), part)) {
     par <- pf_population("one06", type)
     x   <- pf_exact(par)
-    who <- list(random = NULL, extreme = pf_style(par, exp(-0.8)), moderate = pf_style(par, exp(0.8)),
+    who <- list(extreme = pf_style(par, exp(-0.8)), moderate = pf_style(par, exp(0.8)),
                 `agree, c = 1` = pf_style(par, shift = 1), `agree_rev, c = .5` = pf_style(par, shift = 0.5 * turn),
                 `agree_rev, c = 1` = pf_style(par, shift = turn),
                 `desirable, c = 1` = pf_style(par, shift = c(1, 0)))          # every second item only
-    if (type == "ord2") who <- who[-(2:3)]               # one threshold cannot be stretched
-    rows <- t(vapply(who, function(style) {
-      mass <- if (is.null(style)) rep(1 / nrow(x$y), nrow(x$y)) else drop(pf_pattern(x$y, style, x$eta) %*% x$prior)
+    if (type == "ord2") who <- who[-(1:2)]               # one threshold cannot be stretched
+    who <- lapply(who, function(style) drop(pf_pattern(x$y, style, x$eta) %*% x$prior))
+    # Careless persons: the probabilities of the categories depend neither on the item nor on the factor
+    free <- function(odd, even = odd) Reduce(`*`, lapply(1:6, function(j) (if (j %% 2) odd else even)[x$y[, j]]))
+    same <- function(y) (rowSums(y == y[, 1L]) == 6) / length(unique(y[, 1L]))
+    who  <- c(list(random = rep(1 / nrow(x$y), nrow(x$y))), who, list(
+      straight = same(x$y),
+      straight_rev = same(x$y %*% diag(rep_len(turn, 6L)) + rep(c(0, max(x$y) + 1), 3L)[col(x$y)])))
+    if (type != "ord2") {
+      who$midpoint <- free(if (max(x$y) == 3) c(0.25, 0.5, 0.25) else c(0.05, 0.25, 0.4, 0.25, 0.05))
+    }
+    if (max(x$y) == 5) {                                 # Arias et al. (2024, Table 2, p. 3246)
+      yes <- c(0.05, 0.05, 0.1, 0.4, 0.4)
+      who <- c(who, list(middle = free(c(0.025, 0.075, 0.8, 0.075, 0.025)), yes = free(yes),
+                         `yes, no 1 or 2` = free(yes * c(0, 0, 1, 1, 1) / 0.9), yes_rev = free(yes, rev(yes)),
+                         alternate = free(c(0.05, 0.05, 0.2, 0.35, 0.35), c(0.35, 0.35, 0.2, 0.05, 0.05))))
+    }
+    rows <- t(vapply(who, function(mass) {
+      stopifnot(abs(sum(mass) - 1) < 1e-6)
       c(vapply(x$p[c("chisq", "pop", "scaled", "post", "ctad")], function(p) sum(mass[p <= 0.05]), 0),
         best = pf_best(x, mass), equal = pf_best(x, mass, equal = TRUE), `p >= .95` = sum(mass[x$small <= 0.05]),
         score = sum(mass * x$scores))
