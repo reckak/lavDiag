@@ -88,9 +88,10 @@
 #' * `chisq`, `df`, `p_value`: chi-square test of the model.
 #' * `variant`: variant of the next three columns, `"robust"`, `"scaled"` or `"standard"`.
 #' * `cfi`, `tli`, `rmsea`, `srmr`, `aic`, `bic`: fit indices of [lavaan::fitMeasures()].
-#' * `max_abs_resid`: largest absolute residual correlation.
-#' * `n_resid_sig`: number of pairs of variables with a significant residual correlation (`p_adjusted < 0.05`,
-#'   Holm's correction within each group).
+#' * `max_abs_resid`: largest absolute residual correlation; with `conditional.x = TRUE`, the largest absolute
+#'   residual of the correlations and the standardized slopes (see *Local fit*).
+#' * `n_resid_sig`: number of these residuals that are significant (`p_adjusted < 0.05`, Holm's correction
+#'   within each group).
 #' * `d_cfi`, `d_tli`, `d_rmsea`, `d_srmr`, `d_aic`, `d_bic`, `d_max_abs_resid`: this model minus its reference.
 #' * `nested`: is one of the two models nested in the other?
 #' * `chisq_diff`, `df_diff`, `p_value_diff`: chi-square difference test between the model and its reference.
