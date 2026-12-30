@@ -1,0 +1,46 @@
+# R CMD check --as-cran on macOS, with the same settings as R-CMD-check.yaml. It is
+# kept apart because GitHub often has no free macOS runner and then cancels the job,
+# which marked pull requests as failed although the package had not been checked.
+# Runs on `main` every Monday and by hand (Actions tab, or
+# `gh workflow run macos-check.yaml --ref <branch>`).
+on:
+  schedule:
+    - cron: '23 4 * * 1'
+  workflow_dispatch:
+
+name: macos-check.yaml
+
+permissions: read-all
+
+jobs:
+  macos-check:
+    runs-on: macos-latest
+
+    name: macos-latest (release)
+
+    env:
+      GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
+      R_KEEP_PKG_SOURCE: yes
+      MC_CORES: 2
+      TESTTHAT_PARALLEL: true
+      TESTTHAT_CPUS: 3
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: r-lib/actions/setup-pandoc@v2
+
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: release
+          use-public-rspm: true
+
+      - uses: r-lib/actions/setup-r-dependencies@v2
+        with:
+          extra-packages: any::rcmdcheck
+          needs: check
+
+      - uses: r-lib/actions/check-r-package@v2
+        with:
+          upload-snapshots: true
+          build_args: 'c("--no-manual", "--compact-vignettes=gs+qpdf")'
