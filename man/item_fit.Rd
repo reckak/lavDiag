@@ -83,6 +83,23 @@ The attribute \code{lavdiag_item_fit_meta}, read with \code{attr(x, "lavdiag_ite
 list with \code{n_sim}, \code{n_draws}, \code{n_bins}, \code{p_adjust} and \code{seed} (the settings used), \code{redrawn}
 (the number of simulated datasets that were drawn again, by reason) and \code{n_nonfinite} (the
 number of simulated values of Q1 that are not finite).
+
+The attribute \code{lavdiag_item_fit_bins} holds the mean residuals that \code{\link[=item_fit_plot]{item_fit_plot()}} shows. It is
+a list with
+\itemize{
+\item \code{observed}: a tibble with one row per group (\code{.gid}), \code{item}, draw of plausible values (\code{.draw})
+and \code{bin} that has cases, and the columns \code{n} (number of cases), \code{expected} and \code{resid} (means of
+the expected values and of the residuals) and \code{se} (\eqn{\sqrt{\sum_{i \in b} Var(y \mid
+  \eta_i)} / n_b}{sqrt(sum_{i in b} Var(y | eta_i)) / n_b}). Q1 is the sum of \code{(resid / se)^2} over
+the bins of a draw, averaged over the draws. Bins are numbered from 1 to \code{n_bins} by increasing
+expected value; empty ones are left out.
+\item \code{simulated}: an array with the mean residuals of the simulated datasets, averaged over the
+draws: \code{n_sim} x \code{n_bins} x number of rows of the table. The third dimension has the names
+\code{"<.gid>:<item>"}, for example \code{"1:x4"}. Empty bins are \code{NA}.
+}
+
+Both attributes stay when rows are selected with \code{[} or \code{dplyr::filter()}, and then still describe
+all items.
 }
 \description{
 Tests for every item whether its responses follow the item curve of the model. The
@@ -214,11 +231,15 @@ res <- item_fit(fit, n_sim = 60, seed = 1, plan = "sequential")
 res
 res[res$p_adjusted < 0.05, ]
 
+# Where the items deviate
+item_fit_plot(res)
+
 # Settings and simulated datasets that were drawn again
 str(attr(res, "lavdiag_item_fit_meta"))
 }
 }
 \seealso{
+\code{\link[=item_fit_plot]{item_fit_plot()}} for a plot of the mean residuals, which shows where an item deviates;
 \code{\link[=item_data]{item_data()}} and \code{\link[=item_plot]{item_plot()}} for the empirical curves of the items,
 \code{\link[=plausible_values]{plausible_values()}}, \code{\link[=resid_cor]{resid_cor()}} and \code{\link[=modification_indices]{modification_indices()}} for pairs of items and
 omitted parameters.

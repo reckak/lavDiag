@@ -161,7 +161,24 @@
 #' (the number of simulated datasets that were drawn again, by reason) and `n_nonfinite` (the
 #' number of simulated values of Q1 that are not finite).
 #'
-#' @seealso [item_data()] and [item_plot()] for the empirical curves of the items,
+#' The attribute `lavdiag_item_fit_bins` holds the mean residuals that [item_fit_plot()] shows. It is
+#' a list with
+#'
+#' * `observed`: a tibble with one row per group (`.gid`), `item`, draw of plausible values (`.draw`)
+#'   and `bin` that has cases, and the columns `n` (number of cases), `expected` and `resid` (means of
+#'   the expected values and of the residuals) and `se` (\eqn{\sqrt{\sum_{i \in b} Var(y \mid
+#'   \eta_i)} / n_b}{sqrt(sum_{i in b} Var(y | eta_i)) / n_b}). Q1 is the sum of `(resid / se)^2` over
+#'   the bins of a draw, averaged over the draws. Bins are numbered from 1 to `n_bins` by increasing
+#'   expected value; empty ones are left out.
+#' * `simulated`: an array with the mean residuals of the simulated datasets, averaged over the
+#'   draws: `n_sim` x `n_bins` x number of rows of the table. The third dimension has the names
+#'   `"<.gid>:<item>"`, for example `"1:x4"`. Empty bins are `NA`.
+#'
+#' Both attributes stay when rows are selected with `[` or `dplyr::filter()`, and then still describe
+#' all items.
+#'
+#' @seealso [item_fit_plot()] for a plot of the mean residuals, which shows where an item deviates;
+#'   [item_data()] and [item_plot()] for the empirical curves of the items,
 #'   [plausible_values()], [resid_cor()] and [modification_indices()] for pairs of items and
 #'   omitted parameters.
 #'
@@ -173,6 +190,9 @@
 #' res <- item_fit(fit, n_sim = 60, seed = 1, plan = "sequential")
 #' res
 #' res[res$p_adjusted < 0.05, ]
+#'
+#' # Where the items deviate
+#' item_fit_plot(res)
 #'
 #' # Settings and simulated datasets that were drawn again
 #' str(attr(res, "lavdiag_item_fit_meta"))
@@ -284,6 +304,9 @@ item_fit <- function(fit,
     seed        = seed,
     redrawn     = redrawn,
     n_nonfinite = sum(!is.finite(reference))
+  )
+  attr(out, "lavdiag_item_fit_bins") <- .item_fit_bin_data(
+    observed, lapply(res$replicates, `[[`, "curves"), out$.gid, out$item
   )
   out
 }

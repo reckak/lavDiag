@@ -67,10 +67,18 @@ fitted lavaan model (fit)
 |     +-- .item_fit_refit_spec()   parameter table and options for lavaan::lavaan()
 |     +-- .item_fit_check_refit()  the observed data fitted again must give the same model
 |     +-- .item_fit_statistics()   .pv_group_draws(), .item_fit_moments() (.ordinal_predict()),
-|     |                            .item_fit_bins(), pooled over the draws; observed data
+|     |                            .item_fit_bins(), .item_fit_summary(), pooled over the draws;
+|     |                            observed data
 |     +-- .item_fit_replicate()    per simulated dataset (furrr): .item_fit_simulate(),
-|     |                            .item_fit_try() (.item_fit_refit()), .item_fit_statistics()
+|     |                            .item_fit_try() (.item_fit_refit()), .item_fit_statistics(),
+|     |                            .item_fit_curve()
 |     +-- .item_fit_p_values(), .p_adjust_by_group()
+|     +-- .item_fit_bin_data()     attribute lavdiag_item_fit_bins
+|     +-- item_fit_plot(x) ..................... mean residuals per bin with a band; reads the
+|           |                                    attributes only (item_fit_plot_helpers.R)
+|           +-- .item_fit_plot_rows()     checks; rows of x in the order of the panels
+|           +-- .item_fit_plot_panel()    points, .global_envelope() or quantiles of one panel
+|           +-- .item_fit_plot_strip(), .item_fit_plot_band(), .item_fit_plot_caption()
 |
 +-- resid_cor(fit) ............................. lavaan::lavResiduals() as a tidy table
 |     |                                          (.resid_cor_table()), without its summary;
@@ -167,7 +175,8 @@ Two patterns recur everywhere:
 | `prepare()` | `prepare.R` | `.prepare_continuous()`, `.prepare_ordinal()`, `prepare_helpers.R`, `ordinal_helpers.R`, `.set_future_plan()` | tibble | `test-prepare.R`, `test-ordinal.R`, `test-ordinal_codes.R` |
 | `item_data()` | `item_data.R` | `item_data_fit.R`, `item_data_helpers.R`, `.set_future_plan()` | list of class `lavdiag_item_data`: `original_data`, `metrics`, `new_data`; attribute `lavdiag_item_meta` | `test-item_data.R`, `test-ordinal_codes.R` |
 | `item_plot()` | `item_plot.R` | | ggplot | `test-item_plot.R` |
-| `item_fit()` | `item_fit.R` | `item_fit_helpers.R`, `plausible_values_helpers.R`, `.ordinal_predict()`, `.set_future_plan()`, `.p_adjust_by_group()` | tibble; attribute `lavdiag_item_fit_meta` | `test-item_fit.R` |
+| `item_fit()` | `item_fit.R` | `item_fit_helpers.R`, `plausible_values_helpers.R`, `.ordinal_predict()`, `.set_future_plan()`, `.p_adjust_by_group()` | tibble; attributes `lavdiag_item_fit_meta`, `lavdiag_item_fit_bins` | `test-item_fit.R` |
+| `item_fit_plot()` | `item_fit_plot.R` | `item_fit_plot_helpers.R`, `.item_fit_curve()`, `.item_fit_unit()`, `.global_envelope()`, `.plot_add_caption()`, `.fnum()`, `.tooltip_p()`, `.p_adjust_name()`, `.mi_check_share()` | ggplot | `test-item_fit_plot.R` |
 | `resid_cor()` | `resid_cor.R` | `.resid_type()`, `.resid_cor_table()`, `.resid_cor_p_values()` | tibble | `test-resid_cor.R` |
 | `modification_indices()` | `modification_indices.R` | `.mi_epc_se()`, `.mi_power()`, `.mi_decision()`, `.score_not_chisq()`, `.warn_score_not_chisq()`, `.p_adjust_by_group()`, `.mi_check_*()` | tibble | `test-modification_indices.R` |
 | `constraint_tests()` | `constraint_tests.R` | `constraint_tests_helpers.R`, `.mi_check_op()`, `.score_not_chisq()`, `.warn_score_not_chisq()` | tibble | `test-constraint_tests.R` |
@@ -206,9 +215,9 @@ Shared internal helpers:
 - `plot_interactive.R`, for `hopper_plot()`, `modification_plot()` and `resid_qq()`: arguments
   `interactive` and `labels`, text of the tooltips, layer of the points, widget. The only code that
   calls ggiraph, which is in Suggests. See "Interactive plots" below.
-- `plot_caption.R`, for the same three functions: `.plot_add_caption()` and the theme element that draws
-  italics and, in the interactive version, the explanation of the abbreviations. See "Text below the
-  plots" below.
+- `plot_caption.R`, for the same three functions and `item_fit_plot()`: `.plot_add_caption()` and the
+  theme element that draws italics and, in the interactive version, the explanation of the
+  abbreviations. See "Text below the plots" below.
 - `%||%` (`null_coalescing.R`), `.is_single_group()`, `.fnum()`, `.ci()`,
   `.rescale()`, `.reorder_within()`, `.cast_like()`.
 - `.ordinal_params()` and `.ordinal_predict()` (`ordinal_helpers.R`): the
@@ -369,7 +378,11 @@ are in snake_case without dots. `item_fit()` has the anchor columns `.gid` and `
 - `item_fit()` returns a plain tibble with the attribute `lavdiag_item_fit_meta`: `n_sim`,
   `n_draws`, `n_bins`, `p_adjust`, `seed`, `redrawn` (named counts of the simulated datasets that
   were drawn again, names in `.item_fit_reasons`) and `n_nonfinite` (values of Q1 of the replicates
-  that are not finite).
+  that are not finite). The attribute `lavdiag_item_fit_bins` is a list with `observed` (tibble: `.gid`,
+  `item`, `.draw`, `bin`, `n`, `expected`, `resid`, `se`; one row per bin with cases, sorted by unit, draw
+  and bin) and `simulated` (array `n_sim` x `n_bins` x units; `NA` for empty bins). The units are the rows of
+  the table, named by `.item_fit_unit()`, e.g. `"1:x4"`. Selecting rows with `[` or `dplyr::filter()` keeps
+  both attributes unchanged, so readers must match by `.gid` and `item`, never by position.
 
 ## Ordinal indicators
 
@@ -735,7 +748,8 @@ separate check).
 ## Fit of single items (`item_fit()`)
 
 The method and its evidence: `dev/simulations/item-fit-reference/README.md`; decisions:
-`dev/decisions.md`, entries 44 to 46. The functions are in `item_fit_helpers.R`.
+`dev/decisions.md`, entries 44 to 46. The functions are in `item_fit_helpers.R`; for the plot see entry
+64, `dev/simulations/item-fit-plot-band/README.md` and `item_fit_plot_helpers.R`.
 
 - **Data.** `lavInspect(fit, "data")`, one matrix per group, ordinal items as codes 1..K. Everything
   between simulation and refit stays on these codes; `.item_fit_statistics()` replaces them by the
@@ -755,6 +769,16 @@ The method and its evidence: `dev/simulations/item-fit-reference/README.md`; dec
   `.pv_group_draws()` with the default `burnin` and `thin` of `plausible_values()`, without its table
   and without `augment()`, which merges mixed models by `.rid` and therefore takes one draw at a
   time. The values equal those of `plausible_values()` and `augment()` (`test-item_fit.R`).
+- **Bins.** `.item_fit_bins()` is the only place where cases are binned, for observed and simulated data.
+  `.item_fit_summary()` computes the number of bins, the squared RMSD and Q1 of a draw from its result. The
+  observed bins are kept for every draw, because Q1 is a mean over the draws and does not follow from averaged
+  residuals. A replicate returns only the mean residuals averaged over the draws (`.item_fit_curve()`),
+  which keeps the object small: 24 Kb for 3 items and 60 replicates.
+- **Plot.** `item_fit_plot()` averages the observed bins with the same `.item_fit_curve()` and compares them
+  with the simulated curves of the same unit. One envelope per panel, not joint. A bin that is missing in the
+  observed or in any simulated curve is left out of the envelope and has no band. The number of simulated
+  datasets is checked before (`.item_fit_plot_check_n_sim()`), because the error of `.global_envelope()`
+  names `n_draws`.
 - **Random numbers.** The observed plausible values are drawn first, so that with a seed they are those
   of `plausible_values(fit, n_draws, seed)`. `furrr_options(seed = TRUE)` then gives each replicate its
   own stream; a dataset that is drawn again continues the stream of its replicate.
@@ -987,9 +1011,10 @@ both versions; only the layer of the points, the text below the plot and the cla
 
 ### Text below the plots
 
-`.plot_add_caption()` (`plot_caption.R`) adds the caption to the three plots, static and interactive.
-`p$labels$caption` is an ordinary string. The theme element `plot.caption` gets the additional class
-`lavdiag_caption`, for which the package has a method of `ggplot2::element_grob()`.
+`.plot_add_caption()` (`plot_caption.R`) adds the caption to the three plots, static and interactive, and
+to `item_fit_plot()`, which is always static. `p$labels$caption` is an ordinary string. The theme element
+`plot.caption` gets the additional class `lavdiag_caption`, for which the package has a method of
+`ggplot2::element_grob()`.
 
 - **Order of the classes.** `"element_text"`, `"lavdiag_caption"`, `"ggplot2::element_text"`, ... ggplot2
   4.0 merges a user's `element_text()` only into an element whose first class it inherits from, and it
