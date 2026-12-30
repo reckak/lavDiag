@@ -1,0 +1,319 @@
+lavaan 0.7.4, mgcv 1.9.5 - R version 4.6.2 (2026-10-29 ucrt)
+
+1. The distance
+   Ordinal and mixed items, N = 300: RMS difference of lavaan (Monte Carlo) and pf_distance(), and the Monte Carlo
+   error of lavaan (difference of two seeds / sqrt(2)); first estimates and p-values (chi-square)
+   PASS  one12   ord5  complete difference 0.0711, error of lavaan 0.0770, mean difference  0.0002, SD of the distances 3.48
+    INFO  loadings 0.492176 0.493464 0.545532 0.516252 | p 0.469149 0.424234 0.202673 0.148657
+   PASS  three12 ord5  complete difference 0.0664, error of lavaan 0.0652, mean difference  0.0078, SD of the distances 3.62
+    INFO  loadings 0.488764 0.566075 0.693339 0.755367 | p 0.136005 0.754947 0.265132 0.074278
+   PASS  five20  ord3  complete difference 0.1322, error of lavaan 0.1309, mean difference  0.0101, SD of the distances 2.83
+    INFO  loadings 0.516586 0.620162 0.685585 0.694374 | p 0.363904 0.364769 0.062226 0.481430
+   PASS  one12   mixed complete difference 0.0477, error of lavaan 0.0458, mean difference -0.0046, SD of the distances 3.92
+    INFO  loadings 0.510537 0.485558 0.528639 0.520469 | p 0.336244 0.343454 0.237764 0.161256
+   PASS  three12 mixed complete difference 0.0428, error of lavaan 0.0407, mean difference -0.0006, SD of the distances 4.11
+    INFO  loadings 0.491780 0.563974 0.698034 0.773113 | p 0.147361 0.609465 0.167955 0.122385
+   PASS  one12   ord5  missing  difference 0.0886, error of lavaan 0.1106, mean difference  0.0048, SD of the distances 3.18
+    INFO  loadings 0.491305 0.496170 0.494257 0.506427 | p 0.563340 0.597769 0.279215 0.130413
+   PASS  three12 ord5  missing  difference 0.0935, error of lavaan 0.0872, mean difference  0.0142, SD of the distances 3.15
+    INFO  loadings 0.552239 0.612517 0.689469 0.712209 | p 0.341557 0.722042 0.323782 0.104066
+   PASS  five20  ord3  missing  difference 0.1548, error of lavaan 0.1533, mean difference  0.0074, SD of the distances 2.39
+    INFO  loadings 0.556469 0.513626 0.646261 0.709109 | p 0.453507 0.350108 0.201604 0.602512
+   PASS  three12 mixed missing  difference 0.0643, error of lavaan 0.0673, mean difference -0.0009, SD of the distances 3.56
+    INFO  loadings 0.528468 0.605905 0.681466 0.753203 | p 0.324904 0.574958 0.243759 0.210746
+   Continuous items, N = 300: against lavaan and against r'(Theta^-1 - Theta^-1 L (L' Theta^-1 L)^-1 L' Theta^-1) r
+   PASS  one12   complete largest difference: lavaan 4.3e-14 (300 persons), formula 3.4e-14 (300 persons)
+    INFO  loadings 0.471370 0.621932 0.567643 0.693895 | p 0.338804 0.793230 0.580167 0.323025
+   PASS  one12   missing  largest difference: lavaan 2.5e-14 (300 persons), formula 2.8e-14 (300 persons)
+    INFO  loadings 0.465487 0.628750 0.517996 0.662290 | p 0.896997 0.748103 0.349633 0.257824
+   PASS  three12 complete largest difference: lavaan 1.4e-14 (300 persons), formula 1.5e-14 (300 persons)
+    INFO  loadings 0.505159 0.732670 0.757551 0.884154 | p 0.229002 0.700266 0.703365 0.826967
+   PASS  three12 missing  largest difference: lavaan 1.4e-14 (299 persons), formula 1.3e-14 (300 persons)
+    INFO  loadings 0.508317 0.678790 0.788328 0.898228 | p 0.095645 0.689325 0.677487 0.832816
+   PASS  five20  complete largest difference: lavaan 2.1e-14 (300 persons), formula 2.8e-14 (300 persons)
+    INFO  loadings 0.572068 0.597878 0.738229 0.860053 | p 0.567933 0.746733 0.586306 0.732787
+   PASS  five20  missing  largest difference: lavaan 1.4e-14 (298 persons), formula 2.5e-14 (300 persons)
+    INFO  loadings 0.556927 0.597332 0.770754 0.940722 | p 0.795164 0.639801 0.533626 0.786768
+   Batches; common factor against the grid of all three factors; finer grids. 3000 persons
+   PASS  one12 ord2: identical in batches of 100 and in one, complete and missing; 1049 patterns
+   PASS    81 nodes: RMS and largest difference of the distance 1e-06 4e-06, RMS of the scores 2e-06, largest of the log likelihood 2e-06
+   PASS  one24 ord5: identical in batches of 100 and in one, complete and missing; 3000 patterns
+   PASS    81 nodes: RMS and largest difference of the distance 3e-05 1e-03, RMS of the scores 7e-06, largest of the log likelihood 2e-04
+   PASS  three12 ord3: identical in batches of 100 and in one, complete and missing; 2884 patterns
+   PASS    81 nodes: RMS and largest difference of the distance 8e-06 1e-04, RMS of the scores 9e-06, largest of the log likelihood 1e-04
+   PASS    three-dimensional grid: RMS and largest difference of the distance 2e-06 3e-05, RMS of the scores 2e-06, largest of the log likelihood 2e-05
+   PASS    three-dimensional grid, correlations .45 .3 .3: RMS and largest difference of the distance 2e-06 3e-05, RMS of the scores 2e-06, largest of the log likelihood 2e-05
+   PASS  three24 ord5: identical in batches of 100 and in one, complete and missing; 3000 patterns
+   PASS    81 nodes: RMS and largest difference of the distance 5e-05 1e-03, RMS of the scores 4e-05, largest of the log likelihood 6e-04
+   PASS    three-dimensional grid: RMS and largest difference of the distance 3e-06 1e-04, RMS of the scores 6e-07, largest of the log likelihood 3e-05
+   PASS    three-dimensional grid, correlations .45 .3 .3: RMS and largest difference of the distance 2e-06 9e-05, RMS of the scores 4e-07, largest of the log likelihood 2e-05
+   PASS  three12 mixed: identical in batches of 100 and in one, complete and missing; 3000 patterns
+   PASS    81 nodes: RMS and largest difference of the distance 8e-06 3e-04, RMS of the scores 6e-06, largest of the log likelihood 2e-04
+   PASS    three-dimensional grid: RMS and largest difference of the distance 2e-06 8e-05, RMS of the scores 1e-06, largest of the log likelihood 9e-05
+   PASS    three-dimensional grid, correlations .45 .3 .3: RMS and largest difference of the distance 1e-06 7e-05, RMS of the scores 1e-06, largest of the log likelihood 6e-05
+   PASS  five20 ord5: identical in batches of 100 and in one, complete and missing; 3000 patterns
+   PASS    81 nodes: RMS and largest difference of the distance 3e-05 9e-04, RMS of the scores 2e-05, largest of the log likelihood 8e-04
+   PASS  three12 cont: log likelihood and scores against the normal density and the regression scores, largest difference 4e-06 and 2e-06
+
+All checks of section 1 passed.
+
+2. Part 1 for six items: simulated blocks against exact rates, exact rates against design_checks.log
+   PASS  ord2: 35 rates of section 7 (overall and by group), largest difference 0.00048
+   PASS  ord2: 48 rates of section 9 (6 kinds), largest difference 0.00050
+   PASS  ord2: 952 rates that are the same in all blocks or with fewer than 10 persons expected on one side, largest difference of `chisq`, `pop`, `post`, `ctad`, `lz` and `best` 9.7 persons; of the others 708.0 (power p05 scaled_k5 straight_rev 3, a rate of 0.069 instead of 0.000)
+          ord2  level low                 9 rates, z: mean  1.42, SD 0.67, beyond 2: 0.222, beyond 3: 0.000, largest 2.19; differences: mean  0.0170, RMS 0.0277, RMS of the standard errors 0.0141
+          ord2  level p01                64 rates, z: mean  0.35, SD 0.86, beyond 2: 0.047, beyond 3: 0.000, largest 2.41; differences: mean  0.0005, RMS 0.0018, RMS of the standard errors 0.0020
+          ord2  level p05               113 rates, z: mean  0.50, SD 1.10, beyond 2: 0.124, beyond 3: 0.000, largest 2.80; differences: mean  0.0013, RMS 0.0085, RMS of the standard errors 0.0064
+          ord2  power low                15 rates, z: mean  1.54, SD 0.50, beyond 2: 0.200, beyond 3: 0.000, largest 2.32; differences: mean  0.0051, RMS 0.0063, RMS of the standard errors 0.0040
+          ord2  power p01               113 rates, z: mean -0.09, SD 1.07, beyond 2: 0.044, beyond 3: 0.009, largest 3.16; differences: mean -0.0009, RMS 0.0077, RMS of the standard errors 0.0068
+          ord2  power p05               287 rates, z: mean  0.06, SD 1.12, beyond 2: 0.070, beyond 3: 0.014, largest 5.23; differences: mean  0.0009, RMS 0.0168, RMS of the standard errors 0.0134
+          ord2  power same              250 rates, z: mean  0.13, SD 1.57, beyond 2: 0.208, beyond 3: 0.076, largest 5.04; differences: mean  0.0092, RMS 0.0424, RMS of the standard errors 0.0183
+          ord2  best                     41 rates, z: mean -0.29, SD 1.10, beyond 2: 0.146, beyond 3: 0.024, largest 3.02; differences: mean -0.0021, RMS 0.0095, RMS of the standard errors 0.0086
+          ord2  best_equal               42 rates, z: mean  0.74, SD 1.36, beyond 2: 0.143, beyond 3: 0.071, largest 5.23; differences: mean  0.0063, RMS 0.0204, RMS of the standard errors 0.0096
+          ord2  ctad                     43 rates, z: mean  0.23, SD 1.12, beyond 2: 0.070, beyond 3: 0.000, largest 2.46; differences: mean -0.0012, RMS 0.0216, RMS of the standard errors 0.0198
+          ord2  ctad (same)              16 rates, z: mean -0.31, SD 1.87, beyond 2: 0.312, beyond 3: 0.125, largest 3.61; differences: mean -0.0162, RMS 0.0508, RMS of the standard errors 0.0304
+          ord2  chisq (same)             40 rates, z: mean  0.42, SD 1.74, beyond 2: 0.300, beyond 3: 0.100, largest 3.54; differences: mean  0.0236, RMS 0.0543, RMS of the standard errors 0.0196
+          ord2  lz                       84 rates, z: mean  0.11, SD 0.90, beyond 2: 0.024, beyond 3: 0.000, largest 2.15; differences: mean  0.0004, RMS 0.0064, RMS of the standard errors 0.0079
+          ord2  lz (same)                40 rates, z: mean  0.03, SD 2.04, beyond 2: 0.325, beyond 3: 0.175, largest 5.04; differences: mean  0.0206, RMS 0.0550, RMS of the standard errors 0.0196
+          ord2  pop                      83 rates, z: mean  0.04, SD 0.87, beyond 2: 0.000, beyond 3: 0.000, largest 1.96; differences: mean  0.0000, RMS 0.0067, RMS of the standard errors 0.0078
+          ord2  pop (same)               40 rates, z: mean  0.42, SD 1.74, beyond 2: 0.300, beyond 3: 0.100, largest 3.54; differences: mean  0.0236, RMS 0.0543, RMS of the standard errors 0.0196
+          ord2  post                     40 rates, z: mean  0.16, SD 1.13, beyond 2: 0.100, beyond 3: 0.025, largest 3.16; differences: mean -0.0007, RMS 0.0236, RMS of the standard errors 0.0194
+          ord2  post (same)              16 rates, z: mean -0.28, SD 1.86, beyond 2: 0.312, beyond 3: 0.125, largest 3.25; differences: mean -0.0157, RMS 0.0521, RMS of the standard errors 0.0305
+          ord2  scaled                  115 rates, z: mean  0.19, SD 1.13, beyond 2: 0.096, beyond 3: 0.000, largest 2.49; differences: mean  0.0012, RMS 0.0095, RMS of the standard errors 0.0069
+          ord2  scaled (same)            35 rates, z: mean -0.36, SD 0.86, beyond 2: 0.086, beyond 3: 0.000, largest 2.20; differences: mean -0.0025, RMS 0.0064, RMS of the standard errors 0.0083
+          ord2  scaled_k20               77 rates, z: mean  0.40, SD 1.30, beyond 2: 0.143, beyond 3: 0.000, largest 2.87; differences: mean  0.0005, RMS 0.0083, RMS of the standard errors 0.0063
+          ord2  scaled_k20 (same)        31 rates, z: mean  0.48, SD 0.90, beyond 2: 0.032, beyond 3: 0.000, largest 2.22; differences: mean  0.0026, RMS 0.0070, RMS of the standard errors 0.0079
+          ord2  scaled_k5                76 rates, z: mean  0.26, SD 1.06, beyond 2: 0.053, beyond 3: 0.000, largest 2.41; differences: mean  0.0033, RMS 0.0148, RMS of the standard errors 0.0088
+          ord2  scaled_k5 (same)         32 rates, z: mean  0.15, SD 1.10, beyond 2: 0.031, beyond 3: 0.000, largest 2.76; differences: mean  0.0032, RMS 0.0136, RMS of the standard errors 0.0100
+       what                   key     n    rate   exact       se     z
+  power p05 best_equal reversed 5  4094 0.26729 0.20922 0.011113  5.23
+ power same            lz agree 4 10197 0.00458 0.00795 0.000669 -5.04
+  power p05 best_equal reversed 6   688 0.29144 0.18149 0.026496  4.15
+ power same             lz half 6   688 0.19376 0.24521 0.013961 -3.69
+   PASS  ord2: 291 rates of `chisq`, `pop`, `post`, `ctad`, `lz` and `best`: mean of z 0.06, SD 1.00, largest 3.16
+    INFO  ord2: 560 rates of `scaled`, `best_equal` or `same`: mean difference 0.0053, RMS 0.0299, RMS of the standard errors 0.0135, largest 0.150
+   PASS  ord2: `random` at the same level, chisq: blocks 0.3607 (SD 0.0243), direct 0.3610 (SD 0.0213), z -0.05; exact cut-off 0.3603
+   PASS  ord2: `random` at the same level, pop  : blocks 0.3607 (SD 0.0243), direct 0.3627 (SD 0.0195), z -0.42; exact cut-off 0.3603
+   PASS  ord2: `random` at the same level, post : blocks 0.3506 (SD 0.0798), direct 0.3588 (SD 0.0607), z -0.54; exact cut-off 0.3603
+   PASS  ord2: `random` at the same level, ctad : blocks 0.3556 (SD 0.0777), direct 0.3572 (SD 0.0649), z -0.11; exact cut-off 0.3603
+
+All checks of section 2 ord2 passed.
+
+2. Part 1 for six items: simulated blocks against exact rates, exact rates against design_checks.log
+   PASS  ord3: 35 rates of section 7 (overall and by group), largest difference 0.00049
+   PASS  ord3: 72 rates of section 9 (9 kinds), largest difference 0.00049
+   PASS  ord3: 827 rates that are the same in all blocks or with fewer than 10 persons expected on one side, largest difference of `chisq`, `pop`, `post`, `ctad`, `lz` and `best` 6.3 persons; of the others 9.0 (level p05 scaled score 3 5, a rate of 0.185 instead of 0.087)
+          ord3  level low                63 rates, z: mean -0.30, SD 1.03, beyond 2: 0.016, beyond 3: 0.000, largest 2.11; differences: mean -0.0002, RMS 0.0046, RMS of the standard errors 0.0067
+          ord3  level p01                98 rates, z: mean  0.19, SD 1.20, beyond 2: 0.153, beyond 3: 0.020, largest 3.19; differences: mean  0.0004, RMS 0.0016, RMS of the standard errors 0.0014
+          ord3  level p05               153 rates, z: mean  0.28, SD 1.36, beyond 2: 0.111, beyond 3: 0.033, largest 4.55; differences: mean  0.0015, RMS 0.0058, RMS of the standard errors 0.0056
+          ord3  power low               110 rates, z: mean  0.18, SD 1.08, beyond 2: 0.082, beyond 3: 0.000, largest 2.60; differences: mean  0.0014, RMS 0.0073, RMS of the standard errors 0.0066
+          ord3  power p01               272 rates, z: mean -0.14, SD 1.26, beyond 2: 0.077, beyond 3: 0.033, largest 4.53; differences: mean -0.0001, RMS 0.0134, RMS of the standard errors 0.0103
+          ord3  power p05               479 rates, z: mean -0.02, SD 1.16, beyond 2: 0.071, beyond 3: 0.008, largest 3.29; differences: mean -0.0000, RMS 0.0122, RMS of the standard errors 0.0127
+          ord3  power same              368 rates, z: mean -0.47, SD 1.38, beyond 2: 0.152, beyond 3: 0.049, largest 5.56; differences: mean -0.0038, RMS 0.0192, RMS of the standard errors 0.0140
+          ord3  best                     58 rates, z: mean  0.13, SD 0.94, beyond 2: 0.017, beyond 3: 0.000, largest 2.08; differences: mean  0.0010, RMS 0.0076, RMS of the standard errors 0.0090
+          ord3  best_equal               60 rates, z: mean  0.15, SD 1.11, beyond 2: 0.050, beyond 3: 0.000, largest 2.21; differences: mean  0.0016, RMS 0.0093, RMS of the standard errors 0.0088
+          ord3  ctad                     80 rates, z: mean  0.04, SD 1.04, beyond 2: 0.037, beyond 3: 0.000, largest 2.52; differences: mean -0.0003, RMS 0.0197, RMS of the standard errors 0.0194
+          ord3  ctad (same)              20 rates, z: mean -0.09, SD 1.68, beyond 2: 0.200, beyond 3: 0.100, largest 4.15; differences: mean -0.0030, RMS 0.0364, RMS of the standard errors 0.0332
+          ord3  chisq                    63 rates, z: mean -0.35, SD 1.26, beyond 2: 0.079, beyond 3: 0.016, largest 3.29; differences: mean -0.0005, RMS 0.0070, RMS of the standard errors 0.0060
+          ord3  chisq (same)             51 rates, z: mean -0.24, SD 1.07, beyond 2: 0.059, beyond 3: 0.000, largest 2.10; differences: mean -0.0012, RMS 0.0086, RMS of the standard errors 0.0087
+          ord3  lz                      129 rates, z: mean  0.23, SD 1.29, beyond 2: 0.116, beyond 3: 0.031, largest 4.49; differences: mean  0.0013, RMS 0.0096, RMS of the standard errors 0.0082
+          ord3  lz (same)                52 rates, z: mean -0.30, SD 1.42, beyond 2: 0.154, beyond 3: 0.058, largest 3.61; differences: mean -0.0000, RMS 0.0126, RMS of the standard errors 0.0091
+          ord3  pop                     205 rates, z: mean -0.06, SD 1.19, beyond 2: 0.068, beyond 3: 0.010, largest 3.49; differences: mean  0.0001, RMS 0.0081, RMS of the standard errors 0.0073
+          ord3  pop (same)               51 rates, z: mean -0.24, SD 1.07, beyond 2: 0.059, beyond 3: 0.000, largest 2.10; differences: mean -0.0012, RMS 0.0086, RMS of the standard errors 0.0087
+          ord3  post                     75 rates, z: mean -0.02, SD 1.10, beyond 2: 0.053, beyond 3: 0.013, largest 3.21; differences: mean -0.0010, RMS 0.0194, RMS of the standard errors 0.0202
+          ord3  post (same)              20 rates, z: mean -1.10, SD 1.74, beyond 2: 0.300, beyond 3: 0.100, largest 5.56; differences: mean -0.0232, RMS 0.0508, RMS of the standard errors 0.0345
+          ord3  scaled                  213 rates, z: mean  0.01, SD 1.18, beyond 2: 0.117, beyond 3: 0.009, largest 3.07; differences: mean  0.0004, RMS 0.0079, RMS of the standard errors 0.0073
+          ord3  scaled (same)            58 rates, z: mean -0.48, SD 1.27, beyond 2: 0.155, beyond 3: 0.017, largest 3.30; differences: mean -0.0019, RMS 0.0115, RMS of the standard errors 0.0088
+          ord3  scaled_k20              144 rates, z: mean  0.01, SD 1.26, beyond 2: 0.104, beyond 3: 0.028, largest 3.23; differences: mean -0.0000, RMS 0.0088, RMS of the standard errors 0.0072
+          ord3  scaled_k20 (same)        58 rates, z: mean -1.03, SD 1.64, beyond 2: 0.259, beyond 3: 0.138, largest 5.38; differences: mean -0.0079, RMS 0.0191, RMS of the standard errors 0.0089
+          ord3  scaled_k5               148 rates, z: mean -0.02, SD 1.36, beyond 2: 0.081, beyond 3: 0.041, largest 4.55; differences: mean  0.0007, RMS 0.0093, RMS of the standard errors 0.0074
+          ord3  scaled_k5 (same)         58 rates, z: mean -0.34, SD 1.26, beyond 2: 0.138, beyond 3: 0.034, largest 3.09; differences: mean -0.0030, RMS 0.0151, RMS of the standard errors 0.0096
+       what                    key     n  rate exact      se     z
+ power same       post agree_rev 4  1027 0.413 0.514 0.01823 -5.56
+ power same  scaled_k20 reversed 5  4045 0.515 0.580 0.01199 -5.38
+ power same scaled_k20 agree_rev 3 10263 0.374 0.435 0.01214 -4.98
+ power same scaled_k20 agree_rev 2  4072 0.228 0.272 0.00921 -4.79
+   PASS  ord3: 610 rates of `chisq`, `pop`, `post`, `ctad`, `lz` and `best`: mean of z 0.01, SD 1.17, largest 4.49
+   PASS  ord3: 933 rates of `scaled`, `best_equal` or `same`: mean difference -0.0012, RMS 0.0138, RMS of the standard errors 0.0105, largest 0.120
+   PASS  ord3: `random` at the same level, chisq: blocks 0.3921 (SD 0.0232), direct 0.3954 (SD 0.0197), z -0.73; exact cut-off 0.3928
+   PASS  ord3: `random` at the same level, pop  : blocks 0.3921 (SD 0.0232), direct 0.3941 (SD 0.0214), z -0.44; exact cut-off 0.3928
+   PASS  ord3: `random` at the same level, post : blocks 0.3655 (SD 0.0696), direct 0.3761 (SD 0.0614), z -0.79; exact cut-off 0.3871
+   PASS  ord3: `random` at the same level, ctad : blocks 0.3617 (SD 0.0731), direct 0.3686 (SD 0.0576), z -0.49; exact cut-off 0.3791
+
+All checks of section 2 ord3 passed.
+
+2. Part 1 for six items: simulated blocks against exact rates, exact rates against design_checks.log
+   PASS  ord5: 35 rates of section 7 (overall and by group), largest difference 0.00049
+   PASS  ord5: 104 rates of section 9 (13 kinds), largest difference 0.00050
+   PASS  ord5: 725 rates that are the same in all blocks or with fewer than 10 persons expected on one side, largest difference of `chisq`, `pop`, `post`, `ctad`, `lz` and `best` 8.0 persons; of the others 16.2 (power low scaled agree 6, a rate of 0.039 instead of 0.015)
+          ord5  level low                93 rates, z: mean  0.25, SD 1.35, beyond 2: 0.086, beyond 3: 0.032, largest 5.04; differences: mean  0.0008, RMS 0.0076, RMS of the standard errors 0.0052
+          ord5  level p01               137 rates, z: mean  0.14, SD 1.15, beyond 2: 0.117, beyond 3: 0.007, largest 3.00; differences: mean  0.0003, RMS 0.0016, RMS of the standard errors 0.0013
+          ord5  level p05               178 rates, z: mean -0.01, SD 1.09, beyond 2: 0.073, beyond 3: 0.022, largest 3.97; differences: mean  0.0002, RMS 0.0035, RMS of the standard errors 0.0046
+          ord5  power low               124 rates, z: mean -0.35, SD 1.11, beyond 2: 0.081, beyond 3: 0.008, largest 3.48; differences: mean -0.0023, RMS 0.0068, RMS of the standard errors 0.0063
+          ord5  power p01               472 rates, z: mean -0.04, SD 1.16, beyond 2: 0.068, beyond 3: 0.008, largest 3.62; differences: mean  0.0004, RMS 0.0130, RMS of the standard errors 0.0129
+          ord5  power p05               662 rates, z: mean  0.08, SD 1.08, beyond 2: 0.065, beyond 3: 0.011, largest 3.36; differences: mean  0.0010, RMS 0.0125, RMS of the standard errors 0.0129
+          ord5  power same              501 rates, z: mean  0.17, SD 1.19, beyond 2: 0.084, beyond 3: 0.036, largest 4.39; differences: mean  0.0025, RMS 0.0168, RMS of the standard errors 0.0141
+          ord5  best                     74 rates, z: mean -0.15, SD 0.90, beyond 2: 0.027, beyond 3: 0.000, largest 2.45; differences: mean -0.0012, RMS 0.0089, RMS of the standard errors 0.0096
+          ord5  best_equal               88 rates, z: mean  0.29, SD 0.98, beyond 2: 0.045, beyond 3: 0.000, largest 2.43; differences: mean  0.0013, RMS 0.0083, RMS of the standard errors 0.0098
+          ord5  ctad                     97 rates, z: mean  0.12, SD 1.11, beyond 2: 0.052, beyond 3: 0.010, largest 3.34; differences: mean  0.0033, RMS 0.0245, RMS of the standard errors 0.0229
+          ord5  ctad (same)              23 rates, z: mean  0.02, SD 1.19, beyond 2: 0.087, beyond 3: 0.043, largest 3.24; differences: mean  0.0032, RMS 0.0338, RMS of the standard errors 0.0341
+          ord5  chisq                   209 rates, z: mean  0.08, SD 0.97, beyond 2: 0.038, beyond 3: 0.005, largest 3.18; differences: mean  0.0003, RMS 0.0067, RMS of the standard errors 0.0077
+          ord5  chisq (same)             76 rates, z: mean  0.37, SD 1.29, beyond 2: 0.118, beyond 3: 0.066, largest 4.24; differences: mean  0.0059, RMS 0.0208, RMS of the standard errors 0.0109
+          ord5  lz                      188 rates, z: mean -0.08, SD 1.01, beyond 2: 0.043, beyond 3: 0.005, largest 3.01; differences: mean -0.0002, RMS 0.0076, RMS of the standard errors 0.0083
+          ord5  lz (same)                76 rates, z: mean -0.04, SD 1.03, beyond 2: 0.039, beyond 3: 0.013, largest 3.10; differences: mean -0.0006, RMS 0.0084, RMS of the standard errors 0.0090
+          ord5  pop                     255 rates, z: mean -0.01, SD 1.03, beyond 2: 0.035, beyond 3: 0.000, largest 2.99; differences: mean  0.0002, RMS 0.0074, RMS of the standard errors 0.0081
+          ord5  pop (same)               76 rates, z: mean  0.38, SD 1.31, beyond 2: 0.118, beyond 3: 0.066, largest 4.39; differences: mean  0.0060, RMS 0.0212, RMS of the standard errors 0.0109
+          ord5  post                     92 rates, z: mean  0.15, SD 1.04, beyond 2: 0.065, beyond 3: 0.000, largest 2.54; differences: mean  0.0033, RMS 0.0220, RMS of the standard errors 0.0225
+          ord5  post (same)              22 rates, z: mean  0.25, SD 0.99, beyond 2: 0.045, beyond 3: 0.000, largest 2.06; differences: mean  0.0063, RMS 0.0296, RMS of the standard errors 0.0344
+          ord5  scaled                  271 rates, z: mean -0.09, SD 1.34, beyond 2: 0.118, beyond 3: 0.033, largest 5.04; differences: mean -0.0005, RMS 0.0086, RMS of the standard errors 0.0079
+          ord5  scaled (same)            76 rates, z: mean  0.08, SD 1.18, beyond 2: 0.079, beyond 3: 0.026, largest 3.12; differences: mean  0.0006, RMS 0.0103, RMS of the standard errors 0.0098
+          ord5  scaled_k20              196 rates, z: mean  0.12, SD 1.24, beyond 2: 0.122, beyond 3: 0.010, largest 3.15; differences: mean  0.0007, RMS 0.0083, RMS of the standard errors 0.0086
+          ord5  scaled_k20 (same)        76 rates, z: mean  0.20, SD 1.08, beyond 2: 0.066, beyond 3: 0.013, largest 3.19; differences: mean  0.0011, RMS 0.0091, RMS of the standard errors 0.0099
+          ord5  scaled_k5               196 rates, z: mean -0.03, SD 1.28, beyond 2: 0.122, beyond 3: 0.031, largest 3.62; differences: mean  0.0002, RMS 0.0087, RMS of the standard errors 0.0085
+          ord5  scaled_k5 (same)         76 rates, z: mean  0.06, SD 1.28, beyond 2: 0.092, beyond 3: 0.039, largest 3.75; differences: mean  0.0008, RMS 0.0112, RMS of the standard errors 0.0098
+       what                  key     n   rate  exact      se     z
+  level low       scaled all 2 1 30000 0.0577 0.0501 0.00152  5.04
+  level low     scaled score 5 6  2442 0.0581 0.0893 0.00698 -4.47
+ power same   pop straight_rev 4 10030 0.4738 0.4000 0.01681  4.39
+ power same chisq straight_rev 4 10030 0.4721 0.4000 0.01701  4.24
+   PASS  ord5: 915 rates of `chisq`, `pop`, `post`, `ctad`, `lz` and `best`: mean of z 0.02, SD 1.01, largest 3.34
+   PASS  ord5: 1252 rates of `scaled`, `best_equal` or `same`: mean difference 0.0011, RMS 0.0125, RMS of the standard errors 0.0111, largest 0.122
+   PASS  ord5: `random` at the same level, chisq: blocks 0.7228 (SD 0.0172), direct 0.7189 (SD 0.0149), z 1.19; exact cut-off 0.7197
+   PASS  ord5: `random` at the same level, pop  : blocks 0.7229 (SD 0.0172), direct 0.7205 (SD 0.0156), z 0.73; exact cut-off 0.7197
+   PASS  ord5: `random` at the same level, post : blocks 0.7291 (SD 0.0456), direct 0.7213 (SD 0.0494), z 0.86; exact cut-off 0.7182
+   PASS  ord5: `random` at the same level, ctad : blocks 0.7258 (SD 0.0443), direct 0.7118 (SD 0.0530), z 1.56; exact cut-off 0.7161
+
+All checks of section 2 ord5 passed.
+
+2. Part 1 for six items: simulated blocks against exact rates, exact rates against design_checks.log
+   PASS  ord5s: 35 rates of section 7 (overall and by group), largest difference 0.00049
+   PASS  ord5s: 104 rates of section 9 (13 kinds), largest difference 0.00049
+   PASS  ord5s: 741 rates that are the same in all blocks or with fewer than 10 persons expected on one side, largest difference of `chisq`, `pop`, `post`, `ctad`, `lz` and `best` 9.3 persons; of the others 8.0 (power p01 scaled_k5 agree 6, a rate of 0.020 instead of 0.009)
+          ord5s level low                77 rates, z: mean -0.06, SD 1.12, beyond 2: 0.052, beyond 3: 0.013, largest 4.04; differences: mean  0.0001, RMS 0.0040, RMS of the standard errors 0.0057
+          ord5s level p01               121 rates, z: mean -0.29, SD 0.93, beyond 2: 0.041, beyond 3: 0.000, largest 2.32; differences: mean -0.0000, RMS 0.0017, RMS of the standard errors 0.0023
+          ord5s level p05               167 rates, z: mean -0.22, SD 0.95, beyond 2: 0.048, beyond 3: 0.000, largest 2.40; differences: mean  0.0000, RMS 0.0053, RMS of the standard errors 0.0061
+          ord5s power low               173 rates, z: mean -0.20, SD 1.08, beyond 2: 0.075, beyond 3: 0.023, largest 4.43; differences: mean -0.0010, RMS 0.0072, RMS of the standard errors 0.0074
+          ord5s power p01               439 rates, z: mean  0.02, SD 1.02, beyond 2: 0.064, beyond 3: 0.009, largest 3.64; differences: mean  0.0006, RMS 0.0115, RMS of the standard errors 0.0123
+          ord5s power p05               639 rates, z: mean  0.09, SD 1.05, beyond 2: 0.055, beyond 3: 0.006, largest 3.45; differences: mean  0.0010, RMS 0.0122, RMS of the standard errors 0.0129
+          ord5s power same              487 rates, z: mean  0.25, SD 1.08, beyond 2: 0.062, beyond 3: 0.002, largest 3.69; differences: mean  0.0021, RMS 0.0134, RMS of the standard errors 0.0140
+          ord5s best                     72 rates, z: mean  0.00, SD 0.97, beyond 2: 0.056, beyond 3: 0.014, largest 3.07; differences: mean  0.0003, RMS 0.0068, RMS of the standard errors 0.0089
+          ord5s best_equal               82 rates, z: mean  0.06, SD 1.12, beyond 2: 0.061, beyond 3: 0.037, largest 3.45; differences: mean  0.0005, RMS 0.0093, RMS of the standard errors 0.0098
+          ord5s ctad                     89 rates, z: mean  0.05, SD 0.79, beyond 2: 0.022, beyond 3: 0.000, largest 2.47; differences: mean  0.0022, RMS 0.0210, RMS of the standard errors 0.0226
+          ord5s ctad (same)              22 rates, z: mean -0.12, SD 0.79, beyond 2: 0.000, beyond 3: 0.000, largest 1.78; differences: mean  0.0007, RMS 0.0350, RMS of the standard errors 0.0347
+          ord5s chisq                   197 rates, z: mean -0.06, SD 0.97, beyond 2: 0.041, beyond 3: 0.005, largest 4.43; differences: mean  0.0005, RMS 0.0067, RMS of the standard errors 0.0072
+          ord5s chisq (same)             72 rates, z: mean  0.18, SD 1.15, beyond 2: 0.069, beyond 3: 0.000, largest 2.50; differences: mean  0.0017, RMS 0.0094, RMS of the standard errors 0.0097
+          ord5s lz                      177 rates, z: mean -0.02, SD 0.99, beyond 2: 0.045, beyond 3: 0.006, largest 3.31; differences: mean  0.0004, RMS 0.0076, RMS of the standard errors 0.0089
+          ord5s lz (same)                74 rates, z: mean  0.16, SD 0.98, beyond 2: 0.041, beyond 3: 0.000, largest 2.76; differences: mean  0.0014, RMS 0.0075, RMS of the standard errors 0.0099
+          ord5s pop                     266 rates, z: mean -0.02, SD 1.01, beyond 2: 0.049, beyond 3: 0.004, largest 3.02; differences: mean  0.0001, RMS 0.0072, RMS of the standard errors 0.0084
+          ord5s pop (same)               72 rates, z: mean  0.18, SD 1.15, beyond 2: 0.069, beyond 3: 0.000, largest 2.52; differences: mean  0.0017, RMS 0.0094, RMS of the standard errors 0.0097
+          ord5s post                     85 rates, z: mean  0.13, SD 0.87, beyond 2: 0.035, beyond 3: 0.000, largest 2.60; differences: mean  0.0035, RMS 0.0217, RMS of the standard errors 0.0225
+          ord5s post (same)              22 rates, z: mean -0.21, SD 0.83, beyond 2: 0.000, beyond 3: 0.000, largest 1.51; differences: mean -0.0001, RMS 0.0324, RMS of the standard errors 0.0340
+          ord5s scaled                  272 rates, z: mean  0.00, SD 1.08, beyond 2: 0.059, beyond 3: 0.011, largest 4.15; differences: mean  0.0005, RMS 0.0081, RMS of the standard errors 0.0083
+          ord5s scaled (same)            75 rates, z: mean  0.81, SD 1.09, beyond 2: 0.120, beyond 3: 0.013, largest 3.69; differences: mean  0.0057, RMS 0.0109, RMS of the standard errors 0.0100
+          ord5s scaled_k20              188 rates, z: mean -0.10, SD 0.98, beyond 2: 0.043, beyond 3: 0.000, largest 2.62; differences: mean -0.0002, RMS 0.0076, RMS of the standard errors 0.0086
+          ord5s scaled_k20 (same)        75 rates, z: mean  0.09, SD 1.05, beyond 2: 0.040, beyond 3: 0.000, largest 2.68; differences: mean  0.0008, RMS 0.0087, RMS of the standard errors 0.0100
+          ord5s scaled_k5               188 rates, z: mean -0.15, SD 1.30, beyond 2: 0.138, beyond 3: 0.016, largest 3.64; differences: mean -0.0005, RMS 0.0094, RMS of the standard errors 0.0087
+          ord5s scaled_k5 (same)         75 rates, z: mean  0.35, SD 1.03, beyond 2: 0.067, beyond 3: 0.000, largest 2.90; differences: mean  0.0023, RMS 0.0086, RMS of the standard errors 0.0101
+       what                key     n     rate   exact       se     z
+  power low        chisq yes 5  4011 0.000997 0.00311 0.000477 -4.43
+  power low  scaled moderate 2  4176 0.369732 0.39881 0.007011 -4.15
+  level low   scaled score 6 5 10526 0.064222 0.07387 0.002390 -4.04
+ power same scaled agree_rev 2  4176 0.277299 0.24803 0.007941  3.69
+   PASS  ord5s: 886 rates of `chisq`, `pop`, `post`, `ctad`, `lz` and `best`: mean of z -0.00, SD 0.96, largest 4.43
+   PASS  ord5s: 1217 rates of `scaled`, `best_equal` or `same`: mean difference 0.0009, RMS 0.0107, RMS of the standard errors 0.0111, largest 0.104
+   PASS  ord5s: `random` at the same level, chisq: blocks 0.4917 (SD 0.0161), direct 0.4881 (SD 0.0189), z 1.11; exact cut-off 0.4875
+   PASS  ord5s: `random` at the same level, pop  : blocks 0.4917 (SD 0.0161), direct 0.4869 (SD 0.0176), z 1.52; exact cut-off 0.4875
+   PASS  ord5s: `random` at the same level, post : blocks 0.4536 (SD 0.0466), direct 0.4600 (SD 0.0632), z -0.66; exact cut-off 0.4574
+   PASS  ord5s: `random` at the same level, ctad : blocks 0.4563 (SD 0.0439), direct 0.4509 (SD 0.0575), z 0.60; exact cut-off 0.4512
+
+All checks of section 2 ord5s passed.
+
+3. Persons
+   Shares of the categories by kind and item against the definitions in README.md, 200000 persons
+   PASS  one12   ord2  8 kinds, 192 shares: SD of z 1.18, largest 2.54; items left alone keep their answers, constant answers are constant
+   PASS  one12   ord3  11 kinds, 396 shares: SD of z 1.13, largest 3.02; items left alone keep their answers, constant answers are constant
+   PASS  three12 ord5s 16 kinds, 960 shares: SD of z 0.95, largest 2.75; items left alone keep their answers, constant answers are constant
+   PASS  three12 mixed 16 kinds, 960 shares: SD of z 0.97, largest 2.75; items left alone keep their answers, constant answers are constant
+   PASS  three12 mixed redrawn values within their category (mean, variance, correlation with the latent response): 186 z, SD 0.98, largest 3.44; shifted values are shifted exactly
+   PASS  three12 cont  16 kinds, 960 shares: SD of z 0.97, largest 2.75; items left alone keep their answers, constant answers are constant
+   PASS  three12 cont  redrawn values within their category (mean, variance, correlation with the latent response): 408 z, SD 1.05, largest 3.44; shifted values are shifted exactly
+   Likelihood of the kinds with continuous items against formulas and one-dimensional integrals, 20 persons
+   PASS  three12 cont, random, yes_rev, half, one_factor, agree, agree_rev, straight: largest difference of the log likelihood 6e-06
+   PASS  one12 mixed, extreme, moderate, reversed, agree_rev: largest difference of the log likelihood 2e-13
+   Persons who follow the model: groups of factor values and the population they are put together to
+   PASS  one12   mean and variance of the standardized mean in the six groups, largest difference 0.0020 and 0.0019
+   PASS  one12   weighted: means 0.0008, covariances 0.0003, deviations from the mean by group 0.0000; items: correlations 0.0060, shares of the categories (ord5) 0.0023
+   PASS  three12 mean and variance of the standardized mean in the six groups, largest difference 0.0012 and 0.0006
+   PASS  three12 weighted: means 0.0011, covariances 0.0043, deviations from the mean by group 0.0063; items: correlations 0.0071, shares of the categories (ord5) 0.0021
+   PASS  five20  mean and variance of the standardized mean in the six groups, largest difference 0.0037 and 0.0019
+   PASS  five20  weighted: means 0.0028, covariances 0.0055, deviations from the mean by group 0.0075; items: correlations 0.0071, shares of the categories (ord5) 0.0029
+
+All checks of section 3 passed.
+
+4. `post`, `ctad` and `scaled` with estimated parameters, ord5, N = 300
+    INFO  one12: loadings 0.533585 0.511966 0.570624 0.616278 | p (chi-square) 0.075996 0.261406 0.301967 0.885214
+   PASS  one12   posterior means: plausible_values() - pf_distance() in standard errors: mean 0.04, SD 0.99; pf_draw(): 0.08, 0.96
+   PASS  one12   posterior SDs by factor (root mean square): plausible_values() 0.321, pf_draw() 0.321
+   PASS  one12   p-values of `post`: RMS difference 0.0361, expected from the number of replicates 0.0341, mean difference 0.0040; share <= .05: 0.043 and 0.033
+    INFO  one12: p of `post` 0.035928 0.237525 0.275449 0.952096 | `ctad` 0.053892 0.221557 0.273453 0.950100
+   PASS  one12   draws of `ctad`, 6 persons: means within 2.0 standard errors of the formula, covariances within 2.1%
+   PASS  one12   `scaled` with EBM scores (10000 simulated persons, 14 s) instead of posterior means: RMS difference of p 0.0004, largest 0.0023; other decision for 0 of 300 persons and 0.0004 of the simulated ones
+    INFO  one12: p of `scaled` 0.053795 0.236776 0.285571 0.952605 | with EBM scores 0.053895 0.236876 0.285371 0.952305
+    INFO  three12: loadings 0.541376 0.578006 0.728569 0.814062 | p (chi-square) 0.861771 0.085805 0.666852 0.442531
+   PASS  three12 posterior means: plausible_values() - pf_distance() in standard errors: mean -0.04, SD 0.99; pf_draw(): 0.06, 1.02
+   PASS  three12 posterior SDs by factor (root mean square): plausible_values() 0.476 0.481 0.490, pf_draw() 0.475 0.479 0.490
+   PASS  three12 correlations between the factors given the answers: plausible_values() 0.122 0.069 0.051, pf_draw() 0.121 0.071 0.057, standard errors about 0.004
+   PASS  three12 p-values of `post`: RMS difference 0.0333, expected from the number of replicates 0.0331, mean difference 0.0055; share <= .05: 0.057 and 0.070
+    INFO  three12: p of `post` 0.946108 0.057884 0.760479 0.477046 | `ctad` 0.926148 0.065868 0.714571 0.467066
+   PASS  three12 draws of `ctad`, 6 persons: means within 2.4 standard errors of the formula, covariances within 1.9%
+   PASS  three12 `scaled` with EBM scores (4000 simulated persons, 16 s) instead of posterior means: RMS difference of p 0.0005, largest 0.0027; other decision for 0 of 300 persons and 0.0000 of the simulated ones
+    INFO  three12: p of `scaled` 0.928768 0.049238 0.712322 0.481880 | with EBM scores 0.929518 0.049988 0.712572 0.481880
+
+All checks of section 4 passed.
+
+5. Cells, seeds, chunks and processes
+   PASS  31 cells with different ids, 4 exact ones, 26 with ordinal or mixed items, 20 blocks
+   PASS  13020 different seeds of 21 steps
+   PASS  chunk_plan.R: 31 jobs, 544 blocks; chunks of 8 blocks
+   PASS  blocks 1 to 3: one chunk with 1 process and two chunks with 2 processes, one of them with SIM_LAVAAN_LIB
+   PASS  a wrong SIM_LAVAAN_LIB is refused
+   PASS  blocks that the cell does not have are refused
+   PASS  block 2 in this process with batches of 777 patterns
+   PASS  7 instead of 3 persons per group change `post` and `ctad` only
+   PASS  a chunk that exists is not computed again, and not with other settings
+   PASS  summarise.R refuses a missing chunk
+   PASS  summarise.R refuses a cell without its last blocks
+   PASS  summarise.R refuses blocks that occur twice
+   PASS  summarise.R refuses a chunk with other blocks than it says
+   PASS  summarise.R refuses another version of lavaan
+   PASS  summarise.R refuses another version of mgcv
+   PASS  summarise.R refuses other code
+   PASS  summarise.R refuses another number of persons with `post` and `ctad`
+   PASS  the tables of both divisions into chunks are the same
+
+All checks of section 5 passed.
+
+6. summarise.R against a calculation by hand from invented blocks
+   PASS  p1_one06_ord3    level.csv: 5 tests, kept 1, near_limit 0
+   PASS  p1_one06_ord3    power.csv: 10 tests and kinds
+   PASS  p1_one12_ord2    level.csv: 5 tests, kept 3, near_limit 1
+   PASS  p1_one12_ord2    power.csv: 10 tests and kinds
+   PASS  p1_three12_ord5  level.csv: 10 tests, kept 6, near_limit 3
+   PASS  p1_three12_ord5  power.csv: 30 tests and kinds
+   PASS  p1_five20_ord3   level.csv: 10 tests, kept 3, near_limit 4
+   PASS  p1_five20_ord3   power.csv: 30 tests and kinds
+   PASS  p1_three12_cont  level.csv: 10 tests, kept 4, near_limit 0
+   PASS  p1_three12_cont  power.csv: 30 tests and kinds
+   PASS  p1_one12_cont    level.csv: 5 tests, kept 3, near_limit 1
+   PASS  p1_one12_cont    power.csv: 10 tests and kinds
+   PASS  standard error of a rate in a group of unequal size 0.00301, jackknife 0.00301
+   PASS  rule 1: level kept in chisq 8, pop 3, scaled 23, post 8, ctad 7 of 26 cells; goes on: scaled
+   PASS  rule 3: 9 cells, mean gain 0.0512, standard error 0.0026
+   PASS  rule 4, p1_three12_ord5 pop    found, share of wrong flags, any wrong flag; without correction, Holm, Benjamini-Hochberg: largest difference 1.0 standard errors (found 0.493 0.076 0.139)
+   PASS  rule 4, p1_three12_ord5 scaled found, share of wrong flags, any wrong flag; without correction, Holm, Benjamini-Hochberg: largest difference 1.9 standard errors (found 0.492 0.044 0.119)
+   PASS  rule 4, p1_one06_ord3   pop    found, share of wrong flags, any wrong flag; without correction, Holm, Benjamini-Hochberg: largest difference 1.7 standard errors (found 0.208 0.005 0.051)
+   PASS  rule 4, p1_one06_ord3   scaled found, share of wrong flags, any wrong flag; without correction, Holm, Benjamini-Hochberg: largest difference 1.3 standard errors (found 0.221 0.005 0.025)
+   PASS  rule 4: mean share found divided by that without a correction, 26 cells; Holm 0.098 0.092, Benjamini-Hochberg 0.267 0.262 (`pop`, `scaled`)
+   PASS  chunks.csv: 58 chunks, those of a subdirectory too
+
+All checks of section 6 passed.

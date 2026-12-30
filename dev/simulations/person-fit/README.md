@@ -2,7 +2,7 @@
 
 Developer material, not part of the built package (`dev/` is in `.Rbuildignore`).
 
-**Status: design. The study has not been run and its code has not been written.** The only script here is
+**Status: the code of part 1 is written and checked. No part has been run yet.** The design rests on
 `design_checks.R`. It compares the distance of lavaan with an exact calculation, measures computing times, counts
 the cells, and computes a few rates that need no simulation. Its output, `design_checks.log`, holds the numbers
 marked [log 1] to [log 9] (sections).
@@ -35,12 +35,12 @@ Only large distances count as misfit. The name, arguments and output of the func
 ### The distance of ordinal items
 
 lavaan 0.7-4 averages it by Monte Carlo, with 2000 draws for every distinct pattern of answers. `pf_distance()` in
-`design_checks.R` computes the same average without Monte Carlo. The two differ by .05 to .07 (root mean square),
+`common.R` computes the same average without Monte Carlo. The two differ by .05 to .07 (root mean square),
 which is the Monte Carlo error of lavaan, and by .014 with 40,000 draws; the standard deviation over persons is 1.7
 to 3.9 [log 1]. Between two seeds of lavaan, the distance of a single person changes by up to .75 [log 1]. The
 exact calculation takes .03 to .06 milliseconds per pattern, lavaan 3 to 15 [log 4]. **The study uses the exact
 one**; with that of lavaan most of it would take too long. It needs uncorrelated errors and items that load on one
-factor each, and is written for one and three factors.
+factor each. It is written for one and three factors, and for more if they all correlate equally.
 
 ### Missing answers
 
@@ -213,9 +213,12 @@ large) / (1 + R), where differences below 1e-9 count as equal.
   smooth functions of the factor scores, one term with the default basis (k = 10) per factor. The standardized
   values are compared with those of all simulated persons. The idea comes from Molenaar & Hoijtink (1990, p. 105),
   who suggest to compare persons with similar estimates. The assumption is that the *shape* of the distribution is
-  the same at all scores. The result also depends a little on the smoother: with a kernel in place of the two
+  the same at all scores. The result also depends on the smoother: with a kernel in place of the two
   models, six items with 3 categories give .040 to .057 in the four groups between -2 and 2 if the kernel is narrow
-  and .030 to .060 if it is wide (SD .15 and .3; not stored). Part 1 therefore also reports k = 5 and 20.
+  and .030 to .060 if it is wide (SD .15 and .3; not stored). On short scales a single frequent pattern close to the
+  limit can change the rate of a group: with six `ord5s` items the two lowest groups get .020 and .048 with
+  `mgcv::bam(discrete = TRUE)`, which the study uses, and .035 and .064 with `mgcv::gam()` (not stored). Part 1
+  therefore also reports k = 5 and 20.
 - **`ctad`.** With J the information matrix of the items and Φ the covariance matrix of the factors, the score s
   becomes s\* = (I + J(s)⁻¹ Φ⁻¹) s, and factor values are drawn from N(s\*, (Φ⁻¹ + J(s\*))⁻¹). For one factor these
   are Eqs. 5-6 and step 4 of the article; the form for several factors is ours (inference). Sinharay (2016b, p. 66)
@@ -307,23 +310,36 @@ No model is fitted. This part compares the references in their pure form and dec
   `mixed`; `one12w` and `three12w` with `ord5`; `five20` with `ord3` and `ord5`. In addition the five models with
   loadings from .5 to .8 with `cont`, for `chisq` only.
 - **Level:** 20,000 persons in each of six groups of factor values, bounded by -2, -1, 0, 1 and 2, drawn from the
-  population within the group; 2000 for `post` and `ctad`. With several factors the groups are those of the mean of
-  the factor values, standardized. The overall rate is the mean weighted by the size of the groups in the
-  population.
+  population within the group. With several factors the groups are those of the mean of the factor values,
+  standardized. The overall rate is the mean weighted by the size of the groups in the population.
 - **Power:** 20,000 persons of every kind that the number of categories allows, `agree_rev` also with a shift of .5
-  SD; with several factors also with one statistic per factor (part 2). `post` and `ctad` get 2000 persons of the
-  kinds that the rules need: `random`, `half`, `one_factor`, `extreme` and `agree_rev`.
+  SD (`agree_rev_half`); with several factors also with one statistic per factor (part 2). `post` and `ctad` are
+  computed for the kinds that the rules need: `random`, `half`, `one_factor`, `extreme` and `agree_rev`.
+- **All references judge the same persons.** The first version of this design had only 2000 persons per group for
+  `post` and `ctad`, because of their time. This would have judged them less precisely than `scaled`. It was changed
+  before the first run.
+- **The four exact designs** (`one06`) treat `post` and `ctad` as if they had unlimited replicates. With 500
+  replicates, persons with the same answers get different p-values, which matters for the power at the same level:
+  with 3 categories `post` finds .43 instead of the exact .51 of the `agree_rev` persons with factor values between 0
+  and 1 (not stored).
 - **Benchmarks for the power:** l_z, a standard statistic of item response theory, with the reference `pop`; and
   the best possible test, the likelihood ratio of "departs in this way" against "follows the model" with known
   parameters. By the lemma of Neyman and Pearson no test with the same overall level finds more. It is computed
   freely and with the same rate in 20 groups of the factor score (several factors: of the mean score). The gap to
   the second version shows what the statistic loses; what this version misses, no test of fit can find on such a
-  scale.
+  scale. Both are also computed for `cont`.
+  - l_z is the log-likelihood of the answers at the scores of the person, minus its expectation, divided by its SD
+    (Sinharay, 2016a, Eqs. 16, 20, 21 and 24, pp. 995-996). Every item is evaluated at the score of its own factor,
+    and expectation and variance are summed over all items (Drasgow et al., 1991, Eq. 12, p. 174). Small values are
+    unusual.
+  - The likelihoods are averaged over the factor values of the population. The critical value of the ratio is taken
+    from the simulated persons of the reference. If many persons have exactly this value, they count partly, so that
+    the level is .05 also with few patterns.
 - **New references for every block:** the persons are divided into 20 blocks, each with its own 20,000 simulated
-  persons, so that the rates do not depend on a single simulated sample.
-
-`pf_distance()` has to be extended for `five20`: factors with equal correlations are independent given one common
-factor, which keeps the grid small.
+  persons, so that the rates do not depend on a single simulated sample. The kinds of deviating persons of a block
+  are the same persons with different answers.
+- **Several factors:** the factors correlate equally, so that they are independent given one common factor. The
+  distance is computed in this way, because a grid over five factors would be too large.
 
 ## Part 2: estimated parameters, with and without deviating persons
 
@@ -410,7 +426,12 @@ deletion for ordinal ones, whose estimates are not consistent under `mar` (`../i
 - **Power:** share of the deviating persons with p <= .05, once with the p-values as they are, once with the
   cut-off at which 5% of the other persons of the same cell are flagged. The second one compares references at the
   same level, as Rupp (2013, pp. 19-20) advises. For `half`, `one_factor`, `reversed` and the styles, where the
-  factor values still matter, also by group of factor values.
+  factor values still matter, also by group of factor values. The cut-off is found in part 1 within every block, from
+  its persons who follow the model, weighted by the shares of their groups in the population. In parts 2 to 4 a
+  dataset is too small for this; there the p-values are counted in steps of .001 and added up over the datasets of a
+  cell. Persons whose p-value is exactly the cut-off count partly.
+- **Unusually small distances:** share of persons for whom at most .05 of the simulated distances are as small as
+  theirs. This is what "p >= .95" means here; it differs from 1 - p if many persons have the same distance.
 - **After a correction over persons:** share found, share of wrongly flagged persons among all flagged ones, share
   of datasets with at least one wrongly flagged person.
 - **Fitting again:** the same rates, rounds needed, bias of the loadings before and after.
@@ -453,15 +474,17 @@ groups, the outer ones included.
    keeps the level in fewer than 23 cells, there is no proposal and the tables go to the maintainer.
 3. **One statistic per factor** is added if the overall test and the parts together, corrected within the person by
    Benjamini-Hochberg, find on average at least .05 more of the `one_factor` persons and at most .05 less of the
-   `random` and `half` ones, both in part 1 (`three12`, `three24`) and in 2b.
+   `random` and of the `half` ones, both in part 1 (`three12`, `three24`) and in 2b. This is judged for the reference
+   of rule 2, with the p-values as they are, over all ordinal and mixed designs or cells of these models.
 4. **Correction over persons.** Three candidates: Holm, the default of the other functions, passes if it finds on
    average at least half of the persons found without a correction. Benjamini-Hochberg passes if at most .06 of all
    flagged persons are wrongly flagged. No correction always passes. The default is the first one that passes for
    continuous *and* for ordinal items. Continuous items: the cells of 2b to 2d. Ordinal items: samples of 1000
    persons from part 1, 10% of them `random` and the others drawn with the weights of their groups; the 20
-   references of a design are pooled to 400,000 simulated persons. The two are judged apart because few patterns
-   hardly ever give a p-value as small as Holm's correction needs: with six items and no simulation error, `pop`
-   would find .000 to .145 of the random answers instead of .359 to .720 [log 7].
+   references of a design are pooled to 400,000 simulated persons. 1000 such samples are drawn for each of the 26
+   ordinal and mixed designs, with replacement, and the averages are taken over the designs. The two are judged
+   apart because few patterns hardly ever give a p-value as small as Holm's correction needs: with six items and no
+   simulation error, `pop` would find .000 to .145 of the random answers instead of .359 to .720 [log 7].
 5. **Fitting again** is offered as an option if one of its versions finds on average at least .05 more in the 16
    cells with 20 or 30% careless persons, and wrongly flags at most .075 in each of the 44 cells. The help page
    says whether it made the bias of the loadings smaller or larger, separately for careless persons and for styles.
@@ -483,47 +506,79 @@ groups, the outer ones included.
 **Rules 1 and 2 put equal treatment of persons above power. This is a choice of values, not of statistics**, and it
 decides the main question. A reference has to keep the level to be a candidate at all, and power decides only among
 the candidates. If power alone counted, `pop` would probably win: it finds up to .08 more of the persons who answer
-at random than `scaled`, and with 3 categories .18 more of the `agree_rev` persons (tables above). The proposal is
-to keep the order, because the function judges single persons: with `pop`, the chance to be flagged without a
-reason would depend on the factor values, and misfit at the extremes would be overlooked more often.
+at random than `scaled`, and with 3 categories .18 more of the `agree_rev` persons (tables above). The reason for
+the order is that the function judges single persons: with `pop`, the chance to be flagged without a reason would
+depend on the factor values, and misfit at the extremes would be overlooked more often. **The maintainer confirmed
+this order on 30 December 2026, before the first run.**
 
 ## Size and computing time
 
 205 cells in parts 2 to 4 with 30,300 datasets and 20.0 million persons, and 31 designs in part 1. Hours with one
-process, rounded, from times measured with five processes at once [log 5, log 6]:
+process, rounded; part 1 from single blocks of two designs, parts 2 to 4 from times measured with five processes at
+once [log 5, log 6]:
 
 | Part | Hours | With one reference with replicates (`post` or `ctad`) in parts 2 to 4 |
 |---|---|---|
-| 1 | 10 | 10 |
+| 1 | about 10, both references with replicates included | the same |
 | 2 | 16 | 147 |
 | 3 | 5 | 29 |
 | 4 | 0.6 | 9 |
-| Together | 31 | 194 |
 
-With 6 processes on the maintainer's computer this is about 5 or 32 hours. MetaCentrum is not needed; GitHub
-Actions would work as for the item-fit studies.
+The study runs on GitHub Actions (decision of the maintainer, 30 December 2026), where up to 80 processes work at the
+same time.
+
+**lavaan:** version 0.7-4 from CRAN. The maintainer's fork gives the same estimates and distances (`check_fork.log`).
+It would hardly save time, because the distances and scores of the study come from `pf_distance()`: fitting the models
+takes about 3 hours of parts 2 to 4.
 
 ## Order of work
 
-1. Write the code and `check.R`.
-2. Run part 1 (about 2 hours with 6 processes). **Stop:** the maintainer confirms which references go on.
-3. Trial with 4 datasets per cell: times, errors, datasets that are not analysed.
-4. Run parts 2 to 4.
-5. Write the results into this file, the decisions into `dev/decisions.md`; then the function.
+1. Code of part 1 and its checks (`check.R`, output in `check.log`, with the fork in `check_fork.log`).
+2. Part 1. **Stop:** the maintainer confirms which references go on.
+3. Code of parts 2 to 4 and its checks; trial with 4 datasets per cell: times, errors, datasets that are not analysed.
+4. Parts 2 to 4.
+5. Results into this file, decisions into `dev/decisions.md`; then the function.
 
 `check.R` has to show, before anything is run:
 
-- the exact distance against lavaan (complete, missing, mixed, one and three factors), and that of continuous items
-  against lavaan and against the formula;
+- the exact distance against lavaan (complete, missing, mixed, one, three and five factors), and that of continuous
+  items against lavaan and against the formula;
 - the code of part 1 against the exact rates of [log 7] and [log 9], for all references;
 - shares, distributions and seeds of the generated data; the same datasets for all methods and kinds of missingness;
 - `post` drawn from the grid against `plausible_values()`, and the p-values of `scaled` with the default scores of
   lavaan instead of posterior means;
 - the summary tables against a calculation by hand from invented results.
 
-Planned files: `common.R`, `check.R`, `part1.R`, `run_chunk.R`, `merge_chunks.R`, `summarise.R` and `results*/`
-with CSV tables. Per dataset only the counts for the tables are stored; single p-values for the first 10 datasets
-of a cell.
+## How to run
+
+From the repository root. The study needs lavaan and mgcv; lavDiag is needed for section 4 of `check.R` only, which
+loads it from the working tree. Settings are environment variables, described in the headers of the scripts.
+
+```sh
+Rscript dev/simulations/person-fit/check.R 1                         # sections 1 to 6, up to 2 minutes each
+SIM_PLAN=table Rscript dev/simulations/person-fit/chunk_plan.R       # lists the cells
+
+export SIM_OUT=results_local
+SIM_CELL=p1_one12_ord3 SIM_FROM=1 SIM_TO=20 SIM_WORKERS=6 Rscript dev/simulations/person-fit/run_chunk.R
+Rscript dev/simulations/person-fit/summarise.R
+```
+
+On GitHub with `.github/workflows/item-fit-study.yaml`; the steps and limits are described in
+`../item-fit-reference/README.md`, "Running on GitHub Actions":
+
+```sh
+gh workflow run item-fit-study.yaml --ref <branch> -f study=person-fit -f cells='^p1_' -f lavaan=cran \
+  -f out=results_part1
+```
+
+| File | Content |
+|---|---|
+| `design_checks.R`, `design_checks.log` | what the design rests on |
+| `common.R` | models, persons, distance, references; settings, cells and seeds |
+| `part1.R` | one block of part 1, and the exact version for six items |
+| `chunk_plan.R`, `run_chunk.R` | the study in chunks |
+| `summarise.R` | puts the chunks together, writes the tables and applies the rules |
+| `check.R`, `check.log`, `check_fork.log` | checks of the code; the last one with the maintainer's fork of lavaan |
 
 ## What the study will not show
 
