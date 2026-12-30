@@ -2274,6 +2274,37 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
 - **Decided by:** the maintainer, after the results of all parts. What else belongs to this choice is in "Open
   questions".
 
+### 71. Person fit: a warning if ordinal items are analysed as continuous
+
+- **Date:** 2026-12-30. Not implemented yet; the function gets its own plan.
+- **Decision:** if an item that is continuous in the fitted model has only few different values, the planned
+  function for the fit of single persons warns and recommends a model with ordinal items (`ordered = TRUE`), for
+  which its p-values come from simulated persons (entry 70). Up to how many values it warns is open ("Open
+  questions").
+- **Why:** chi-square does not fit such items. Persons who follow the model are then flagged very unequally
+  often, depending on their factor value. With symmetric answers the overall rate looks right all the same, so
+  that nothing in the result points to the problem. With an ordinal model for the same answers the persons are
+  treated almost equally. Shares wrongly flagged, 12 items with five categories, N = 1000, one factor / three
+  factors:
+
+  | Model | Answers | Overall | below -2 | -2 to -1 | -1 to 0 | 0 to 1 | 1 to 2 | above 2 |
+  |---|---|---|---|---|---|---|---|---|
+  | continuous, chi-square | symmetric | .047 / .044 | .001 / .013 | .026 / .037 | .058 / .049 | .058 / .050 | .029 / .034 | .005 / .018 |
+  | continuous, chi-square | skewed | .114 / .085 | .000 / .001 | .001 / .010 | .030 / .040 | .168 / .111 | .303 / .196 | .235 / .240 |
+  | ordinal, `scaled` | symmetric | .051 / .050 | .050 / .052 | .054 / .054 | .049 / .047 | .050 / .050 | .054 / .050 | .057 / .069 |
+  | ordinal, `scaled` | skewed | .051 / .050 | .041 / .049 | .059 / .060 | .054 / .053 | .047 / .045 | .044 / .047 | .055 / .055 |
+
+- **Alternatives:**
+  - only a note on the help page, which is easily overlooked;
+  - a reference of its own for such models. Rule 7 of the study names it as the other possibility. It has not
+    been studied ("Open questions").
+- **Evidence:** `dev/simulations/person-fit/results_parts2to4/level.csv`: `p4_*_ord5_as_cont` and
+  `p4_*_ord5s_as_cont` with `chisq`, and the same answers with an ordinal model in `p2_one12_*` and
+  `p2_three12_*` with `scaled`.
+- **Limits of this evidence:** items with five categories only.
+- **Decided by:** the maintainer. Rule 7 of the study, fixed before the run, asked for a message or a reference
+  of its own if more than .10 are wrongly flagged.
+
 ## Comparison of models
 
 ### 62. `compare_fit()`: one table for several models, with checks that they are comparable
@@ -2487,16 +2518,17 @@ numbers.
 A function for the fit of single persons is planned. The literature is summarized in
 `dev/research_notes/person_fit.md`. A simulation study of these questions, with rules for the decisions that were
 fixed before the run, is described in `dev/simulations/person-fit/README.md`; all its parts have been run. The
-maintainer has decided on the reference for ordinal and mixed items (entry 70), but not yet on the other proposals
-that follow from the rules. "Log" below is `design_checks.log`, "part 1" and "parts 2 to 4" are the sections with
-results of that README. Open are:
+maintainer has decided on the reference for ordinal and mixed items (entry 70) and on a warning if ordinal items are
+analysed as continuous (entry 71), but not yet on the other proposals that follow from the rules. "Log" below is
+`design_checks.log`, "part 1" and "parts 2 to 4" are the sections with results of that README. Open are:
 
 - **What else belongs to the choice of the reference (entry 70)?** `scaled` and `pop` are the working names of the
   study; the names in the package are open. Proposed are: chi-square without a choice for continuous items, where it
-  flags .049 to .051 and keeps the level in all 12 cells of part 2; no chi-square for ordinal and mixed items; no
-  replicates of every single person (`post`, `ctad`). For the help page it is proposed to say that the reference is
-  chosen before the analysis and not by the number of flagged persons, and that `pop` is meant for preselecting
-  persons whose answers are then looked at, not for comparing or removing persons.
+  flags .049 to .051 and keeps the level in all 12 cells of part 2, and a message if a reference is chosen all the
+  same; no chi-square for ordinal and mixed items; no replicates of every single person (`post`, `ctad`). For the help
+  page it is proposed to say that the reference is chosen before the analysis and not by the number of flagged
+  persons, and that `pop` is meant for preselecting persons whose answers are then looked at, not for comparing or
+  removing persons.
 - **What does `pop` do with missing answers?** It compares persons with different numbers of answers. With the
   distance of lavaan over all items it is right on average, but flags persons without missing answers .060 to .086 of
   the time if 15 or 30% of the answers are missing completely at random, and .099 to .116 if this depends on item 1.
@@ -2522,10 +2554,18 @@ results of that README. Open are:
   estimated parameters Benjamini-Hochberg does better for ordinal items: at most .04 are wrong in the 29 of 57 cells
   in which it finds at least .05 of the deviating persons. Without a correction .24 (continuous) and .34 (ordinal) of
   the flagged persons are flagged wrongly on average, .45 if 5% of the persons are careless and .05 if 30% are.
-- **What happens with continuous items that are not normal?** With heavy-tailed or skewed errors .09 to .10 of the persons
-  are flagged instead of .05 (part 4). Skewed items with five categories that are analysed as continuous give .085 and
-  .114, and very unequal rates: .20 to .30 of the persons above 1 SD and at most .01 of those below -1. Rule 7 proposes a
-  warning on the help page, and for such ordinal items a message of the function or a reference of their own.
+- **What happens with continuous items that are not normal?** With heavy-tailed or skewed errors .09 to .10 of the
+  persons are flagged instead of .05 (part 4). Rule 7 proposes a warning on the help page. The advice to distrust the
+  p-values and to take the distance only as an order of the persons is not enough for skewed errors, because the order
+  depends on the score, too: .03 to .04 of the persons with an estimated score below -2 are flagged, and .21 to .23 of
+  those above 2 (`results_parts2to4/level.csv`).
+- **Up to how many different values of an item does the function warn (entry 71)?** The study analysed items with five
+  categories as continuous and no others, so that it gives no limit. The number of values may not be enough as a
+  criterion, because with equally many categories skewed answers do much more harm than symmetric ones. A short
+  simulation with more categories can settle this with the plan of the function.
+- **Does the function get a reference for ordinal items in a continuous model?** The simulated persons would get
+  answers in the same categories, and their distances would come from the continuous model of the user. This has not
+  been studied. Proposed is to postpone it.
 - **What happens with missing data?** For continuous items chi-square with the observed items minus the factors holds in
   the simulation of Block et al. (2025, Table 3, p. 1135) and in all 12 cells of part 3. lavaan 0.7-4 returns the
   distance 0 for persons without any item of a factor; the study used the distance over their other factors. For ordinal

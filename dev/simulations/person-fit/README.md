@@ -7,8 +7,9 @@ keeps the level in 25 of 26 designs with known parameters and in all 30 ordinal 
 ones. The two references with replicates do so in 19 designs each and in 24 and 25 cells, a comparison with all
 simulated persons in 12 and 18, and chi-square in none. The rules fixed before the run therefore propose `scaled`
 for ordinal and mixed items and chi-square for continuous ones, no correction over persons by default, and fitting
-again without the flagged persons as an option. The maintainer has decided on the first point: `scaled` is the default
-for ordinal and mixed items, and `pop` can be chosen (`dev/decisions.md`, entry 70). The other points are still open.
+again without the flagged persons as an option. The maintainer has decided that `scaled` is the default for ordinal
+and mixed items and `pop` can be chosen (`dev/decisions.md`, entry 70), and that the function warns if ordinal items
+are analysed as continuous (entry 71). The other points are still open.
 
 The design rests on `design_checks.R`. It compares the distance of lavaan with an exact calculation, measures
 computing times, counts the cells, and computes a few rates that need no simulation. Its output,
@@ -1020,8 +1021,9 @@ most .001, that of a share found at most .008, and at the same level mostly at m
   .01 finds .19 more of them, the one with Benjamini-Hochberg .12 more.
 - **Rule 6.** With missing answers the distance of lavaan over all items is used with `scaled`, and for continuous
   items the one over the answered items with `chisq`. Both keep the level in all eight cells.
-- **Rule 7.** The help page has to warn if continuous items have heavy-tailed or skewed errors. Skewed ordinal
-  items analysed as continuous need a message, or a reference of their own.
+- **Rule 7.** The help page has to warn if continuous items have heavy-tailed or skewed errors. Skewed ordinal items
+  analysed as continuous need a message, or a reference of their own. The maintainer chose a warning of the function,
+  for symmetric ones as well (`dev/decisions.md`, entry 71).
 - **Rule 8.** If people differ in how much they prefer the ends of the scale, .10 to .14 of all persons are flagged.
 
 ### Level with estimated parameters
@@ -1299,8 +1301,9 @@ MCAR and without deviating persons, power with 10% `random`:
 
 <!-- end violations -->
 
-- **Continuous items need normal errors.** With heavy tails .09 are flagged, with skewed errors .09 to .10; .04 to
-  .05 have p <= .01.
+- **Continuous items need normal errors.** With heavy tails .09 are flagged, with skewed errors .09 to .10; .04 to .05
+  have p <= .01. With skewed errors the rate is about the same for all factor values, but not for all estimated
+  scores: .03 to .04 below -2 and .21 to .23 above 2.
 - **Skewed factors and a slightly wrong model hardly matter:** .050 to .055 with `chisq` for continuous items and
   `scaled` for ordinal ones. With skewed factors, however, `scaled` flags .07 of the persons between -2 and -1, and
   .03 to .04 of those between 1 and 2.
