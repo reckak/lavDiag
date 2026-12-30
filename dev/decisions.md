@@ -2121,20 +2121,35 @@ numbers.
   Another ordering variable has not been studied.
 
 A function for the fit of single persons is planned. The literature is summarized in
-`dev/research_notes/person_fit.md`; there is no simulation study yet. Open are:
+`dev/research_notes/person_fit.md`. A simulation study of these questions, with rules for the decisions, is designed in
+`dev/simulations/person-fit/README.md`; it has not been run. "Log" below is `design_checks.log` in that directory. Open are:
 
 - **Which reference gives the p-values for ordinal and mixed items?** Candidates are persons simulated from
   the fitted model, only those of them with similar factor scores, replicates at the score of each person that
   are scored again, and chi-square, which flags too few persons but is preferred by Mansolf & Reise (2018, p. 97).
   Molenaar & Hoijtink (1990, p. 102) argue against the first one, because it confuses an unusual trait value with
-  an unusual pattern. The level has to be compared by trait value, not only overall.
+  an unusual pattern. The level has to be compared by trait value, not only overall. Exact rates for one factor with six
+  items and known parameters (log, section 7) speak for another candidate: all simulated persons, after the distances are
+  standardized by their mean and SD at the same factor scores. With 3 or 5 categories it flags .039 to .065 of the persons in
+  groups by trait value between -2 and 2, against .009 to .073 without the standardization, but it finds .01 to .08 less of the
+  persons who answer at random, and with 3 categories .18 less of those who agree with every item if half of the items are
+  worded negatively (log, section 9). With 2 categories neither keeps the level.
 - **One statistic for all factors, or also one per factor?** Conijn et al. (2014, p. 127) recommend both, with a
   correction within the person. For independent clusters the statistic splits exactly (Ferrando, 2009, Eq. 5, p. 113).
 - **How are the p-values corrected over persons?** The articles do not settle this for hundreds of tests.
 - **What happens with continuous items that are not normal?** The chi-square reference assumes normal data.
 - **What happens with missing data?** For continuous items chi-square with the observed items minus the factors holds in
   the simulation of Block et al. (2025, Table 3, p. 1135). lavaan 0.7-4 returns the distance 0 for persons without any item of a
-  factor, so they need a rule of their own (`NA` or the other factors only). For ordinal items nothing is known.
+  factor, so they need a rule of their own (`NA` or the other factors only). For ordinal items lavaan returns the distance over all
+  items, with the missing answers averaged out (log, section 2). Chi-square with the observed items minus the factors does not
+  belong to it, and a simulated reference has to have the same missing answers.
 - **Are persons tested once, or is the model fitted again without the flagged ones?** Fitting again restored level and power
   of another statistic with many careless persons, but flagged too many with few (Patton et al., 2019, Table 1, p. 316).
-  reference assumes normal data; no article studies the residual distance with missing data.
+  Without any careless persons it would flag about .08 instead of .05 if everybody with p <= .05 is removed, and .055 with
+  p <= .01 (calculated for normal items; log, section 8).
+- **What does the function say about the reason?** The test does not tell careless answers from a response style. With six
+  items of five categories it flags .51 of the persons who prefer the end categories and .71 of those who answer at random,
+  but nobody who avoids the ends, and agreement only if some items are worded negatively. If all people differ in their
+  preference for the ends, about .10 instead of .05 are flagged although the model fits well (exact; log, section 9).
+  Ferrando & Lorenzo-Seva (2016, p. 475) propose a second step for flagged persons: the regression of their answers on the
+  expected ones, whose slope is flat for random and steep for extreme answers. Open is whether the function offers it.
