@@ -1,9 +1,9 @@
 # Person fit: what the literature says for a planned function
 
 Notes for a function that tests how well the responses of single persons fit a lavaan model. The function does not
-exist yet and nothing here is decided; the open points are listed in `dev/decisions.md`, "Open questions". Single
-articles: `dev/sources.md`, sections F1 to F3. "The study" is our simulation study `dev/simulations/person-fit/`; its
-results are in its `README.md`.
+exist yet. Only its reference for ordinal and mixed items is decided (`dev/decisions.md`, entry 70); the open points
+are listed there under "Open questions". Single articles: `dev/sources.md`, sections F1 to F3. "The study" is our
+simulation study `dev/simulations/person-fit/`; its results are in its `README.md`.
 
 **How far this is checked.** 63 articles were read in full in December 2026, 62 of them by subagents. The
 formulas and passages marked (checked) and a sample of the reported numbers were compared with the PDFs a
@@ -291,8 +291,8 @@ missing data. New in lavDiag would be: lavaan fits, ordinal and mixed items, a s
 1. Take $d_r^2$ from lavaan with `method = "ML"`; no own statistic is needed, except for persons without any item of a factor.
 2. The plot of $d_r$ against $d_f$ (Yuan & Hayashi, 2010, p. 339) can use `type = "lv"` directly.
 3. For continuous items chi-square with $p - q$ degrees of freedom; for ordinal and mixed items a simulated reference
-   in which every simulated person is scored again. By its rules the study proposes the one with standardized
-   distances.
+   in which every simulated person is scored again: by default the one with standardized distances, on request all
+   simulated persons (`dev/decisions.md`, entry 70).
 4. The help page should say: check the model and the items first (Meijer & Tendeiro, 2012, p. 759); a flag does
    not give the reason and is no ground for removing a person (Niessen et al., 2016, p. 10; Molenaar & Hoijtink, 1990,
    p. 102, checked); person misfit and influence on the results are different things (Pek & MacCallum, 2011, pp. 225-226;

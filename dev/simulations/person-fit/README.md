@@ -7,7 +7,8 @@ keeps the level in 25 of 26 designs with known parameters and in all 30 ordinal 
 ones. The two references with replicates do so in 19 designs each and in 24 and 25 cells, a comparison with all
 simulated persons in 12 and 18, and chi-square in none. The rules fixed before the run therefore propose `scaled`
 for ordinal and mixed items and chi-square for continuous ones, no correction over persons by default, and fitting
-again without the flagged persons as an option. The maintainer decides (`dev/decisions.md`).
+again without the flagged persons as an option. The maintainer has decided on the first point: `scaled` is the default
+for ordinal and mixed items, and `pop` can be chosen (`dev/decisions.md`, entry 70). The other points are still open.
 
 The design rests on `design_checks.R`. It compares the distance of lavaan with an exact calculation, measures
 computing times, counts the cells, and computes a few rates that need no simulation. Its output,
@@ -810,7 +811,8 @@ exact designs are left out, because they treat `post` and `ctad` as if they had 
   .06 more of those who prefer the end categories.
 - **The loss comes from short formats.** Averaged over the five kinds, `scaled` finds .34 instead of .43 with two
   categories and .45 instead of .48 with three. With five categories (.75 and .74), skewed ones (.65 and .66) and
-  mixed items (.71 and .71) the two are alike.
+  mixed items (.71 and .71) the two are alike. With skewed ones this is a balance: `scaled` finds .05 less of the random
+  answers and .06 less of those on half of the items, but .10 more of the persons who prefer the end categories.
 
 Share found of the persons who answer at random, with `scaled` (`cont`: `chisq`), in brackets `best_equal`:
 
@@ -1011,6 +1013,7 @@ most .001, that of a share found at most .008, and at the same level mostly at m
 
 - **Rule 2.** The reference is `scaled`. It keeps the level in all 30 ordinal and mixed cells, `ctad` in 25, `post`
   in 24, `pop` in 18 and `chisq` in none. No other one is within two cells of it, so that power does not enter.
+  The maintainer took it as the default and lets the user choose `pop` (`dev/decisions.md`, entry 70).
 - **Rule 3.** One statistic per factor is not added. This was decided in part 1.
 - **Rule 4.** The default is no correction over persons, because with `scaled` nothing else passed in part 1.
 - **Rule 5.** Fitting again is offered, and both versions pass. With 20 or 30% careless persons, the one with p <=

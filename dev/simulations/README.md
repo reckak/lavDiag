@@ -25,7 +25,7 @@ of the index are its entries.
 | Scaled difference tests | Which scaled chi-square difference test is reliable with MLR? The default of `lavaan::lavTestLRT()` rejects .097 (1 degree of freedom) and .204 (12) of the correct models with heavy tails; `"satorra.2000"` rejects .058 and .037, the scaled score test .056. | `scaled-difference-test/` (with its own `README.md`) | 67 |
 | Band of `item_fit_plot()` | Which band should the plot of `item_fit()` show by default, and how often does it disagree with the test? About 40% of the items of a correct model have a point outside a pointwise band, 5% outside a simultaneous one, which agrees with Q1 for about 95% of these items. | `item-fit-plot-band/` (with its own `README.md`) | 64 |
 | Residuals of models with a covariate | Are the standard errors of the residuals of lavaan right with `conditional.x = TRUE` and with `FALSE`? Yes for both, also for a covariate with two values. | `conditional-x-residuals/` (with its own `README.md`) | 63, 65 |
-| Person fit | Which reference gives p-values for the fit of single persons, how much power does the test have, and what do missing answers, careless persons in the sample and wrong assumptions change? With ordinal or mixed items, simulated persons whose distances are standardized at the same factor scores keep the level in 25 of 26 designs with known and in all 30 cells with estimated parameters, chi-square in none. Careless persons make the test too cautious; fitting again without the flagged ones undoes most of this. | `person-fit/` (with its own `README.md`) | none yet (open questions) |
+| Person fit | Which reference gives p-values for the fit of single persons, how much power does the test have, and what do missing answers, careless persons in the sample and wrong assumptions change? With ordinal or mixed items, simulated persons whose distances are standardized at the same factor scores keep the level in 25 of 26 designs with known and in all 30 cells with estimated parameters, chi-square in none. Careless persons make the test too cautious; fitting again without the flagged ones undoes most of this. | `person-fit/` (with its own `README.md`) | 70 (reference); others open |
 
 ## Share of re-scored cases
 
@@ -336,9 +336,10 @@ short:
 - **Part 1** (`person-fit/results_part1/`): of the 26 designs with ordinal or mixed items, the level is kept in 25 with
   simulated persons whose distances are standardized at the same factor scores, in 19 with replicates of every person drawn
   from the posterior or around the corrected scores, in 12 with all simulated persons, and in none with chi-square.
-  Standardizing costs power with two or three categories only. Of the persons who answer at random, a third are found with six items of
-  two or three categories, and about .9 with 12 items of five categories. Testing every factor separately as well does
-  not pay off.
+  Averaged over five kinds of answers, standardizing costs power with two or three categories only; random answers are
+  also found less often with five skewed ones (by .05). Of the persons who answer at random, a third are found with
+  six items of two or three categories, and about .9 with 12 items of five categories. Testing every factor separately
+  as well does not pay off.
 - **Parts 2 to 4** (`person-fit/results_parts2to4/`): with estimated parameters the standardized distances keep the level in
   all 30 ordinal and mixed cells, the two kinds of replicates in 24 and 25, all simulated persons in 18 and chi-square in
   none; with missing answers they do so in all 12 cells. At the same level they find .58 of the deviating persons, all
