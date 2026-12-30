@@ -395,7 +395,8 @@
 
   # -- Model -------------------------------------------------------------------
   if (isTRUE(opt$conditional.x)) {
-    reject("for models fitted with conditional.x = TRUE.")
+    reject("for models fitted with conditional.x = TRUE; refit the model with ",
+           "`conditional.x = FALSE`.")
   }
   # The model reproduces the sample correlations of fixed covariates exactly, but
   # with categorical indicators lavaan reports non-zero standard errors for them

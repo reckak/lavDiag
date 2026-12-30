@@ -124,6 +124,16 @@ heavy-tailed data the p-values can be far too small, and too many points are the
 normal data.
 }
 
+\section{Models with covariates}{
+
+For models fitted with \code{conditional.x = TRUE}, the default of lavaan for ordinal items with
+exogenous covariates, the residuals are those given the covariates, and pairs with a covariate
+show the residual of a standardized slope, not of a correlation (see \emph{Models with covariates} in
+\code{\link[=resid_cor]{resid_cor()}}). The caption says so. Both kinds are ordered by size together, although their
+scales differ. No reference band is available for these models; refit
+the model with \code{conditional.x = FALSE} for one.
+}
+
 \section{Reference band}{
 
 With \code{reference = "robust"} or \code{"normal"}, a shaded area runs from zero to the

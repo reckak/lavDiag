@@ -23,7 +23,7 @@ of the index are its entries.
 | Error rates and power of modification indices | Do the p-values of `modification_indices()` hold their level under a correct model, without and with Holm's correction, and does its `power` match the actual rejection rate? Yes, if the estimator suits the data; plain ML with heavy-tailed data rejects far too often, also after the correction. | `modification-indices/` (with its own `README.md`) | 40 |
 | Reference band or Holm's correction for modification indices | Would a reference band by rank in `modification_plot()` detect misspecified models more often than Holm's correction? Not reliably; a step-down test of the maximum gains a little in every cell. | `modification-band/` (with its own `README.md`) | 50 |
 | Band of `item_fit_plot()` | Which band should the plot of `item_fit()` show by default, and how often does it disagree with the test? About 40% of the items of a correct model have a point outside a pointwise band, 5% outside a simultaneous one, which agrees with Q1 for about 95% of these items. | `item-fit-plot-band/` (with its own `README.md`) | 64 |
-| Residuals of models with a covariate | Are the standard errors of the residuals of lavaan right with `conditional.x = FALSE`, which lavDiag recommends, and with `TRUE`, which it does not support? Yes for both, also for a covariate with two values. | `conditional-x-residuals/` (with its own `README.md`) | 63 |
+| Residuals of models with a covariate | Are the standard errors of the residuals of lavaan right with `conditional.x = TRUE` and with `FALSE`? Yes for both, also for a covariate with two values. | `conditional-x-residuals/` (with its own `README.md`) | 63, 65 |
 | Person fit | Which reference gives p-values for the fit of single persons, how much power does the test have, and what do missing answers, careless persons in the sample and wrong assumptions change? **Designed, not run yet.** | `person-fit/` (with its own `README.md`) | none yet (open questions) |
 
 ## Share of re-scored cases
@@ -332,11 +332,12 @@ beforehand. In short:
   correction over persons, fitting again without the flagged persons, and wrong assumptions change?
 - **Design:** part 1 with known parameters, 31 designs; parts 2 to 4 with estimated parameters, 205 cells and 30,300 datasets
   with N = 300 or 1000.
-- **Known so far** (`person-fit/design_checks.log`; no rates from simulated data): the exact distance agrees with the Monte
-  Carlo average of lavaan; with missing ordinal answers lavaan returns the distance over all items; for six items, a comparison
-  with all simulated persons is right on average only: it flags .009 to .073 of the persons who follow the model in groups
-  between -2 and 2 SD of the factor, and .001 to .039 beyond. Response styles are flagged, too, but not all: persons who prefer
-  the end categories often, persons who avoid them never, and agreement only if some items are worded negatively.
+- **Known so far** (`person-fit/design_checks.log`; no rates from simulated data): the exact distance agrees with the
+  Monte Carlo average of lavaan; with missing ordinal answers lavaan returns the distance over all items; for six items, a
+  comparison with all simulated persons is right on average only: it flags .009 to .073 of the persons who follow the
+  model in groups between -2 and 2 SD of the factor, and .001 to .039 beyond. Response styles are flagged, too, but not
+  all: persons who prefer the end categories often, persons who avoid them never, and agreement and identical answers to
+  all items only if some items are worded negatively. Persons who mostly tick the middle category are hardly ever flagged.
 
 ## Adding a study
 
@@ -346,6 +347,9 @@ beforehand. In short:
   versions of R and lavaan, dates, anything irregular). The two oldest studies
   are single scripts in this directory with a header comment instead; they
   predate this rule.
+- A checklist for planning and reporting a study, with formulas for Monte Carlo
+  standard errors and for the number of replications, is in Siepe et al. (2024;
+  `dev/sources.md`, section G).
 - Add a row to the index above, and record the decisions that follow from the
   study in `dev/decisions.md`, in the same pull request.
 - Fix the seeds per cell and replicate, so that a rerun reproduces the stored

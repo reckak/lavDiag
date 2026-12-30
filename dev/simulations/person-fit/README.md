@@ -116,8 +116,9 @@ with `scaled`, in brackets the best possible test with the same rate at all scor
 
 - **A flagged person is not necessarily careless.** Extreme answers are flagged about half (3 categories) to four
   fifths as often as random ones.
-- **Agreement is found only if some items are worded negatively.** Otherwise it looks like a higher factor value:
-  the scores are 1.0 to 1.2 SD too high, and even the best possible test of fit finds only .081 to .145.
+- **Agreement as a style is found only if some items are worded negatively.** Otherwise it looks like a higher
+  factor value: the scores are 1.0 to 1.2 SD too high, and even the best possible test of fit finds only .081 to
+  .145.
 - **Persons who avoid the ends are never flagged**, because their distances are too small. The lower tail (p >=
   .95) would find .21 to .52 of them.
 - Equal treatment costs more here: with 3 categories `scaled` finds .253 of the `agree_rev` persons, `ctad` .318
@@ -142,8 +143,37 @@ An SD of .4 is about what Plieninger (2017, pp. 46-47) estimated for 50 Big Five
 logit scale) [log 9], so that `extreme` persons, with a factor of exp(-.8), are 2 SD above the mean. The size of
 agreement differs between questionnaires. In the same data it changes the mean answer as much as a shift of all
 thresholds with an SD of .09 [log 9]; the SD is about .2 in the BFI-2 (Martins et al., 2023, not in `sources/`;
-only an excerpt was read) and .34 to .36 in a test of optimism (11 to 13% of the item variance; calculated from
-Maydeu-Olivares, 2003, Tables 1 and 4). The study takes .2.
+only an excerpt was read) and .32 to .36 in a test of optimism (10 to 13% of the item variance; Maydeu-Olivares &
+Coffman, 2006, p. 353). A part of it may come from a few careless persons and not from a style of everybody: in
+another sample with the revised test, the share of such a factor in the common variance fell from 20 to 6% when
+6.5% of the persons were removed (Arias et al., 2024, pp. 3253-3254). The study takes .2.
+
+### Careless persons who prefer some categories
+
+Careless answers need not be random. Arias et al. (2024, Table 2, p. 3246) simulate persons who ignore the items
+but prefer the upper categories, the middle one, or the upper and lower ones in turn. Exact rates for six items
+[log 9], again with `scaled` and in brackets with the best possible test with the same rate at all scores:
+
+| Answers | 3 categories | 5 categories | 5 categories, skewed |
+|---|---|---|---|
+| `random`, for comparison | .339 (.386) | .711 (.728) | .411 (.483) |
+| `yes`: upper categories, whatever the item says | - | .401 (.518) | .218 (.456) |
+| `yes_rev`: the same, every second item worded negatively | - | .883 (.963) | .605 (.888) |
+| `alternate`: upper and lower categories in turn | - | .786 (.899) | .481 (.810) |
+| `midpoint`: 40% in the middle category (50% of three) | .168 (.353) | .223 (.422) | .040 (.423) |
+| `middle`: 80% in the middle category | - | .039 (.520) | .006 (.936) |
+| `straight`: one category for all items | .000 (.392) | .000 (.928) | .000 (.810) |
+| `straight_rev`: the same, every second item worded negatively | .667 (1.000) | .400 (.928) | .400 (1.000) |
+
+- **Persons who give the same answer to every item are never flagged if all items are worded in one direction.** Of
+  those who mostly tick the middle hardly any are flagged, whatever the wording; how many are found depends on how
+  often they leave the middle. The best possible test would find many of both, so they are a matter for other
+  indices, such as the length of a run of identical answers.
+- **Careless agreement with items worded in one direction shows only in its exceptions.** With the probabilities of
+  Arias et al. every tenth answer is in the two lowest categories, and .401 of the persons are found. Of those who
+  never use these two categories it is .064.
+- Persons whose answers contradict each other (`yes_rev`, `alternate`) are found more often than those who answer
+  at random.
 
 ### Fitting again
 
@@ -237,9 +267,13 @@ replaced, and those with a response style get other thresholds:
 | `half` | as `random`, on every second item only |
 | `one_factor` | as `random`, on the items of factor 1 only (several factors) |
 | `midpoint` | around the middle: 25 / 50 / 25 or 5 / 25 / 40 / 25 / 5 (three or five categories) |
+| `middle` | mostly the middle category: 2.5 / 7.5 / 80 / 7.5 / 2.5 (five categories) |
 | `reversed` | reversed on every second item, as if its negative wording had been overlooked |
 | `straight` | one category for all items, every one equally likely |
 | `straight_rev` | as `straight`, but every second item is worded negatively and recoded, so that its answer is reversed |
+| `yes` | upper categories, whatever the item says: 5 / 5 / 10 / 40 / 40 (five categories) |
+| `yes_rev` | as `yes`, but every second item is worded negatively and recoded, so that its answer is reversed |
+| `alternate` | upper and lower categories in turn: 5 / 5 / 20 / 35 / 35 and 35 / 35 / 20 / 5 / 5 (five categories) |
 
 | Response style | Thresholds of the person |
 |---|---|
@@ -254,12 +288,15 @@ which category it is). `agree` and `agree_rev` shift the value itself. Continuou
 same persons, and their power can be compared.
 
 Uniform and midpoint answers follow Meade & Craig (2012, p. 448; the article does not give the spread of the
-latter), middle, reversed and identical ones Hong, Steedle & Cheng (2020, pp. 319-322), extreme ones Emons (2008,
-Eq. 5, p. 230), who describes `moderate` as their opposite without simulating it. A shift of thresholds was used by
-Zijlstra et al. (2011, p. 198) for faking on 6 of 12 items. Disagreement is the mirror image of agreement and needs
-no cells. The usual share is 10%, about that found by Meade & Craig among students (10-12%, p. 452), and the same
-for the styles, so that the kinds can be compared. `straight` is expected to be missed; the share with p >= .95 is
-reported for these persons and for `moderate`, because an unusually *small* distance may point to them.
+latter), midpoint, reversed and identical ones Hong, Steedle & Cheng (2020, pp. 319-322), `middle`, `yes` and
+`alternate` Arias et al. (2024, Table 2, p. 3246), extreme answers Emons (2008, Eq. 5, p. 230), who describes
+`moderate` as their opposite without simulating it. A shift of thresholds was used by Zijlstra et al. (2011, p.
+198) for faking on 6 of 12 items. Disagreement is the mirror image of agreement and needs no cells. The usual share
+is 10%, about that found by Meade & Craig among students (10-12%, p. 452), and the same for the styles, so that the
+kinds can be compared. `straight` and most of `middle` are missed [log 9]; the share with p >= .95 is reported for
+them and for `moderate`, because an unusually *small* distance may point to them. `middle`, `yes`, `yes_rev` and
+`alternate` are in part 1 only, and no rule uses them: part 2 already has a kind near the middle (`midpoint`) and
+one that contradicts itself (`straight_rev`).
 
 ## Part 1: known parameters
 
@@ -273,9 +310,9 @@ No model is fitted. This part compares the references in their pure form and dec
   population within the group; 2000 for `post` and `ctad`. With several factors the groups are those of the mean of
   the factor values, standardized. The overall rate is the mean weighted by the size of the groups in the
   population.
-- **Power:** 20,000 persons of every kind, `agree_rev` also with a shift of .5 SD; with several factors also with
-  one statistic per factor (part 2). `post` and `ctad` get 2000 persons of the kinds that the rules need: `random`,
-  `half`, `one_factor`, `extreme` and `agree_rev`.
+- **Power:** 20,000 persons of every kind that the number of categories allows, `agree_rev` also with a shift of .5
+  SD; with several factors also with one statistic per factor (part 2). `post` and `ctad` get 2000 persons of the
+  kinds that the rules need: `random`, `half`, `one_factor`, `extreme` and `agree_rev`.
 - **Benchmarks for the power:** l_z, a standard statistic of item response theory, with the reference `pop`; and
   the best possible test, the likelihood ratio of "departs in this way" against "follows the model" with known
   parameters. By the lemma of Neyman and Pearson no test with the same overall level finds more. It is computed
@@ -379,15 +416,25 @@ deletion for ordinal ones, whose estimates are not consistent under `mar` (`../i
 - **Fitting again:** the same rates, rounds needed, bias of the loadings before and after.
 - **Styles in all people** (part 4): share flagged overall and by the strength of the style (below -1.5, within .5
   and above 1.5 SD).
-- **Standard errors** come from the variation between datasets. As a guide: a rate of .05 among 2300 persons, the
-  number above 2 in a cell of 100,000, has a standard error of .005.
+- **Standard errors** come from the variation between datasets, because the persons of a dataset share its
+  estimates; the usual formulas hold for independent repetitions (Siepe et al., 2024, p. 6; Table 3, p. 7). If the
+  persons were independent, a rate of .05 would have a standard error of .0007 in a cell of 100,000 persons, .001
+  to .002 in the groups between -2 and 2 and .005 in the groups beyond, and the power among 10,000 deviating
+  persons one of at most .005. The limits in the rules are several times as large (.01 for the overall rate, .025
+  for a group, .02 between references). This is the reason for 300 and 100 datasets.
+- **Differences between references** are computed within the datasets, since all references see the same persons.
 - **Datasets that are not analysed** (no convergence, improper solution, a category that nobody chose) are counted
-  by reason and not replaced.
+  by cell and reason and not replaced. All references use the same fit, so that a dataset is missing for all of
+  them or for none; otherwise a method that fails on difficult data could look better than it is (Siepe et al.,
+  2024, p. 6). If the model cannot be fitted again in a later round, the dataset counts as failed for this version
+  of fitting again, and the versions are compared on the datasets that all of them finished.
 
 ## Rules for the decisions
 
-They are fixed before the run, so that the results cannot choose the criterion. The numbers in them are proposals,
-and the maintainer decides in the end.
+They are fixed before the run, so that the results cannot choose the criterion. This matters here, because `scaled`
+is our own proposal, and a new method easily looks too good if it is tested under conditions that favour it (Siepe
+et al., 2024, p. 5). Changes of this plan after the first run are listed in this file with their reason. The
+numbers in the rules are proposals, and the maintainer decides in the end.
 
 **The level is kept** in a design or cell if .04 to .06 of the persons who follow the model are flagged overall,
 and .025 to .075 in every inner group: the four groups between -2 and 2, and with several factors the three below
@@ -428,9 +475,10 @@ groups, the outer ones included.
    items with five categories analysed as continuous, which is common, leads to a message of the function or to a
    new question: a reference for such items.
 8. **Response styles.** The help page says in any case that a flagged person is not necessarily careless, and that
-   the test does not find agreement with items worded in one direction or persons who avoid the ends of the scale.
-   It gives the share of flagged persons to expect if people differ in their styles (part 4). There is no limit for
-   this share, because persons with a strong style do not follow the model.
+   the test does not find persons who avoid the ends of the scale or stay in its middle, nor, if all items are
+   worded in one direction, agreement and identical answers to all items. It gives the share of flagged persons to
+   expect if people differ in their styles (part 4). There is no limit for this share, because persons with a
+   strong style do not follow the model.
 
 **Rules 1 and 2 put equal treatment of persons above power. This is a choice of values, not of statistics**, and it
 decides the main question. A reference has to keep the level to be a candidate at all, and power decides only among
@@ -480,8 +528,8 @@ of a cell.
 ## What the study will not show
 
 - **Models** with cross-loadings, correlated errors, second-order factors, covariates, or a factor for agreement in
-  the fitted model. The last one is a remedy if some items are worded negatively (Maydeu-Olivares, 2003, pp. 5-6).
-  The distance of lavaan covers them, the exact calculation does not.
+  the fitted model. The last one is a remedy if some items are worded negatively (Maydeu-Olivares & Coffman, 2006,
+  p. 349). The distance of lavaan covers them, the exact calculation does not.
 - **Several groups.** The reference is simulated for every group with its own parameters, so that nothing new is
   expected; the tests of the package have to check it.
 - **Real careless answers**, which are harder to find than simulated ones (Niessen et al., 2016, p. 8), and persons

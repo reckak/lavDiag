@@ -1227,6 +1227,7 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
 
 ### 63. Residual functions: a clear error for models with `conditional.x = TRUE`
 
+- **Superseded by 65** (the models are supported now).
 - **Date:** 2026-12-30.
 - **Decision:** `resid_cor()`, `resid_corrplot()`, `resid_qq()` and `hopper_plot()` stop for these models with an
   error that gives the reason and recommends to refit the model with `conditional.x = FALSE`
@@ -1247,6 +1248,33 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
   - `test-resid_cor.R`, "models with conditional.x = TRUE are an error that says what to do": the error, and
     that the recommended call works for the four functions, with a reference band and for two groups.
 - **Decided by:** the implementer; the maintainer is informed in the pull request.
+
+### 65. Residual functions support `conditional.x = TRUE`, without a reference
+
+- **Date:** 2026-12-30.
+- **Decision:** `resid_cor()`, `resid_corrplot()`, `resid_qq()`, `hopper_plot()` and the local fit of `compare_fit()`
+  support models fitted with `conditional.x = TRUE`. `resid_reference()` and the reference bands do not; their
+  error recommends `conditional.x = FALSE`.
+- **Details of the implementation**, chosen by the implementer:
+  - `resid_cor()` has rows for the residuals of the slopes on the covariates (`res.slopes`) besides those of the
+    other variables given the covariates (`res.cov`), told apart by the column `kind`. The column exists only for
+    these models, so the tables of all others are unchanged. The correction for multiple testing covers all rows.
+  - `hopper_plot()` orders both kinds together and `max_abs_resid` of `compare_fit()` is the maximum over both,
+    although a standardized slope is no correlation. The caption and the help pages say so.
+  - `resid_corrplot()` draws `res.cov` only and says in the title that the residuals are given the covariates.
+- **Why:** lavaan uses this setting by default for ordinal items with covariates, and with `conditional.x = FALSE`
+  it has to model the distribution of the covariates.
+- **Alternatives:**
+  - only the error of entry 63, with the advice to refit the model;
+  - the rows of `res.cov` alone: they leave out the residual that shows an omitted direct effect best;
+  - a column `kind` for all models: it would change the output of every call for no information;
+  - a reference: it needs a covariance matrix of the residuals of its own (`.resid_cor_acov()`), checked against lavaan.
+- **Evidence:** `dev/simulations/conditional-x-residuals/`: the standard errors of lavaan are right for both kinds
+  (`summary.csv`), and the slope has the largest z-statistic if a direct effect is left out
+  (`direct_effect.csv`). `test-resid_cor.R`, "conditional.x = TRUE: ...": the residuals by hand from the
+  observed and the implied moments, for ordinal and continuous items.
+- **Decided by:** the maintainer (support without reference bands, in a pull request of its own); the implementer
+  (details).
 
 ## Path diagrams
 
@@ -2011,7 +2039,7 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
     configural, equal thresholds, equal thresholds and loadings) the last test is then 4.31 instead of 5.37;
   - cut-offs for the differences or a verdict. Rejected: `sources/` has no literature on them.
 - **Consequences:** an index can differ from the one reported for a single model. For models with
-  `conditional.x = TRUE` the columns of the local fit are `NA`, because `resid_cor()` does not support them.
+  `conditional.x = TRUE` the columns of the local fit were `NA` until entry 65.
 - **Evidence:** `test-compare_fit.R`: values against `fitMeasures()`, `lavTestLRT()` and `resid_cor()` for ML,
   MLR and WLSMV; both orders of the models; the two regressions with and without `fixed.x`; the errors; a dataset
   with a negative scaling factor. No simulation study was run.
@@ -2126,14 +2154,6 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
 Nothing here is decided; the pull request that settles a question adds its entry
 above, with the evidence.
 
-- **Should the residual functions support models with `conditional.x = TRUE`?** They stop with an error
-  (entry 63). The standard errors of lavaan for these models are right, for `res.cov` and for `res.slopes`
-  (`dev/simulations/conditional-x-residuals/summary.csv`), so support is possible. To decide: whether the
-  table contains the slopes as pairs of an item and a covariate, although they are standardized slopes and no
-  correlations; how `resid_corrplot()` shows them, as the matrix has no covariates; and how the output says
-  that the residuals of the items are those given the covariates. `resid_reference()` and the bands would
-  need a covariance matrix of their own for these models and could stay unsupported.
-
 The study `dev/simulations/item-fit-reference/` leaves the following questions about `item_fit()`
 (entries 44 to 46) open. Paths are relative to that directory; its `README.md`, "Results", explains the
 numbers.
@@ -2219,9 +2239,11 @@ A function for the fit of single persons is planned. The literature is summarize
   of another statistic with many careless persons, but flagged too many with few (Patton et al., 2019, Table 1, p. 316).
   Without any careless persons it would flag about .08 instead of .05 if everybody with p <= .05 is removed, and .055 with
   p <= .01 (calculated for normal items; log, section 8).
-- **What does the function say about the reason?** The test does not tell careless answers from a response style. With six
-  items of five categories it flags .51 of the persons who prefer the end categories and .71 of those who answer at random,
-  but nobody who avoids the ends, and agreement only if some items are worded negatively. If all people differ in their
+- **What does the function say about the reason?** The test does not tell careless answers from a response style. With
+  six items of five categories it flags .51 of the persons who prefer the end categories and .71 of those who answer
+  at random, but nobody who avoids the ends, .04 of those who mostly tick the middle category, and agreement as a
+  style and identical answers to all items only if some items are worded negatively. If all people differ in their
   preference for the ends, about .10 instead of .05 are flagged although the model fits well (exact; log, section 9).
-  Ferrando & Lorenzo-Seva (2016, p. 475) propose a second step for flagged persons: the regression of their answers on the
-  expected ones, whose slope is flat for random and steep for extreme answers. Open is whether the function offers it.
+  Ferrando & Lorenzo-Seva (2016, p. 475) propose a second step for flagged persons: the regression of their answers on
+  the expected ones, whose slope is flat for random and steep for extreme answers. Open is whether the function offers
+  it.

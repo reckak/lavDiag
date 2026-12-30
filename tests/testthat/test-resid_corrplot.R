@@ -28,9 +28,22 @@ test_that("only the residuals are requested from lavaan, and these are plotted",
   }
 })
 
-test_that("models with conditional.x = TRUE are an error that says what to do", {
-  fit <- lavaan::sem("visual =~ x1 + x2 + x3 + x4\nvisual ~ ageyr", .hs_cont(), conditional.x = TRUE)
-  expect_error(resid_corrplot(fit), "Refit the model with `conditional.x = FALSE`")
+test_that("conditional.x = TRUE: the residuals given the covariates are plotted, and the title says so", {
+  skip_on_cran()
+  drawn <- list()
+  testthat::local_mocked_bindings(
+    corrplot.mixed = function(corr, title, ...) drawn[[length(drawn) + 1L]] <<- list(corr, title),
+    .package = "corrplot"
+  )
+  model <- "visual =~ x1 + x2 + x3 + x4\nvisual ~ ageyr"
+  one <- lavaan::sem(model, .hs_cont(), conditional.x = TRUE)
+  two <- lavaan::sem(model, .hs_cont(), conditional.x = TRUE, group = "school")
+  resid_corrplot(one)
+  resid_corrplot(two)
+  x <- lavaan::lavResiduals(one, type = "cor.bentler", summary = FALSE)
+  y <- lavaan::lavResiduals(two, type = "cor.bentler", summary = FALSE)
+  expect_equal(drawn[[1]], list(as.matrix(x$res.cov), "Residuals given ageyr"))
+  expect_equal(drawn[[3]], list(as.matrix(y[[2]]$res.cov), "Grant-White: Residuals given ageyr"))
 })
 
 test_that("fits with bootstrap standard errors can be plotted", {

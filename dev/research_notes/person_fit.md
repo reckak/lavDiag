@@ -196,7 +196,8 @@ rejection rates.
 ## Response styles
 
 Persons with a response style attend to the items but use the scale in their own way: they prefer the end categories, avoid them,
-or agree or disagree whatever the item says (Kline, 2023, pp. 396-397).
+or agree or disagree whatever the item says (Kline, 2023, pp. 396-397). Arias et al. (2024) also call answers that ignore the
+content response styles; here such persons count as careless.
 
 - **A flag does not mean carelessness.** In real data (IPIP-50, N = 6250) the number of end categories a person chose
   explained most of what could be explained of $l_z$ (summed over the scales): R² rose from .06 to .52 when it was added to twelve other variables
@@ -210,21 +211,28 @@ or agree or disagree whatever the item says (Kline, 2023, pp. 396-397).
 - **Faking and social desirability** show on the items they concern (Ferrando, 2010, p. 220). The Mahalanobis distance of
   the answers found only .03 to .09 of such persons (Zijlstra et al., 2011, Table 1, p. 199); it is not the residual
   distance.
-- **Exact rates of the residual distance** for six items: `dev/simulations/person-fit/README.md`, "Response styles".
-  Persons who avoid the ends are never flagged, and agreement with items worded in one direction is hardly ever found.
+- **Exact rates of the residual distance** for six items: `dev/simulations/person-fit/README.md`, "Response styles" and
+  "Careless persons who prefer some categories". Persons who avoid the ends are never flagged, and a preference for the
+  middle category is hardly ever found. The same holds for agreement and for identical answers to all items if all items
+  are worded in one direction.
 - **How strong are styles?** The preference for the end categories differs much between people. Its variance was 1.02 on
   the logit scale in 50 Big Five items, whose traits had .54 to 1.20 (Plieninger, 2017, pp. 46-47, checked). For ordinal
   items in the factor model this means thresholds stretched by about exp(-.4 v), v standard normal (`design_checks.log` of
-  the study, section 9). Agreement is weaker and differs between questionnaires: a variance of .14 in the same data; 11 to
-  13% of the variance of every item in a test of optimism (calculated from Maydeu-Olivares, 2003, Tables 1 and 4, pp. 11,
-  14); .04 to .05 in the BFI-2 (Martins et al., 2023; only an excerpt read).
+  the study, section 9). Agreement is weaker and differs between questionnaires: a variance of .14 in the same data; 10 to
+  13% of the variance of the items in a test of optimism (Maydeu-Olivares & Coffman, 2006, p. 353); .04 to .05 in the
+  BFI-2 (Martins et al., 2023; only an excerpt read).
+- **A few careless persons can look like a style of everybody.** In a Dutch sample with the revised test of optimism, a
+  random intercept took 20% of the common variance. After 6.5% of the persons had been flagged by a mixture model and
+  removed it was 6%, and the RMSEA of the one-factor model fell from .162 to .063 (Arias et al., 2024, Table 6, p. 3253;
+  p. 3254). The persons were chosen by a model that looks for this pattern, so a part of the change is not surprising
+  (inference).
 - **Do styles bias the results?** Hardly, if they are unrelated to the trait: on average, alpha and correlations between
   scales change by about .01, rarely by more than .05; much more if they are related (Plieninger, 2017, p. 40; Tables 1-2,
   pp. 41, 43). In the data above the correlations were -.19 to .11 (p. 47). So a style alone is no reason to remove a
   person (inference).
 - **Styles can be modelled instead**, so that the test finds what is left (Ferrando et al., 2016, p. 11): agreement by a
-  random intercept, i.e. one more factor whose loadings are all 1, or -1 for recoded items (Maydeu-Olivares, 2003, pp.
-  5-6).
+  random intercept, i.e. one more factor whose loadings are all 1, or -1 for recoded items (Maydeu-Olivares & Coffman,
+  2006, pp. 349, 362).
 
 ## Alternatives
 
@@ -250,6 +258,13 @@ the fitted model, which is what the planned function is about (inference).
 **Targeted tests.** A score test asks whether the trait is the same in two sets of items (Glas & Dagohoy, 2007, Eqs. 5-10,
 pp. 162-164; Klauer & Rettig, 1990, Eq. 1, pp. 197-198). It has one degree of freedom per additional set. It needs a
 hypothesis about the sets and does not replace a global statistic.
+
+**Mixture model.** Arias et al. (2024) fit two latent classes to the whole sample; in the careless one all items have the
+same intercept and the same loading (p. 3244). With 14 items, half of them worded negatively, this found .60 to .86 of the
+careless persons at a specificity of .96 to .99 (Table 4, p. 3249). Without negatively worded items it is no alternative:
+.40 to .74 were found, and in data without any careless person 13% were flagged, mostly with scores above the mean (Table
+5, p. 3250; p. 3251). The five kinds of careless persons were mixed, and results by kind are not reported. It needs
+software for mixture models (Mplus in the article).
 
 **Existing software.** The R package `semdiag` draws the plot of $d_r$ against $d_f$ and the Q-Q plot, with robust estimates
 (Yuan & Zhang, 2012, pp. 688-696). It needs EQS syntax or the package `sem`. The article does not mention ordinal items or
@@ -287,8 +302,8 @@ The design that follows from this list is in `dev/simulations/person-fit/README.
 - Skewed items that are analysed as continuous; non-normal latent variables.
 - Mixed items, several groups, and missing data with ordinal items: in no article for this statistic.
 - Shares of aberrant persons from 0 to 30%, with the model estimated from the contaminated sample.
-- Several kinds of careless answers: uniform random, around the midpoint, reversed, the same category, on some or all
-  items.
+- Several kinds of careless answers: uniform random, around the midpoint, reversed, the same category, a preference for
+  some categories, on some or all items.
 - Response styles: what is flagged besides carelessness, and what is overlooked.
 - One-pass flags against fitting again without the flagged persons.
 
@@ -299,15 +314,11 @@ cut-offs so that the level holds before comparing power (pp. 19-20).
 
 ## Works not yet in `sources/`
 
-The literature is sufficient to start the simulation study. The first two works are worth getting: Arias et al. (2024)
-before its code is written, because it simulates careless persons who ignore the content but prefer some categories;
-Maydeu-Olivares & Coffman (2006), because the published version is the one to cite. The others only if a special question
-comes up. None has been read in full; excerpts were read of the first six.
+The literature is sufficient to start the simulation study. Get these works only if a special question comes up. None has
+been read in full; excerpts were read of the first four.
 
 | Work | Question |
 |---|---|
-| Arias et al. (2024), https://doi.org/10.3758/s13428-023-02308-w (open access) | how to simulate agreement, middle and patterned answers that ignore the content (Table 2); share of such persons in real data |
-| Maydeu-Olivares & Coffman (2006), https://doi.org/10.1037/1082-989x.11.4.344 | published version of the working paper of 2003 that is in `sources/` |
 | Martins et al. (2023), https://doi.org/10.1590/1413-82712023280401 (open access) | size of agreement in the BFI-2 |
 | Curran & Denison (2019, preprint), https://doi.org/10.31234/osf.io/ge6fa | do simulated careless answers resemble real ones? |
 | Steinmann, Strietholt & Braeken (2022), https://doi.org/10.1037/met0000392 | share of persons who answer negatively worded items inconsistently (7 to 20% in five samples of pupils) |

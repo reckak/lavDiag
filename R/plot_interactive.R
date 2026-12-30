@@ -144,6 +144,7 @@
   symbols <- attr(tooltip, "symbols")
   about <- c(
     "res. r"     = "residual correlation",
+    "res. slope" = "residual of the standardized slope on the covariate",
     "MI"         = "modification index",
     "scaled MI"  = "scaled index, used for p",
     "EPC"        = "expected parameter change",
@@ -200,7 +201,8 @@
 #' Tooltips of residual correlations, for hopper_plot() and resid_qq()
 #' @param df Data of the points with the columns `pair` and, with several groups, `group`.
 #' @param tab Tibble from [resid_cor()]. Its rows are matched to those of `df` by group and pair;
-#'   the columns `se`, `z`, `p_value` and `p_adjusted` can be missing.
+#'   the columns `se`, `z`, `p_value` and `p_adjusted` can be missing. With a column `kind`, the
+#'   residuals of slopes get a symbol of their own.
 #' @param p_adjust Method of the correction in `tab`.
 #' @param labels Result of `.plot_item_labels()`.
 #' @param multi_group `TRUE` to show the group.
@@ -218,13 +220,16 @@
   z      <- number(z %||% tab[["z"]], 2)
   p      <- if (!is.null(tab[["p_value"]])) .tooltip_p(tab$p_value)
   p_adj  <- if (!is.null(p) && p_adjust != "none") .tooltip_p(tab$p_adjusted)
+  slope  <- if (is.null(tab[["kind"]])) rep(FALSE, nrow(tab)) else tab$kind == "slope"
+  value  <- number(cor %||% tab$cor, 3)
   .plot_tooltip(
     heading   = df$pair,
     variables = list(tab$v1, tab$v2),
     labels    = labels,
     group     = if (multi_group) df$group,
     lines     = c(
-      list(.tooltip_line("res. r" = number(cor %||% tab$cor, 3), SE = number(tab[["se"]], 3))),
+      list(.tooltip_line("res. r" = ifelse(slope, NA, value), "res. slope" = ifelse(slope, value, NA),
+                         SE = number(tab[["se"]], 3))),
       if (is.null(quantile)) {
         list(.tooltip_line(z = z, p = p, "adj. p" = p_adj))
       } else {

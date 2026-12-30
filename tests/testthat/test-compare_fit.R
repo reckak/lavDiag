@@ -149,8 +149,9 @@ test_that("a test or p-values that lavaan cannot compute are NA with its message
   expect_equal(r$max_abs_resid[1], max(resid_cor(cf_fit("three"))$abs_cor), tolerance = 1e-6)
 
   covariate <- lavaan::sem("visual =~ x1 + x2 + x3\nvisual ~ ageyr", .hs_cont(), conditional.x = TRUE)
-  expect_warning(r <- compare_fit(a = covariate, b = covariate), "conditional.x = TRUE")
-  expect_identical(r$max_abs_resid, c(NA_real_, NA_real_))
+  r <- compare_fit(a = covariate, b = covariate)
+  expect_equal(r$max_abs_resid[1], max(resid_cor(covariate)$abs_cor))
+  expect_identical(r$n_resid_sig[1], sum(resid_cor(covariate)$p_adjusted < 0.05))
 })
 
 test_that("models that are not comparable are errors", {

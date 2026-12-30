@@ -250,27 +250,79 @@ test_that("the rows are in the order that the help page describes", {
   }
 })
 
-test_that("models with conditional.x = TRUE are an error that says what to do", {
+# Residuals of the model `fit` (one group) with conditional.x = TRUE by hand, from the observed and the
+# implied moments: list with the matrices `cov` and `slopes`
+rc_conditional <- function(fit, raw = FALSE) {
+  obs <- lapply(lavaan::lavInspect(fit, "sampstat"), unclass)
+  imp <- lapply(lavaan::fitted(fit), unclass)
+  s_y <- if (raw) 1 + 0 * diag(obs$res.cov) else sqrt(diag(obs$res.cov))
+  s_x <- if (raw) 1 + 0 * diag(obs$cov.x) else sqrt(diag(obs$cov.x))
+  list(cov    = (obs$res.cov - imp$res.cov) / outer(s_y, s_y),
+       slopes = (obs$res.slopes - imp$res.slopes) * outer(1 / s_y, s_x))
+}
+
+test_that("conditional.x = TRUE: residuals given the covariates and residuals of the slopes", {
+  model <- "visual =~ x1 + x2 + x3 + x4\nvisual ~ ageyr + sex"
+  items <- paste0("x", 1:4)
+  # the default of lavaan for ordinal items with covariates
+  ord <- lavaan::sem(model, .hs_ord(), ordered = items)
+  expect_true(lavaan::lavInspect(ord, "options")$conditional.x)
+  fits <- list(ord, lavaan::sem(model, .hs_cont(), conditional.x = TRUE))
+  for (fit in fits) for (type in c("cor.bentler", "raw")) {
+    r    <- resid_cor(fit, type = type)
+    hand <- rc_conditional(fit, raw = type == "raw")
+    expect_identical(as.vector(table(r$kind)), c(6L, 8L))
+    a <- r[r$kind != "slope", ]
+    expect_equal(a$cor, hand$cov[cbind(a$v1, a$v2)], tolerance = 1e-6)
+    b <- r[r$kind == "slope", ]    # the names are in alphabetical order: ageyr, sex, x1, ...
+    expect_equal(b$cor, hand$slopes[cbind(b$v2, b$v1)], tolerance = 1e-6)
+
+    x <- lavaan::lavResiduals(fit, type = type, se = TRUE, summary = FALSE)
+    expect_equal(b$se, unclass(x$res.slopes.se)[cbind(b$v2, b$v1)])
+    expect_equal(a$z, unclass(x$res.cov.z)[cbind(a$v1, a$v2)])
+    expect_equal(b$z, b$cor / b$se)
+    expect_equal(r$p_adjusted, stats::p.adjust(r$p_value, "holm"))
+    expect_false(is.unsorted(-r$abs_cor))
+  }
+  expect_setequal(resid_cor(ord, "raw")$kind, c("covariance", "slope"))
+  # the column is there only for these models
+  expect_false("kind" %in% names(resid_cor(.fit_hs_cont())))
+})
+
+test_that("conditional.x = TRUE: several groups, and the plots", {
   skip_on_cran()
   withr::local_pdf(NULL)
-  model   <- "visual =~ x1 + x2 + x3 + x4\nvisual ~ ageyr"
-  ordered <- paste0("x", 1:4)
-  # the default of lavaan for ordinal items with a covariate
-  fit <- lavaan::sem(model, .hs_ord(), ordered = ordered)
-  expect_true(lavaan::lavInspect(fit, "options")$conditional.x)
-  for (f in list(resid_cor, resid_qq, hopper_plot)) {
-    expect_error(f(fit), "given the covariates \\(ageyr\\).*Refit the model with `conditional.x = FALSE`")
+  model <- "visual =~ x1 + x2 + x3 + x4\nvisual ~ ageyr"
+  sem   <- function(...) lavaan::sem(model, .hs_ord(), ordered = paste0("x", 1:4), ...)
+  fit <- sem(group = "school")
+  r   <- resid_cor(fit)
+  x   <- lavaan::lavResiduals(fit, type = "cor.bentler", summary = FALSE)
+  for (g in names(x)) {
+    s <- r[r$group == g & r$kind == "slope", ]
+    expect_equal(s$cor, unclass(x[[g]]$res.slopes)[cbind(s$v2, s$v1)])
+    expect_equal(s$z, unclass(x[[g]]$res.slopes.z)[cbind(s$v2, s$v1)])
   }
 
-  # the advice works, with and without a reference, also for several groups
-  fit <- lavaan::sem(model, .hs_ord(), ordered = ordered, conditional.x = FALSE)
-  r   <- resid_cor(fit)
-  obs <- lavaan::lavResiduals(fit, type = "cor.bentler", summary = FALSE)$cov
-  expect_equal(r$cor, obs[cbind(r$v1, r$v2)], tolerance = 1e-8)
-  expect_true("ageyr-x4" %in% r$pair)
+  # both plots show all rows and say what they are
+  for (fit in list(fit, sem())) {
+    r <- resid_cor(fit)
+    p <- hopper_plot(fit, n_max = 20)
+    expect_setequal(p$data$abs_cor, r$abs_cor)
+    expect_match(p$labels$caption, "Residuals given ageyr; pairs with a covariate: standardized slopes")
+    expect_match(p$labels$y, "or slope")
+    p <- resid_qq(fit)
+    expect_setequal(p$data$z, r$z)
+    expect_match(p$labels$caption, "Residuals given ageyr")
+  }
+  # the tooltips do not call a slope a correlation
+  tip <- .resid_tooltip(r, r, "holm", NULL, FALSE)
+  expect_identical(grepl("res.\u00a0slope", tip, fixed = TRUE), r$kind == "slope")
+
+  # no reference; the advice of the error works
+  for (f in list(resid_qq, hopper_plot, resid_reference)) {
+    expect_error(f(fit, reference = "robust"), "refit the model with `conditional.x = FALSE`")
+  }
+  fit <- sem(conditional.x = FALSE)
   expect_s3_class(hopper_plot(fit, reference = "robust", n_draws = 200, seed = 1), "ggplot")
-  expect_s3_class(resid_qq(fit), "ggplot")
-  expect_null(resid_corrplot(fit))
-  fit <- lavaan::sem(model, .hs_ord(), ordered = ordered, conditional.x = FALSE, group = "school")
-  expect_identical(nrow(resid_cor(fit)), 20L)
+  expect_null(resid_qq(fit)$labels$caption)
 })

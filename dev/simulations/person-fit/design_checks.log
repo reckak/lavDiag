@@ -114,7 +114,8 @@ true     0.049 0.041  0.048 0.050 0.050 0.050 0.050 0.038 0.050
    11 degrees of freedom, removed at p <= 0.05: flagged at .05 after round 2 (at most 1% change) 0.076, in the limit 0.080
    11 degrees of freedom, removed at p <= 0.01: flagged at .05 after round 1 (at most 1% change) 0.055, in the limit 0.055
 
-9. Response styles. Every second item is worded negatively and recoded in the rows with `rev`
+9. Response styles, and careless persons who prefer some categories. Every second item is worded negatively and
+   recoded in the rows with `rev`
    Extreme style of variance 1.02: persons 1 SD below / above the mean choose the end categories in 0.083 / 0.407 of the answers,
    as if their thresholds were stretched by exp(0.30) / exp(-0.44)
    Agreement of variance .14 moves the threshold between the categories 3 and 4 of our items with an SD of 0.28;
@@ -136,6 +137,8 @@ agree, c = 1          0 0.021  0.029 0.017 0.019 0.244 0.054        0  0.904
 agree_rev, c = .5     0 0.053  0.050 0.047 0.049 0.292 0.139        0 -0.025
 agree_rev, c = 1      0 0.042  0.041 0.041 0.041 0.655 0.260        0 -0.031
 desirable, c = 1      0 0.043  0.041 0.038 0.040 0.286 0.134        0  0.411
+straight              0 0.000  0.000 0.000 0.000 0.310 0.050        0  0.018
+straight_rev          0 0.000  0.000 0.000 0.000 1.000 0.646        0  0.089
    Everybody has the style to some degree, model fitted to this population: share flagged; scaled by strength (in SDs);
   lowest and highest loading; largest residual correlation
                  chisq   pop scaled < -1.5 -.5 to .5 > 1.5 loadings from    to max resid
@@ -153,6 +156,9 @@ agree, c = 1      0.002 0.025  0.037 0.020 0.022 0.344 0.081    0.027  1.030
 agree_rev, c = .5 0.013 0.138  0.094 0.100 0.102 0.366 0.316    0.028 -0.037
 agree_rev, c = 1  0.097 0.431  0.253 0.317 0.318 0.794 0.724    0.005 -0.052
 desirable, c = 1  0.013 0.116  0.077 0.077 0.078 0.388 0.301    0.028  0.452
+straight          0.000 0.000  0.000 0.000 0.000 0.905 0.392    0.333  0.045
+straight_rev      0.667 0.667  0.667 0.667 0.667 1.000 1.000    0.333  0.096
+midpoint          0.046 0.211  0.168 0.183 0.189 0.464 0.353    0.070  0.090
    Everybody has the style to some degree, model fitted to this population: share flagged; scaled by strength (in SDs);
   lowest and highest loading; largest residual correlation
                            chisq   pop scaled < -1.5 -.5 to .5 > 1.5 loadings from    to max resid
@@ -171,6 +177,14 @@ agree, c = 1      0.016 0.033  0.044 0.036 0.041 0.391 0.136    0.045  1.150
 agree_rev, c = .5 0.102 0.165  0.163 0.161 0.169 0.443 0.439    0.018 -0.059
 agree_rev, c = 1  0.460 0.568  0.578 0.569 0.585 0.906 0.902    0.001 -0.103
 desirable, c = 1  0.099 0.159  0.163 0.158 0.165 0.508 0.458    0.017  0.500
+straight          0.000 0.000  0.000 0.000 0.000 1.000 0.928    0.200  0.066
+straight_rev      0.400 0.400  0.400 0.400 0.400 1.000 0.928    0.000  0.098
+midpoint          0.173 0.245  0.223 0.233 0.235 0.483 0.422    0.018  0.094
+middle            0.028 0.044  0.039 0.042 0.043 0.774 0.520    0.031  0.091
+yes               0.304 0.362  0.401 0.377 0.394 0.789 0.518    0.029  1.274
+yes, no 1 or 2    0.003 0.019  0.064 0.038 0.055 0.837 0.327    0.054  1.603
+yes_rev           0.841 0.892  0.883 0.889 0.891 0.965 0.963    0.000 -0.041
+alternate         0.728 0.800  0.786 0.795 0.798 0.908 0.899    0.000 -0.022
    Everybody has the style to some degree, model fitted to this population: share flagged; scaled by strength (in SDs);
   lowest and highest loading; largest residual correlation
                            chisq   pop scaled < -1.5 -.5 to .5 > 1.5 loadings from    to max resid
@@ -189,6 +203,14 @@ agree, c = 1      0.018 0.061  0.048 0.047 0.053 0.400 0.145    0.059  1.171
 agree_rev, c = .5 0.063 0.155  0.138 0.141 0.146 0.400 0.374    0.020  0.019
 agree_rev, c = 1  0.307 0.493  0.443 0.470 0.471 0.842 0.810    0.001  0.143
 desirable, c = 1  0.084 0.194  0.150 0.168 0.173 0.515 0.446    0.023  0.555
+straight          0.000 0.000  0.000 0.000 0.000 1.000 0.810    0.600  0.884
+straight_rev      0.400 0.400  0.400 0.400 0.400 1.000 1.000    0.200  0.975
+midpoint          0.026 0.071  0.040 0.051 0.053 0.732 0.423    0.117  1.007
+middle            0.003 0.011  0.006 0.008 0.008 0.987 0.936    0.440  1.030
+yes               0.132 0.213  0.218 0.197 0.219 0.942 0.456    0.046  1.869
+yes, no 1 or 2    0.000 0.002  0.029 0.003 0.011 1.000 0.508    0.082  2.119
+yes_rev           0.521 0.713  0.605 0.657 0.656 0.940 0.888    0.001  0.858
+alternate         0.400 0.588  0.481 0.533 0.535 0.899 0.810    0.005  0.882
    Everybody has the style to some degree, model fitted to this population: share flagged; scaled by strength (in SDs);
   lowest and highest loading; largest residual correlation
                            chisq   pop scaled < -1.5 -.5 to .5 > 1.5 loadings from    to max resid
