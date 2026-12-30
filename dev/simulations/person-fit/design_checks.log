@@ -1,0 +1,197 @@
+lavaan 0.7.4 - R version 4.6.2 (2026-10-29 ucrt)
+
+1. Distance for ordinal and mixed items: lavaan against pf_distance(), N = 300, estimated parameters
+   one06   ord3  distinct patterns 177 | mean  5.00 (items - factors = 5), SD 1.74 | RMS difference: lavaan - exact 0.062, two seeds of lavaan / sqrt(2) 0.071 | largest between seeds 0.33 | finer grid 4e-06
+   one12   ord5  distinct patterns 300 | mean 11.01 (items - factors = 11), SD 3.48 | RMS difference: lavaan - exact 0.071, two seeds of lavaan / sqrt(2) 0.077 | largest between seeds 0.75 | finer grid 4e-05
+   three12 ord5  distinct patterns 300 | mean  9.02 (items - factors = 9), SD 3.61 | RMS difference: lavaan - exact 0.066, two seeds of lavaan / sqrt(2) 0.065 | largest between seeds 0.32 | finer grid 2e-05
+   one12   mixed distinct patterns 300 | mean 11.01 (items - factors = 11), SD 3.92 | RMS difference: lavaan - exact 0.048, two seeds of lavaan / sqrt(2) 0.046 | largest between seeds 0.20 | finer grid 3e-08
+   three12 ord5, 40 persons,  2000 draws: RMS difference lavaan - exact 0.0750
+   three12 ord5, 40 persons, 40000 draws: RMS difference lavaan - exact 0.0139
+   `newdata` in which nobody chose category 5 of y1: lavaan->lav_predict_internal(): mismatch number of categories for some ordered variables in newdata compared to original data. 
+
+2. Ordinal items with missing answers: which distance does lavaan return? three12 ord5, N = 400
+   RMS difference: lavaan - all items 0.086, lavaan - answered items 2.95, two seeds of lavaan / sqrt(2) 0.087
+   persons 1 to 3, no item of factor 1: lavaan 5.71 5.25 5.33 | answered items 2.65 2.32 2.29 
+   one12 mixed, N = 300: RMS difference: lavaan - all items 0.065, lavaan - answered items 2.67
+   Given which items are missing, 4000 persons, population parameters (mean / SD):
+   without items 4       all items 9.05 / 3.18, answered items 8.04 / 3.19 (chi-square 8 / 4.00), rank correlation 0.996
+   without items 4,8,12  all items 9.07 / 2.79, answered items 6.06 / 2.80 (chi-square 6 / 3.46), rank correlation 0.986
+   without items 1,2     all items 9.01 / 2.93, answered items 7.01 / 2.93 (chi-square 7 / 3.74), rank correlation 0.999
+   without items 3,4     all items 9.02 / 3.01, answered items 7.02 / 2.99 (chi-square 7 / 3.74), rank correlation 0.980
+   without items 2,3,4   all items 9.01 / 2.87, answered items 6.00 / 2.75 (chi-square 6 / 3.46), rank correlation 0.954
+   without items 1,2,3,4 all items 9.00 / 2.75, answered items 6.00 / 2.75 (chi-square 6 / 3.46), rank correlation 1.000
+
+3. How wrong is the wrong model? Fitted to the population covariance matrix, continuous items
+   one12   size 0.2: RMSEA 0.045, CFI 0.978, largest residual correlation 0.14
+   one12   size 0.3: RMSEA 0.068, CFI 0.950, largest residual correlation 0.21
+   one12   agreement, SD 0.2: RMSEA 0.063, CFI 0.952, largest residual correlation 0.05
+   one12   agreement, SD 0.3: RMSEA 0.116, CFI 0.843, largest residual correlation 0.12
+   three12 size 0.2: RMSEA 0.043, CFI 0.970, largest residual correlation 0.13
+   three12 size 0.3: RMSEA 0.065, CFI 0.935, largest residual correlation 0.19
+   three12 agreement, SD 0.2: RMSEA 0.062, CFI 0.927, largest residual correlation 0.08
+   three12 agreement, SD 0.3: RMSEA 0.111, CFI 0.773, largest residual correlation 0.19
+   Percentages of the categories with thresholds shifted by -.5 / 0 / .5:
+   ord2   31 69  /  50 50  /  69 31 
+   ord3   18 30 53  /  33 33 33  /  53 30 18 
+   ord5   4 12 36 27 22  /  10 20 40 20 10  /  22 27 36 12 4 
+   ord5s  23 28 19 17 13  /  40 30 15 10 5  /  60 25 9 5 2 
+
+4. Time of the distance per distinct pattern: lavaan (2000 draws, 300 persons), exact (10000 persons)
+   one06   ord5: lavaan 3.4 ms, exact 0.029 ms
+   one12   ord5: lavaan 6.9 ms, exact 0.030 ms
+   one24   ord5: lavaan 14.4 ms, exact 0.055 ms
+   three12 ord5: lavaan 7.3 ms, exact 0.043 ms
+   three24 ord5: lavaan 15.1 ms, exact 0.058 ms
+
+5. Seconds per dataset, ord5, by step. Times only: the p-values are not looked at
+   one06   N =  300: fit 0.15, distances 0.06, simulated 0.16, scaled 0.32, replicates 1.80
+   one06   N = 1000: fit 0.14, distances 0.02, simulated 0.17, scaled 0.33, replicates 4.17
+   one12   N =  300: fit 0.26, distances 0.08, simulated 1.69, scaled 0.36, replicates 10.05
+   one12   N = 1000: fit 0.30, distances 0.03, simulated 1.22, scaled 0.38, replicates 40.00
+   one24   N =  300: fit 0.66, distances 0.09, simulated 3.37, scaled 0.31, replicates 22.45
+   one24   N = 1000: fit 1.02, distances 0.04, simulated 2.00, scaled 0.28, replicates 45.33
+   three12 N =  300: fit 0.23, distances 0.08, simulated 2.01, scaled 0.58, replicates 11.30
+   three12 N = 1000: fit 0.33, distances 0.06, simulated 1.50, scaled 0.50, replicates 34.00
+   three24 N =  300: fit 0.63, distances 0.10, simulated 3.05, scaled 0.47, replicates 15.75
+   three24 N = 1000: fit 1.08, distances 0.06, simulated 1.57, scaled 0.40, replicates 38.00
+
+6. Cells of parts 2 to 4 and computing time with one process
+              cells not_cont refitted datasets h_main h_refit h_pattern h_replicates
+2a level         42       30        4     8000    4.2     0.7       0.0         32.2
+2b kinds         51       34       16     6300    2.9     2.7       0.0         50.9
+2c shares        24       12       24     2400    0.8     4.0       0.0         37.0
+2d scales        16       11        0     1600    0.7     0.0       0.0         10.7
+3 missing        48       24        0     9600    4.7     0.0      23.8          0.0
+4 assumptions    24        8        0     2400    0.6     0.0       0.0          8.2
+   together 205 cells, 30300 datasets, 20.0 million persons; hours 21 without, 184 with one reference with replicates
+   part 1: 22 simulated designs, 10 hours
+
+7. Six items, known parameters: exact share flagged at .05, a sum over all answer patterns.
+  Columns: by group of factor values; min and max at single values from -2 to 2; share found of the persons with
+  random answers, at .05 and at the limit of Holm's correction for 1000 persons (.00005)
+
+   ord2, 64 patterns; the best possible test finds 0.365 of the persons with random answers, with the same rate at all factor scores 0.267
+       overall  < -2 -2..-1 -1..0  0..1  1..2   > 2   min   max random Holm
+chisq    0.000 0.000  0.000 0.000 0.000 0.000 0.000 0.000 0.000  0.000    0
+pop      0.050 0.005  0.022 0.057 0.068 0.029 0.004 0.008 0.076  0.359    0
+near     0.009 0.000  0.002 0.012 0.013 0.003 0.000 0.000 0.017  0.141    0
+scaled   0.049 0.005  0.021 0.045 0.065 0.060 0.026 0.009 0.071  0.328    0
+post     0.039 0.005  0.021 0.048 0.049 0.019 0.002 0.005 0.057  0.312    0
+ctad     0.042 0.005  0.021 0.048 0.056 0.027 0.004 0.008 0.061  0.328    0
+true     0.045 0.028  0.043 0.047 0.046 0.043 0.038 0.019 0.050            
+
+   ord3, 729 patterns; the best possible test finds 0.447 of the persons with random answers, with the same rate at all factor scores 0.386
+       overall  < -2 -2..-1 -1..0  0..1  1..2   > 2   min   max random  Holm
+chisq    0.004 0.000  0.001 0.004 0.006 0.002 0.000 0.000 0.006  0.121 0.000
+pop      0.050 0.002  0.020 0.059 0.067 0.029 0.007 0.005 0.076  0.392 0.008
+near     0.034 0.002  0.019 0.039 0.042 0.025 0.007 0.005 0.044  0.333 0.000
+scaled   0.050 0.021  0.039 0.046 0.053 0.065 0.056 0.029 0.069  0.339 0.008
+post     0.040 0.002  0.018 0.046 0.052 0.026 0.007 0.005 0.057  0.354 0.007
+ctad     0.044 0.010  0.028 0.050 0.055 0.031 0.008 0.014 0.059  0.364 0.007
+true     0.049 0.041  0.048 0.049 0.050 0.048 0.044 0.038 0.050             
+
+   ord5, 15625 patterns; the best possible test finds 0.734 of the persons with random answers, with the same rate at all factor scores 0.728
+       overall  < -2 -2..-1 -1..0  0..1  1..2   > 2   min   max random  Holm
+chisq    0.025 0.004  0.017 0.029 0.029 0.018 0.005 0.007 0.031  0.640 0.027
+pop      0.050 0.012  0.037 0.058 0.057 0.039 0.014 0.019 0.061  0.720 0.145
+scaled   0.050 0.058  0.051 0.047 0.051 0.054 0.046 0.046 0.056  0.711 0.089
+post     0.049 0.021  0.043 0.053 0.052 0.044 0.023 0.030 0.054  0.715 0.138
+ctad     0.052 0.031  0.051 0.055 0.053 0.052 0.034 0.042 0.055  0.722 0.141
+true     0.050 0.049  0.050 0.050 0.050 0.050 0.049 0.050 0.050             
+
+   ord5s, 15625 patterns; the best possible test finds 0.622 of the persons with random answers, with the same rate at all factor scores 0.483
+       overall  < -2 -2..-1 -1..0  0..1  1..2   > 2   min   max random  Holm
+chisq    0.015 0.000  0.002 0.010 0.022 0.023 0.011 0.001 0.025  0.326 0.000
+pop      0.050 0.001  0.009 0.039 0.073 0.072 0.039 0.002 0.080  0.487 0.030
+scaled   0.050 0.020  0.048 0.058 0.047 0.044 0.051 0.031 0.060  0.411 0.007
+post     0.045 0.005  0.018 0.042 0.058 0.052 0.033 0.009 0.059  0.440 0.022
+ctad     0.048 0.006  0.023 0.047 0.058 0.056 0.046 0.010 0.059  0.449 0.023
+true     0.049 0.041  0.048 0.050 0.050 0.050 0.050 0.038 0.050             
+
+8. Fitting again without the flagged persons if nobody is careless: continuous items, large samples
+   9 degrees of freedom, removed at p <= 0.05: flagged at .05 after round 2 (at most 1% change) 0.078, in the limit 0.082
+   9 degrees of freedom, removed at p <= 0.01: flagged at .05 after round 1 (at most 1% change) 0.055, in the limit 0.056
+   11 degrees of freedom, removed at p <= 0.05: flagged at .05 after round 2 (at most 1% change) 0.076, in the limit 0.080
+   11 degrees of freedom, removed at p <= 0.01: flagged at .05 after round 1 (at most 1% change) 0.055, in the limit 0.055
+
+9. Response styles. Every second item is worded negatively and recoded in the rows with `rev`
+   Extreme style of variance 1.02: persons 1 SD below / above the mean choose the end categories in 0.083 / 0.407 of the answers,
+   as if their thresholds were stretched by exp(0.30) / exp(-0.44)
+   Agreement of variance .14: 0.078 of the variance of our items, SD 0.28
+   Continuous items, known parameters: the distance has a noncentral chi-square distribution. Share flagged by
+  chi-square if the answers are shifted by c SDs; `all`: everybody, c normal with this SD
+        agree, c = 1 agree_rev, c = .5 agree_rev, c = 1 all agree_rev, SD .2 SD .3
+one06          0.061             0.207            0.729                0.072 0.105
+one12          0.062             0.284            0.915                0.081 0.129
+one24          0.065             0.419            0.993                0.095 0.166
+three12        0.069             0.308            0.931                0.084 0.136
+three24        0.069             0.439            0.995                0.098 0.172
+
+   ord2, known parameters: share flagged; best possible test, also with the same rate at all factor scores;
+  share with p >= .95 (scaled); mean factor score
+                  chisq   pop scaled  post  ctad  best equal p >= .95  score
+random                0 0.359  0.328 0.312 0.328 0.365 0.267        0  0.073
+agree, c = 1          0 0.021  0.029 0.017 0.019 0.244 0.054        0  0.904
+agree_rev, c = .5     0 0.053  0.050 0.047 0.049 0.292 0.139        0 -0.025
+agree_rev, c = 1      0 0.042  0.041 0.041 0.041 0.655 0.260        0 -0.031
+desirable, c = 1      0 0.043  0.041 0.038 0.040 0.286 0.134        0  0.411
+   Everybody has the style to some degree, model fitted to this population: share flagged; scaled by strength (in SDs);
+  lowest and highest loading; largest residual correlation
+                 chisq   pop scaled < -1.5 -.5 to .5 > 1.5 loadings from    to max resid
+agree_rev, SD .2     0 0.046  0.047  0.050     0.046 0.048         0.487 0.788     0.053
+agree_rev, SD .3     0 0.045  0.043  0.047     0.041 0.047         0.476 0.780     0.105
+agree, SD .3         0 0.047  0.047  0.042     0.049 0.042         0.553 0.816     0.004
+
+   ord3, known parameters: share flagged; best possible test, also with the same rate at all factor scores;
+  share with p >= .95 (scaled); mean factor score
+                  chisq   pop scaled  post  ctad  best equal p >= .95  score
+random            0.121 0.392  0.339 0.354 0.364 0.447 0.386    0.016  0.088
+extreme           0.021 0.153  0.154 0.133 0.144 0.238 0.200    0.004 -0.010
+moderate          0.000 0.002  0.004 0.001 0.002 0.480 0.338    0.371  0.032
+agree, c = 1      0.002 0.025  0.037 0.020 0.022 0.344 0.081    0.027  1.030
+agree_rev, c = .5 0.013 0.138  0.094 0.100 0.102 0.366 0.316    0.028 -0.037
+agree_rev, c = 1  0.097 0.431  0.253 0.317 0.318 0.794 0.724    0.005 -0.052
+desirable, c = 1  0.013 0.116  0.077 0.077 0.078 0.388 0.301    0.028  0.452
+   Everybody has the style to some degree, model fitted to this population: share flagged; scaled by strength (in SDs);
+  lowest and highest loading; largest residual correlation
+                           chisq   pop scaled < -1.5 -.5 to .5 > 1.5 loadings from    to max resid
+extreme or moderate, SD .4 0.007 0.061  0.063  0.006     0.055 0.159         0.494 0.791     0.007
+agree_rev, SD .2           0.003 0.052  0.050  0.069     0.044 0.068         0.487 0.787     0.053
+agree_rev, SD .3           0.002 0.052  0.052  0.086     0.039 0.093         0.475 0.778     0.105
+agree, SD .3               0.004 0.050  0.050  0.047     0.051 0.047         0.553 0.816     0.004
+
+   ord5, known parameters: share flagged; best possible test, also with the same rate at all factor scores;
+  share with p >= .95 (scaled); mean factor score
+                  chisq   pop scaled  post  ctad  best equal p >= .95  score
+random            0.640 0.720  0.711 0.715 0.722 0.734 0.728    0.002  0.095
+extreme           0.378 0.482  0.514 0.493 0.512 0.624 0.581    0.004 -0.040
+moderate          0.000 0.000  0.000 0.000 0.000 0.657 0.425    0.209  0.054
+agree, c = 1      0.016 0.033  0.044 0.036 0.041 0.391 0.136    0.045  1.150
+agree_rev, c = .5 0.102 0.165  0.163 0.161 0.169 0.443 0.439    0.018 -0.059
+agree_rev, c = 1  0.460 0.568  0.578 0.569 0.585 0.906 0.902    0.001 -0.103
+desirable, c = 1  0.099 0.159  0.163 0.158 0.165 0.508 0.458    0.017  0.500
+   Everybody has the style to some degree, model fitted to this population: share flagged; scaled by strength (in SDs);
+  lowest and highest loading; largest residual correlation
+                           chisq   pop scaled < -1.5 -.5 to .5 > 1.5 loadings from    to max resid
+extreme or moderate, SD .4 0.059 0.093  0.098  0.000     0.046 0.443         0.487 0.782     0.025
+agree_rev, SD .2           0.026 0.052  0.052  0.088     0.040 0.087         0.486 0.785     0.053
+agree_rev, SD .3           0.030 0.058  0.057  0.140     0.032 0.139         0.472 0.776     0.107
+agree, SD .3               0.024 0.050  0.050  0.053     0.050 0.048         0.553 0.816     0.003
+
+   ord5s, known parameters: share flagged; best possible test, also with the same rate at all factor scores;
+  share with p >= .95 (scaled); mean factor score
+                  chisq   pop scaled  post  ctad  best equal p >= .95  score
+random            0.326 0.487  0.411 0.440 0.449 0.622 0.483    0.012  0.971
+extreme           0.169 0.301  0.334 0.320 0.334 0.402 0.385    0.002 -0.260
+moderate          0.000 0.000  0.000 0.000 0.000 0.714 0.543    0.523  0.482
+agree, c = 1      0.018 0.061  0.048 0.047 0.053 0.400 0.145    0.059  1.171
+agree_rev, c = .5 0.063 0.155  0.138 0.141 0.146 0.400 0.374    0.020  0.019
+agree_rev, c = 1  0.307 0.493  0.443 0.470 0.471 0.842 0.810    0.001  0.143
+desirable, c = 1  0.084 0.194  0.150 0.168 0.173 0.515 0.446    0.023  0.555
+   Everybody has the style to some degree, model fitted to this population: share flagged; scaled by strength (in SDs);
+  lowest and highest loading; largest residual correlation
+                           chisq   pop scaled < -1.5 -.5 to .5 > 1.5 loadings from    to max resid
+extreme or moderate, SD .4 0.037 0.084  0.088  0.001     0.057 0.326         0.492 0.803     0.015
+agree_rev, SD .2           0.015 0.052  0.051  0.068     0.043 0.088         0.488 0.776     0.055
+agree_rev, SD .3           0.018 0.059  0.057  0.102     0.037 0.137         0.480 0.756     0.107
+agree, SD .3               0.014 0.050  0.049  0.045     0.050 0.050         0.552 0.816     0.004
