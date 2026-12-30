@@ -76,6 +76,19 @@
 * It accepts all arguments of `plot_cfa()`, whose interface and results do not change. A layout that was
   saved with `export = TRUE` works in both functions.
 
+### Comparison of models: `compare_fit()`
+
+* New function `compare_fit()`. It puts the fit of two or more models in one tibble, for example of the
+  models of a measurement invariance analysis: chi-square test, CFI, TLI, RMSEA, SRMR, AIC, BIC, the largest
+  absolute residual correlation and the number of significant ones. `lavaan::lavTestLRT()` tests the
+  difference between nested models.
+* Each model is compared with the previous one or with the first one (`reference`). The rows keep the
+  order of the arguments.
+* All models get the same variant of CFI, TLI and RMSEA (robust, scaled or standard), given in the column
+  `variant`.
+* Models that differ in the data, the variables, the estimator, the treatment of missing values, the mean
+  structure or the fixed covariates are an error. Models that are not nested have no chi-square difference test.
+
 ### `hopper_plot()`: significant pairs, zero on the y axis, order of the groups
 
 * **The plot of `hopper_plot()` looks different from the one in version 0.1.0**, also with the

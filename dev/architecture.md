@@ -124,8 +124,14 @@ fitted lavaan model (fit)
 |                                                lavResiduals() without standard errors
 |
 +-- parameter_estimates(fit) ................... lavaan::parameterEstimates()/standardizedSolution()
-      +-- plot_cfa(fit) ....................... visNetwork path diagram per group
-            +-- .plot_cfa()           nodes, edges, layout and widgets, also for plot_cfa_mi()
+|     +-- plot_cfa(fit) ....................... visNetwork path diagram per group
+|           +-- .plot_cfa()           nodes, edges, layout and widgets, also for plot_cfa_mi()
+|
++-- compare_fit(fit1, fit2, ...) ............... one row per model (compare_fit_helpers.R)
+      +-- .cf_check_models(), .cf_check_comparable()   errors for models that are not comparable
+      +-- .cf_global()              lavaan::fitMeasures(), one variant of the indices for all models
+      +-- .cf_local()               resid_cor() of each model
+      +-- .cf_tests()               lavaan::lavTestNET() and lavTestLRT() with the reference model
 ```
 
 Two patterns recur everywhere:
@@ -171,6 +177,7 @@ Two patterns recur everywhere:
 | `hopper_plot()` | `hopper_plot.R` | `.resid_ref_table()` (`resid_cor()`), `.hopper_plot_data()`, `plot_helpers.R`, `plot_interactive.R`, `plot_caption.R`, `.is_single_group()`, `.reorder_within()`; with a reference `hopper_plot_band.R`, `.hopper_reference()` | ggplot, or `girafe` widget with `interactive = TRUE` | `test-hopper_plot.R`, `test-plot_interactive.R` |
 | `resid_reference()` | `resid_reference.R` | `resid_reference_helpers.R` (`.hopper_reference()`), `.is_single_group()` | tibble | `test-resid_reference.R`, `test-resid_reference_helpers.R` |
 | `parameter_estimates()` | `parameter_estimates.R` | | data frame in the style of `lavaan::parameterEstimates()` | `test-parameter_estimates.R` |
+| `compare_fit()` | `compare_fit.R` | `compare_fit_helpers.R`, `.assert_lavaan_fit()`, `resid_cor()`, `.resid_cor_table()` | tibble | `test-compare_fit.R` |
 | `plot_cfa()` | `plot_cfa.R` | `parameter_estimates()`, `.fnum()`, `.ci()`, `.rescale()`, `compute_xy.R`, `plot_cfa_helpers.R`, `plot_cfa_attached.R`, `plot_cfa_edit.R`, `plot_cfa_nodes.R`, `plot_cfa_export.R`, `plot_cfa_svg.R`, `plot_cfa_tabs.R`, `.generate_node_labels()`, `.vis_network()` | list of visNetwork widgets, one per group, or one for all groups (`groups = "tabs"`) | `test-plot_cfa.R` |
 | `plot_cfa_mi()` | `plot_cfa_mi.R` | `modification_indices()`, `.mi_check_rows()`, `.plot_cfa()`, `plot_cfa_mi_helpers.R`, `.mi_tooltip()`, `.tooltip_glossary()`, `.plot_significant()`, `.plot_points_caption()` | as `plot_cfa()` | `test-plot_cfa_mi.R` |
 
@@ -794,8 +801,9 @@ time of the residual functions. lavDiag therefore requests only what it reads:
 - `resid_cor()` calls it with `se = TRUE, zstat = TRUE, summary = FALSE`
   (`.resid_cor_table()`). `resid_qq()`, `hopper_plot()` and the references take their
   residuals from `resid_cor()`.
-- `.resid_cor_table(se = FALSE)` returns the residuals alone. Only the search for a reference
-  that works uses it (next section, point 4).
+- `.resid_cor_table(se = FALSE)` returns the residuals alone. The search for a reference
+  that works uses it (next section, point 4), and `compare_fit()` for fits without standard errors
+  of the residuals.
 - `resid_corrplot()` draws the residuals alone and calls it with
   `se = FALSE, zstat = FALSE, summary = FALSE`. This also works for fits for which lavaan
   has no covariance matrix of the residuals, such as those with `se = "bootstrap"`.
@@ -1404,6 +1412,36 @@ browser. With `mi = NULL`, `.plot_cfa()` does what `plot_cfa()` did before (`dev
 - **Edits.** The keys of `net.lavDiagEdits` have a fourth part `"mi"` for these lines. In the R code a line
   has the plain name of its parameter; only if the parameter is in the model too, it gets the mark
   `[MI]`. `.match_layout()` looks for a name in the model first, then among the indices.
+
+## Comparison of models (`compare_fit()`)
+
+`compare_fit()` returns a plain tibble with one row per model, in the order of the arguments, and
+columns in snake_case without dots (`dev/decisions.md`, entry 62).
+
+- **Checks.** `.cf_check_comparable()` stops at the first difference in: observed variables, ordered
+  variables, groups, cases per group, estimator (with `likelihood = "wishart"`), test, `missing`, cluster
+  variable, mean structure, fixed exogenous covariates (rows `~~` with `exo = 1` in the parameter
+  table), `conditional.x`, sample statistics. `.cf_same_sampstat()` matches the statistics by name, because their
+  order depends on the syntax, and compares them on the scale of the standard deviations (limit 1e-6).
+- **Test statistic.** `.cf_test_name()` is the first test with a scaling factor, which is also the one that
+  `fitMeasures()` and `lavTestLRT()` use, or `"standard"`. The option `test` is not compared: lavaan adds tests
+  such as `browne.residual.nt.model` to it, depending on the model.
+- **Variant.** Robust CFI, TLI and RMSEA if all three are finite for every model, otherwise scaled if the
+  models have a scaled test, otherwise standard. `chisq`, `df` and `p_value` are scaled whenever there is a
+  scaled test, so with `missing = "ml"` and plain ML the indices are robust and the test is standard. Of the
+  warnings of `fitMeasures()`, only that of `lav_fit_catml_warn()` (no robust indices) is dropped. It is
+  recognized by the name of this function, which lavaan does not translate.
+- **Nesting.** Element `[i, j]` of `lavTestNET()$nested` says whether model i is nested in model j. lavaan
+  orders the models by degrees of freedom and fills only the row of the model with more of them, or
+  both directions if they have the same number. `.cf_nested()` reads these elements by name.
+- **Test of the difference.** `lavTestLRT(check_nested = FALSE)` for each pair. If the scaled test fails, for
+  example with a negative scaling factor, lavaan returns the unscaled one with a warning;
+  `.cf_lrt()` sees this in the attribute `scaled` and returns no test. ULS and DWLS fits without a scaled
+  test get none either: `lavTestLRT()` would refer their statistic to a chi-square distribution that
+  it does not have.
+- **Local fit.** One call of `resid_cor()` per model. It fails with `conditional.x = TRUE`, because
+  `lavResiduals()` then returns `res.cov` instead of `cov`; both columns are `NA`, with a warning.
+- **Warnings** of lavaan are collected (`.cf_try()`) and passed on once each, with the names of the models.
 
 ## Parallelism
 
