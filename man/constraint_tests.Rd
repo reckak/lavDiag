@@ -231,7 +231,8 @@ constraint_tests(fit3)$epv
 
 }
 \seealso{
-\code{\link[=constraint_plot]{constraint_plot()}} for a plot of the tests or of the expected values,
+\code{\link[=constraint_plot]{constraint_plot()}} for a plot of the tests or of the expected values, \code{\link[=plot_cfa_mi]{plot_cfa_mi()}} for
+both in the path diagram of the model,
 \code{\link[=modification_indices]{modification_indices()}} for parameters that are fixed, \code{\link[lavaan:lavTestScore]{lavaan::lavTestScore()}} for tests
 of other constraints, \code{\link[lavaan:lavTestLRT]{lavaan::lavTestLRT()}} and \code{\link[=compare_fit]{compare_fit()}} to compare models.
 }

@@ -137,6 +137,7 @@ fitted lavaan model (fit)
 |           +-- .plot_ranked() and the other helpers in plot_helpers.R
 |           +-- plot_interactive.R    points; interactive = TRUE: tooltips and widget
 |     +-- plot_cfa_mi(fit) .................... path diagram with the indices as further lines
+|           +-- .mi_constraints()     .ct_tests() for the view of the equality constraints
 |           +-- .mi_layer()           lines, widths and values of both statistics, caption
 |           +-- .plot_cfa(mi = )      the diagram of plot_cfa(), see below
 |
@@ -201,7 +202,7 @@ Two patterns recur everywhere:
 | `parameter_estimates()` | `parameter_estimates.R` | | data frame in the style of `lavaan::parameterEstimates()` | `test-parameter_estimates.R` |
 | `compare_fit()` | `compare_fit.R` | `compare_fit_helpers.R`, `.assert_lavaan_fit()`, `resid_cor()`, `.resid_cor_table()` | tibble | `test-compare_fit.R` |
 | `plot_cfa()` | `plot_cfa.R` | `parameter_estimates()`, `.fnum()`, `.ci()`, `.rescale()`, `compute_xy.R`, `plot_cfa_helpers.R`, `plot_cfa_attached.R`, `plot_cfa_edit.R`, `plot_cfa_nodes.R`, `plot_cfa_export.R`, `plot_cfa_svg.R`, `plot_cfa_tabs.R`, `.generate_node_labels()`, `.vis_network()` | list of visNetwork widgets, one per group, or one for all groups (`groups = "tabs"`) | `test-plot_cfa.R` |
-| `plot_cfa_mi()` | `plot_cfa_mi.R` | `modification_indices()`, `.mi_check_rows()`, `.plot_cfa()`, `plot_cfa_mi_helpers.R`, `.mi_tooltip()`, `.tooltip_glossary()`, `.plot_significant()`, `.plot_points_caption()` | as `plot_cfa()` | `test-plot_cfa_mi.R` |
+| `plot_cfa_mi()` | `plot_cfa_mi.R` | `modification_indices()`, `.mi_check_rows()`, `.plot_cfa()`, `plot_cfa_mi_helpers.R`, `plot_cfa_mi_constraints.R`, `.ct_tests()`, `.ct_plot_test()`, `.ct_plot_epv()`, `.mi_tooltip()`, `.ct_tooltip()`, `.tooltip_glossary()`, `.plot_significant()`, `.plot_points_caption()` | as `plot_cfa()` | `test-plot_cfa_mi.R` |
 
 Shared internal helpers:
 
@@ -1530,6 +1531,33 @@ browser. With `mi = NULL`, `.plot_cfa()` does what `plot_cfa()` did before (`dev
 - **Edits.** The keys of `net.lavDiagEdits` have a fourth part `"mi"` for these lines. In the R code a line
   has the plain name of its parameter; only if the parameter is in the model too, it gets the mark
   `[MI]`. `.match_layout()` looks for a name in the model first, then among the indices.
+
+**View of the equality constraints** (`plot_cfa_mi_constraints.R`, entry 69). It adds no lines.
+
+- `.mi_constraints()` returns `NULL` without equalities in the parameter table, without a set that has
+  expected values, and, with a warning, if `.ct_tests()` stops. Otherwise it calls `.ct_plot_test()` and
+  `.ct_plot_epv(n_max = Inf)`, which gives one row per parameter of a set, and `.ct_tooltip()`. The
+  additional columns `held_equal` and `one_df` give the tooltip two lines that `constraint_plot()` does
+  not need, because it has the sets on its axis.
+- `.mi_layer()` puts the result into `mi$constraints`. If no index can be drawn, `mi$lines` is `NULL`, which
+  is an error only without constraints.
+- `.mi_add_constraints()` runs in `.plot_cfa()` after `.mi_add_edges()`, when it is known what is drawn. It matches
+  edges and parameters by group, operator and variables; a residual or an intercept stands for its variable
+  (`attached_to`). The edges of the model get the columns `ct_width`, `ct_label`, `ct_color`, `ct_opacity`,
+  `ct_title` and `ct_significant`, `NA` for all that do not belong to a tested set. The scale of the widths and the
+  caption depend on what is drawn.
+- **Data for the browser.** `data$constraints` has `index` (is there a line of an index?), `tests` and `caption`.
+  It is missing without this view, and `.js_mi()` then does what it did before.
+- **Look of the lines.** `net.lavDiagShown()` also sets width, value, tooltip and color of the lines of the model.
+  Their own look is kept in the data of the edge as `lavDiagModel`. vis.js ignores an empty label and keeps the
+  old one, so `update()` removes it from the options of the edge first.
+- **Heading.** "Raw estimates" or "Standardized (...)" would be wrong for differences, so the heading
+  changes. `.js_mi()` changes the titles in the objects that `.js_tabs()` reads, which needs no change in
+  `.js_tabs()`. Its regular expression has to fit the titles in `.plot_cfa()`.
+- **Texts below the diagram.** Both are in one cell of a grid and one is visible, so the height of the
+  diagram, and with it the zoom, does not depend on the view.
+- **Tooltips of residuals and intercepts** are those of their lines: a handler for `showPopup` replaces the
+  text after visNetwork has filled its box.
 
 ## Comparison of models (`compare_fit()`)
 

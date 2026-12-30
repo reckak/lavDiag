@@ -1680,6 +1680,7 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
   installed, and other browsers and the viewer of RStudio were not tried.
 - **Decided by:** the maintainer: the layer with a switch, pale lines with a button that hides them, both
   statistics, and an own function. The details: the implementer.
+- **See also:** entry 69 adds a view of the equality constraints.
 
 ## Modification indices
 
@@ -1983,6 +1984,55 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
   used, run once during the implementation, not in the repository).
 - **Decided by:** the maintainer (2026-12-30: the function, both plots, the conversion to 1 df); the implementer
   (rest).
+
+### 69. `plot_cfa_mi()`: tests of equality constraints as a view of the diagram
+
+- **Date:** 2026-12-30.
+- **Decision:** the switch of `plot_cfa_mi()` gets a fourth view, *Constraints*, for models with equal
+  parameters. It adds no lines but recolors those of the model: the color shows whether the value in the group is
+  expected to be above or below the common estimate if the set were free, the width the score statistic, converted
+  to 1 df as in `constraint_plot()` if the tests have different degrees of freedom. Intercepts and variances are shown
+  only if they are drawn; the text below the diagram names significant parameters without a line. A new argument
+  `constraints = TRUE` turns the tests off with `FALSE`.
+- **Why:** modification indices do not cover equal parameters (`lavaan::modindices()` ignores the constraints), so in
+  a multi-group model the diagram said nothing about the parameters that matter most for invariance. The
+  parameters have a line already, so the view needs no more room.
+- **Details of the implementation**, chosen by the implementer:
+  - The value on a line is the expected minus the common value, with a sign and three significant digits like
+    "diff." in the tooltip. Two decimals, as for the estimates, would show 0.00 for variables with small units.
+  - The widths go from 1 for a statistic of zero to 5 for the largest one that is drawn. The indices are scaled from
+    the smallest to the largest one. There are often only a few sets, and two statistics of 10 and 11 would then
+    get the widths 1 and 5.
+  - Lines that are not significant have the opacity 0.35, not 0.2 as for the indices, because they are few and have
+    to differ from the gray lines of the other parameters.
+  - The heading changes to "Expected minus common estimate", because "Raw estimates" or "Standardized" would be
+    wrong for the values shown.
+  - The tooltip lists what is held equal if a set has different parameters or does not include all groups. The
+    nodes of residuals and intercepts have the tooltip of their line.
+  - The text of the indices and that of the constraints take the same room, so that the zoom does not change with the
+    view.
+  - Models that `constraint_tests()` rejects get one warning with the reason and the diagram without the view.
+    Without a set that can be tested there is no button.
+  - `op` applies to the indices and to the constraints. Without an index to draw, the diagram has the views *Model*
+    and *Constraints*.
+- **Alternatives:**
+  - a new function. Rejected: the diagram, its controls and most arguments would be the same, and the indices and the
+    constraints answer the same question for different parameters;
+  - a diagram of its own for the constraints, without the switch. Rejected: places and edits would not be shared
+    between the views;
+  - the statistic as the value on the line. Rejected: the width shows it already, it is the same in all groups,
+    and it says nothing about the size and direction of the difference.
+- **Consequences:** for models with equality constraints `plot_cfa_mi()` takes longer, because it calls
+  `lavaan::lavTestScore()` for every set. The correction for multiple testing covers all groups together in this
+  view and each group separately for the indices; the help page and the texts below the diagram say so.
+- **Evidence:** `test-plot_cfa_mi.R` compares values, signs, widths and p-values with `constraint_tests()` in each
+  group, and checks that the lines of the indices and the nodes do not depend on `constraints`. The data of the
+  widgets were identical before and after the change for `plot_cfa()` (88 calls: 11 models, 8 combinations of
+  arguments), and for `plot_cfa_mi()` with `constraints = FALSE` in the same calls, apart from the JavaScript code.
+  Real mouse and keyboard input in headless Edge: switching among the views keeps positions, zoom, group and
+  edits, and every view looks the same again afterwards. The scripts are not in the repository.
+- **Decided by:** the maintainer (2026-12-30: a view in `plot_cfa_mi()` with the switch, the colors, the width); the
+  implementer (rest).
 
 ## Fit of single items
 

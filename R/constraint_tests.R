@@ -157,7 +157,8 @@
 #'   for the number of refitted rows with a test.
 #' * `est_refit`: list column with the estimates of the refitted model, in the order of `epv`.
 #'
-#' @seealso [constraint_plot()] for a plot of the tests or of the expected values,
+#' @seealso [constraint_plot()] for a plot of the tests or of the expected values, [plot_cfa_mi()] for
+#'   both in the path diagram of the model,
 #'   [modification_indices()] for parameters that are fixed, [lavaan::lavTestScore()] for tests
 #'   of other constraints, [lavaan::lavTestLRT()] and [compare_fit()] to compare models.
 #'

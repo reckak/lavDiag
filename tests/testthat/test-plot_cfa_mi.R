@@ -1,5 +1,5 @@
-# plot_cfa_mi(): lines of the modification indices, read from the data of the widget. What the buttons
-# do needs a browser; here only the data that they use are checked.
+# plot_cfa_mi(): lines of the modification indices and view of the constraints, read from the data of
+# the widget. What the buttons do needs a browser; here only the data that they use are checked.
 
 # Fits and diagrams that several tests need, each computed once
 pm_cache <- new.env()
@@ -18,15 +18,27 @@ pm_fit <- function(name) {
                           x1 ~~ 0*x7
                           x2 ~ 0*ageyr", meanstructure = TRUE),
       # A variance fixed to 0 that is significant
-      variance = .fit_hs_cont("f =~ x1 + x2 + x3 + x4\n x1 ~~ 0*x1", meanstructure = TRUE)
+      variance = .fit_hs_cont("f =~ x1 + x2 + x3 + x4\n x1 ~~ 0*x1", meanstructure = TRUE),
+      equal = .fit_hs_cont(group = "school", group.equal = c("loadings", "intercepts")),
+      # Sets of two and of three parameters in one group; the regression runs against its line
+      sets = .fit_hs_cont("visual =~ x1 + a*x2 + a*x3
+                           speed  =~ x7 + x8 + x9
+                           speed ~ b*visual + b*ageyr
+                           x1 ~~ c*x1\n x2 ~~ c*x2\n x3 ~~ c*x3", meanstructure = TRUE)
     )
   }
   pm_cache[[name]]
 }
 pm_plot <- function(name, ...) {
   key <- paste(c(name, deparse(list(...))), collapse = " ")
-  if (is.null(pm_cache[[key]])) pm_cache[[key]] <- plot_cfa_mi(pm_fit(name), ...)
+  if (is.null(pm_cache[[key]])) pm_cache[[key]] <- pm_quiet(plot_cfa_mi(pm_fit(name), ...))
   pm_cache[[key]]
+}
+# Without the warning of lavaan that modindices() leaves out equality constraints
+pm_quiet <- function(x) {
+  withCallingHandlers(x, warning = function(w) {
+    if (grepl("ignores equality constraints", conditionMessage(w))) invokeRestart("muffleWarning")
+  })
 }
 
 pm_edges <- function(w, layer = "mi") {
@@ -247,7 +259,8 @@ test_that("arguments of plot_cfa() keep their defaults, and wrong ones are error
   expect_identical(as.list(formals(.plot_cfa))[names(defaults)], defaults)
   fit <- pm_fit("cfa")
   expect_error(plot_cfa_mi(fit, laout = "circle"), "Unknown argument: `laout`")
-  expect_error(plot_cfa_mi(fit, "mi", NULL, "holm", 0.95, 0.1, "std.all"), "must have names")
+  expect_error(plot_cfa_mi(fit, "mi", NULL, "holm", 0.95, 0.1, TRUE, "std.all"), "must have names")
+  expect_error(plot_cfa_mi(fit, constraints = "no"), "must be TRUE or FALSE")
   expect_error(plot_cfa_mi(fit, y = "power"), "should be one of")
   expect_error(plot_cfa_mi(structure(list(), class = c("blavaan", "lavaan"))), "blavaan")
   expect_error(plot_cfa_mi(.fit_cont()), "nothing to plot")
@@ -256,4 +269,159 @@ test_that("arguments of plot_cfa() keep their defaults, and wrong ones are error
   skip_on_cran()
   mean0 <- .fit_hs_cont("f =~ x1 + x2 + x3 + x4\n x1 ~ 0*1", meanstructure = TRUE)
   expect_error(plot_cfa_mi(mean0, op = "~1"), "can be drawn as a line")
+})
+
+# ---- Equality constraints ------------------------------------------------------------------------
+
+# One row per parameter of a tested set from the public table: names of the edges ("from op to"), group,
+# difference, statistic and corrected p-value. For sets of one parameter in several groups.
+pm_epv <- function(tab) {
+  do.call(rbind, lapply(seq_len(nrow(tab)), function(i) {
+    x <- tab[i, ]
+    from <- if (x$op == "~1") paste0("intercept:", x$lhs) else x$lhs
+    data.frame(edge = paste(from, x$op, if (x$op == "~1") x$lhs else x$rhs), group = names(x$epv[[1]]),
+               expected = unname(x$epv[[1]]), diff = unname(x$epv[[1]]) - x$est, x2 = x$x2, p = x$p_adjusted)
+  }))
+}
+
+test_that("the constraints have the values, signs and tests of constraint_tests() in each group", {
+  ref  <- pm_epv(constraint_tests(pm_fit("equal")))
+  tabs <- pm_plot("equal", intercepts = TRUE, groups = "tabs")[[1]]
+  sep  <- pm_plot("equal", intercepts = TRUE)
+  data <- tabs$jsHooks$render[[4]]$data
+  signs <- character()
+  for (g in 1:2) {
+    r <- ref[ref$group == data[[g]]$label, ]
+    e <- pm_edges(as.data.frame(lapply(data[[g]]$edges, unclass), check.names = FALSE), "model")
+    expect_setequal(rownames(e)[!is.na(e$ct_width)], r$edge)
+    # The markers and covariances of the factors belong to no set
+    expect_true(all(is.na(e[c("visual =~ x1", "visual ~~ speed"), c("ct_title", "ct_color", "ct_label")])))
+    e <- e[r$edge, ]
+    yes <- r$p < 0.05
+    expect_true(any(yes) && any(!yes))
+    expect_identical(e$ct_significant, yes)
+    expect_identical(e$ct_opacity, ifelse(yes, 1, 0.35))
+    expect_identical(e$ct_color, ifelse(r$diff < 0, "#F8766D", "#00BFC4"))
+    # One scale for both groups, from 1 for a statistic of zero
+    expect_equal(e$ct_width, 1 + 4 * r$x2 / max(ref$x2))
+    value <- sub("-", "\u2013", sprintf("%+#.3g", r$diff))
+    expect_identical(e$ct_label, ifelse(yes, value, NA))
+    expect_match(e["intercept:x3 ~1 x3", "ct_title"], fixed = TRUE, sprintf(
+      "<b>x3 ~1</b><br>Group: %s<br>common\u00a0=\u00a0%.2f, expected\u00a0=\u00a0%.2f, diff.\u00a0=\u00a0%s",
+      data[[g]]$label, with(r[r$edge == "intercept:x3 ~1 x3", ], expected - diff),
+      r$expected[r$edge == "intercept:x3 ~1 x3"], sub("+", "", value[r$edge == "intercept:x3 ~1 x3"], fixed = TRUE)
+    ))
+    # Separate diagrams have the same lines
+    other <- pm_edges(sep[[g]], "model")[r$edge, ]
+    columns <- grep("^ct_", names(e), value = TRUE)
+    expect_equal(other[columns], e[columns], ignore_attr = TRUE)
+    signs <- c(signs, e["intercept:x3 ~1 x3", "ct_color"])
+  }
+  expect_length(unique(signs), 2)
+  # The browser replaces this beginning of the heading, because the values are no estimates
+  expect_match(data[[1]]$title, "^Raw estimates, ")
+  expect_match(.js_mi(), "^(Raw estimates|Standardized", fixed = TRUE)
+})
+
+test_that("sets in one group and of different size: names, conversion, and variances in both forms", {
+  skip_on_cran()
+  tab  <- constraint_tests(pm_fit("sets"))
+  df1  <- stats::qchisq(tab$p_value, 1, lower.tail = FALSE)
+  row  <- c(a = which(tab$op == "=~"), b = which(tab$op == "~"), c = which(tab$op == "~~"))
+  expect_identical(tab$df[row], c(1L, 1L, 2L))
+  width <- 1 + 4 * df1 / max(df1)
+  for (variances in c("nodes", "loops")) {
+    w <- pm_plot("sets", variances = variances)[[1]]
+    e <- pm_edges(w, "model")
+    loops <- if (variances == "nodes") paste0("residual:x", 1:3, " residual x", 1:3) else paste0("x", 1:3, " ~~ x", 1:3)
+    lines <- c("visual =~ x2", "visual =~ x3", "visual ~ speed", "ageyr ~ speed", loops)
+    expect_setequal(rownames(e)[!is.na(e$ct_width)], lines)
+    expect_equal(e[lines, "ct_width"], width[row[c("a", "a", "b", "b", "c", "c", "c")]])
+    diff <- unlist(lapply(row, function(i) tab$epv[[i]] - tab$est[i]))
+    expect_identical(e[lines, "ct_color"], unname(ifelse(diff < 0, "#F8766D", "#00BFC4")))
+  }
+  expect_match(e["x1 ~~ x1", "ct_title"], "Held equal: x1 ~~ x1, x2 ~~ x2, x3 ~~ x3<br>", fixed = TRUE)
+  expect_match(e["x1 ~~ x1", "ct_title"], sprintf("\u03c7\u00b2\u00a0=\u00a0%.2f, <i>df</i>\u00a0=\u00a02", tab$x2[row["c"]]), fixed = TRUE)
+  expect_match(e["x1 ~~ x1", "ct_title"], sprintf("1-<i>df</i>\u00a0\u03c7\u00b2\u00a0=\u00a0%.2f", df1[row["c"]]), fixed = TRUE)
+  expect_match(pm_data(w)$constraints$caption, "score statistic, converted to 1 df (same p-value)", fixed = TRUE)
+  expect_no_match(pm_data(pm_plot("equal")[[1]])$constraints$caption, "converted")
+})
+
+test_that("the caption names what is significant but not drawn", {
+  skip_on_cran()
+  tab  <- constraint_tests(pm_fit("equal"))
+  text <- pm_data(pm_plot("equal")[[1]])$constraints$caption
+  yes  <- which(tab$p_adjusted < 0.05)
+  expect_identical(unique(tab$op[yes]), "~1")
+  expect_match(text, paste0("not drawn as a line: ", paste0(
+    tab$lhs[yes], " ~1 (\u03c7\u00b2 = ", sprintf("%.2f", tab$x2[yes]), ")", collapse = "; "
+  )), fixed = TRUE)
+  expect_match(text, "Pale lines: <i>p</i> >= 0.05 after the Holm correction for 15 tests.", fixed = TRUE)
+  expect_no_match(pm_data(pm_plot("equal", intercepts = TRUE, groups = "tabs")[[1]])$constraints$caption, "not drawn")
+
+  # Thresholds never have a line. One of x2 differs between the schools.
+  d <- .hs_cont()[c("x1", "x2", "x3", "x4", "school")]
+  d[1:4] <- lapply(d[1:4], function(x) as.integer(cut(rank(x), 4)))
+  d$x2[d$x2 == 2 & d$school == "Pasteur" & seq_len(nrow(d)) %% 5 > 0] <- 3L
+  fit <- lavaan::cfa("f =~ x1 + x2 + x3 + x4", d, ordered = TRUE, group = "school",
+                     group.equal = c("loadings", "thresholds"))
+  tab <- pm_quiet(constraint_tests(fit))
+  yes <- which(tab$p_adjusted < 0.05)
+  expect_true(all(tab$op[yes] == "|") && "x2" %in% tab$lhs[yes])
+  text <- pm_data(pm_quiet(plot_cfa_mi(fit))[[1]])$constraints$caption
+  expect_match(text, sprintf("not drawn as a line: %s | %s (", tab$lhs[yes[1]], tab$rhs[yes[1]]), fixed = TRUE)
+})
+
+test_that("without indices to draw, the view of the constraints remains, and the reverse", {
+  skip_on_cran()
+  data <- function(...) pm_data(pm_quiet(plot_cfa_mi(pm_fit("equal"), ...))[[1]])
+  # `op` applies to both
+  only <- data(op = "~1", intercepts = TRUE)
+  expect_false(only$constraints$index)
+  expect_match(only$caption, "No modification index can be drawn")
+  expect_match(only$constraints$caption, "only intercepts (~1) are included", fixed = TRUE)
+  expect_match(only$constraints$caption, "for 9 tests", fixed = TRUE)
+  expect_null(data(op = "~~")$constraints)
+  expect_error(data(op = "|"), "nothing to plot")
+  # Tests, but no line with one
+  expect_match(data(op = c("~1", "~~"))$constraints$caption, "^No line of this diagram.*Significant: <i>p</i> &lt; 0.05")
+})
+
+test_that("without constraints, or with constraints = FALSE, only the indices are drawn", {
+  skip_on_cran()
+  # `constraints` is silent where there are none
+  expect_no_warning(w <- plot_cfa_mi(pm_fit("cfa")))
+  expect_identical(w[[1]]$x$edges, plot_cfa_mi(pm_fit("cfa"), constraints = FALSE)[[1]]$x$edges)
+  expect_named(pm_data(w[[1]]), c("y", "tests", "caption"))
+  off <- pm_quiet(plot_cfa_mi(pm_fit("equal"), constraints = FALSE))[[1]]
+  expect_named(pm_data(off), c("y", "tests", "caption"))
+  # The view changes nothing else
+  on <- pm_plot("equal")[[1]]
+  expect_false(any(startsWith(names(off$x$edges), "ct_")))
+  expect_equal(on$x$edges[names(off$x$edges)], off$x$edges)
+  expect_identical(on$x$nodes, off$x$nodes)
+  expect_identical(pm_data(on)$caption, pm_data(off)$caption)
+  # No argument of plot_cfa() can be taken for it
+  expect_false(any(startsWith("constraints", names(formals(plot_cfa)))))
+})
+
+test_that("models that constraint_tests() rejects are drawn with a warning", {
+  skip_on_cran()
+  fit <- .fit_hs_cont("f =~ x1 + a*x2 + a*x3 + b*x4\n b > a", meanstructure = TRUE)
+  expect_warning(w <- pm_quiet(plot_cfa_mi(fit)), "cannot be tested.*inequality constraints")
+  expect_null(pm_data(w[[1]])$constraints)
+  expect_no_warning(pm_quiet(plot_cfa_mi(fit, constraints = FALSE)))
+})
+
+test_that("constraints without a chi-square distribution have no tests", {
+  skip_on_cran()
+  fit <- .fit_hs_cont("f =~ x1 + a*x2 + a*x3 + x4", estimator = "ULS", se = "none", test = "none",
+                      meanstructure = TRUE)
+  w <- suppressWarnings(plot_cfa_mi(fit))[[1]]
+  e <- pm_edges(w, "model")[c("f =~ x2", "f =~ x3"), ]
+  expect_identical(e$ct_opacity, c(0.5, 0.5))
+  expect_identical(e$ct_width, c(2.5, 2.5))
+  expect_true(all(is.na(e$ct_label)) && all(is.na(e$ct_significant)))
+  expect_false(pm_data(w)$constraints$tests)
+  expect_match(pm_data(w)$constraints$caption, "No tests: the score statistic", fixed = TRUE)
 })

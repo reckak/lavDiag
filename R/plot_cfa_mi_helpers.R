@@ -3,6 +3,7 @@
 # The lines are edges with the column `layer` = "mi". Everything that depends on the shown statistic
 # is in the edges twice (`mi_width`, `epc_width`, `mi_label`, `epc_label`), so that the browser can
 # switch without R. The lines of the model have `layer` = "model"; hidden helper edges have none.
+# The view of the equality constraints is in plot_cfa_mi_constraints.R.
 
 # Values ---------------------------------------------------------------------------------------
 
@@ -19,23 +20,31 @@
 #' are on one scale for all groups.
 #' @param tab Tibble from [modification_indices()].
 #' @param y,op,p_adjust,level Arguments of [plot_cfa_mi()].
+#' @param constraints Result of `.mi_constraints()`, or `NULL`. Without it, a table without a line is
+#'   an error.
 #' @return List with
-#'   - `table`: `tab`;
+#'   - `table`: `tab`, and `constraints`;
 #'   - `lines`: one row per line, the weakest index first, with `lhs`, `op`, `rhs`, `group` (label),
 #'     `significant` (`NA` without tests) and the columns of the edges that do not depend on the
-#'     diagram;
+#'     diagram; `NULL` without a line;
 #'   - `data`: for `.js_mi()`: `y`, `tests` (are there any?) and `caption` (HTML).
 #' @keywords internal
 #' @noRd
-.mi_layer <- function(tab, y, op, p_adjust, level) {
+.mi_layer <- function(tab, y, op, p_adjust, level, constraints = NULL) {
   index <- if (.mi_plot_scaled(tab)) tab$mi_scaled else tab$mi
   significant <- rep_len(unname(.plot_significant(tab$p_adjusted, level)), nrow(tab))
   drawn <- .mi_is_line(tab) & is.finite(index) & index > .Machine$double.eps
   if (!any(drawn)) {
-    rlang::abort(paste0(
-      "There is nothing to plot: no modification index of this table can be drawn as a line ",
-      "between two variables. Use modification_indices() for the table."
-    ))
+    if (is.null(constraints)) {
+      rlang::abort(paste0(
+        "There is nothing to plot: no modification index of this table can be drawn as a line ",
+        "between two variables. Use modification_indices() for the table."
+      ))
+    }
+    text <- paste(c("No modification index can be drawn as a line between two variables",
+                    .mi_not_drawn(tab, index, significant, drawn)), collapse = ". ")
+    return(list(table = tab, constraints = constraints, lines = NULL,
+                data = list(y = y, tests = FALSE, caption = .escape_html(text))))
   }
 
   shown   <- tab[drawn, ]
@@ -56,6 +65,7 @@
   )
   list(
     table = tab,
+    constraints = constraints,
     lines = lines[order(index[drawn]), ],
     data  = list(
       y = y, tests = !all(is.na(significant)),
@@ -73,35 +83,66 @@
 #' @keywords internal
 #' @noRd
 .mi_layer_caption <- function(tab, index, significant, drawn, tooltip, op, p_adjust, level) {
-  group  <- tab[["group"]]
-  colour <- function(sign) {
-    paste0("<b style=\"color:", .sign_colours[[sign]], "\">\u2501\u2501</b> ", tolower(sign))
-  }
   tests <- .plot_points_caption(
-    significant[drawn], tab$p_value, group, p_adjust, level,
-    marks = c(Yes = "Opaque lines with a value", No = "Pale lines")
+    significant[drawn], tab$p_value, tab[["group"]], p_adjust, level, marks = .mi_marks
   )
+  .mi_caption_html(
+    paste0("Added lines: ", .mi_sign_html("Positive"), ", ", .mi_sign_html("Negative"),
+           " expected change (EPC) of a fixed parameter if it were free", .mi_op_text(op),
+           ". Width and value: MI = ", if (.mi_plot_scaled(tab)) "scaled ",
+           "modification index, Std. EPC = standardized change"),
+    tests %||% .mi_no_tests,
+    .mi_not_drawn(tab, index, significant, drawn),
+    .tooltip_glossary(tooltip, p_adjust)
+  )
+}
 
-  missing <- which(!drawn & significant %in% "Yes")
-  absent  <- if (length(missing) > 0L) {
-    items <- paste0(trimws(paste(tab$lhs, tab$op, tab$rhs)), " (MI = ", .fnum(index), ")")[missing]
-    if (!is.null(group)) {
-      by_group <- split(items, factor(group[missing], unique(group[missing])))
-      items <- paste0(names(by_group), ": ", vapply(by_group, toString, ""))
-    }
-    paste0("Significant, but not drawn as a line: ", paste(items, collapse = "; "))
-  }
+# Lines that are significant and lines that are not
+.mi_marks <- c(Yes = "Opaque lines with a value", No = "Pale lines")
 
+#' A short line in the color of a sign, with its name
+#' @param sign `"Positive"` or `"Negative"`.
+#' @param name Text after the line.
+#' @return HTML.
+#' @keywords internal
+#' @noRd
+.mi_sign_html <- function(sign, name = tolower(sign)) {
+  paste0("<b style=\"color:", .sign_colours[[sign]], "\">\u2501\u2501</b> ", name)
+}
+
+#' HTML of a text below the diagram
+#' @param about What the lines show, HTML.
+#' @param tests,absent,glossary Plain text about the tests, about what is significant but not drawn
+#'   (`NULL` for nothing), and about the abbreviations.
+#' @return Single string with three lines.
+#' @keywords internal
+#' @noRd
+.mi_caption_html <- function(about, tests, absent, glossary) {
   italic <- function(x, pattern) gsub(paste0("(", pattern, ")"), "<i>\\1</i>", x, perl = TRUE)
   paste(c(
-    paste0("Added lines: ", colour("Positive"), ", ", colour("Negative"), " expected change (EPC) of a ",
-           "fixed parameter if it were free", .mi_op_text(op), ". Width and value: MI = ",
-           if (.mi_plot_scaled(tab)) "scaled ", "modification index, Std. EPC = standardized change"),
+    about,
     # "<" of the text is escaped after the search for the italic p
-    paste(c(gsub("< ", "&lt; ", italic(tests %||% .mi_no_tests, .caption_italic), fixed = TRUE),
+    paste(c(gsub("< ", "&lt; ", italic(tests, .caption_italic), fixed = TRUE),
             if (!is.null(absent)) .escape_html(absent)), collapse = ". "),
-    italic(.escape_html(.tooltip_glossary(tooltip, p_adjust)), .symbol_italic)
+    italic(.escape_html(glossary), .symbol_italic)
   ), collapse = "<br>")
+}
+
+#' Which significant modification indices have no line?
+#' @inheritParams .mi_layer_caption
+#' @return Plain text for the caption, or `NULL` if there are none.
+#' @keywords internal
+#' @noRd
+.mi_not_drawn <- function(tab, index, significant, drawn) {
+  missing <- which(!drawn & significant %in% "Yes")
+  if (length(missing) == 0L) return(NULL)
+  items <- paste0(trimws(paste(tab$lhs, tab$op, tab$rhs)), " (MI = ", .fnum(index), ")")[missing]
+  group <- tab[["group"]]
+  if (!is.null(group)) {
+    by_group <- split(items, factor(group[missing], unique(group[missing])))
+    items <- paste0(names(by_group), ": ", vapply(by_group, toString, ""))
+  }
+  paste0("Significant, but not drawn as a line: ", paste(items, collapse = "; "))
 }
 
 #' Which parameters did `op` select?
@@ -290,7 +331,7 @@
 #'
 #' The order is that of the drawing: pale lines first, then the model, then the significant ones.
 #' @param edges Edges of the model with their colours, if any.
-#' @param lines Result of `.mi_edges()`.
+#' @param lines Result of `.mi_edges()`, or `NULL` without a line.
 #' @param y Statistic that is shown first.
 #' @return Edges with the column `layer`.
 #' @keywords internal
@@ -305,6 +346,7 @@
     edges$smooth.roundness <- 0.5
     edges$smooth <- NULL
   }
+  if (is.null(lines)) return(edges)
   width <- lines[[paste0(y, "_width")]]
   lines$hidden <- is.na(width)
   lines$width  <- dplyr::coalesce(width, 1)
@@ -338,27 +380,77 @@
 #' of another group. Nothing else of an edge changes, so positions, zoom and edits with the mouse stay.
 #' `.js_fit_arcs()` gets the lines of all states through `net.lavDiagGroups`, so that nothing is cut
 #' off after a change. vis.js ignores hidden edges when it looks for what is under the pointer. It
-#' keeps a value once it is set, so a line must have a value with both statistics or with none.
+#' keeps a value once it is set, so a line must have a value with both statistics or with none, and
+#' `update()` removes the old value where the new one is empty.
+#'
+#' The view of the equality constraints exists if `data` has `constraints` (`.mi_add_constraints()`).
+#' It changes width, value, tooltip and color of the lines of the model, which are kept in the
+#' data of the edge as `lavDiagModel`. The heading above the diagram names the kind of the estimates, so it
+#' changes too, through the titles of the groups that `.js_tabs()` shows. The texts of both kinds of views
+#' lie on top of each other and only one is visible. The height of the diagram, and with it the zoom,
+#' is then the same in all views.
 #' @noRd
 #' @keywords internal
 .js_mi <- function() {
   "function(el, x, data) {
     var graph = document.getElementById('graph' + el.id),
         main = document.getElementById('maindiv' + el.id), net = graph.chart,
-        state = {view: 'both', y: data.y, weak: true};
+        equal = data.constraints, hasIndex = !equal || equal.index,
+        state = {view: hasIndex ? 'both' : 'equal', y: data.y, weak: true};
 
+    // Look of a line of the model with and without the results of the equality constraints
+    function modelLine(edge) {
+      var own = edge.lavDiagModel || {width: edge.width, label: edge.label || '', title: edge.title,
+                                      color: edge.color},
+          out = {lavDiagModel: own};
+      if (state.view !== 'equal') return Object.assign(out, own);
+      if (typeof edge.ct_width === 'number' && (state.weak || edge.ct_significant !== false)) {
+        return Object.assign(out, {width: edge.ct_width, label: edge.ct_label || '', title: edge.ct_title,
+                                   color: {color: edge.ct_color, opacity: edge.ct_opacity}});
+      }
+      return Object.assign(out, {width: 1, label: '', title: own.title,
+                                 color: {color: '#DADADA', opacity: 1}});
+    }
     net.lavDiagShown = function(edge) {
       var out = Object.assign({}, edge), width = edge[state.y + '_width'];
       if (edge.layer === 'model') {
         out.hidden = state.view === 'mi';
+        if (equal) Object.assign(out, modelLine(edge));
       } else if (edge.layer === 'mi') {
-        out.hidden = state.view === 'model' || typeof width !== 'number' ||
+        out.hidden = state.view === 'model' || state.view === 'equal' || typeof width !== 'number' ||
           !state.weak && edge.significant === false;
         if (typeof width === 'number') out.width = width;
         if (edge[state.y + '_label']) out.label = edge[state.y + '_label'];
       }
       return out;
     };
+    // A residual or intercept gets the tooltip of its line, which is the same in the other views.
+    // visNetwork has filled its box with the title of the node before this runs.
+    if (equal) net.on('showPopup', function(id) {
+      var node = net.body.data.nodes.get(id), line = node && node.attached_to &&
+            net.body.data.edges.get().find(function(edge) {
+              return edge.layer === 'model' && edge.from === node.id && edge.to === node.attached_to;
+            });
+      if (line) Array.from(graph.children).forEach(function(child) {
+        if (child.style.position === 'fixed') child.innerHTML = line.title;
+      });
+    });
+
+    // The objects that .js_tabs() reads, or one for a single diagram
+    var heading = document.getElementById('title' + el.id),
+        titled = net.lavDiagGroups || [{title: heading.textContent}];
+    titled.forEach(function(group) {
+      group.own = group.title;
+      group.equal = group.title.replace(/^(Raw estimates|Standardized \\(std\\.(all|lv)\\))/,
+                                        'Expected minus common estimate');
+    });
+    function setTitle() {
+      var shown = titled.find(function(group) { return group.title === heading.textContent; });
+      titled.forEach(function(group) {
+        group.title = state.view === 'equal' ? group.equal : group.own;
+      });
+      heading.textContent = shown.title;
+    }
     net.lavDiagGroups = (net.lavDiagGroups || [{edges: net.body.data.edges.get()}]).map(function(group) {
       return {edges: group.edges.map(function(edge) {
         return Object.assign({}, edge, {hidden: !edge.layer});
@@ -370,7 +462,13 @@
       graph.myclick({nodes: []});
       net.unselectAll();
       net.body.emitter.emit('hidePopup');
-      edges.update(edges.get().map(net.lavDiagShown));
+      var shown = edges.get().map(net.lavDiagShown);
+      // vis.js would keep the old value
+      shown.forEach(function(edge) {
+        if (edge.label === '') net.body.edges[edge.id].options.label = undefined;
+      });
+      edges.update(shown);
+      if (equal) setTitle();
       mark();
     }
 
@@ -420,36 +518,55 @@
         })});
       });
     }
-    choice('Show', 'view', [
-      ['model', 'Model', 'Only the lines of the model'],
+    choice('Show', 'view', [['model', 'Model', 'Only the lines of the model']].concat(hasIndex ? [
       ['both', 'Model + MI', 'The model and the modification indices'],
       ['mi', 'MI', 'Only the modification indices']
-    ]);
-    choice('Width and value', 'y', [
+    ] : [], equal ? [
+      ['equal', 'Constraints', 'Expected values of equal parameters minus their common estimate']
+    ] : []));
+    if (hasIndex) choice('Width and value', 'y', [
       ['mi', 'MI', 'Modification index'],
       ['epc', 'Std. EPC', 'Standardized expected parameter change']
     ]);
-    var weak = data.tests && button(group('Significance'), '', '', function() {
+    var weak = (data.tests || equal && equal.tests) && button(group('Significance'), '', '', function() {
       state.weak = !state.weak;
       update();
     });
     function mark() {
       choices.forEach(function(item) {
         item.button.setAttribute('aria-pressed', String(state[item.key] === item.value));
-        if (item.key === 'y') item.button.disabled = state.view === 'model';
+        if (item.key === 'y') item.button.disabled = state.view === 'model' || state.view === 'equal';
+      });
+      Array.from(caption.children).forEach(function(part) {
+        if (part.dataset.view) {
+          part.style.visibility = (part.dataset.view === 'equal') === (state.view === 'equal') ?
+            'visible' : 'hidden';
+        }
       });
       if (!weak) return;
       weak.textContent = 'Nonsignificant: ' + (state.weak ? 'shown' : 'hidden');
-      weak.title = (state.weak ? 'Hide' : 'Show') + ' the indices that are not significant';
-      weak.disabled = state.view === 'model';
+      weak.title = (state.weak ? 'Hide' : 'Show') + ' the ' +
+        (state.view === 'equal' ? 'constraints' : 'indices') + ' that are not significant';
+      weak.disabled = state.view === 'model' || !(state.view === 'equal' ? equal.tests : data.tests);
     }
-    mark();
 
     caption.className = 'lavdiag-caption';
     caption.style.cssText = 'flex: none; max-height: 35%; overflow: auto; margin: 6px 4px 2px 4px; ' +
       'font: 12px/1.35 sans-serif; color: #333;';
     // Names are escaped in R
-    caption.innerHTML = data.caption;
+    if (equal) {
+      caption.style.display = 'grid';
+      [['index', data.caption], ['equal', equal.caption]].forEach(function(text) {
+        var part = document.createElement('div');
+        part.dataset.view = text[0];
+        part.style.gridArea = '1 / 1';
+        part.innerHTML = text[1];
+        caption.appendChild(part);
+      });
+    } else {
+      caption.innerHTML = data.caption;
+    }
+    if (state.view === 'equal') update(); else mark();
 
     // The graph gets the height that is left, as in .js_tabs()
     el.insertBefore(row, main);

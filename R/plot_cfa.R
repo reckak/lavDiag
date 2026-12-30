@@ -266,7 +266,8 @@ plot_cfa <- function(fit,
 #'   Arguments of [plot_cfa()], with the same defaults: `plot_cfa_mi()` passes on only those that
 #'   the user gives.
 #' @param layout_given,direction_given Did the user give these arguments?
-#' @param mi Result of `.mi_layer()`: the lines of the modification indices, or `NULL` for none.
+#' @param mi Result of `.mi_layer()`: the lines of the modification indices and the tests of the
+#'   equality constraints, or `NULL` for `plot_cfa()`.
 #' @return See [plot_cfa()].
 #' @noRd
 #' @keywords internal
@@ -552,7 +553,7 @@ plot_cfa <- function(fit,
     edges <- full$edges
   }
   # From the default places, like the arcs of the model; they change nothing of the model
-  mi_edges <- if (!is.null(mi)) {
+  mi_edges <- if (!is.null(mi$lines)) {
     .mi_edges(mi$lines, nodes, edges, coords, info$latent_variables, curvature,
               tree = identical(layout, "tree"), group_labels = info$group_labels)
   }
@@ -566,6 +567,11 @@ plot_cfa <- function(fit,
     edges$`color.color` <- ifelse(is_path & !is.na(sign), colors[sign], "#000000")
   }
   if (!is.null(mi)) edges <- .mi_add_edges(edges, mi_edges, mi$data$y)
+  if (!is.null(mi$constraints)) {
+    equal <- .mi_add_constraints(edges, nodes, mi$constraints, info$group_labels)
+    edges <- equal$edges
+    mi$data$constraints <- c(list(index = !is.null(mi$lines)), equal$data)
+  }
 
   # -- Nest per-group and prepare panel labels ---------------------------------
   nested_nodes <- nodes |>
