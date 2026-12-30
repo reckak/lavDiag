@@ -212,13 +212,19 @@ or agree or disagree whatever the item says (Kline, 2023, pp. 396-397).
   distance.
 - **Exact rates of the residual distance** for six items: `dev/simulations/person-fit/README.md`, "Response styles".
   Persons who avoid the ends are never flagged, and agreement with items worded in one direction is hardly ever found.
-- **How strong are styles?** From excerpts only, not in `sources/`: Plieninger (2017,
-  https://doi.org/10.1177/0013164416636655) estimated variances of 1.02 (extreme) and .14 (agreement) on the logit scale
-  for 50 Big Five items, whose traits had .54 to 1.20. Agreement explained 10 to 13% of the item variance in a test of
-  optimism (Maydeu-Olivares & Coffman, 2006, https://doi.org/10.1037/1082-989x.11.4.344) and had a variance of .04 to .05
-  in the BFI-2 (Martins et al., 2023, https://doi.org/10.1590/1413-82712023280401).
+- **How strong are styles?** The preference for the end categories differs much between people. Its variance was 1.02 on
+  the logit scale in 50 Big Five items, whose traits had .54 to 1.20 (Plieninger, 2017, pp. 46-47, checked). For ordinal
+  items in the factor model this means thresholds stretched by about exp(-.4 v), v standard normal (`design_checks.log` of
+  the study, section 9). Agreement is weaker and differs between questionnaires: a variance of .14 in the same data; 11 to
+  13% of the variance of every item in a test of optimism (calculated from Maydeu-Olivares, 2003, Tables 1 and 4, pp. 11,
+  14); .04 to .05 in the BFI-2 (Martins et al., 2023; only an excerpt read).
+- **Do styles bias the results?** Hardly, if they are unrelated to the trait: on average, alpha and correlations between
+  scales change by about .01, rarely by more than .05; much more if they are related (Plieninger, 2017, p. 40; Tables 1-2,
+  pp. 41, 43). In the data above the correlations were -.19 to .11 (p. 47). So a style alone is no reason to remove a
+  person (inference).
 - **Styles can be modelled instead**, so that the test finds what is left (Ferrando et al., 2016, p. 11): agreement by a
-  random intercept, i.e. a factor with equal loadings before recoding (Maydeu-Olivares & Coffman, 2006).
+  random intercept, i.e. one more factor whose loadings are all 1, or -1 for recoded items (Maydeu-Olivares, 2003, pp.
+  5-6).
 
 ## Alternatives
 
@@ -293,11 +299,19 @@ cut-offs so that the level holds before comparing power (pp. 19-20).
 
 ## Works not yet in `sources/`
 
-The literature is sufficient to start the simulation study. Get these only if a special question comes up (none has been
-read):
+The literature is sufficient to start the simulation study. The first two works are worth getting: Arias et al. (2024)
+before its code is written, because it simulates careless persons who ignore the content but prefer some categories;
+Maydeu-Olivares & Coffman (2006), because the published version is the one to cite. The others only if a special question
+comes up. None has been read in full; excerpts were read of the first six.
 
 | Work | Question |
 |---|---|
+| Arias et al. (2024), https://doi.org/10.3758/s13428-023-02308-w (open access) | how to simulate agreement, middle and patterned answers that ignore the content (Table 2); share of such persons in real data |
+| Maydeu-Olivares & Coffman (2006), https://doi.org/10.1037/1082-989x.11.4.344 | published version of the working paper of 2003 that is in `sources/` |
+| Martins et al. (2023), https://doi.org/10.1590/1413-82712023280401 (open access) | size of agreement in the BFI-2 |
+| Curran & Denison (2019, preprint), https://doi.org/10.31234/osf.io/ge6fa | do simulated careless answers resemble real ones? |
+| Steinmann, Strietholt & Braeken (2022), https://doi.org/10.1037/met0000392 | share of persons who answer negatively worded items inconsistently (7 to 20% in five samples of pupils) |
+| Nazari, Leite & Huggins-Manley (2023), https://doi.org/10.1177/00131644221129577 (open access) | person fit and social desirability, binary items |
 | Woods (2006), https://doi.org/10.1007/s10862-005-9004-7 | effect of careless persons on a one-factor CFA |
 | Kim, Reise & Bentler (2018), https://doi.org/10.1080/10705511.2017.1379881; Mavridis & Moustaki (2008), https://doi.org/10.1080/00273170802285909; Hong & Cheng (2019), https://doi.org/10.3758/s13428-018-1150-4 | robust estimation, masking |
 | Sijtsma & Meijer (2001), https://doi.org/10.1007/bf02294835 | plot of the person-response function |

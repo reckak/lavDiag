@@ -117,7 +117,8 @@ true     0.049 0.041  0.048 0.050 0.050 0.050 0.050 0.038 0.050
 9. Response styles. Every second item is worded negatively and recoded in the rows with `rev`
    Extreme style of variance 1.02: persons 1 SD below / above the mean choose the end categories in 0.083 / 0.407 of the answers,
    as if their thresholds were stretched by exp(0.30) / exp(-0.44)
-   Agreement of variance .14: 0.078 of the variance of our items, SD 0.28
+   Agreement of variance .14 moves the threshold between the categories 3 and 4 of our items with an SD of 0.28;
+   all thresholds would have to move with an SD of 0.09 to change the mean answer as much
    Continuous items, known parameters: the distance has a noncentral chi-square distribution. Share flagged by
   chi-square if the answers are shifted by c SDs; `all`: everybody, c normal with this SD
         agree, c = 1 agree_rev, c = .5 agree_rev, c = 1 all agree_rev, SD .2 SD .3
