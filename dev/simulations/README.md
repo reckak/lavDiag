@@ -14,6 +14,7 @@ of the index are its entries.
 | Misfit on plausible values | How large does the real misfit of an item look on plausible values? | `pv_misfit.R` | 11 |
 | Reference band for the hopper plot | How large are the largest residual correlations of a correct model, and does a reference band hold its level? | `hopper-reference/` (with its own `README.md`) | 13-19, 31 |
 | Envelope for the residual Q-Q plot | Which points of the Q-Q plot should its reference band compare, does the band hold its level, and which information matrix should the reference use? | `resid-qq-envelope/` (with its own `README.md`) | 26-31 |
+| Largest residual or envelope | Has the envelope test of `hopper_plot()` more power than the test of the largest residual if the misfit is spread over many pairs? Yes, with normal and ordinal data by .18 to .40 for cross-loadings and most method factors; the largest residual has more, by .06 to .13, for one omitted residual covariance. Both hold the level; using whichever is significant does not (up to .086). | `hopper-power/` (with its own `README.md`) | none yet |
 | Computing time of the residual functions | How much time do calls and errors save if lavaan computes only what lavDiag reads? With 30 indicators, `resid_cor()` takes about 40% less, calls with a reference 9-21% less, their errors 45-84% less. | `reference-timing/` (with its own `README.md`) | 34 |
 | Versions of lavaan | Which is the oldest version of lavaan with which lavDiag works? Not a simulation: the test suite and 175 calls of the exported functions with lavaan 0.6-19 to 0.7-4. All tests pass with 0.7-4 only; one test fails with 0.7-3, 110 of 270 with 0.7-2 and 127 or 128 with 0.6. | `lavaan-versions/` (with its own `README.md`) | 36 |
 | Category labels in `lavPredict(newdata = )` | For which codings of ordinal items does the re-scoring of `factor_scores()` fail with the development version of lavaan (0.7-4.3537), which matches `newdata` to the labels of the fitted data? Not a simulation: 21 fixed data sets, both versions of lavaan, before and after the change. Before, 12 data sets were not re-scored and 2 were re-scored with the scores of other response patterns; after, all 21 give the results of lavaan 0.7-4. | `newdata-labels/` (with its own `README.md`) | 38 |
@@ -130,6 +131,29 @@ the limitations and the stored runs. In short:
 - **Other files:** `check_envelope_get.R` compares the envelope code of the
   package with the GET package (GET is not a dependency); the `check_*.R` and
   `verify_extended.R` scripts verify the code of the studies.
+
+## Largest residual or envelope
+
+`hopper-power/README.md` describes the tests, the design, the commands, the results and the limitations. In
+short:
+
+- **Question:** the reference of `hopper_plot()` gives the p-value of an envelope over the 15 largest residuals.
+  The studies above omitted one residual covariance, and the test of the largest residual had more power there.
+  Which test has more power if the misfit is spread over many pairs, and what happens if a user looks at both?
+- **Design:** one factor with 10 items, three factors with 9 or 30 items; normal data with ML, heavy tails with
+  MLR, ordinal data with WLSMV. Level: N = 200, 500, 1000, 2000 replicates in each of 27 cells. Power: N = 500, one
+  omitted residual covariance, cross-loadings, an omitted factor or a method factor of the reverse-worded items,
+  1000 replicates in each of 30 cells. Also Holm's correction in `resid_cor()`, SRMR = 0 and the chi-square test.
+- **Main results** (nominal level .05; `hopper-power/results_actions/level.csv`, `power.csv`):
+  - Both tests hold the level (at most .054 and .052) and are conservative with heavy tails, where they have little
+    power (at most .14).
+  - One omitted covariance: .43 to .51 for the largest residual against .30 to .38 for the envelope (normal data).
+    Cross-loadings: .18 and .34 against .57 and .59. Method factor of 5 of 10 items: .19 against .59.
+  - Reporting whichever is significant rejects up to .086 of the correct models; with .025 for each test at most
+    .046, and the power is up to .11 below that of the better test.
+  - Both miss an omitted factor in the model with 30 items, which the standardized residuals and the chi-square
+    test find.
+- **Workflow:** `.github/workflows/item-fit-study.yaml` with `study=hopper-power`.
 
 ## Envelope for the residual Q-Q plot
 
