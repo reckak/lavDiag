@@ -1914,7 +1914,7 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
 - **Decided by:** the maintainer (the defaults and missing data, 2026-12-29); the implementer (the part
   "implementation").
 
-### 62. `item_fit_plot()`: a plot of the result of `item_fit()`, with a simultaneous band by default
+### 64. `item_fit_plot()`: a plot of the result of `item_fit()`, with a simultaneous band by default
 
 - **Date:** 2026-12-30.
 - **Decision:**
@@ -1952,6 +1952,47 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
   (pointwise), for continuous and ordinal items. Same decision as Q1 at the level .05: .958 and .946 for items of
   correct models, .833 and .800 for curved items.
 - **Decided by:** the maintainer.
+
+## Comparison of models
+
+### 62. `compare_fit()`: one table for several models, with checks that they are comparable
+
+- **Date:** 2026-12-30.
+- **Decision:** a new exported function `compare_fit(..., reference = c("previous", "first"))`. It returns one row
+  per model, in the order given, with global fit, the largest residual correlation, the number of significant
+  ones, the differences from the reference model and the chi-square difference test.
+- **Why:** `semTools::compareFit()` covers most of the global part. It sorts the models by degrees of freedom,
+  has no residual correlations, and only warns if the numbers of cases differ.
+- **Details of the implementation**, chosen by the implementer:
+  - One variant of CFI, TLI and RMSEA for all models, because a difference between two variants means
+    nothing: robust if finite for every model, otherwise scaled, otherwise standard. The column `variant`
+    names it. The chi-square test is the scaled one whenever the models have it.
+  - Models that differ in the data or in how they were fitted are an error, not a warning. This includes
+    different fixed covariates: the likelihood is conditional on them, so the AIC of `x1 ~ x2 + x3` and
+    `x2 ~ x1 + x3`, two equivalent models, differs unless `fixed.x = FALSE`.
+  - Nesting is checked with `lavaan::lavTestNET()`. Not nested or equivalent: no test, no warning. Undecided:
+    `NA` with the reason of lavaan.
+  - If the scaled difference test cannot be computed, the test is `NA` with the message of lavaan. The same
+    holds for ULS and DWLS without a scaled test, as in `modification_indices()`.
+  - `sam()` and blavaan fits are errors: lavaan computes the fit measures and residuals of `sam()` fits for the
+    structural part only.
+- **Alternatives:**
+  - the indices that lavaan reports for each model. Rejected: with WLSMV the model without equal thresholds
+    would have robust and the others scaled indices;
+  - a warning and `NA` for AIC and BIC if the fixed covariates differ. Rejected: refitting with
+    `fixed.x = FALSE` gives all columns;
+  - the unscaled difference test that `lavTestLRT()` returns if the scaled one fails. Rejected: it is another
+    test than in the other rows, and for WLSMV it has no chi-square distribution;
+  - one call of `lavTestLRT()` for all models. Rejected: if two of them are equivalent, lavaan 0.7-4 returns
+    unscaled tests for all pairs. For the Holzinger-Swineford items in three categories (WLSMV, two schools;
+    configural, equal thresholds, equal thresholds and loadings) the last test is then 4.31 instead of 5.37;
+  - cut-offs for the differences or a verdict. Rejected: `sources/` has no literature on them.
+- **Consequences:** an index can differ from the one reported for a single model. For models with
+  `conditional.x = TRUE` the columns of the local fit are `NA`, because `resid_cor()` does not support them.
+- **Evidence:** `test-compare_fit.R`: values against `fitMeasures()`, `lavTestLRT()` and `resid_cor()` for ML,
+  MLR and WLSMV; both orders of the models; the two regressions with and without `fixed.x`; the errors; a dataset
+  with a negative scaling factor. No simulation study was run.
+- **Decided by:** the maintainer (interface, 2026-12-30); the implementer (rest).
 
 ## Dependencies
 

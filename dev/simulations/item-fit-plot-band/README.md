@@ -3,7 +3,7 @@
 Developer material, not part of the built package (`dev/` is in `.Rbuildignore`).
 
 **Status: finished (2026-12-30).** Evidence for the default band of `item_fit_plot()` (`dev/decisions.md`,
-entry 62).
+entry 64).
 
 ## Question
 
