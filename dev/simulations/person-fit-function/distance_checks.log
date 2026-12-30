@@ -1,0 +1,96 @@
+lavaan 0.7.4, mgcv 1.9.5 - R version 4.6.2 (2026-10-29 ucrt)
+
+1. .person_fit_distance() against a reference with 8192 nodes (one dimension: 2001), 1000 persons per model
+   K: variables of the integral. Errors in SDs of d2. `reference`: RMS difference of two references (4096 nodes)
+   scores: largest error of a factor score (SD of the factors: 1). `highest`: highest category of every item
+   one12    1 factor, 12 items, 5 categories                    K  1, df 11, SD 3.72 | RMS 0.0011, mean -0.0000, largest 0.005 | reference NA | scores 0.003 | highest: 8.054, reference 8.056
+   one60    1 factor, 60 items, 5 categories                    K  1, df 59, SD 8.19 | RMS 0.0015, mean -0.0000, largest 0.005 | reference NA | scores 0.002 | highest: 51.581, reference 51.580
+   three12s 3 factors, 12 items, 5 skewed categories            K  3, df  9, SD 2.94 | RMS 0.0040, mean -0.0015, largest 0.014 | reference 0.0002 | scores 0.036 | highest: 7.243, reference 7.242
+   ten30    10 factors, 30 items, 5 categories                  K 10, df 20, SD 5.10 | RMS 0.0037, mean +0.0022, largest 0.014 | reference 0.0007 | scores 0.058 | highest: 13.110, reference 13.128
+   bifactor bifactor, 12 items, 5 categories                    K  4, df  8, SD 3.07 | RMS 0.0021, mean +0.0009, largest 0.008 | reference 0.0002 | scores 0.028 | highest: 6.099, reference 6.122
+   mixed    2 factors, mixed, 2 correlated errors, 15% missing  K  4, df 10, SD 3.88 | RMS 0.0060, mean +0.0046, largest 0.019 | reference 0.0002 | scores 0.012 | highest: 3.785, reference 3.819
+   pairs35  1 factor, 6 pairs with errors r = .35               K  7, df 11, SD 3.74 | RMS 0.0045, mean +0.0020, largest 0.019 | reference 0.0011 | scores 0.010 | highest: 8.256, reference 8.283
+   pairs60b 1 factor, 2 categories, 2 pairs, r = .6             K  3, df 11, SD 1.38 | RMS 0.0608, mean -0.0386, largest 0.148 | reference 0.0014 | scores 0.046 | highest: 8.789, reference 8.836
+   steep1b  1 factor, 2 categories, loadings to .98             K  1, df 11, SD 1.32 | RMS 0.0017, mean -0.0002, largest 0.012 | reference NA | scores 0.006 | highest: 10.483, reference 10.484
+   steep3b  3 factors, 2 categories, loadings to .98            K  3, df  9, SD 1.05 | RMS 0.0656, mean -0.0120, largest 0.196 | reference 0.0048 | scores 0.253 | highest: 8.520, reference 8.526
+
+2. The settings: RMS error in SDs of d2 by widening and number of nodes (person_fit(): 1.05, 32)
+            | 32 nodes (ten30: 40)        | 64 nodes
+            |   1.00   1.05   1.10   1.20 |   1.00   1.05   1.10   1.20
+   one12    | 0.0013 0.0011 0.0014 0.0013 | 0.0007 0.0007 0.0010 0.0010
+   one60    | 0.0015 0.0015 0.0014 0.0015 | 0.0010 0.0010 0.0011 0.0011
+   three12s | 0.0093 0.0040 0.0051 0.0150 | 0.0069 0.0050 0.0049 0.0066
+   ten30    | 0.0032 0.0037 0.0071 0.0135 | 0.0026 0.0026 0.0046 0.0083
+   bifactor | 0.0023 0.0021 0.0039 0.0074 | 0.0022 0.0014 0.0029 0.0059
+   mixed    | 0.0034 0.0060 0.0127 0.0248 | 0.0033 0.0040 0.0084 0.0157
+   pairs35  | 0.0085 0.0045 0.0110 0.0275 | 0.0070 0.0038 0.0070 0.0157
+   pairs60b | 0.0932 0.0608 0.0379 0.0547 | 0.0425 0.0368 0.0333 0.0324
+   steep1b  | 0.0018 0.0017 0.0016 0.0016 | 0.0015 0.0014 0.0012 0.0011
+   steep3b  | 0.0818 0.0656 0.0617 0.0820 | 0.0947 0.0907 0.0861 0.0751
+
+3. lavPredict(mdist = TRUE) for ordinal and mixed items, estimated parameters, 50 persons: RMS and largest error
+   (SDs of d2) against the reference of section 1, and milliseconds per person
+   one12    person_fit()           RMS 0.0015, largest 0.004,    0.104 ms
+   one12    lavaan, 2000 draws     RMS 0.0168, largest 0.038,   10.000 ms
+   one12    lavaan, 20000 draws    RMS 0.0063, largest 0.023,   89.038 ms
+   three12s person_fit()           RMS 0.0047, largest 0.018,    0.049 ms
+   three12s lavaan, 2000 draws     RMS 0.0301, largest 0.083,    8.333 ms
+   three12s lavaan, 20000 draws    RMS 0.0096, largest 0.037,   68.704 ms
+   mixed    person_fit()           RMS 0.0059, largest 0.014,    0.034 ms
+   mixed    lavaan, 2000 draws     RMS 0.0141, largest 0.051,    5.000 ms
+   mixed    lavaan, 20000 draws    RMS 0.0039, largest 0.012,   40.800 ms
+
+4. Continuous items: lavaan 0.7.4 against person_fit(), estimated parameters, 1000 persons
+   complete answers, correlated errors of items 1 and 5               1000 persons, largest difference 1.4e-14
+   15% missing, no correlated errors, an item of every factor          980 persons, largest difference 1.4e-14
+   15% missing, correlated errors, items 1 and 5 both or neither       732 persons, largest difference 1.4e-14
+   15% missing, correlated errors, one of the items 1 and 5            248 persons, largest difference 1.8
+      the same persons, person_fit() against r' V^- r with the covariance matrix V of the residuals r: 2.7e-14
+   no item of factor 1: 20 persons, lavaan 0; person_fit() mean 3.85, mean of df 4.30
+   second-order factor, 12 items, 4 factors: mean of person_fit() 8.00 (df 8), of lavaan 7.00
+
+5. Seconds for 100,000 persons in one process, distances only
+   one12    1 factor, 12 items, 5 categories                      7.8 s,  95447 distinct patterns
+   one60    1 factor, 60 items, 5 categories                     24.4 s, 100000 distinct patterns
+   three12s 3 factors, 12 items, 5 skewed categories              3.3 s,  86294 distinct patterns
+   ten30    10 factors, 30 items, 5 categories                   24.1 s, 100000 distinct patterns
+   bifactor bifactor, 12 items, 5 categories                      4.7 s,  93486 distinct patterns
+   mixed    2 factors, mixed, 2 correlated errors, 15% missing    4.4 s, 100000 distinct patterns
+   pairs35  1 factor, 6 pairs with errors r = .35                 7.9 s,  93812 distinct patterns
+   pairs60b 1 factor, 2 categories, 2 pairs, r = .6               0.1 s,   3224 distinct patterns
+   steep1b  1 factor, 2 categories, loadings to .98               0.1 s,    946 distinct patterns
+   steep3b  3 factors, 2 categories, loadings to .98              0.1 s,   1204 distinct patterns
+
+6. p-values of `conditional` with other smoothing, 12 items, 20,000 persons who follow the model, 100,000 simulated ones,
+   known parameters. RMS difference from the default (k = 10) of the p-values between .02 and .10, and share of persons
+   with another decision at .05. `new persons`: the default with other simulated persons (error of the simulation)
+   two12: 1 factor, 2 categories, thresholds -.5, 0, .5; scores explain 0.34 of the variance
+      default          flagged 0.0486
+      k = 5            flagged 0.0482, RMS difference 0.0418, other decision 0.0270
+      k = 20           flagged 0.0479, RMS difference 0.0382, other decision 0.0257
+      natural splines  flagged 0.0475, RMS difference 0.0078, other decision 0.0052
+      new persons      flagged 0.0498, RMS difference 0.0050, other decision 0.0021
+   two12similar: 1 factor, 2 categories, thresholds -.2, 0, .2; scores explain 0.81 of the variance
+      default          flagged 0.0476
+      k = 5            flagged 0.0483, RMS difference 0.0541, other decision 0.0381
+      k = 20           flagged 0.0477, RMS difference 0.0359, other decision 0.0316
+      natural splines  flagged 0.0478, RMS difference 0.0116, other decision 0.0072
+      new persons      flagged 0.0488, RMS difference 0.0043, other decision 0.0011
+   three12c3: 3 factors, 3 categories; scores explain 0.10 of the variance
+      default          flagged 0.0486
+      k = 5            flagged 0.0490, RMS difference 0.0102, other decision 0.0061
+      k = 20           flagged 0.0498, RMS difference 0.0173, other decision 0.0109
+      natural splines  flagged 0.0490, RMS difference 0.0062, other decision 0.0036
+      new persons      flagged 0.0478, RMS difference 0.0037, other decision 0.0026
+   one12c3: 1 factor, 3 categories; scores explain 0.07 of the variance
+      default          flagged 0.0508
+      k = 5            flagged 0.0497, RMS difference 0.0153, other decision 0.0123
+      k = 20           flagged 0.0501, RMS difference 0.0102, other decision 0.0052
+      natural splines  flagged 0.0501, RMS difference 0.0104, other decision 0.0066
+      new persons      flagged 0.0503, RMS difference 0.0023, other decision 0.0015
+   one12c5: 1 factor, 5 categories; scores explain 0.00 of the variance
+      default          flagged 0.0480
+      k = 5            flagged 0.0481, RMS difference 0.0046, other decision 0.0020
+      k = 20           flagged 0.0479, RMS difference 0.0012, other decision 0.0003
+      natural splines  flagged 0.0476, RMS difference 0.0034, other decision 0.0018
+      new persons      flagged 0.0485, RMS difference 0.0033, other decision 0.0019
