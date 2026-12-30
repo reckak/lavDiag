@@ -836,6 +836,15 @@ time of the residual functions. lavDiag therefore requests only what it reads:
 CRAN that has this function (0.6-3 and later; checked in the sources up to 0.7-4).
 `dev/simulations/reference-timing/` has the times before and after.
 
+### Models with `conditional.x = TRUE`
+
+For these models `lavResiduals()` returns `res.cov`, `res.int`, `res.th`, `res.slopes`, `cov.x` and `mean.x`
+(with `.se` and `.z`) instead of `cov`, `mean` and `th`; in multi-group models each group has these elements.
+`.resid_assert_unconditional()` (`resid_cor_table.R`) stops for them with an error that recommends
+`conditional.x = FALSE`. `.resid_cor_table()` and `resid_corrplot()` call it, so it covers `resid_cor()`,
+`resid_qq()` and `hopper_plot()` too; with a reference, `.resid_reference_supported()` rejects the model first.
+See `dev/decisions.md`, entry 63.
+
 ### `type`
 
 `resid_cor()` and `resid_corrplot()` take `type = c("cor.bentler", "cor.bollen", "cor",

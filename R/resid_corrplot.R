@@ -78,6 +78,7 @@ resid_corrplot <- function(fit,
                            record = FALSE) {
   .assert_lavaan_fit(fit)
   type <- .resid_type(type)
+  .resid_assert_unconditional(fit)
 
   if (utils::packageVersion("corrplot") < "0.90") {
     stop("`resid_corrplot()` requires corrplot >= 0.90 (supports `col.lim`). ",
