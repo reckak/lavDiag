@@ -1,7 +1,8 @@
 # Workflow derived from https://github.com/r-lib/actions/tree/v2/examples
-# (check-standard). R CMD check --as-cran on the main platforms for every pull
-# request and every push to main. MC_CORES=2 limits parallel workers as on the
-# CRAN check machines; --as-cran also runs \donttest{} examples.
+# (check-standard). R CMD check --as-cran on Windows and Ubuntu for every pull
+# request and every push to main; macOS has its own workflow, macos-check.yaml.
+# Keep the settings of the two files the same. MC_CORES=2 limits parallel workers
+# as on the CRAN check machines; --as-cran also runs \donttest{} examples.
 on:
   push:
     branches: [main]
@@ -21,7 +22,6 @@ jobs:
       fail-fast: false
       matrix:
         config:
-          - {os: macos-latest,   r: 'release'}
           - {os: windows-latest, r: 'release'}
           - {os: ubuntu-latest,  r: 'devel', http-user-agent: 'release'}
           - {os: ubuntu-latest,  r: 'release'}

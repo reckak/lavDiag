@@ -132,9 +132,17 @@ one of the two paths only; CI covers the other one (the tests with
 - `.github/workflows/R-CMD-check.yaml` runs `R CMD check --as-cran` with
   `MC_CORES=2` on every push to `main` and on every pull
   request: Ubuntu
-  (R devel, release, oldrel-1), Windows (release) and macOS (release). It runs all
+  (R devel, release, oldrel-1) and Windows (release). It runs all
   tests, three test files at a time (`TESTTHAT_PARALLEL`, `TESTTHAT_CPUS`). A pull
   request should be green before it is merged.
+- `.github/workflows/macos-check.yaml` runs the same check on macOS (release)
+  every Monday on `main`, and manually from the Actions tab or with
+  `gh workflow run macos-check.yaml --ref <branch>`. Run it by hand for a change
+  that may behave differently on macOS (numerical tolerances on arm64, parallel
+  code). It is not part of the pull request checks because GitHub often has no free
+  macOS runner: the job then ends as `cancelled` without any step, which says
+  nothing about the package; start it again. GitHub switches the weekly run off
+  after 60 days without activity in the repository.
 - `.github/workflows/rhub.yaml` runs R-hub checks on more platforms. It starts
   only manually (`rhub::rhub_check()` or from the Actions tab); the maintainer
   decides when.
@@ -160,7 +168,8 @@ can turn them into a GitHub issue):
    `rcmdcheck` with `--as-cran` and `MC_CORES=2` and check the same archive
    on R-devel including the manuals. Resolve any errors or warnings and
    explain all NOTEs (the archival NOTE is expected).
-7. CI green on all platforms. Then `devtools::check_win_devel()` and
+7. CI green on all platforms, including a run of `macos-check.yaml` on the
+   commit to be released. Then `devtools::check_win_devel()` and
    `rhub::rhub_check()`; both send results by e-mail to the maintainer.
 8. The maintainer submits with `devtools::submit_cran()` and confirms the
    e-mail from CRAN.
