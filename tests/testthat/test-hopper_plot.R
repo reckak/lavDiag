@@ -247,7 +247,8 @@ test_that("pairs are placed by rank, not by row order or by tied residuals", {
     median  = c(4:1, 3:1) / 40,
     pointwise    = c(4:1, 3:1) / 30,
     simultaneous = c(4:1, 3:1) / 20,
-    p_value = 0.5
+    p_value = 0.5,
+    p_largest = 0.4
   )
   local_mocked_bindings(.hopper_reference = function(...) ref[c(6, 3, 1, 7, 4, 2, 5), ])
   expect_band(hopper_plot(hp_fit("mg"), reference = "robust"), ref)
@@ -384,25 +385,60 @@ test_that("`cutoff` draws a line in every panel, with and without a reference", 
 })
 
 test_that("the caption describes the band", {
-  x <- .hopper_plot_caption("robust", "simultaneous", 0.95, FALSE)
+  ref <- tibble::tibble(rank = 1:3, p_value = 0.0202, p_largest = 0.0004)
+  x <- .hopper_plot_caption(ref, "robust", "simultaneous", 0.95, FALSE)
   expect_match(x, "robust reference")
   expect_match(x, "simultaneous 95% limit, dashed line = median")
-  x <- .hopper_plot_caption("normal", "pointwise", 0.975, FALSE)
+  x <- .hopper_plot_caption(ref, "normal", "pointwise", 0.975, FALSE)
   expect_match(x, "normal-theory reference")
   expect_match(x, "pointwise 97.5% limit")
   # one test for all panels, but only for the simultaneous band
-  joint <- .hopper_plot_caption("robust", "simultaneous", 0.9, TRUE)
-  expect_match(joint, "simultaneous 90% limit \\(joint over all groups\\)")
-  expect_no_match(.hopper_plot_caption("robust", "pointwise", 0.9, TRUE), "joint")
+  expect_match(.hopper_plot_caption(ref, "robust", "simultaneous", 0.9, TRUE),
+               "simultaneous 90% limit \\(joint over all groups\\)")
+  expect_no_match(.hopper_plot_caption(ref, "robust", "pointwise", 0.9, TRUE), "limit \\(joint")
 
-  p <- hopper_plot(hp_fit("mg"), "Title", reference = "robust", level = 0.9, n_draws = 200)
+  fit <- hp_fit("mg")
+  p <- hopper_plot(fit, "Title", reference = "robust", level = 0.9, n_draws = 200, seed = 1)
   expect_identical(p$labels$title, "Title")
   # after the band the sentence about the points
   expect_identical(
     p$labels$caption,
-    paste0(joint, "\nFilled points: p < 0.1 after the Holm correction for 36 tests in each group")
+    paste0(.hopper_plot_caption(resid_reference(fit, n_draws = 200, seed = 1), "robust",
+                                "simultaneous", 0.9, TRUE),
+           "\nFilled points: p < 0.1 after the Holm correction for 36 tests in each group")
   )
   expect_null((p + ggplot2::labs(caption = NULL))$labels$caption)
+})
+
+test_that("the caption gives the p-values of the envelope and of the largest residual", {
+  last <- function(x) sub(".* = median\n", "", x)
+  ref  <- tibble::tibble(rank = 1:3, p_value = 0.0202, p_largest = 0.0004)
+  for (band in c("simultaneous", "pointwise")) {
+    expect_identical(
+      last(.hopper_plot_caption(ref, "robust", band, 0.95, FALSE)),
+      "Envelope test of the 3 largest residuals: p = 0.020; largest residual alone: p < 0.001"
+    )
+  }
+  # the largest number of residuals in a panel
+  expect_identical(
+    last(.hopper_plot_caption(ref[c(1:3, 1:2), ], "robust", "simultaneous", 0.95, TRUE)),
+    paste0("Envelope test of the 3 largest residuals per group: p = 0.020,\n",
+           "largest residual per group alone: p < 0.001 (both joint over all groups)")
+  )
+  # one residual per panel: one test
+  one <- function(ref, ...) last(.hopper_plot_caption(ref, "robust", "simultaneous", 0.95, ...))
+  expect_identical(one(ref[1, ], FALSE), "Test of the largest residual: p < 0.001")
+  expect_identical(one(ref[c(1, 1), ], TRUE),
+                   "Test of the largest residual per group: p < 0.001 (joint over all groups)")
+
+  # rounding never moves a p-value to the other side of 1 - level
+  expect_identical(.hopper_caption_p(0.0504, 0.95), "= 0.0504")
+  expect_identical(.hopper_caption_p(0.0496, 0.95), "= 0.050")
+  expect_identical(.hopper_caption_p(0.05, 0.95), "= 0.050")
+  expect_identical(.hopper_caption_p(0.1, 0.9), "= 0.100")    # 1 - 0.9 < 0.1
+  expect_identical(.hopper_caption_p(0.001, 0.95), "= 0.001")
+  expect_identical(.hopper_caption_p(0.0008, 0.9995), "= 0.0008")
+  expect_identical(.hopper_caption_p(0.00002, 0.9995), "< 0.0001")
 })
 
 test_that("`seed` makes the plot reproducible and leaves the session's RNG alone", {

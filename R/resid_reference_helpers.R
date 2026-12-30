@@ -18,7 +18,8 @@
 #     +-- .resid_ref_unavailable()      only if that failed: the error, with a call that
 #     |                                 works or the reasons why there is none
 #     +-- .resid_reference_curves()     ordered |B z|, z standard normal
-#     +-- .global_envelope()            simultaneous limit and p-value
+#     +-- .global_envelope()            simultaneous limit and p-value; a second call for the
+#                                       p-value of the largest residual alone
 #
 # .resid_qq_reference() (resid_qq_helpers.R) uses the same parts, except the
 # curves, for the ordered z-statistics of resid_qq().
@@ -1266,7 +1267,11 @@
 #' The vector of all residual correlations is drawn `n_draws` times from its
 #' asymptotic normal distribution (`.resid_cor_acov()`), and its absolute values
 #' are ordered within each group like the observed ones. For several groups, the
-#' draws, the simultaneous limit and the p-value are joint over all groups.
+#' draws, the simultaneous limit and the p-values are joint over all groups.
+#'
+#' `p_largest` is the p-value of the same test for rank 1 of every group only. It uses the
+#' curves drawn for all ranks, and the draws do not depend on `n_max`, so it is the `p_value`
+#' of a call with `n_max = 1` and the same `seed`.
 #'
 #' Residual correlations without sampling variance (see `.resid_cor_acov()`) are
 #' zero up to the precision of the optimizer, while their simulated values are
@@ -1300,8 +1305,8 @@
 #'   group), `rank` (1 = largest), `pair`, `cor`, `abs_cor`, `median` (of the
 #'   simulated values at this rank), `pointwise` (their `level` quantile, type 1),
 #'   `simultaneous` (upper limit of the global envelope, see
-#'   `.global_envelope()`) and `p_value` (of the global envelope test, the same
-#'   in all rows).
+#'   `.global_envelope()`), `p_value` (of the global envelope test) and `p_largest` (of
+#'   the test of the largest residuals alone), both the same in all rows.
 #' @keywords internal
 #' @noRd
 .hopper_reference <- function(fit,
@@ -1354,6 +1359,14 @@
   sim  <- if (is.null(seed)) draw() else withr::with_seed(seed, draw())
   env  <- .global_envelope(obs$abs_cor, sim$curves, level, "greater")
 
+  # -- Test of the largest residuals alone -----------------------------------------
+  first     <- sim$index$rank == 1L   # one column per group
+  p_largest <- env$p_value
+  if (!all(first)) {
+    p_largest <- .global_envelope(obs$abs_cor[first], sim$curves[, first, drop = FALSE],
+                                  level, "greater")$p_value
+  }
+
   tibble::tibble(
     group        = sim$index$group,
     rank         = sim$index$rank,
@@ -1364,6 +1377,7 @@
     pointwise    = apply(sim$curves, 2L, stats::quantile, probs = level,
                          type = 1, names = FALSE),
     simultaneous = env$upper,
-    p_value      = env$p_value
+    p_value      = env$p_value,
+    p_largest    = p_largest
   )
 }

@@ -3,15 +3,16 @@
 #' Compares the residual correlations of a fitted model (Bentler type, see
 #' [resid_cor()]) with those that a correct model produces by sampling error
 #' alone. The result is a table with the numbers that [hopper_plot()] or
-#' [resid_qq()] draws as a reference band, and the p-value of a joint test.
+#' [resid_qq()] draws as a reference band, and the p-value of a joint test. For the largest
+#' residuals it also has the p-value of the largest one alone.
 #'
 #' The argument `plot` selects one of two tables:
 #'
 #' * `plot = "hopper"` (the default) is about the largest absolute residual
 #'   correlations, as in [hopper_plot()]. For each rank (largest, second largest,
 #'   ...) the table gives the observed value, the median and a pointwise and a
-#'   simultaneous upper limit under a correct model, and the p-value of a joint
-#'   test of all ranks shown.
+#'   simultaneous upper limit under a correct model, the p-value of a joint
+#'   test of all ranks shown and the p-value of the largest residual alone.
 #' * `plot = "qq"` is about the ordered z-statistics of all residual
 #'   correlations, as in [resid_qq()]. For each point of the Q-Q plot the table
 #'   gives its coordinates and the median under a correct model, for the lowest and
@@ -79,10 +80,20 @@
 #' `p_value <= 1 - level` (up to ties; Myllymäki & Mrkvička, 2024, Definition
 #' 2.1).
 #'
+#' `p_largest` is the p-value of a second test, that of the largest residual alone. It
+#' uses the same simulated values, but only rank 1. It does not depend on `n_max` and
+#' equals the `p_value` of `resid_reference(n_max = 1)` with the same `seed`.
+#'
+#' The simultaneous limit belongs to `p_value`, not to `p_largest`. The two tests can
+#' disagree: `p_largest` can be small although no point is above the limit, and a point
+#' can be above the limit although `p_largest` is large. In a single-group model, the limit
+#' that belongs to `p_largest` is `pointwise` at rank 1 (up to one of the simulated values).
+#'
 #' In a multi-group model the residuals of all groups are drawn together,
 #' because equality constraints across groups make them dependent. The
-#' simultaneous limit and the p-value are joint over all groups: there is one
-#' test for the model, not one per group.
+#' simultaneous limit and both p-values are joint over all groups: each p-value is one
+#' test for the model, not one per group. `p_largest` is then about the largest residual
+#' of every group.
 #'
 #' @section How to read the reference:
 #' This is a test of exact fit, the hypothesis that the model holds exactly in
@@ -103,6 +114,13 @@
 #'   continuous data, where the robust limits are too high. A residual below the
 #'   limit is not thereby small: in a small sample the limits themselves are
 #'   large.
+#' * **Two p-values.** The main one is that of the envelope test of all residuals shown
+#'   (`p_value`), because it agrees with the band. The test of the largest residual alone
+#'   (`p_largest`) has more power if a single pair is misspecified, and less if the misfit is
+#'   spread over many pairs. Choose one of the two before you look at the results, or compare
+#'   both with half of the significance level (0.025 each instead of 0.05). In simulations,
+#'   reporting whichever was significant rejected up to 8.6% of the correct models at the 5%
+#'   level (see *Evidence and limits* in [resid_reference()]).
 #' * **Look at the size of the residuals as well.** A rule of thumb is that
 #'   absolute residual correlations above 0.10 may signal appreciable
 #'   disagreement between model and data; Kline (2023, p. 119) considers it
@@ -137,10 +155,39 @@
 #' the robust reference; its results for the other reference are in the next
 #' section.
 #'
-#' Smaller samples, other values of `n_max`, multi-group models and other factor
-#' structures were not studied, and power was studied for very few kinds of
-#' misfit. All but the smaller study used an envelope based on the most extreme
-#' rank of each curve, which the extreme rank length refines by breaking ties.
+#' **Envelope or largest residual?** A later study (`dev/simulations/hopper-power`)
+#' compared the two tests for models with one factor (10 indicators) and three factors (9 or
+#' 30 indicators), with the robust reference and the 15 largest residuals. The data were
+#' normal, heavy-tailed or ordinal (four categories). There were 200, 500 and 1000 cases for
+#' the correct models and 500 cases for the misspecified ones.
+#'
+#' * **Correct models:** both tests kept the level of 5%. With normal and ordinal data each
+#'   rejected 3 to 5% of the correct models. With heavy tails both were conservative, most of
+#'   all with 30 indicators and small samples: the largest residual rejected 0.4 to 4.6%, the
+#'   envelope 0 to 3.2%.
+#' * **One omitted residual covariance:** the largest residual had more power. It detected the
+#'   misfit in 43 to 51% of the samples with normal data, the envelope in 30 to 38%; with
+#'   ordinal data 26 to 29% against 19 to 21%.
+#' * **Misfit spread over many pairs:** the envelope had more power. For omitted cross-loadings
+#'   and for a method factor of half of the items it detected the misfit in 36 to 59% of the
+#'   samples with normal data, the largest residual in 16 to 34%; with ordinal data 31 to 36%
+#'   against 13 to 17%. The difference was smaller for an omitted factor in the model with 10
+#'   indicators (53% against 44% with normal data). For a method factor of only three items,
+#'   the largest residual was as good or better.
+#' * **Both missed an omitted factor in the model with 30 indicators:** they detected it in 4 to
+#'   7% of the samples with normal and ordinal data. With normal data, the standardized
+#'   residuals (some `p_adjusted` of [resid_cor()] below 0.05) showed it in 81% and the
+#'   chi-square test in 95%. Look at them as well.
+#' * **Little power with heavy tails:** neither test detected any of these misspecifications in
+#'   more than 15% of the samples.
+#' * **Using both p-values:** rejecting a model if either test was significant at the 5% level
+#'   rejected up to 8.6% of the correct models; with 2.5% for each test, less than 5%.
+#'
+#' Samples of fewer than 200 cases, multi-group models and values of `n_max` other than 1, 5
+#' and 15 were not studied. The later study has one size of each kind of misfit, chosen so that
+#' the tests could differ, so its rates are not what to expect in practice. The studies listed
+#' first, except the smaller one, used an envelope based on the most extreme rank of each
+#' curve, which the extreme rank length refines by breaking ties.
 #'
 #' The results listed above for complete data hold for the default
 #' `information = "expected"`; those of the smaller study and for incomplete data were
@@ -263,9 +310,8 @@
 #'
 #' @section Practical notes:
 #' * With `plot = "hopper"`, `p_value` is about the `n_max` largest residuals of each
-#'   group and changes with `n_max`. With `n_max = 1` in a single-group model it is the
-#'   test of the largest residual alone. Choose `n_max` before you look at the results.
-#'   With `plot = "qq"`, `n_max` is not used.
+#'   group and changes with `n_max`, so choose `n_max` before you look at the results.
+#'   `p_largest` does not depend on it. With `plot = "qq"`, `n_max` is not used.
 #' * The limits carry Monte Carlo error. Set `seed` for a reproducible result; for
 #'   more precise limits increase `n_draws`. For the single-group model of the example
 #'   and `plot = "hopper"`, the standard deviation of the simultaneous limits over 200
@@ -332,7 +378,9 @@
 #' * `pointwise`: the pointwise upper limit;
 #' * `simultaneous`: the simultaneous upper limit;
 #' * `p_value`: the p-value of the simultaneous test over all rows of the table;
-#'   the same value in every row.
+#'   the same value in every row;
+#' * `p_largest`: the p-value of the test of the largest residual alone, in a multi-group
+#'   model of the largest residuals of all groups together; the same value in every row.
 #'
 #' The limits belong to the rank, not to the pair in the same row: they say how
 #' large, for example, the third largest of all residuals would be, whichever
@@ -457,7 +505,8 @@ resid_reference <- function(fit,
       information = information,
       fun         = "resid_reference"
     )
-    cols <- c("rank", "pair", "abs_cor", "median", "pointwise", "simultaneous", "p_value")
+    cols <- c("rank", "pair", "abs_cor", "median", "pointwise", "simultaneous", "p_value",
+              "p_largest")
   }
   ref[c(if (!.is_single_group(fit)) "group", cols)]
 }

@@ -53,7 +53,7 @@ models, returning tidy `tibble` outputs ready for plotting or downstream analysi
   * `hopper_plot()` — largest absolute residual correlations, optionally with a reference band
     that shows how large they would be under a correct model
   * `resid_reference()` — the numbers behind the band of either plot as a table, with the p-value of
-    a joint test
+    a joint test and, for the largest residuals, that of the largest one alone
 
 * 🔹 **Modification indices**
 
