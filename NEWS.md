@@ -88,12 +88,18 @@
   95% range (`range` chooses its definition for ordinal items). `type = "overview"` has one row per person and one
   column per item, colored by the deviation from the expected answer; `show_observed`, `show_expected` and
   `bold_observed` choose the numbers in it. For the plot, the result of `person_fit()` keeps **the answers of all
-  persons** and the estimates in the attribute `lavdiag_person_fit_model`.
+  persons**, their factor scores and the estimates in the attribute `lavdiag_person_fit_model`.
+* `person_fit_plot(type = "scatter")` shows everybody who was tested as a point, after Yuan and Hayashi (2010). The higher
+  the point, the more unusual the answers; the further to the right, the more extreme the factor scores, over all factors at
+  once. Two dashed lines (`level`) separate persons with unusual answers, persons with extreme scores, which are no misfit,
+  persons with both, and all others. The rows of the 10 persons with the smallest p-values are next to their points; `n` and
+  `persons` choose others.
 * `person_fit_plot(interactive = TRUE)` returns an HTML widget with tooltips (needs the package ggiraph). They show
   the probability of every category with the observed one in bold or, for continuous items, the observed and the
   expected answer and the probabilities of a lower and a higher one. In the overview they show the difference
-  between the observed and the expected answer, in the units of the item and in standard deviations. `labels` adds
-  the labels of the items and, from data imported with haven, those of the categories.
+  between the observed and the expected answer, in the units of the item and in standard deviations, and in the scatter
+  plot the distances with their p-values and the scores on the single factors. `labels` adds the labels of the items
+  (scatter plot: of the factors) and, from data imported with haven, those of the categories.
 
 ### Modification indices with p-values and power: `modification_indices()`
 

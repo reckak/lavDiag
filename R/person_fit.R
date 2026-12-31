@@ -265,9 +265,10 @@
 #' Yuan, K.-H., & Hayashi, K. (2010). Fitting data to model: Structural equation modeling diagnosis
 #' using two scatter plots. *Psychological Methods, 15*(4), 335-351. \doi{10.1037/a0020140}
 #'
-#' @seealso [person_fit_plot()] for the answers of single persons next to those that the model expects,
-#'   [item_fit()] for the fit of single items, [resid_cor()] and [modification_indices()] for
-#'   pairs of items and omitted parameters, [factor_scores()] for the factor scores of the persons.
+#' @seealso [person_fit_plot()] for the answers of single persons next to those that the model expects, and
+#'   for a scatter plot of all persons, [item_fit()] for the fit of single items, [resid_cor()] and
+#'   [modification_indices()] for pairs of items and omitted parameters, [factor_scores()]
+#'   for the factor scores of the persons.
 #'
 #' @examples
 #' \donttest{

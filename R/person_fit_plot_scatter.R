@@ -1,10 +1,11 @@
-# Internal helpers of person_fit_plot(): the scatter plot with one point per tested person, after the first
+# Internal helpers of person_fit_plot(type = "scatter"): the plot with one point per tested person, after the first
 # scatter plot of Yuan and Hayashi (2010, pp. 338-339). Vertical: how unusual the answers are, the p-value of
 # person_fit(). Horizontal: how extreme the factor scores are, the p-value of `.person_fit_extreme_p()`, which the
 # attribute `lavdiag_person_fit_model` has in the element `extreme`.
 #
 # The axes are linear in the quantiles of the standard normal distribution, qnorm(1 - p), so that small p-values
 # are spread out and the more unusual person is higher or further to the right. Their labels are p-values.
+# The tooltips are in plot_interactive.R.
 
 # P-values that the axes can show: the smallest one that the default `n_sim` of person_fit() can give,
 # and .999, because the quantile of 1 is infinite. This limits only the position of a point.
@@ -13,27 +14,34 @@
 .person_fit_scatter_ticks <- c(0.99, 0.9, 0.5, 0.05, 0.01, 0.001, 0.0001, 0.00001)
 .person_fit_scatter_gap   <- 0.3
 # Size and opacity of the points, and the same for panels with more than `many` points, whose middle would
-# otherwise be a black area
-.person_fit_scatter_points <- list(many = 1500L, few = c(size = 1.8, alpha = 0.6), dense = c(size = 1.2, alpha = 0.35))
+# otherwise be a black area. In a field (see `.person_fit_scatter_labels()`) with more than `crowded` persons, the
+# numbers do not keep away from the points of persons without a number: there is no free place nearby, and ggrepel
+# would put the numbers far away or on top of each other. This is also why the numbers have a halo.
+.person_fit_scatter_points <- list(many = 1500L, few = c(size = 1.8, alpha = 0.6),
+                                   dense = c(size = 1.2, alpha = 0.35), crowded = 500L)
 
 #' Scatter plot of all tested persons
 #'
-#' @param x,persons,level Arguments of person_fit_plot(). `persons` only chooses who gets a label.
-#' @param n Number of persons with a label if `persons` is `NULL`; `NULL` means 10, 0 no labels.
-#' @return A ggplot object. Its data are those of `.person_fit_scatter_data()`.
+#' @param x,persons,level,interactive Arguments of person_fit_plot().
+#' @param rows Result of `.person_fit_plot_rows()`: the persons with a number.
+#' @param labels Result of `.plot_item_labels()`.
+#' @return A ggplot object. Its data are those of `.person_fit_scatter_data()`, with a column `tooltip` for the
+#'   interactive version.
 #' @noRd
 #' @keywords internal
-.person_fit_plot_scatter <- function(x, persons = NULL, n = NULL, level = 0.95) {
+.person_fit_plot_scatter <- function(x, rows, persons, level, interactive = FALSE, labels = NULL) {
   # without the rounding error of the difference, for the labels of the axes
-  alpha  <- signif(1 - level, 10)
-  data   <- .person_fit_scatter_data(x, persons, n, alpha)
-  groups <- if (length(attr(x, "lavdiag_person_fit_model", exact = TRUE)$par) > 1L) {
+  alpha    <- signif(1 - level, 10)
+  data     <- .person_fit_scatter_data(x, rows, alpha)
+  model    <- attr(x, "lavdiag_person_fit_model", exact = TRUE)
+  p_adjust <- attr(x, "lavdiag_person_fit_meta", exact = TRUE)$p_adjust
+  if (interactive) data$tooltip <- .person_fit_scatter_tooltip(data, model, p_adjust, labels)
+  groups <- if (length(model$par) > 1L) {
     stats::setNames(data$.group, data$.gid)[!duplicated(data$.gid)]
   }
   line   <- .person_fit_scatter_position(alpha, alpha)
   ticks  <- list(x = .person_fit_scatter_breaks(data$x, alpha), y = .person_fit_scatter_breaks(data$y, alpha))
   guide  <- .person_fit_plot_guide(names(ticks$x), ggplot2::wrap_dims(max(1L, length(groups)))[2L])
-  italic <- .p_italic
   many   <- max(table(data$.gid)) > .person_fit_scatter_points$many
   look   <- .person_fit_scatter_points[[if (many) "dense" else "few"]]
 
@@ -55,12 +63,11 @@
     # The axes are not linear in the p-values, so a line halfway between two ticks means nothing
     ggplot2::theme(panel.grid.minor = ggplot2::element_blank())
 
-  p_adjust <- attr(x, "lavdiag_person_fit_meta", exact = TRUE)$p_adjust
-  caption  <- .person_fit_scatter_caption(data, persons, alpha, p_adjust, gone = sum(is.na(x$p_value)),
-                                          multi_group = length(groups) > 0L)
+  caption <- .person_fit_scatter_caption(data, persons, alpha, p_adjust, gone = sum(is.na(x$p_value)),
+                                         multi_group = length(groups) > 0L)
   p |>
-    .plot_add_italics(c("axis.title", "axis.title.x", "axis.title.y"), italic) |>
-    .plot_add_caption(caption, italic = italic)
+    .plot_add_italics(c("axis.title", "axis.title.x", "axis.title.y"), .caption_italic) |>
+    .plot_add_caption(caption, if (interactive) .person_fit_scatter_glossary(data$tooltip, p_adjust))
 }
 
 #' Data of the points, one row per tested person
@@ -72,14 +79,18 @@
 #'   axes?) and `label` (`NA` without a label).
 #' @noRd
 #' @keywords internal
-.person_fit_scatter_data <- function(x, persons, n, alpha) {
-  labelled <- .person_fit_scatter_labelled(x, persons, n)
-  model    <- attr(x, "lavdiag_person_fit_model", exact = TRUE)
+.person_fit_scatter_data <- function(x, rows, alpha) {
+  model <- attr(x, "lavdiag_person_fit_model", exact = TRUE)
   if (is.null(model[["extreme"]])) {
     rlang::abort(paste0(
       "`x` is from an older version of lavDiag and does not have the distances of the factor scores. ",
       "Run person_fit() again."
     ))
+  }
+  gone <- is.na(rows$p_value)
+  if (any(gone)) {
+    rlang::warn(paste0("person_fit_plot(): no point for persons who could not be tested: ",
+                       paste(rows$.rid[gone], collapse = ", "), "."))
   }
   # By the number of the person: rows of `x` can be left out or sorted, the attribute stays the same
   tested <- x[!is.na(x$p_value), ]
@@ -90,42 +101,28 @@
     x = .person_fit_scatter_position(.data$scores_p, alpha),
     y = .person_fit_scatter_position(tested$p_value, alpha),
     beyond = pmin(.data$scores_p, tested$p_value) < .person_fit_scatter_lowest(alpha),
-    label  = ifelse(tested$.rid %in% labelled, as.character(tested$.rid), NA_character_)
+    label  = ifelse(tested$.rid %in% rows$.rid, as.character(tested$.rid), NA_character_)
   )
-  tibble::tibble(tested[setdiff(names(tested), names(new))], new)
+  # A column `tooltip` would make the points interactive
+  tibble::tibble(tested[setdiff(names(tested), c(names(new), "tooltip"))], new)
 }
 
-#' Persons who get a label
-#'
-#' Checks `x`, `persons` and `n`, mostly with `.person_fit_plot_rows()`.
-#' @inheritParams .person_fit_plot_scatter
-#' @return Values of `.rid`, only of tested persons.
+#' Names of the factors with scores
+#' @param model Attribute `lavdiag_person_fit_model` of the result of person_fit().
+#' @return Character vector with the factors of all groups. A factor can have loadings in some of the groups only.
 #' @noRd
 #' @keywords internal
-.person_fit_scatter_labelled <- function(x, persons, n) {
-  if (!is.null(n) && (!is.numeric(n) || length(n) != 1L || is.na(n) || n < 0 || n != round(n))) {
-    rlang::abort("`n` must be NULL or a single whole number, 0 for no labels.")
-  }
-  # The message of `.person_fit_plot_rows()` suggests `persons`, which does not help here
-  if (is.data.frame(x) && nrow(x) && "p_value" %in% names(x) && all(is.na(x$p_value))) {
-    rlang::abort("There is nothing to plot: nobody in `x` has a p-value.")
-  }
-  none <- is.null(persons) && identical(as.numeric(n), 0)
-  rows <- .person_fit_plot_rows(x, "scatter", persons, if (none) 1 else if (is.null(persons)) n %||% 10 else n)
-  if (none) return(integer())
-  gone <- is.na(rows$p_value)
-  if (any(gone)) {
-    rlang::warn(paste0("person_fit_plot(): no point for persons who could not be tested: ",
-                       paste(rows$.rid[gone], collapse = ", "), "."))
-  }
-  rows$.rid[!gone]
+.person_fit_scatter_factors <- function(model) {
+  unique(unlist(lapply(model$extreme, function(group) colnames(group$scores))))
 }
 
 #' Layers with the numbers of the persons
 #'
 #' The two lines divide a panel into four fields. Every field with a label has a layer of its own, because
 #' ggrepel limits the positions of all labels of a layer together. So a number stays in the field of its person, and
-#' no line runs through it or looks like a minus sign in front of it.
+#' no line runs through it or looks like a minus sign in front of it. The data of a layer are the persons of the
+#' field, so that the numbers keep away from the points without one, too, or in a crowded field
+#' (`.person_fit_scatter_points`) only the persons with a number.
 #' @param data Result of `.person_fit_scatter_data()`.
 #' @param line Position of the lines. A point on a line belongs to the upper or right field.
 #' @return List of layers, empty if nobody has a label.
@@ -134,18 +131,33 @@
 .person_fit_scatter_labels <- function(data, line) {
   right  <- data$x >= line
   upper  <- data$y >= line
+  halo   <- .person_fit_scatter_halo()
   limits <- function(beyond) if (beyond) c(line, NA) else c(NA, line)
   fields <- unique(data.frame(right, upper)[!is.na(data$label), ])
   lapply(seq_len(nrow(fields)), function(i) {
-    here <- right == fields$right[i] & upper == fields$upper[i]
-    # All persons, so that the labels keep away from the points without one, too
-    data$label <- ifelse(here & !is.na(data$label), data$label, "")
+    field <- data[right == fields$right[i] & upper == fields$upper[i], ]
+    if (nrow(field) > .person_fit_scatter_points$crowded) field <- field[!is.na(field$label), ]
+    field$label[is.na(field$label)] <- ""
     ggrepel::geom_text_repel(
-      ggplot2::aes(label = .data$label), data = data, size = 3, seed = 1, max.overlaps = Inf,
+      ggplot2::aes(label = .data$label), data = field, size = 3, seed = 1, max.overlaps = Inf,
       box.padding = 0.4, point.padding = 0.15, min.segment.length = 0, segment.colour = "grey50",
+      bg.colour = halo, bg.r = 0.2,
       xlim = limits(fields$right[i]), ylim = limits(fields$upper[i])
     )
   })
+}
+
+#' Color of the halo of the numbers: that of the panel
+#'
+#' Without a halo, a number among thousands of points is black on black.
+#' @return Filling of the panel in the theme of the session, white if there is none.
+#' @noRd
+#' @keywords internal
+.person_fit_scatter_halo <- function() {
+  panel <- ggplot2::calc_element("panel.background", ggplot2::theme_get())
+  fill  <- if (inherits(panel, "element_rect")) panel$fill
+  # Invisible: "transparent" and colors such as "#FFFFFF00"
+  if (!is.character(fill) || is.na(fill) || grDevices::col2rgb(fill, alpha = TRUE)[4L] == 0) "white" else fill
 }
 
 #' Smallest p-value that the axes can show

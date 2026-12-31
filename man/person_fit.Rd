@@ -354,7 +354,8 @@ Yuan, K.-H., & Hayashi, K. (2010). Fitting data to model: Structural equation mo
 using two scatter plots. \emph{Psychological Methods, 15}(4), 335-351. \doi{10.1037/a0020140}
 }
 \seealso{
-\code{\link[=person_fit_plot]{person_fit_plot()}} for the answers of single persons next to those that the model expects,
-\code{\link[=item_fit]{item_fit()}} for the fit of single items, \code{\link[=resid_cor]{resid_cor()}} and \code{\link[=modification_indices]{modification_indices()}} for
-pairs of items and omitted parameters, \code{\link[=factor_scores]{factor_scores()}} for the factor scores of the persons.
+\code{\link[=person_fit_plot]{person_fit_plot()}} for the answers of single persons next to those that the model expects, and
+for a scatter plot of all persons, \code{\link[=item_fit]{item_fit()}} for the fit of single items, \code{\link[=resid_cor]{resid_cor()}} and
+\code{\link[=modification_indices]{modification_indices()}} for pairs of items and omitted parameters, \code{\link[=factor_scores]{factor_scores()}}
+for the factor scores of the persons.
 }

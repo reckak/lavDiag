@@ -4,7 +4,7 @@
 # an italic p before a relation sign and in "p-value" (APA style). In the interactive versions it also draws a
 # second column on the left, with the abbreviations of the tooltips, and wraps the lines of both
 # columns. person_fit_plot() and item_fit_plot() use the element also for other texts: labels of the
-# panels and persons, titles of the x axis and of the legend. The labels of the plot are ordinary strings
+# panels and persons, titles of the axes and of the legend. The labels of the plot are ordinary strings
 # in all cases.
 
 # Italic in captions and labels: p before a relation sign, not at the end of a longer word, and the p of
@@ -14,8 +14,9 @@
 # Italic in the title of an axis or legend: SD, also in the plural, whose s stays upright
 .sd_italic <- "(?<![\\p{L}\\p{N}_.])SD(?=s?(?![\\p{L}\\p{N}_]))"
 
-# Italic in the tooltips and in the list of their abbreviations: statistical symbols as words
-.symbol_italic <- "(?<![\\p{L}\\p{N}_])(?:Mdn|SD|SE|df|P|p|r|z)(?![\\p{L}\\p{N}_])"
+# Italic in the tooltips and in the list of their abbreviations: statistical symbols as words, and the d of a
+# squared distance
+.symbol_italic <- "(?<![\\p{L}\\p{N}_])(?:(?:Mdn|SD|SE|df|P|p|r|z)(?![\\p{L}\\p{N}_])|d(?=\u00b2))"
 
 #' Add the caption of a plot, with italics and the abbreviations of the tooltips
 #'
@@ -107,8 +108,8 @@
 
 #' Draw the element of `.text_element()`
 #'
-#' ggplot2 makes the grob. Without a second column only its text is replaced, so position and
-#' size are those of ggplot2. Rotated text stays as it is.
+#' ggplot2 makes the grob. Without a second column only its text is replaced, so position, angle and
+#' size are those of ggplot2.
 #' @param element,label,... See [ggplot2::element_grob()]. `label` can have several elements (axis).
 #' @return A grob.
 #' @keywords internal
@@ -130,12 +131,12 @@ element_grob.lavdiag_text <- function(element, label = "", ...) {
       text_gp = old$gp, cl = "lavdiag_caption_columns"
     ))
   }
-  if (!any(grepl(italic, label, perl = TRUE)) || !all(old$rot == 0) || isTRUE(old$check.overlap) ||
+  if (!any(grepl(italic, label, perl = TRUE)) || isTRUE(old$check.overlap) ||
       length(old$x) != length(label) || length(old$y) != length(label)) {
     return(grob)
   }
   new <- grid::gTree(
-    label = label, italic = italic, x = old$x, y = old$y, hjust = old$hjust, vjust = old$vjust,
+    label = label, italic = italic, x = old$x, y = old$y, hjust = old$hjust, vjust = old$vjust, rot = old$rot,
     text_gp = old$gp, name = old$name, cl = "lavdiag_text_parts"
   )
   grid::setChildren(grob, do.call(grid::gList, c(unclass(grob$children)[-i], list(new))))
@@ -271,10 +272,11 @@ element_grob.lavdiag_text <- function(element, label = "", ...) {
 #' @param lines Result of `.caption_wrap()`.
 #' @param x,y,hjust,vjust Position of the text in inches, and its justification.
 #' @param gp,sizes Graphical parameters of the plain text, and `.caption_sizes()` for them.
+#' @param rot Angle in degrees. The text is turned around its position (`x`, `y`), as R does it.
 #' @return List of text grobs.
 #' @keywords internal
 #' @noRd
-.caption_grobs <- function(lines, x, y, hjust, vjust, gp, sizes) {
+.caption_grobs <- function(lines, x, y, hjust, vjust, gp, sizes, rot = 0) {
   fonts <- list(gp, .caption_italic_gp(gp))
   n     <- length(lines)
   grobs <- lapply(seq_len(n), function(i) {
@@ -288,10 +290,17 @@ element_grob.lavdiag_text <- function(element, label = "", ...) {
     width  <- .caption_widths(text, italic, gp)
     start  <- cumsum(parts$space[first] * sizes[["space"]]) + c(0, cumsum(width)[-length(width)])
     start  <- x - hjust * (max(start) + width[length(width)]) + start
-    at     <- y + ((1 - vjust) * (n - 1) - (i - 1)) * sizes[["line"]]
+    at     <- rep(y + ((1 - vjust) * (n - 1) - (i - 1)) * sizes[["line"]], length(text))
+    if (rot != 0) {
+      right <- start - x
+      up    <- at - y
+      angle <- rot * pi / 180
+      start <- x + right * cos(angle) - up * sin(angle)
+      at    <- y + right * sin(angle) + up * cos(angle)
+    }
     lapply(seq_along(text), function(j) {
-      grid::textGrob(text[j], x = grid::unit(start[j], "inches"), y = grid::unit(at, "inches"),
-                     hjust = 0, vjust = vjust, gp = fonts[[1L + italic[j]]])
+      grid::textGrob(text[j], x = grid::unit(start[j], "inches"), y = grid::unit(at[j], "inches"),
+                     hjust = 0, vjust = vjust, rot = rot, gp = fonts[[1L + italic[j]]])
     })
   })
   unlist(grobs, recursive = FALSE)
@@ -308,6 +317,7 @@ makeContent.lavdiag_text_parts <- function(x) {
   at_y  <- grid::convertY(x$y, "inches", valueOnly = TRUE)
   hjust <- rep_len(x$hjust, n)
   vjust <- rep_len(x$vjust, n)
+  rot   <- rep_len(x$rot, n)
   # A theme can give every label of an axis its own font or color; grid recycles them
   fonts <- lapply(seq_len(max(1L, lengths(x$text_gp))), function(i) x$text_gp[i])
   sizes <- lapply(fonts, .caption_sizes)
@@ -316,7 +326,7 @@ makeContent.lavdiag_text_parts <- function(x) {
     gp    <- fonts[[font[i]]]
     size  <- sizes[[font[i]]]
     lines <- .caption_wrap(x$label[i], x$italic, Inf, gp, size[["space"]])
-    .caption_grobs(lines, at_x[i], at_y[i], hjust[i], vjust[i], gp, size)
+    .caption_grobs(lines, at_x[i], at_y[i], hjust[i], vjust[i], gp, size, rot[i])
   })
   grid::setChildren(x, do.call(grid::gList, unlist(grobs, recursive = FALSE)))
 }

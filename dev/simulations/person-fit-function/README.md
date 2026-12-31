@@ -5,7 +5,7 @@ Developer material, not part of the built package (`dev/` is in `.Rbuildignore`)
 **Status:** run on 2026-12-31. For the same data `person_fit()` gives the rates of the earlier study. Its default reference
 `"conditional"` keeps the level in all 15 cells without deviating persons, also with cross-loadings, correlated errors, second-order
 factors, a bifactor model, two groups, and mixed items with missing answers. `"marginal"` fails in the two cells with items of two
-categories; the function warns there. No model has to be rejected. The decisions are entries 79 to 84, 87, 92 and 95 of
+categories; the function warns there. No model has to be rejected. The decisions are entries 79 to 84, 87, 92 and 96 of
 `dev/decisions.md`.
 
 ## Questions
@@ -196,7 +196,10 @@ scores from the mean. It should be at most .05 for 5% of the persons who follow 
 
 - **Nine items with two categories** on one factor, the eighth scale, have few different scores. With complete answers nobody is extreme,
   because the lowest and the highest score are not rare enough. With 10% of the answers missing it is .035 of the persons, .053 without and .008 to
-  .029 with one to three missing answers.
+  .029 with one to three missing answers. With 30% missing it is .048, but this is the mean of very different shares: .090 without missing
+  answers, .076 and .062 with one and two, .015 with five or more. On this scale persons with more and with fewer answers are not
+  comparable, also with the definition of `person_fit()`; with the other one they differ even more (.119 with one missing answer, .000 with
+  five or more).
 - **`person_fit()` with estimated parameters** (section 2: 19 cells, 20 datasets of 1000 persons each): .047 to .050 of the persons have
   p <= .05 and .009 to .011 have p <= .01, with continuous, ordinal and mixed items, in both groups of `c14` and with 15 or 30% of
   the answers missing. The two cells with 12 items of two categories on one factor have fewer (`c17` .034, `c19` .037, and nobody with p <= .01).

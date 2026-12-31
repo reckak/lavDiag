@@ -243,6 +243,7 @@ test_that("persons and items: choice, order, labels and errors", {
   expect_warning(person_fit_plot(res, "overview", level = 0.9, range = "central", probability = "color"),
                  "`level`, `range`, `probability` are not used for `type = \"overview\"`")
   expect_warning(person_fit_plot(res, show_expected = TRUE), "`show_expected` is not used")
+  for (type in c("detail", "overview")) expect_no_warning(person_fit_plot(res, type, items = "x1"))
 })
 
 test_that("heights and colors of type = \"detail\" are the probabilities and densities", {
