@@ -79,11 +79,24 @@
       ctx.restore();
     });
 
-    function mark() {
-      // Ends the highlighting of a clicked node, which makes all others pale (see .js_tabs())
+    // Ends the highlighting of a clicked node, which makes all others pale: visNetwork keeps the changed colors and
+    // labels in the data. The selected nodes stay selected while they are edited (.js_override())
+    net.lavDiagCalm = function() {
       graph.myclick({nodes: []});
-      marked = true;
+      if (net.lavDiagIsEditing) return;
+      net.unselectAll();
+      net.body.emitter.emit('lavDiagUnselected');
+    };
+    // Outlines of the selected nodes
+    net.lavDiagMark = function(isMarked) {
+      if (isMarked) graph.myclick({nodes: []});
+      marked = isMarked;
       net.body.emitter.emit('_requestRedraw');
+    };
+    net.lavDiagIsMarked = function() { return marked; };
+    function mark() {
+      net.lavDiagMark(true);
+      net.body.emitter.emit('lavDiagMarked');
     }
     function withShift(event, value) {
       return Object.assign({}, event, {srcEvent: {shiftKey: value}});

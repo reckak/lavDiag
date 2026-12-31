@@ -196,8 +196,30 @@ too, which helps with short lines that are mostly covered by their value. Where 
 together, or on very short lines, only the ends of the selected line can be dragged. A double click restores a line.
 On a touch screen, tap a line to select it before you drag it.
 
-As with moved variables, these changes are only in the displayed diagram, and a new call of
+The color, width and value of a line can be changed too, see \emph{Changing the look of single elements}.
+
+As with moved variables, all changes with the mouse are only in the displayed diagram, and a new call of
 \code{plot_cfa()} starts again, unless you save them.
+}
+
+\section{Changing the look of single elements}{
+
+A click on a variable, a residual, an intercept or a line shows the button \emph{Edit} beside it. It opens the panel
+\emph{Override global settings}, whose fields change this element at once. An empty field stands for the setting of all
+elements of the kind, which it shows in gray; \emph{Reset} empties all of them.
+\itemize{
+\item Variables: label, shape, width, height, font, border and fill, as in \emph{Look of the variables}. Residuals and
+intercepts have the same fields, as far as \code{node_style} allows them. Select several nodes with Shift to change
+them together, except for the label.
+\item Lines, loops and the arrows of residuals and intercepts: color, width, opacity (0 to 1), and the font size of the
+value, which can also be hidden. The number itself is the estimate and cannot be changed.
+}
+
+If the size of a variable changes, the font adapts, unless you set its size, and its residual, intercept and loop
+follow the border. Other variables stay where they are. A double click on a line restores its look too. The changes
+hold for all groups of \code{groups = "tabs"}.
+
+Escape closes the panel. In the fields for numbers, the arrow keys change the value.
 }
 
 \section{Buttons, and saving an edited diagram}{
@@ -235,7 +257,11 @@ script and draw the diagram with \code{layout = my_layout}. Keep the other argum
 \item \code{type}: the layout to start from, \code{"tree"}, \code{"circle"}, \code{"auto"}, or \code{"table"} if \code{nodes}
 contains all variables. Without it, the default layout is used.
 \item \code{nodes}: a data frame with \code{id}, \code{x} and \code{y}. Besides the variables, \code{id} can be a residual, e.g.
-\code{"x1 ~~ x1"}, or an intercept, e.g. \code{"x1 ~1"}. Without a row, these follow their variable.
+\code{"x1 ~~ x1"}, or an intercept, e.g. \code{"x1 ~1"}. Without a row, or with \code{NA} as \code{x} and \code{y}, a variable stays at its
+default place, and a residual or an intercept follows its variable. Further columns change the look of single
+nodes: \code{label}, and \code{shape}, \code{width}, \code{height}, \code{font_size}, \code{font_color}, \code{border_width}, \code{fill} and \code{border} with
+the meaning that they have in \code{node_style}. If you give any of them, \code{x} and \code{y} can be left out. \code{NA} stands
+for the global setting.
 \item \code{edges}: a data frame with \code{edge}, the parameter in the syntax of lavaan (\code{"f =~ x1"},
 \code{"y ~ x"}, \code{"x1 ~~ x2"}), and any of these columns, where \code{NA} stands for the default:
 \itemize{
@@ -257,11 +283,13 @@ the upper right corner of a box, whatever its width and height are. A line start
 the variable that is named first in a covariance. If a covariance ends at a residual, the angle is that at
 the circle of the residual. For variances and intercepts, both columns are ignored with a warning. The
 curvature is measured between these places.
+\item \code{color}, \code{width}, \code{opacity} (0 to 1) and \code{font_size} of the value. \code{value = FALSE} hides the value.
 }
 }
 
 The list can be written or changed by hand, and used for a similar model: names that the model
-does not have are ignored with a warning.
+does not have are ignored with a warning. The same holds for columns that a residual or an intercept cannot have, such as
+the label of a residual.
 }
 
 \section{Look of the variables}{
@@ -285,6 +313,10 @@ border.
 \item \code{fill}, \code{border}: colors, by default white and black. All colors can be colors of R or hexadecimal codes;
 transparency is ignored.
 }
+
+What was changed for a single element, by hand or in a list given as \code{layout}, comes before \code{node_labels},
+\code{node_style}, \code{colors}, \code{scale_lines} and \code{value_size}, and these before the usual look. The tree and the circle make
+room for large nodes only if \code{node_style} or \code{node_labels} makes them large.
 
 Default sizes (width x height):\tabular{lllll}{
     \tab circle \tab ellipse \tab box \tab largest font \cr
@@ -432,6 +464,14 @@ my_layout <- list(
   type  = "tree",
   edges = data.frame(edge = c("visual ~~ textual", "speed =~ x9"),
                      curvature = c(0.5, NA), label = c(NA, 0.7), to_angle = c(NA, 180))
+)
+plot_cfa(fit, layout = my_layout)
+
+# Another look for one factor and one line, as saved after a click on them and on "Edit"
+my_layout <- list(
+  nodes = data.frame(id = "visual", label = "Visual\nability", shape = "ellipse", width = 150,
+                     fill = "lightsteelblue"),
+  edges = data.frame(edge = "visual =~ x2", color = "firebrick", width = 6, opacity = 1)
 )
 plot_cfa(fit, layout = my_layout)
 

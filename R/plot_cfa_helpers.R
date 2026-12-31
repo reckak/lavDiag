@@ -666,8 +666,9 @@
 
     // Circles and ellipses: a rectangle overlaps if its closest point to the middle is inside
     Object.values(net.body.nodes).forEach(function(node) {
-      if (node.options.shape !== 'circle' && node.options.shape !== 'ellipse') return;
+      var original = node.isOverlappingWith;
       node.isOverlappingWith = function(box) {
+        if (node.options.shape !== 'circle' && node.options.shape !== 'ellipse') return original.apply(node, arguments);
         return Math.hypot(Math.max(box.left - node.x, 0, node.x - box.right) / (node.shape.width / 2),
                           Math.max(box.top - node.y, 0, node.y - box.bottom) / (node.shape.height / 2)) < 1;
       };

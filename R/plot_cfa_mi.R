@@ -92,7 +92,12 @@
 #' The controls also work with the keyboard (Tab, then the arrow keys). They change neither the
 #' places of the variables, the zoom, the shown group nor what was edited with the mouse. Values that would overlap
 #' move apart along their lines, first those that are not significant, so a value can be at another place in another
-#' view. The added lines can be edited like those of the model.
+#' view. The added lines can be edited like those of the model, also with the panel *Override global settings* (see
+#' [plot_cfa()]).
+#'
+#' Changes of single elements come before the global settings. Only *Faded* and *Constraints* keep their own colors,
+#' widths and opacity of the lines of the model; yours come back with the other views. A value that you have hidden
+#' is hidden in all views.
 #'
 #' The buttons are those of [plot_cfa()]. *Center* fits the view to what is shown, without hidden lines. *SVG* saves
 #' what is shown, without the text below. The *R code* contains the edited lines of both kinds, but not the choices

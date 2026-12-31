@@ -1,0 +1,1011 @@
+# The look of single elements of plot_cfa(), changed by hand: the panel "Override global settings" in the browser,
+# and the columns of a list given as `layout` in which these changes are saved.
+#
+# The data of the diagram keep the global look. The browser applies the changes, so that a reset brings it back.
+# R only checks them and finds the places of the residuals and intercepts of variables with another size.
+
+# Columns of `layout$nodes` and `layout$edges`
+.override_columns <- list(
+  nodes = c("label", "shape", "width", "height", "font_size", "font_color", "border_width", "fill", "border"),
+  edges = c("color", "width", "opacity", "font_size", "value")
+)
+
+# Reading a layout list ------------------------------------------------------------------------
+
+#' Check one column with changes of the look in a list given as `layout`
+#'
+#' @param value The column; `NA` stands for the global setting.
+#' @param column,part Its name and `"nodes"` or `"edges"`.
+#' @param rows Names of the rows for the error.
+#' @return `value`: colors as hexadecimal codes, `TRUE` in the column `value` as `NA`.
+#' @noRd
+#' @keywords internal
+.check_override <- function(value, column, part, rows) {
+  if (is.factor(value)) value <- as.character(value)
+  given <- !is.na(value)
+  stop_for <- function(wrong, must) {
+    if (any(wrong)) {
+      rlang::abort(paste0("The column ", column, " of `layout$", part, "` must contain ", must, " or NA: ",
+                          toString(rows[wrong]), "."))
+    }
+  }
+  if (column == "value") {
+    stop_for(given & !is.logical(value), "TRUE, FALSE")
+    return(ifelse(value %in% FALSE, FALSE, NA))
+  }
+  if (column %in% c("label", "shape", "font_color", "fill", "border", "color")) {
+    is_color <- !column %in% c("label", "shape")
+    stop_for(given & !is.character(value), if (is_color) "colors" else "texts")
+    value <- as.character(value)
+    if (column == "label") return(gsub("\r\n?", "\n", value))
+    if (column == "shape") {
+      stop_for(given & !value %in% c("circle", "ellipse", "box"), "\"circle\", \"ellipse\", \"box\"")
+      return(value)
+    }
+    value[given] <- vapply(which(given), function(i) {
+      .hex_color(value[i], paste0("layout$", part, "$", column), rows[i])
+    }, "")
+    return(value)
+  }
+  stop_for(given & !is.numeric(value), "numbers")
+  value <- as.numeric(value)
+  switch(
+    column,
+    border_width = stop_for(given & !(is.finite(value) & value >= 0), "finite numbers from 0"),
+    opacity      = stop_for(given & !(value >= 0 & value <= 1), "numbers from 0 to 1"),
+    stop_for(given & !(is.finite(value) & value > 0), "finite numbers larger than 0")
+  )
+  value
+}
+
+#' Changes of the look of nodes, without those that do not apply
+#'
+#' @param nodes `layout$nodes` of `.check_layout_list()`.
+#' @param id,op The variable of each row (`NA` for unknown names), and `""` for the variable itself, `"~~"` for its
+#'   residual or `"~1"` for its intercept.
+#' @return Tibble with `name`, `id`, `op` and the columns of `.override_columns$nodes`, only rows with a change.
+#' @noRd
+#' @keywords internal
+.match_overrides <- function(nodes, id, op) {
+  out <- nodes[c("name", .override_columns$nodes)]
+  # The number in a residual is an estimate, and a triangle has neither a text nor another shape
+  useless <- list("~~" = "label", "~1" = c("label", "shape", "height", "font_size", "font_color"))
+  ignored <- character()
+  for (kind in names(useless)) {
+    for (column in useless[[kind]]) {
+      wrong <- which(op %in% kind & !is.na(out[[column]]))
+      ignored <- c(ignored, if (length(wrong) > 0L) paste0(column, " of ", out$name[wrong]))
+      out[[column]][wrong] <- NA
+    }
+  }
+  if (length(ignored) > 0L) {
+    rlang::warn(paste0("Residuals and intercepts do not have all columns of `layout$nodes`; these are ignored: ",
+                       toString(ignored), "."))
+  }
+  given <- rowSums(!is.na(out[.override_columns$nodes])) > 0L
+  tibble::add_column(out, id = id, op = op, .after = "name")[given & !is.na(id), ]
+}
+
+# Sizes ----------------------------------------------------------------------------------------
+
+#' Style of one node: that of its kind with the changes by hand
+#'
+#' @param kind,style Kind of the node, and its element of the list from `.check_node_style()`.
+#' @param look One row from `.match_overrides()`.
+#' @return List like `style`. A circle has one size. `styleOf()` in `.js_node_looks()` is the same.
+#' @noRd
+#' @keywords internal
+.override_style <- function(kind, style, look) {
+  for (element in c("shape", "width", "height", "font_size")) {
+    if (!is.na(look[[element]])) style[[element]] <- look[[element]]
+  }
+  if (kind != "intercept" && (style$shape %||% .node_defaults[[kind]]$shape) == "circle") {
+    size <- stats::na.omit(c(look$width, look$height, style$width, style$height))
+    if (length(size) > 0L) style$width <- style$height <- size[[1]]
+  }
+  style
+}
+
+#' How far the residual or intercept of a variable moves if the size of one of them is changed by hand
+#'
+#' The distance between the two borders stays, in the same direction. `follow()` in `.js_node_looks()` does the
+#' same after a change in the browser.
+#' @param nodes Nodes with coordinates.
+#' @param overrides Tibble from `.match_overrides()`.
+#' @param looks Tibble from `.variable_looks()`.
+#' @param own Names of the variables with a label from `node_labels`.
+#' @param style List from `.check_node_style()`.
+#' @return List with `x` and `y`, one number per node, 0 for all others.
+#' @noRd
+#' @keywords internal
+.override_shifts <- function(nodes, overrides, looks, own, style) {
+  out <- list(x = numeric(nrow(nodes)), y = numeric(nrow(nodes)))
+  op  <- .node_op(nodes)
+  # Distance from the middle to the border of a node, without and with the changes
+  borders <- function(id, op, dir) {
+    look <- overrides[overrides$id == id & overrides$op == op, ]
+    if (nrow(look) == 0L) return(c(0, 0))
+    row  <- looks[looks$id == id, ]
+    kind <- if (op == "~~") "residual" else if (op == "~1") "intercept" else if (row$latent) "latent" else "observed"
+    changed <- .override_style(kind, style[[kind]], look)
+    if (kind == "intercept") {
+      return(c(style$intercept$width %||% (2 * .node_defaults$intercept$half[1]),
+               changed$width %||% (2 * .node_defaults$intercept$half[1])) / 2)
+    }
+    # All numbers in residuals count as equally long
+    label <- if (kind == "residual") "0.00" else row$label
+    new_label <- if (is.na(look$label)) label else if (row$latent) look$label else .pad_lines(look$label)
+    is_own <- kind != "residual" && id %in% own
+    vapply(list(.node_looks(kind, label, style[[kind]], is_own),
+                .node_looks(kind, new_label, changed, is_own || !is.na(look$label))),
+           function(n) .border_distance(n$shape, n$half_x, n$half_y, dir[1], dir[2]), numeric(1))
+  }
+  for (i in which(op != "")) {
+    to  <- match(paste(nodes$group[i], nodes$attached_to[i]), paste(nodes$group, nodes$id))
+    # vis.js cuts the decimals of places, and the browser rounds them after a change
+    way <- trunc(c(nodes$x[i], nodes$y[i])) - trunc(c(nodes$x[to], nodes$y[to]))
+    dir <- way / sqrt(sum(way^2))
+    by  <- sum(diff(borders(nodes$attached_to[i], "", dir)), diff(borders(nodes$attached_to[i], op[i], -dir)))
+    if (by == 0) next
+    new <- floor(way + by * dir + 0.5)
+    out$x[i] <- nodes$x[to] + new[1] - nodes$x[i]
+    out$y[i] <- nodes$y[to] + new[2] - nodes$y[i]
+  }
+  out
+}
+
+#' Changes of the look of nodes for `.js_override()`
+#'
+#' @param overrides Tibble from `.match_overrides()`, or `NULL`.
+#' @param nodes Nodes of all groups. Residuals and intercepts that are not drawn are left out.
+#' @param own,style See `.override_shifts()`.
+#' @return List with `defaults` and `characters`, the sizes and widths of characters that the browser needs to find the
+#'   size of a node as in R; `own` and `styles`, what `node_labels` and `node_style` have set; and `looks`, one list
+#'   per changed node.
+#' @noRd
+#' @keywords internal
+.override_data <- function(overrides, nodes, own, style) {
+  looks <- list()
+  if (!is.null(overrides)) {
+    owner <- if ("attached_to" %in% names(nodes)) dplyr::coalesce(nodes$attached_to, nodes$id) else nodes$id
+    row   <- match(paste(overrides$id, overrides$op, sep = "\r"), paste(owner, .node_op(nodes), sep = "\r"))
+    looks <- lapply(which(!is.na(row)), function(i) {
+      look <- as.list(overrides[i, .override_columns$nodes])
+      c(list(id = nodes$id[row[i]]), look[!vapply(look, is.na, NA)])
+    })
+  }
+  sizes  <- c("shape", "width", "height", "font_size")
+  styles <- lapply(style, function(s) s[names(s) %in% sizes])
+  list(
+    defaults = .node_defaults,
+    characters = list(names = names(.character_widths), widths = unname(.character_widths)),
+    own = I(as.character(own)), styles = if (length(styles) > 0L) styles else list(), looks = looks
+  )
+}
+
+#' Is a circle given two sizes?
+#'
+#' As in `node_style`. The shape can be the global one.
+#' @param overrides Tibble from `.match_overrides()`.
+#' @param latent Names of the latent variables.
+#' @param style List from `.check_node_style()`.
+#' @noRd
+#' @keywords internal
+.check_override_circles <- function(overrides, latent, style) {
+  kind  <- ifelse(overrides$op == "~~", "residual", ifelse(overrides$id %in% latent, "latent", "observed"))
+  usual <- vapply(kind, function(k) style[[k]]$shape %||% .node_defaults[[k]]$shape, "")
+  shape <- dplyr::coalesce(overrides$shape, usual)
+  wrong <- overrides$op != "~1" & shape == "circle" & (overrides$width != overrides$height) %in% TRUE
+  if (any(wrong)) {
+    rlang::abort(paste0("A circle has one size, but width and height in `layout$nodes` are different for: ",
+                        toString(overrides$name[wrong]), ". Use the shape \"ellipse\"."))
+  }
+}
+
+#' What is a node: `""` a variable, `"~~"` a residual, `"~1"` an intercept
+#' @noRd
+#' @keywords internal
+.node_op <- function(nodes) {
+  if (!"attached_to" %in% names(nodes)) return(rep("", nrow(nodes)))
+  ifelse(is.na(nodes$attached_to), "", ifelse(nodes$shape == "triangle", "~1", "~~"))
+}
+
+# Browser --------------------------------------------------------------------------------------
+
+#' JavaScript that finds the size and font of a node as in R
+#'
+#' A function of the data from `.override_data()`. It returns `styleOf()`, `lookOf()` and `border()`, the same as
+#' `.override_style()`, `.node_looks()` and `.border_distance()`. If one of them changes, change the other one too.
+#' @noRd
+#' @keywords internal
+.js_node_looks <- function() {
+  "function(data) {
+    function first(values) {
+      return values.find(function(value) { return value !== undefined && value !== null; });
+    }
+    function widthOf(ch) {
+      var i = data.characters.names.findIndex(function(name) { return name.indexOf(ch) >= 0; });
+      if (i >= 0) return data.characters.widths[i];
+      if (/[\\u00c0-\\u017f]/.test(ch) && !/[\\u00c6\\u00e6\\u0152\\u0153\\u0174]/.test(ch)) {
+        return ch === ch.toLowerCase() ? 0.62 : 0.78;
+      }
+      return /[\\u0370-\\u03ff]/.test(ch) ? 0.84 : 1;
+    }
+    function lineWidths(label) {
+      return label.split('\\n').map(function(line) {
+        return Array.from(line).reduce(function(sum, ch) { return sum + widthOf(ch); }, 0);
+      });
+    }
+    function labelFont(widths, shape, width, height, largest) {
+      function room(size) { return typeof size === 'number' ? size / 2 - Math.min(5, size / 8) : NaN; }
+      var n = widths.length, x = widths.map(function(w) { return 1.05 * w / 2; }),
+          fits = shape === 'box' ? [room(width) / Math.max.apply(null, x), 2 * room(height) / n] :
+            x.map(function(x, i) {
+              return room(width) / Math.hypot(x, (Math.abs(i - (n - 1) / 2) + 0.4) * room(width) / room(height));
+            });
+      return Math.max(1, Math.floor(Math.min.apply(null, [largest].concat(fits.filter(function(size) {
+        return !isNaN(size);
+      })))));
+    }
+    function styleOf(kind, look) {
+      var style = data.styles[kind] || {}, out = Object.assign({}, style, look);
+      if (kind !== 'intercept' && (out.shape || data.defaults[kind].shape) === 'circle') {
+        out.width = out.height = first([look.width, look.height, style.width, style.height]);
+      }
+      return out;
+    }
+    // Width and height are null where the node grows with its text; x and y are half of them for the places of what
+    // is around the node
+    function lookOf(kind, label, style, isOwn) {
+      var usual = data.defaults[kind], shape = style.shape || usual.shape, sizes = usual.sizes[shape],
+          width = first([style.width, sizes[0]]), height = first([style.height, sizes[1]]), widths = lineWidths(label),
+          isFree = first([style.font_size]) === undefined,
+          font = isFree ? labelFont(widths, shape, width, height, usual.font) : style.font_size,
+          textX = Math.max.apply(null, widths) * font + 10, textY = widths.length * font + 10;
+      if (shape === 'circle') textX = textY = Math.max(textX, textY);
+      if (shape === 'box' && height === undefined && width !== undefined) {
+        height = isFree ? Math.max(textY, usual.font + 10) : textY;
+      }
+      function half(size, text, usualHalf) {
+        if (size !== undefined) return size / 2;
+        if (isFree && shape === usual.shape && !isOwn) return usualHalf;
+        return isFree ? Math.max(text / 2, usualHalf) : text / 2;
+      }
+      return {shape: shape, width: first([width, null]) || null, height: height || null, font: font,
+              x: half(width, textX, usual.half[0]), y: half(height, textY, usual.half[1])};
+    }
+    function border(look, dx, dy) {
+      if (look.shape === 'circle') return look.x;
+      if (look.shape === 'ellipse') return look.x * look.y / Math.hypot(look.y * dx, look.x * dy);
+      return Math.min(look.x / Math.abs(dx), look.y / Math.abs(dy));
+    }
+    return {styleOf: styleOf, lookOf: lookOf, border: border};
+  }"
+}
+
+#' JavaScript for changes of the look of single elements by hand
+#'
+#' - `net.lavDiagLooks` has the changes of the nodes by their id, with the names of the columns of `layout$nodes`. Those
+#'   of the lines are in `net.lavDiagEdits`, together with their form, with the names of the columns of `layout$edges`.
+#'   Both hold for all groups, because the ids and keys name variables.
+#' - `net.lavDiagNode()` and `net.lavDiagLine()` make the data of a node or an edge as it is shown: the global look,
+#'   which they keep in the data (`lavDiagBase`, `lavDiagPlain`), what follows from the controls of `.js_mi()`, and the
+#'   changes by hand. A line of the model keeps the color, width and opacity of the view when it is faded or shows the
+#'   constraints (`net.lavDiagHasOwnLook()`). What such a line or a pale node had before comes back with the view.
+#' - `net.lavDiagSetNodes()` and `net.lavDiagSetLines()` give the data to vis.js, which keeps a value once it is set:
+#'   `null` removes an option of a node, and an empty value of a line has to be removed from its options.
+#' - `net.lavDiagRestyle(key, changes)` changes a line, or removes all changes of its look with `null`. The loop of a
+#'   variance and the arrow of the residual are the same parameter, so they have the same look in all groups.
+#' - `follow()` keeps the distance between the borders of a variable and its residual or intercept when the size of
+#'   one of them changes. The places before rounding are kept, so that going back to a size also restores them.
+#'   `net.lavDiagHome` has the default places for the R code.
+#'
+#' The third argument in JavaScript is the result of `.override_data()`. R has moved the attached nodes for its `looks`.
+#' The function runs after `.js_tabs()` and before `.js_mi()`, which use it for every change of the data.
+#' @noRd
+#' @keywords internal
+.js_override <- function() {
+  paste0("function(el, x, start) {
+    var graph = document.getElementById('graph' + el.id), net = graph.chart, data = net.body.data,
+        edits = net.lavDiagEdits, looks = {}, home = {}, exact = {}, setSize = ", .js_node_size(), ",
+        tools = (", .js_node_looks(), ")(start),
+        sizes = ['label', 'shape', 'width', 'height', 'font_size'],
+        lineNames = ['color', 'width', 'opacity', 'font_size', 'value'];
+    net.lavDiagLooks = looks;
+    net.lavDiagHome = home;
+
+    // Nodes
+    function kindOf(item) {
+      return item.attached_to ? item.shape === 'triangle' ? 'intercept' : 'residual' :
+        item.latent ? 'latent' : 'observed';
+    }
+    function orNull(value) { return value === undefined ? null : value; }
+    // The global look of a node in the data
+    function baseOf(item) {
+      var own = item.lavDiagModel || item;
+      return item.lavDiagBase || {
+        label: item.label, shape: item.shape, size: orNull(item.size), width: orNull(item.width),
+        height: orNull(item.height), borderWidth: orNull(item.borderWidth), color: own.color,
+        font: Object.assign({color: '#343434'}, own.font)
+      };
+    }
+    // As .pad_lines() in R
+    function pad(label) {
+      return label.split('\\n').map(function(line) {
+        var spaces = ' '.repeat(Math.ceil(Math.max(0, 8 - Array.from(line).length) / 2));
+        return spaces + line + spaces;
+      }).join('\\n');
+    }
+    function labelOf(kind, base, look) {
+      return look.label === undefined ? base.label || '' : kind === 'observed' ? pad(look.label) : look.label;
+    }
+    function isOwn(item, look) { return start.own.indexOf(item.id) >= 0 || look.label !== undefined; }
+    // Size of a node for the places around it
+    function sizeOf(item, look) {
+      var kind = kindOf(item), base = baseOf(item), half;
+      if (kind === 'intercept') {
+        half = (look.width === undefined ? 2.3 * base.size : look.width) / 2;
+        return {shape: 'circle', x: half, y: half};
+      }
+      // All numbers in residuals count as equally long
+      return tools.lookOf(kind, kind === 'residual' ? '0.00' : labelOf(kind, base, look), tools.styleOf(kind, look),
+                          isOwn(item, look));
+    }
+    function hasSize(look) { return !!look && sizes.some(function(name) { return look[name] !== undefined; }); }
+    net.lavDiagNode = function(item) {
+      var look = looks[item.id], out = item, base, kind, size;
+      // Without a shape, the node belongs to another group
+      if (item.shape && (look || item.lavDiagBase)) {
+        base = baseOf(item);
+        kind = kindOf(item);
+        out = Object.assign({}, item, base, {lavDiagBase: look ? base : undefined, lavDiagModel: undefined});
+        if (hasSize(look) && kind === 'intercept') {
+          out.size = look.width / 2.3;
+        } else if (hasSize(look)) {
+          out.label = labelOf(kind, base, look);
+          size = tools.lookOf(kind, out.label, tools.styleOf(kind, look), isOwn(item, look));
+          Object.assign(out, {shape: size.shape, width: size.width, height: size.height});
+          out.font = Object.assign({}, base.font, {size: size.font});
+        }
+        if (look) {
+          if (look.font_color) out.font = Object.assign({}, out.font, {color: look.font_color});
+          if (look.border_width !== undefined) out.borderWidth = look.border_width;
+          out.color = {background: look.fill || base.color.background, border: look.border || base.color.border};
+        }
+      }
+      return net.lavDiagShownNode ? net.lavDiagShownNode(out) : out;
+    };
+    net.lavDiagSetNodes = function(items) {
+      data.nodes.update(items);
+      items.forEach(function(item) {
+        var node = net.body.nodes[item.id];
+        if (!looks[item.id] && !node.options.width && !node.options.height) return;
+        setSize(net, node);
+        node.needsRefresh();
+      });
+    };
+    net.lavDiagLoopSize = function(id) {
+      var item = data.nodes.get(id), size;
+      if (!item || !hasSize(looks[id])) return null;
+      size = sizeOf(item, looks[id]);
+      return Math.min(28, 1.4 * Math.min(size.x, size.y));
+    };
+
+    // Places of residuals and intercepts
+    function offsetOf(item) {
+      var at = net.body.nodes[item.id], to = net.body.nodes[item.attached_to];
+      return {x: at.x - to.x, y: at.y - to.y};
+    }
+    function moved(offset, item, before, after) {
+      var size = Math.hypot(offset.x, offset.y), dx = offset.x / size, dy = offset.y / size, by = 0;
+      if (!size) return offset;
+      [item.attached_to, item.id].forEach(function(id) {
+        if (after[id]) by += tools.border(after[id], dx, dy) - tools.border(before[id], dx, dy);
+      });
+      size = Math.max(1, size + by);
+      return {x: size * dx, y: size * dy};
+    }
+    function follow(before, after) {
+      data.nodes.get().forEach(function(item) {
+        if (!item.attached_to || !after[item.attached_to] && !after[item.id]) return;
+        var now = offsetOf(item), last = exact[item.id] || now, to = net.body.nodes[item.attached_to];
+        // Places are rounded before a drawing; anything else is a move by the user
+        if (Math.hypot(now.x - last.x, now.y - last.y) > 1.5) last = now;
+        exact[item.id] = moved(last, item, before, after);
+        home[item.id] = moved(home[item.id], item, before, after);
+        net.moveNode(item.id, to.x + exact[item.id].x, to.y + exact[item.id].y);
+      });
+    }
+
+    // Changes the nodes with these ids. `undefined` is the global setting, and null instead of `changes` resets all
+    function setLook(ids, changes) {
+      var before = {}, after = {};
+      graph.myclick({nodes: []});
+      ids.forEach(function(id) {
+        var item = data.nodes.get(id), look = Object.assign({}, looks[id], changes);
+        if (!changes) look = {};
+        // A circle has one size
+        if (kindOf(item) !== 'intercept' && look.height !== undefined && shapeOf(item, look) === 'circle') {
+          if (look.width === undefined) look.width = look.height;
+          look.height = undefined;
+        }
+        Object.keys(look).forEach(function(name) { if (look[name] === undefined) delete look[name]; });
+        before[id] = sizeOf(item, looks[id] || {});
+        after[id] = sizeOf(item, look);
+        if (Object.keys(look).length) looks[id] = look; else delete looks[id];
+      });
+      net.lavDiagSetNodes(ids.map(function(id) {
+        return Object.assign({}, net.lavDiagNode(data.nodes.get(id)), {x: undefined, y: undefined});
+      }));
+      follow(before, after);
+      net.lavDiagSetLines(data.edges.get().filter(function(item) {
+        return item.from === item.to && ids.indexOf(item.from) >= 0;
+      }).map(net.lavDiagLine));
+    }
+    function shapeOf(item, look) {
+      return kindOf(item) === 'intercept' ? 'triangle' : look.shape || baseOf(item).shape;
+    }
+
+    // Lines
+    net.lavDiagLine = function(item) {
+      var edit = edits[net.lavDiagKey(item)] || {}, out, plain,
+          isChanged = lineNames.some(function(name) { return edit[name] !== undefined; });
+      if (item.lavDiagPlain) item = Object.assign({}, item, item.lavDiagPlain, {lavDiagPlain: undefined});
+      out = net.lavDiagEdited(item);
+      plain = {color: out.color, width: out.width, label: out.label || '',
+               font: Object.assign({size: 14, strokeWidth: 10}, out.font)};
+      if (net.lavDiagShown) out = net.lavDiagShown(out);
+      if (!isChanged) return out;
+      out = Object.assign({}, out, {lavDiagPlain: plain, font: plain.font});
+      if (!net.lavDiagHasOwnLook || net.lavDiagHasOwnLook(item)) {
+        out.color = Object.assign({}, out.color);
+        if (edit.color) out.color.color = edit.color;
+        if (edit.opacity !== undefined) out.color.opacity = edit.opacity;
+        if (edit.width !== undefined) out.width = edit.width;
+      }
+      // The white border as in R: it must not cover the line above
+      if (edit.font_size !== undefined) {
+        out.font = {size: edit.font_size, strokeWidth: (/\\n/.test(plain.label) ? 2 : 10) * edit.font_size / 14};
+      }
+      if (edit.value === false) out.label = '';
+      return out;
+    };
+    net.lavDiagSetLines = function(items) {
+      items.forEach(function(item) {
+        if (item.label === '') net.body.edges[item.id].options.label = undefined;
+      });
+      data.edges.update(items);
+    };
+    net.lavDiagRestyle = function(key, changes) {
+      var parts = JSON.parse(key), keys = [key];
+      if (parts[0] === parts[2] && (parts[1] === '~~' || parts[1] === 'residual')) {
+        parts[1] = parts[1] === '~~' ? 'residual' : '~~';
+        keys.push(JSON.stringify(parts));
+      }
+      graph.myclick({nodes: []});
+      keys.forEach(function(key) {
+        var edit = Object.assign({}, edits[key]);
+        lineNames.forEach(function(name) {
+          if (!changes || name in changes) delete edit[name];
+          // The arrow of a residual has no value
+          if (/^value$|^font/.test(name) && JSON.parse(key)[1] === 'residual') return;
+          if (changes && changes[name] !== undefined) edit[name] = changes[name];
+        });
+        if (Object.keys(edit).length) edits[key] = edit; else delete edits[key];
+      });
+      net.lavDiagSetLines(data.edges.get().filter(function(item) {
+        return keys.indexOf(net.lavDiagKey(item)) >= 0;
+      }).map(net.lavDiagLine));
+      if (!changes) net.body.emitter.emit('lavDiagRestored');
+    };
+
+    // Changes that are given in R
+    data.nodes.forEach(function(item) { if (item.attached_to) home[item.id] = exact[item.id] = offsetOf(item); });
+    start.looks.forEach(function(given) {
+      looks[given.id] = Object.assign({}, given);
+      delete looks[given.id].id;
+    });
+    if (start.looks.length) {
+      net.lavDiagSetNodes(data.nodes.get().filter(function(item) { return looks[item.id]; }).map(function(item) {
+        return Object.assign({}, net.lavDiagNode(item), {x: undefined, y: undefined});
+      }));
+      // vis.js knows the new sizes only after a drawing
+      setTimeout(function() {
+        net.redraw();
+        net.fit();
+      }, 0);
+    }
+    if (Object.keys(edits).length || start.looks.length) {
+      net.lavDiagSetLines(data.edges.get().map(net.lavDiagLine));
+    }
+
+    (", .js_override_panel(), ")(el, net, {
+      looks: looks, setLook: setLook, kindOf: kindOf, baseOf: baseOf, shapeOf: shapeOf
+    });
+  }")
+}
+
+#' JavaScript for the button *Edit* and the panel *Override global settings*
+#'
+#' A function of the element, the network and functions of `.js_override()`, whose code contains it.
+#'
+#' - **What is chosen** (`chosen`): the nodes or the line of the last click, or the nodes selected with Shift. The
+#'   button is beside it, where it covers no handle, value or node, and is hidden during a drag.
+#' - **Open.** The highlighting of a clicked node hides the look of all others, so it ends, and the chosen nodes get the
+#'   outline of `.js_edit_nodes()`. The panel follows every further click, and a drag of another node; a click on an
+#'   empty place closes it. It stays open when the group or the view changes, unless the element is not shown there.
+#' - **Place.** In the corner of the canvas where it covers the least of the chosen elements. It moves only if other
+#'   elements are chosen or the size changes. The panel of the R code closes, and closes this one.
+#' - **Fields.** An empty field stands for the global setting and shows the current value as a placeholder; so does the
+#'   one of several nodes with different values. A wrong text is marked and changes nothing. Every other input changes
+#'   the diagram at once. Fields are for all chosen nodes, so only those that all of them have are shown.
+#' - **Keyboard.** The panel gets the focus. Escape closes it. The arrow keys change numbers, from the current value on.
+#' @noRd
+#' @keywords internal
+.js_override_panel <- function() {
+  "function(el, net, tools) {
+    var data = net.body.data, canvas = net.canvas.frame.canvas, looks = tools.looks, edits = net.lavDiagEdits,
+        chosen = {nodes: [], line: null}, isOpen = false, isDirty = false, isDragging = false, corner = null,
+        size = {step: 5, min: 1, max: 2000}, font = {step: 1, min: 1, max: 500}, stroke = {step: 0.5, min: 0, max: 50},
+        fields = {
+          label: {text: 'Label', type: 'lines'},
+          shape: {text: 'Shape', type: 'shape'},
+          width: {text: 'Width', type: 'number', limit: size},
+          height: {text: 'Height', type: 'number', limit: size},
+          font_size: {text: 'Font size', type: 'number', limit: font},
+          font_color: {text: 'Font color', type: 'color'},
+          border_width: {text: 'Border width', type: 'number', limit: stroke},
+          border: {text: 'Border color', type: 'color'},
+          fill: {text: 'Fill', type: 'color'},
+          color: {text: 'Color', type: 'color'},
+          line_width: {text: 'Width', type: 'number', name: 'width', limit: {step: 0.5, min: 0.1, max: 50}},
+          opacity: {text: 'Opacity', type: 'number', limit: {step: 0.05, min: 0, max: 1}},
+          value_size: {text: 'Font size', type: 'number', name: 'font_size', limit: font},
+          value: {text: 'Show the value', type: 'check'}
+        }, shown = {
+          variable: ['label', 'shape', 'width', 'height', 'font_size', 'font_color', 'border_width', 'border', 'fill'],
+          residual: ['shape', 'width', 'height', 'font_size', 'font_color', 'border_width', 'border', 'fill'],
+          intercept: ['width', 'border_width', 'border', 'fill']
+        };
+
+    function make(tag, className, text) {
+      var out = document.createElement(tag);
+      if (className) out.className = className;
+      if (text) out.textContent = text;
+      return out;
+    }
+    function button(text) {
+      var out = make('button', 'lavdiag-button', text);
+      out.type = 'button';
+      return out;
+    }
+    var style = make('style'), edit = button('Edit'), panel = make('div', 'lavdiag-panel'),
+        title = make('div', 'lavdiag-title', 'Override global settings'), about = make('div', 'lavdiag-about'),
+        grid = make('div', 'lavdiag-fields'), note = make('div', 'lavdiag-note'),
+        status = make('div', 'lavdiag-status'), row = make('div', 'lavdiag-row'), reset = button('Reset'), close = button('Close');
+    style.textContent = '.lavdiag-edit {position: absolute; z-index: 9; padding: 1px 7px; ' +
+      'box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);} ' +
+      '.lavdiag-panel {position: absolute; z-index: 10; display: none; box-sizing: border-box; width: 226px; ' +
+      'max-width: calc(100% - 8px); overflow: auto; padding: 8px; background: #fff; border: 1px solid #999; ' +
+      'border-radius: 4px; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3); font: 13px/1.3 sans-serif; color: #333;} ' +
+      '.lavdiag-title {font-weight: bold;} .lavdiag-about {margin: 2px 0 6px 0; overflow-wrap: anywhere;} ' +
+      '.lavdiag-fields {display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 8px; ' +
+      'align-items: center;} ' +
+      '.lavdiag-fields label {margin: 0; font: inherit; color: inherit; white-space: nowrap;} ' +
+      '.lavdiag-fields input, .lavdiag-fields select, .lavdiag-fields textarea {box-sizing: border-box; width: 100%; ' +
+      'min-width: 0; height: 24px; margin: 0; padding: 2px 4px; font: inherit; color: #000; background: #fff; ' +
+      'border: 1px solid #999; border-radius: 3px;} ' +
+      '.lavdiag-fields textarea {height: 40px; resize: vertical;} ' +
+      '.lavdiag-fields ::placeholder {color: #767676; opacity: 1;} ' +
+      '.lavdiag-fields input[type=checkbox] {width: 16px; height: 16px; accent-color: #2b7ce9;} ' +
+      '.lavdiag-fields input[type=color] {flex: none; width: 30px; padding: 1px;} ' +
+      '.lavdiag-fields [aria-invalid=true] {border-color: #c00; background: #fff0f0;} ' +
+      '.lavdiag-panel :focus-visible, .lavdiag-edit:focus-visible {outline: 2px solid #2b7ce9; outline-offset: 1px;} ' +
+      '.lavdiag-color {display: flex; gap: 4px;} .lavdiag-note {margin-top: 6px; font-size: 12px;} ' +
+      '.lavdiag-status {font-size: 12px; color: #a00;} .lavdiag-row {display: flex; gap: 6px; margin-top: 8px;}';
+    edit.classList.add('lavdiag-edit');
+    edit.style.display = 'none';
+    edit.title = 'Override the global settings for this element';
+    edit.setAttribute('aria-haspopup', 'dialog');
+    title.id = el.id + '-override-title';
+    about.id = el.id + '-override-about';
+    panel.setAttribute('role', 'dialog');
+    panel.setAttribute('aria-labelledby', title.id);
+    panel.setAttribute('aria-describedby', about.id);
+    status.setAttribute('role', 'status');
+    reset.title = 'Back to the global settings';
+    [reset, close].forEach(function(item) { row.appendChild(item); });
+    [title, about, grid, note, status, row].forEach(function(item) { panel.appendChild(item); });
+    [style, edit, panel].forEach(function(item) { el.appendChild(item); });
+
+    // Colors as #rrggbb, or null for a text that is no color. The browser knows its names
+    var paper = document.createElement('canvas').getContext('2d');
+    function hex(text) {
+      var found = ['#000000', '#ffffff'].map(function(before) {
+        paper.fillStyle = before;
+        paper.fillStyle = text;
+        return paper.fillStyle;
+      }), parts = /^rgba\\((\\d+), (\\d+), (\\d+), ([\\d.]+)\\)$/.exec(found[0]);
+      if (found[0] !== found[1]) return null;
+      if (!parts) return found[0].toUpperCase();
+      return Number(parts[4]) === 0 ? null : '#' + parts.slice(1, 4).map(function(part) {
+        return ('0' + Number(part).toString(16)).slice(-2);
+      }).join('').toUpperCase();
+    }
+    function numberOf(text, limit) {
+      var value = /^\\s*(\\d+([.,]\\d*)?|[.,]\\d+)\\s*$/.test(text) ? Number(text.replace(',', '.')) : NaN;
+      value = Math.round(value * 1000) / 1000;
+      return value >= limit.min && value <= limit.max ? value : null;
+    }
+
+    // The chosen elements
+    function isShown(id) {
+      var node = net.body.nodes[id];
+      return !!node && !node.options.hidden;
+    }
+    function lineItem() {
+      return data.edges.get().find(function(item) { return net.lavDiagKey(item) === chosen.line; });
+    }
+    function choose(nodes, line) {
+      chosen = {nodes: nodes, line: nodes.length ? null : line};
+      corner = null;
+      if (isOpen) {
+        if (nodes.length) net.lavDiagMark(true);
+        if (hasChoice()) build(); else show(false);
+      }
+      net.redraw();
+    }
+    function hasChoice() { return chosen.nodes.length > 0 || chosen.line !== null; }
+
+    // Current values, those by hand and those that an empty field would mean
+    function currentOf(field) {
+      if (chosen.line) {
+        var item = lineItem(), own = item.lavDiagModel || item, given = edits[chosen.line] || {};
+        return [{given: given[field.name], now: field.key === 'color' ? hex((own.color || {}).color || '#000000') :
+          field.key === 'opacity' ? (own.color || {}).opacity === undefined ? 1 : own.color.opacity :
+          field.key === 'value_size' ? (item.font || {}).size || 14 : own.width}];
+      }
+      return chosen.nodes.map(function(id) {
+        var item = data.nodes.get(id), node = net.body.nodes[id], base = tools.baseOf(item), look = looks[id] || {},
+            now;
+        node.distanceToBorder(net.canvas.getContext(), 0);
+        now = {
+          label: (base.label || '').trim(), shape: base.shape, width: node.shape.width, height: node.shape.height,
+          font_size: (item.font || {}).size, font_color: hex(base.font.color),
+          border_width: base.borderWidth === null ? 1.5 : base.borderWidth,
+          border: hex(base.color.border), fill: hex(base.color.background)
+        };
+        if (item.shape === 'triangle') now.width = 2.3 * item.size;
+        return {given: look[field.name], now: now[field.key]};
+      });
+    }
+    // The value that all have, or undefined
+    function common(values, name) {
+      return values.every(function(value) { return value[name] === values[0][name]; }) ? values[0][name] : undefined;
+    }
+
+    function change(field, value) {
+      var changes = {}, ids = chosen.nodes;
+      changes[field.name] = value;
+      if (chosen.line) return net.lavDiagRestyle(chosen.line, changes);
+      // The height of circles is their width
+      if (field.key === 'height') {
+        ids = ids.filter(function(id) {
+          return tools.shapeOf(data.nodes.get(id), looks[id] || {}) !== 'circle';
+        });
+      }
+      tools.setLook(ids, changes);
+    }
+
+    // Fields
+    Object.keys(fields).forEach(function(key) {
+      var field = fields[key], id = el.id + '-override-' + key;
+      field.key = key;
+      field.name = field.name || key;
+      field.label = make('label', '', field.text);
+      field.label.htmlFor = id;
+      field.input = make(field.type === 'lines' ? 'textarea' : field.type === 'shape' ? 'select' : 'input');
+      field.input.id = id;
+      field.box = field.input;
+      function read() {
+        var text = field.input.value, value;
+        if (field.type === 'check') value = field.input.checked ? undefined : false;
+        else if (text.trim() === '' && field.type !== 'lines' || text === '') value = undefined;
+        else if (field.type === 'number') value = numberOf(text, field.limit);
+        else if (field.type === 'color') value = hex(text.trim());
+        else value = text;
+        field.input.setAttribute('aria-invalid', String(value === null));
+        status.textContent = value !== null ? '' : field.type === 'color' ?
+          'Not a color. Use a code such as #1F77B4.' :
+          field.text + ' must be a number from ' + field.limit.min + ' to ' + field.limit.max + '.';
+        if (value !== null) change(field, value);
+      }
+      field.input.addEventListener(field.type === 'check' || field.type === 'shape' ? 'change' : 'input', read);
+      if (field.type === 'lines') field.input.placeholder = 'Label';
+      if (field.type === 'check') field.input.type = 'checkbox';
+      if (field.type === 'number' || field.type === 'color') {
+        field.input.type = 'text';
+        field.input.autocomplete = 'off';
+        field.input.spellcheck = false;
+      }
+      if (field.type === 'number') {
+        field.input.inputMode = 'decimal';
+        field.input.addEventListener('keydown', function(event) {
+          var sign = {ArrowUp: 1, ArrowDown: -1}[event.key], limit = field.limit, value;
+          if (!sign) return;
+          event.preventDefault();
+          value = numberOf(field.input.value || field.input.placeholder, limit);
+          if (value === null) return;
+          value = Math.min(limit.max, Math.max(limit.min, value + sign * limit.step));
+          field.input.value = String(Math.round(value * 1000) / 1000);
+          read();
+        });
+      }
+      if (field.type === 'color') {
+        field.swatch = make('input');
+        field.swatch.type = 'color';
+        field.swatch.setAttribute('aria-label', field.text + ', color picker');
+        field.swatch.addEventListener('input', function() {
+          field.input.value = field.swatch.value.toUpperCase();
+          read();
+        });
+        field.box = make('div', 'lavdiag-color');
+        field.box.appendChild(field.swatch);
+        field.box.appendChild(field.input);
+      }
+      if (field.type === 'shape') ['', 'circle', 'ellipse', 'box'].forEach(function(shape) {
+        var option = make('option', '', shape);
+        option.value = shape;
+        field.input.appendChild(option);
+      });
+    });
+
+    // The fields of the chosen elements
+    function build() {
+      var keys, item, kinds, names;
+      if (chosen.line) {
+        item = lineItem();
+        keys = ['color', 'line_width', 'opacity'].concat(item.op === 'residual' ? [] : ['value_size', 'value']);
+        names = (item.op === 'residual' ? 'Arrow of the residual: ' : 'Line: ') + net.lavDiagName(chosen.line) +
+          (item.layer === 'mi' ? ' (modification index)' : '');
+      } else {
+        kinds = chosen.nodes.map(function(id) {
+          return tools.kindOf(data.nodes.get(id)).replace(/latent|observed/, 'variable');
+        });
+        keys = shown[kinds[0]].filter(function(key) {
+          return kinds.every(function(kind) { return shown[kind].indexOf(key) >= 0; }) &&
+            (key !== 'label' || kinds.length === 1);
+        });
+        item = data.nodes.get(chosen.nodes[0]);
+        names = kinds.length > 1 ? kinds.length + ' selected elements' :
+          {variable: 'Variable: ', residual: 'Residual of ', intercept: 'Intercept of '}[kinds[0]] +
+          (item.attached_to || item.id);
+      }
+      about.textContent = names;
+      status.textContent = '';
+      grid.textContent = '';
+      keys.forEach(function(key) {
+        fields[key].input.setAttribute('aria-invalid', 'false');
+        grid.appendChild(fields[key].label);
+        grid.appendChild(fields[key].box);
+      });
+      refresh(true);
+      place();
+    }
+    // The values of the fields. The one that is being edited keeps its text
+    function refresh(isNew) {
+      var all = chosen.nodes.map(function(id) { return tools.shapeOf(data.nodes.get(id), looks[id] || {}); }),
+          isCircle = all.length > 0 && all.every(function(shape) { return shape === 'circle'; }), item;
+      isDirty = false;
+      Object.keys(fields).forEach(function(key) {
+        var field = fields[key], input = field.input, values, given, now, isDifferent;
+        if (!grid.contains(input)) return;
+        values = currentOf(field);
+        given = common(values, 'given');
+        now = common(values, 'now');
+        isDifferent = given === undefined && values.some(function(value) { return value.given !== undefined; });
+        if (key === 'height') field.label.style.display = field.box.style.display = isCircle ? 'none' : '';
+        if (key === 'width') field.label.textContent = isCircle ? 'Size' : 'Width';
+        if (field.type === 'check') {
+          input.checked = given !== false;
+        } else if (field.type === 'shape') {
+          input.options[0].textContent = 'Global' + (now ? ' (' + now + ')' : '');
+          input.value = given || '';
+          if (isDifferent) input.selectedIndex = -1;
+        } else {
+          if (typeof now === 'number') now = Math.round(now * 100) / 100;
+          input.placeholder = isDifferent || now === undefined ? 'different' : now;
+          if (isNew || document.activeElement !== input) {
+            input.value = given === undefined ? '' : given;
+            input.setAttribute('aria-invalid', 'false');
+          }
+          if (field.swatch) field.swatch.value = (given || now || '#000000').toLowerCase();
+        }
+      });
+      item = chosen.line && lineItem();
+      note.textContent = !item ? '' : item.op === 'residual' ? '' : 'The number is the estimate and cannot be changed.';
+      if (item && net.lavDiagHasOwnLook && !net.lavDiagHasOwnLook(item)) {
+        note.textContent += ' This view has its own colors and widths; yours are shown with Model: Show.';
+      }
+    }
+
+    // Places, in pixels from the upper left corner of the element
+    function frame() {
+      var a = el.getBoundingClientRect(), b = canvas.getBoundingClientRect();
+      return {left: b.left - a.left - el.clientLeft, top: b.top - a.top - el.clientTop,
+              width: b.width, height: b.height};
+    }
+    function rectOf(x0, y0, x1, y1, space) {
+      var a = net.canvas.canvasToDOM({x: x0, y: y0}), b = net.canvas.canvasToDOM({x: x1, y: y1}), out = space || 0;
+      return {left: a.x - out, top: a.y - out, right: b.x + out, bottom: b.y + out};
+    }
+    function nodeRect(id) {
+      var node = net.body.nodes[id], w = node.shape.width / 2, h = node.shape.height / 2;
+      return rectOf(node.x - w, node.y - h, node.x + w, node.y + h, 2);
+    }
+    function around(rects) {
+      return rects.reduce(function(a, b) {
+        return {left: Math.min(a.left, b.left), top: Math.min(a.top, b.top),
+                right: Math.max(a.right, b.right), bottom: Math.max(a.bottom, b.bottom)};
+      });
+    }
+    function overlapOf(a, b) {
+      return Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left)) *
+        Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top));
+    }
+    // What is chosen, and what else the button should not cover, each with a weight
+    function scene() {
+      var line, near, out = [];
+      if (chosen.nodes.length) {
+        near = chosen.nodes.map(nodeRect);
+        net.body.nodeIndices.forEach(function(id) {
+          out.push([nodeRect(id), chosen.nodes.indexOf(id) >= 0 ? 5 : 1]);
+        });
+        return {near: near[near.length - 1], all: near, others: out};
+      }
+      line = net.lavDiagLineAt(chosen.line);
+      if (!line) return null;
+      line.handles.forEach(function(p) { out.push([rectOf(p.x, p.y, p.x, p.y, 10), 5]); });
+      if (line.value) {
+        out.push([rectOf(line.value.left, line.value.top, line.value.left + line.value.width,
+                         line.value.top + line.value.height, 2), 5]);
+      }
+      line.points.forEach(function(p) { out.push([rectOf(p.x, p.y, p.x, p.y, 4), 1]); });
+      net.body.nodeIndices.forEach(function(id) { out.push([nodeRect(id), 1]); });
+      return {near: rectOf(line.at.x, line.at.y, line.at.x, line.at.y, 10), all: out.slice(0, 4).map(function(item) {
+        return item[0];
+      }).concat(rectOf(line.at.x, line.at.y, line.at.x, line.at.y, 10)), others: out};
+    }
+    function placeButton() {
+      var now = isOpen || isDragging || !hasChoice() ? null : scene(), area = frame(), w, h, best = null;
+      // Outside the visible part
+      if (now && (now.near.right < 0 || now.near.bottom < 0 || now.near.left > area.width ||
+                  now.near.top > area.height)) {
+        now = null;
+      }
+      edit.style.display = now ? '' : 'none';
+      if (!now) return;
+      w = edit.offsetWidth;
+      h = edit.offsetHeight;
+      [4, 16, 30].forEach(function(gap, step) {
+        var a = now.near, x = (a.left + a.right - w) / 2, y = (a.top + a.bottom - h) / 2;
+        [[a.right + gap, a.top - h / 2], [a.right + gap, y], [x, a.top - h - gap], [x, a.bottom + gap],
+         [a.left - w - gap, y], [a.right + gap, a.bottom - h / 2], [a.left - w - gap, a.top - h / 2],
+         [a.left - w - gap, a.bottom - h / 2]].forEach(function(at, i) {
+          var left = Math.min(area.width - w - 2, Math.max(2, at[0])),
+              top = Math.min(area.height - h - 2, Math.max(2, at[1])),
+              box = {left: left, top: top, right: left + w, bottom: top + h},
+              cost = now.others.reduce(function(sum, other) { return sum + other[1] * overlapOf(box, other[0]); },
+                                       10 * step + i);
+          if (!best || cost < best.cost) best = {cost: cost, left: left, top: top};
+        });
+      });
+      edit.style.left = Math.round(area.left + best.left) + 'px';
+      edit.style.top = Math.round(area.top + best.top) + 'px';
+    }
+    function place() {
+      var area = frame(), now = scene(), w, h, best = null, free, lowest;
+      if (!now || !isOpen) return;
+      // A low canvas has no room for all fields. The panel then also covers what is above and below it
+      panel.style.maxHeight = el.clientHeight - 8 + 'px';
+      w = panel.offsetWidth;
+      h = panel.offsetHeight;
+      free = area.height - h - 8;
+      lowest = el.clientHeight - h - 4;
+      [[1, 0], [0, 0], [1, 1], [0, 1]].forEach(function(side, i) {
+        var left = side[0] ? area.width - w - 4 : 4,
+            top = free < 0 ? Math.min(4, lowest - area.top) : side[1] ? 4 + free : 4,
+            box = {left: left, top: top, right: left + w, bottom: top + h},
+            cost = now.all.reduce(function(sum, other) { return sum + overlapOf(box, other); }, 0) + i / 10;
+        if (corner === i) cost = -1;
+        if (!best || cost < best.cost) best = {cost: cost, left: left, top: top, corner: i};
+      });
+      corner = best.corner;
+      panel.style.left = Math.max(4, area.left + best.left) + 'px';
+      panel.style.top = area.top + best.top + 'px';
+    }
+
+    function show(isShown, focus) {
+      if (isOpen === isShown) return;
+      isOpen = isShown;
+      net.lavDiagIsEditing = isShown;
+      panel.style.display = isShown ? 'block' : 'none';
+      if (isShown) {
+        if (net.lavDiagHideCode) net.lavDiagHideCode();
+        net.selectNodes(chosen.nodes, false);
+        if (chosen.nodes.length) net.lavDiagMark(true);
+        corner = null;
+        build();
+        grid.querySelector('textarea, select, input').focus({preventScroll: true});
+      } else {
+        net.redraw();
+        placeButton();
+        if (focus && edit.style.display !== 'none') edit.focus({preventScroll: true});
+      }
+    }
+    net.lavDiagStopEditing = function() { show(false); };
+
+    // What is clicked and dragged. This runs after the handlers of visNetwork and .js_edit_edges()
+    net.on('click', function(event) {
+      choose(event.nodes.filter(isShown), net.lavDiagSelectedLine());
+    });
+    net.body.emitter.on('lavDiagMarked', function() { choose(net.getSelectedNodes().filter(isShown), null); });
+    net.body.emitter.on('lavDiagRestored', function() { if (isOpen && chosen.line) refresh(true); });
+    ['onDragStart', 'onDragEnd'].forEach(function(name) {
+      var original = net.body.eventListeners[name];
+      net.body.eventListeners[name] = function(event) {
+        isDragging = name === 'onDragStart';
+        original(event);
+        placeButton();
+      };
+    });
+    net.on('dragEnd', function(event) {
+      if (!event.nodes.length || String(event.nodes) === String(chosen.nodes)) return;
+      if (isOpen) {
+        choose(event.nodes, null);
+      } else if (!net.lavDiagIsMarked() && !data.nodes.get().some(function(item) { return item.isHardToRead; })) {
+        // Another node, and nothing shows any more what was chosen
+        choose([], null);
+      }
+    });
+    data.nodes.on('*', function() { isDirty = true; });
+    data.edges.on('*', function() { isDirty = true; });
+    net.on('resize', place);
+    net.on('afterDrawing', function() {
+      if (net.lavDiagSaving) return;
+      if (hasChoice() && !(chosen.nodes.length ? chosen.nodes.every(isShown) : net.lavDiagLineAt(chosen.line))) {
+        // Not in this group or view
+        chosen = {nodes: chosen.nodes.filter(isShown), line: null};
+        if (isOpen && hasChoice()) build(); else show(false);
+      }
+      placeButton();
+      if (isOpen && isDirty) refresh(false);
+    });
+    // The controls, the tabs and the button SVG end the selection of nodes, unless the panel is open
+    net.body.emitter.on('lavDiagUnselected', function() { chosen.nodes = []; });
+
+    // The tooltip of the element would cover both
+    function hideTooltip() {
+      clearInterval(net.interactionHandler.popupTimer);
+      net.body.emitter.emit('hidePopup');
+    }
+    edit.addEventListener('mouseenter', hideTooltip);
+    edit.addEventListener('click', function() {
+      hideTooltip();
+      show(true);
+    });
+    close.addEventListener('click', function() { show(false, true); });
+    reset.addEventListener('click', function() {
+      if (chosen.line) net.lavDiagRestyle(chosen.line, null); else tools.setLook(chosen.nodes, null);
+      status.textContent = '';
+      refresh(true);
+    });
+    panel.addEventListener('keydown', function(event) {
+      if (event.key === 'Escape') show(false, true);
+      event.stopPropagation();
+    });
+    document.addEventListener('keydown', function(event) {
+      if (event.key === 'Escape' && isOpen) show(false, true);
+    });
+  }"
+}

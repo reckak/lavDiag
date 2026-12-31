@@ -135,14 +135,21 @@
 #' The browser does not know all color names of R. Transparency is dropped.
 #' @param color One color.
 #' @param name Name of the argument for the error.
+#' @param row Name of its row, if it is a column.
 #' @noRd
 #' @keywords internal
-.hex_color <- function(color, name) {
+.hex_color <- function(color, name, row = NULL) {
   rgb <- tryCatch(grDevices::col2rgb(color), error = function(e) {
-    rlang::abort(paste0("`", name, "` contains \"", color, "\", which is not a color in R."))
+    rlang::abort(paste0("`", name, "` contains \"", color, "\", which is not a color in R",
+                        if (!is.null(row)) paste0(": ", row), "."))
   })
   grDevices::rgb(rgb[1], rgb[2], rgb[3], maxColorValue = 255)
 }
+
+# Widths of characters as a part of the font size. Those that are not listed count as 1. For `.line_widths()` and
+# `lineWidths()` in `.js_node_looks()`
+.character_widths <- c("fijltI.,:;'|!/ " = 0.28, "r-()" = 0.34, "abcdeghknopqsuvxyz0123456789_J" = 0.56,
+                       "FLTZ" = 0.62, "ABEKPSVXY" = 0.67, "CDHNRUw" = 0.73, "GOQ" = 0.78, "Mm" = 0.84)
 
 #' Widths of the lines of labels
 #'
@@ -153,11 +160,8 @@
 #' @noRd
 #' @keywords internal
 .line_widths <- function(label) {
-  # Characters that are not listed count as 1
-  groups <- c("fijltI.,:;'|!/ " = 0.28, "r-()" = 0.34, "abcdeghknopqsuvxyz0123456789_J" = 0.56,
-              "FLTZ" = 0.62, "ABEKPSVXY" = 0.67, "CDHNRUw" = 0.73, "GOQ" = 0.78, "Mm" = 0.84)
-  chars  <- strsplit(names(groups), "")
-  widths <- stats::setNames(rep(unname(groups), lengths(chars)), unlist(chars))
+  chars  <- strsplit(names(.character_widths), "")
+  widths <- stats::setNames(rep(unname(.character_widths), lengths(chars)), unlist(chars))
 
   # The space keeps empty lines at the end
   lapply(strsplit(paste0(label, "\n "), "\n", fixed = TRUE), function(lines) {
@@ -347,16 +351,22 @@
 #' end at the edge of a circle or ellipse. With a wider border, they end outside it.
 #'
 #' The code runs in the event handler before the first drawing (`this` is the network), after
-#' `.js_resize()`.
+#' `.js_resize()`. `.js_override()` calls the function for one node, `.js_node_size()`, after a change by hand.
 #' @noRd
 #' @keywords internal
 .js_node_sizes <- function() {
-  "function() {
-    var net = this;
-    Object.values(net.body.nodes).forEach(function(node) {
+  paste0("function() {
+    var net = this, setSize = ", .js_node_size(), ";
+    Object.values(net.body.nodes).forEach(function(node) { setSize(net, node); });
+  }")
+}
+.js_node_size <- function() {
+  "function(net, node) {
       var shape = node.shape, resize = shape.resize, toBorder = shape.distanceToBorder,
           margin = shape.margin;
-      if (node.options.shape === 'triangle') return;
+      // vis.js makes a new object for another shape
+      if (node.options.shape === 'triangle' || shape.lavDiagSized) return;
+      shape.lavDiagSized = true;
       shape.resize = function() {
         var width = node.options.width, height = node.options.height;
         if (margin) shape.margin = margin;
@@ -375,6 +385,5 @@
         return node.options.shape === 'box' || !(wide > 0) ? out : out + wide / 2 / net.getScale();
       };
       node.needsRefresh();
-    });
-  }"
+    }"
 }

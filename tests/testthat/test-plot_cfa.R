@@ -485,6 +485,92 @@ test_that("a list sets positions, curvatures, places of values and angles of loo
   expect_equal(pc_edges(w), pc_edges(pc_plot("sem", variances = "nodes", intercepts = TRUE)))
 })
 
+# Changes of the look of nodes, which the browser applies
+pc_looks <- function(w) {
+  is_override <- vapply(w[[1]]$jsHooks$render, function(h) identical(c(h$code), .js_override()), NA)
+  looks <- w[[1]]$jsHooks$render[[which(is_override)]]$data$looks
+  names(looks) <- vapply(looks, `[[`, "", "id")
+  lapply(looks, function(look) look[-1])
+}
+
+test_that("a list changes the look of single nodes and lines", {
+  skip_on_cran()
+  before <- pc_plot("sem", variances = "nodes", intercepts = TRUE)
+  layout <- list(
+    nodes = data.frame(id = c("x1", "x2 ~~ x2", "x2 ~1", "speed", "x3", "x3 ~~ x3"),
+                       x = c(NA, NA, NA, NA, NA, 5), y = c(NA, NA, NA, NA, NA, 300),
+                       label = c("a \"b\"\r\n\\c", rep(NA, 5)), shape = c(NA, "box", NA, "circle", NA, NA),
+                       width = c(160, NA, 60, NA, 200, NA), height = c(100, NA, NA, 50, NA, NA),
+                       font_size = c(NA, 20, NA, NA, NA, NA), border_width = c(0, NA, NA, NA, NA, NA),
+                       fill = c("steelblue4", NA, "#FF000080", NA, NA, NA)),
+    edges = data.frame(edge = c("x7 ~~ x1", "visual ~~ visual", "x1 ~~ x1"), label = c(0.2, NA, NA),
+                       color = c("red", NA, "blue"), width = c(NA, 3, NA), opacity = c(0, NA, 1),
+                       font_size = c(20, NA, NA), value = c(NA, FALSE, TRUE))
+  )
+  w <- plot_cfa(pc_fit("sem"), layout = layout, variances = "nodes", intercepts = TRUE)
+  expect_equal(pc_looks(w), list(
+    x1 = list(label = "a \"b\"\n\\c", width = 160, height = 100, border_width = 0, fill = "#36648B"),
+    "residual:x2" = list(shape = "box", font_size = 20), "intercept:x2" = list(width = 60, fill = "#FF0000"),
+    speed = list(shape = "circle", height = 50), x3 = list(width = 200)
+  ))
+  edits <- pc_edits(w)
+  look  <- c("label", "color", "width", "opacity", "font_size", "value")
+  expect_equal(edits[["x1 ~~ x7"]][look[-c(3, 6)]], list(label = 0.8, color = "#FF0000", opacity = 0, font_size = 20))
+  # A variance can be a loop or the arrow of a residual, which has no value
+  expect_equal(edits[["visual ~~ visual"]][c("width", "value")], list(width = 3, value = FALSE))
+  expect_identical(intersect(names(edits[["visual residual visual"]]), look), "width")
+  expect_equal(edits[["x1 residual x1"]][c("color", "opacity")], list(color = "#0000FF", opacity = 1))
+
+  # The global look stays in the data. The gap between a changed variable and what is attached to it stays too
+  n <- pc_nodes(w)
+  old <- pc_nodes(before)
+  expect_identical(n[setdiff(names(n), c("x", "y"))], old[setdiff(names(old), c("x", "y"))])
+  offset <- function(n, id, of) unlist(n[id, c("x", "y")]) - unlist(n[of, c("x", "y")])
+  gap <- function(n, id, of, half) {
+    d <- offset(n, id, of)
+    sqrt(sum(d^2)) - min(half / abs(d / sqrt(sum(d^2))))
+  }
+  for (id in c("residual:x1", "intercept:x1")) {
+    expect_equal(gap(n, id, "x1", c(80, 50)), gap(old, id, "x1", c(50, 20)), tolerance = 0.03)
+    expect_equal(prop.table(offset(n, id, "x1")), prop.table(offset(old, id, "x1")), tolerance = 0.05)
+  }
+  # The triangle has 60 units instead of 36.8
+  away <- function(n) sqrt(sum(offset(n, "intercept:x2", "x2")^2))
+  expect_equal(away(n) - away(old), 11.6, tolerance = 0.1)
+  # A given place counts, whatever the sizes are, and all others stay
+  expect_equal(unlist(n["residual:x3", c("x", "y")]), c(x = 5, y = 300))
+  same <- setdiff(n$id, c("residual:x1", "intercept:x1", "residual:x2", "intercept:x2", "residual:speed",
+                          "intercept:x3", "residual:x3"))
+  expect_identical(n[same, ], old[same, ])
+})
+
+test_that("wrong changes of the look are errors, and those that do not apply are ignored with a warning", {
+  fit <- pc_fit("small")
+  draw <- function(..., edge = "F2 =~ c1") plot_cfa(fit, layout = list(edges = data.frame(edge = edge, ...)))
+  node <- function(..., id = "c1") plot_cfa(fit, layout = list(nodes = data.frame(id = id, ...)), variances = "nodes")
+  expect_error(node(width = 0), "column width of .*larger than 0 or NA: c1")
+  expect_error(node(border_width = c(1, -1), id = c("c1", "c2")), "border_width .* from 0 or NA: c2")
+  expect_error(node(font_size = "a"), "font_size .* numbers or NA: c1")
+  expect_error(node(shape = "star"), "shape .*\"ellipse\".* c1")
+  expect_error(node(label = 1), "label .* texts")
+  expect_error(node(fill = "reddd"), "layout$nodes$fill` contains \"reddd\", which is not a color in R: c1", fixed = TRUE)
+  expect_error(node(fill = 2), "fill .* colors")
+  # A circle by default, and one by hand
+  expect_error(node(width = 50, height = 60, id = "F2"), "one size.* F2")
+  expect_error(node(width = 50, height = 60, shape = "circle"), "one size.* c1")
+  expect_error(node(x = 1, y = NA, fill = "red"), "same rows")
+  expect_error(draw(opacity = 1.1), "opacity of .* from 0 to 1 or NA: F2 =~ c1")
+  expect_error(draw(width = Inf), "width .* larger than 0")
+  expect_error(draw(value = "no"), "value .* TRUE, FALSE or NA")
+
+  skip_on_cran()
+  # Missing values stand for the global settings
+  expect_equal(node(x = NA, y = NA, fill = NA, label = NA), plot_cfa(fit, variances = "nodes"))
+  expect_warning(w <- node(label = "a", fill = "red", id = c("c1 ~~ c1", "c1")), "ignored: label of c1 ~~ c1.",
+                 fixed = TRUE)
+  expect_equal(pc_looks(w), list("residual:c1" = list(fill = "#FF0000"), c1 = list(label = "a", fill = "#FF0000")))
+})
+
 test_that("a list can be incomplete, and unknown names are left out with a warning", {
   skip_on_cran()
   fit <- pc_fit("small")
@@ -966,7 +1052,7 @@ test_that("each group has its own stars and intervals, separately and in tabs", 
   }
   # After the tabs and before the buttons, which it leaves where they are
   code <- vapply(tabs[[1]]$jsHooks$render, function(h) c(h$code), "")
-  expect_identical(code[4:6], c(.js_tabs(), .js_caption(), .js_svg()))
+  expect_identical(code[4:7], c(.js_tabs(), .js_caption(), .js_override(), .js_svg()))
 })
 
 test_that("one warning says that a model has no p-values or intervals", {
