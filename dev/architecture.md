@@ -1128,10 +1128,10 @@ both versions; only the layer of the points, the text below the plot and the cla
 
 `.plot_add_caption()` (`plot_caption.R`) adds the caption to these four plots, static and interactive, and
 to `item_fit_plot()` and `person_fit_plot()`, which are always static. `p$labels$caption` is an ordinary string. The theme element
-`plot.caption` gets the additional class `lavdiag_caption`, for which the package has a method of
-`ggplot2::element_grob()`.
+`plot.caption` (`.text_element()`) gets the additional class `lavdiag_text`, for which the package has a method of
+`ggplot2::element_grob()`. What is italic is a pattern in an attribute of the element.
 
-- **Order of the classes.** `"element_text"`, `"lavdiag_caption"`, `"ggplot2::element_text"`, ... ggplot2
+- **Order of the classes.** `"element_text"`, `"lavdiag_text"`, `"ggplot2::element_text"`, ... ggplot2
   4.0 merges a user's `element_text()` only into an element whose first class it inherits from, and it
   has a method of `element_grob()` for `"ggplot2::element_text"`, but not for `"element_text"`. With our
   class first, `theme(plot.caption = element_text(size = 12))` is an error; behind
@@ -1139,9 +1139,13 @@ to `item_fit_plot()` and `person_fit_plot()`, which are always static. `p$labels
   `theme_bw()`), or if ggplot2 has a method for the first class (versions before 4.0), the caption is
   drawn as ordinary text.
 - **Static plots.** ggplot2 makes the grob; only its text is replaced by the parts of each line
-  (`makeContent.lavdiag_caption_text()`). Position and height are therefore those of ggplot2. Without a
-  p before a relation sign (`.caption_italic`), and for anything but a single string, nothing is
-  replaced.
+  (`makeContent.lavdiag_text_parts()`). Position and height are therefore those of ggplot2. Nothing is
+  replaced if the pattern does not match or if the text is rotated. The pattern is `.caption_italic`, a p before a
+  relation sign; `person_fit_plot()` uses `.p_italic`, which also has the p of "p-value".
+- **Other texts.** `.plot_add_italics()` uses the same element for the *p* above the panels and in the row labels of
+  `person_fit_plot()` and for the *SD* in its titles. ggplot2 4.0 keeps our class if either the drawn element or its
+  parent has it, so both get it (`strip.text.x` and `strip.text`), and a change of one of them does not make the letters
+  upright. The parent of `legend.title` is `title`, which other texts share, so there a change does.
 - **Interactive plots.** The glossary is an attribute of the element. `.caption_columns()` wraps both
   columns for a width, with text sizes measured on the current device, and gives the caption the share
   of the width that makes the row lowest. A line break of the caption after a comma, inside of a

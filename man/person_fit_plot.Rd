@@ -58,6 +58,10 @@ next two arguments are only for \code{type = "overview"}.}
 A \code{ggplot2} object. The label of a person has the number of the row in the data (\code{.rid}), the
 group in multi-group models, the p-value and, unless \code{\link[=person_fit]{person_fit()}} was called with \code{p_adjust = "none"}, the
 corrected p-value. A caption explains the plot; remove it with \code{+ ggplot2::labs(caption = NULL)}.
+The \emph{p} in the labels of the persons and in the caption and the \emph{SD} in the titles of the x axis and the
+legend are italic, unless you add a complete theme such as \code{\link[ggplot2:theme_bw]{ggplot2::theme_bw()}} or, for the caption and the
+legend, change the theme element \code{plot.caption} or \code{legend.title}. A complete theme set with
+\code{\link[ggplot2:theme_set]{ggplot2::theme_set()}} before the call keeps the italics.
 
 The element \code{data} of the plot has one row per person and item with the columns \code{.rid}, \code{.gid}, \code{.group},
 \code{item}, \code{answer}, \code{expected} (the expected answer), \code{sd} (its standard deviation) and, depending on the
