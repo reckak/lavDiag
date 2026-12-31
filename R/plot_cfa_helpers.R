@@ -52,8 +52,8 @@
       "\"factors\" and/or \"residuals\"."
     ))
   }
-  if (anyNA(curvature) || any(curvature < 0 | curvature > 1)) {
-    rlang::abort("`curvature` must be between 0 (straight line) and 1, without missing values.")
+  if (!all(is.finite(curvature)) || any(curvature < 0)) {
+    rlang::abort("`curvature` must be 0 (straight line) or a positive finite number.")
   }
   if (is.null(nms)) {
     out[] <- curvature
@@ -90,6 +90,79 @@
     })
     grDevices::rgb(rgb[1], rgb[2], rgb[3], maxColorValue = 255)
   }, character(1))
+}
+
+#' Check `scale_lines` of plot_cfa()
+#'
+#' @return Character vector with a value for each operator.
+#' @noRd
+#' @keywords internal
+.check_scale_lines <- function(scale_lines) {
+  out     <- c("=~" = "both", "~" = "both", "~~" = "both", "<~" = "both")
+  choices <- c("both", "width", "opacity", "none")
+  nms     <- names(scale_lines)
+  if (!is.character(scale_lines) || length(scale_lines) == 0L || !all(scale_lines %in% choices) ||
+      (is.null(nms) && length(scale_lines) != 1L)) {
+    rlang::abort(paste0(
+      "`scale_lines` must be \"both\", \"width\", \"opacity\" or \"none\", or a vector of these ",
+      "values with operators as names, e.g. c(\"=~\" = \"both\", \"~~\" = \"none\")."
+    ))
+  }
+  if (is.null(nms)) {
+    out[] <- scale_lines
+    return(out)
+  }
+  if (!all(nms %in% names(out)) || anyDuplicated(nms) > 0L) {
+    rlang::abort(paste0(
+      "The names of `scale_lines` must be \"=~\", \"~\", \"~~\" and/or \"<~\", each at most once."
+    ))
+  }
+  out[nms] <- scale_lines
+  out
+}
+
+#' Check `star_levels` of plot_cfa()
+#'
+#' @return The levels, the largest one first.
+#' @noRd
+#' @keywords internal
+.check_star_levels <- function(star_levels) {
+  if (!is.numeric(star_levels) || length(star_levels) == 0L || !all(is.finite(star_levels)) ||
+      any(star_levels <= 0 | star_levels >= 1) || anyDuplicated(star_levels) > 0L) {
+    rlang::abort("`star_levels` must be different numbers between 0 and 1.")
+  }
+  sort(star_levels, decreasing = TRUE)
+}
+
+# Kinds of parameters that have a value on a line
+.value_ops <- c("=~", "<~", "~", "~~", "~1")
+
+#' Check `stars` or `ci` of plot_cfa()
+#'
+#' @param x `TRUE`, `FALSE` or operators.
+#' @param name Name of the argument.
+#' @return The operators; none for `FALSE`, all for `TRUE`.
+#' @noRd
+#' @keywords internal
+.check_ops <- function(x, name) {
+  if (isFALSE(x)) return(character())
+  if (isTRUE(x)) return(.value_ops)
+  if (!is.character(x) || length(x) == 0L || !all(x %in% .value_ops)) {
+    rlang::abort(paste0(
+      "`", name, "` must be TRUE, FALSE or a vector of operators: ",
+      paste0("\"", .value_ops, "\"", collapse = ", "), "."
+    ))
+  }
+  unique(x)
+}
+
+#' Check `value_size` of plot_cfa()
+#' @noRd
+#' @keywords internal
+.check_value_size <- function(value_size) {
+  if (!is.numeric(value_size) || length(value_size) != 1L || !is.finite(value_size) || value_size <= 0) {
+    rlang::abort("`value_size` must be one positive finite number.")
+  }
 }
 
 #' Check a TRUE/FALSE argument
@@ -198,6 +271,8 @@
 #' JavaScript that makes the view include arcs and loops
 #'
 #' vis.js fits the view to the nodes only, so arcs outside the outer nodes would be cut off.
+#' The view includes the middle of a curve with its value, and all of a strong curve
+#' (`net.lavDiagIsStrong()` of `.js_edit_edges()`).
 #' With tabs, the view includes the nodes, arcs and loops of all groups (`net.lavDiagGroups`, set
 #' by `.js_tabs()`), so that nothing is cut off after a change of the group.
 #' The function is an event handler for the first drawing (`this` is the network). It extends
@@ -214,6 +289,25 @@
       var canvas = net.canvas.frame.canvas;
       if (!canvas.clientWidth || !canvas.clientHeight) return;
       var x = [], y = [];
+      // Half the width and height of the room for a value. One with an interval has two lines
+      function room(label, font) {
+        var lines = String(label || '').split('\\n'), size = (font && font.size || 14) / 14;
+        if (lines.length < 2) return {x: 25 * size, y: 15 * size, loop: 20 * size};
+        var width = Math.max(25, 3.5 * lines[1].length) * size;
+        return {x: width, y: 25 * size, loop: 1.4 * width};
+      }
+      // The value is at the middle of a curve. Strong ones are not cut off anywhere
+      function addCurve(getPoint, size, isStrong) {
+        var middle = getPoint(0.5);
+        x.push(middle.x - size.x, middle.x + size.x);
+        y.push(middle.y - size.y, middle.y + size.y);
+        if (!isStrong) return;
+        for (var i = 1; i < 20; i++) {
+          var p = getPoint(i / 20);
+          x.push(p.x - 10, p.x + 10);
+          y.push(p.y - 10, p.y + 10);
+        }
+      }
       Object.values(net.body.nodes).forEach(function(node) {
         // A hidden node (of another group) is not drawn and has no size
         var box = node.options.hidden ?
@@ -224,37 +318,40 @@
       });
       Object.values(net.body.edges).forEach(function(edge) {
         if (edge.options.hidden || !edge.connected) return;
+        var size = room(edge.options.label, edge.options.font);
         if (edge.from === edge.to) {
           var loop = edge.edgeType._getCircleData(), r = loop[2];
-          x.push(loop[0] - r - 20, loop[0] + r + 20);
-          y.push(loop[1] - r - 10, loop[1] + r + 10);
+          x.push(loop[0] - r - size.loop, loop[0] + r + size.loop);
+          y.push(loop[1] - r - size.y + 5, loop[1] + r + size.y - 5);
           return;
         }
         if (!edge.edgeType.fromPoint) return;
-        var top = edge.edgeType.getPoint(0.5);
-        x.push(top.x - 25, top.x + 25);
-        y.push(top.y - 15, top.y + 15);
+        addCurve(function(t) { return edge.edgeType.getPoint(t); }, size,
+                 net.lavDiagIsStrong(net.lavDiagSmooth(edge)));
       });
       (net.lavDiagGroups || []).forEach(function(group) {
         group.edges.forEach(function(edge) {
           // With what was changed with the mouse
           edge = net.lavDiagEdited(edge);
-          var a = net.body.nodes[edge.from], b = net.body.nodes[edge.to], px, py;
+          var a = net.body.nodes[edge.from], b = net.body.nodes[edge.to], px, py,
+              size = room(edge.label, edge.font),
+              smooth = edge.smooth && edge.smooth.enabled && edge.smooth.type !== 'diagonalCross';
           if (edge.hidden || !a || !b) return;
           if (a === b) {
             // Approximate outer end of the loop with its value
             px = a.x + 110 * Math.cos(edge.selfReference.angle);
             py = a.y - 100 * Math.sin(edge.selfReference.angle);
-          } else if (edge.smooth && edge.smooth.enabled && edge.smooth.type !== 'diagonalCross') {
-            // Middle of the curve, as in .edge_points()
-            var via = net.lavDiagVia(a, b, edge.smooth);
-            px = (a.x + b.x) / 4 + via.x / 2;
-            py = (a.y + b.y) / 4 + via.y / 2;
-          } else {
-            return;
+            x.push(px - size.x, px + size.x);
+            y.push(py - size.y, py + size.y);
+          } else if (smooth || size.x > 25) {
+            // As in .edge_points()
+            var via = smooth ? net.lavDiagVia(a, b, edge.smooth) : {x: (a.x + b.x) / 2, y: (a.y + b.y) / 2};
+            addCurve(function(t) {
+              var u = 1 - t;
+              return {x: u * u * a.x + 2 * t * u * via.x + t * t * b.x,
+                      y: u * u * a.y + 2 * t * u * via.y + t * t * b.y};
+            }, size, smooth && net.lavDiagIsStrong(edge.smooth));
           }
-          x.push(px - 25, px + 25);
-          y.push(py - 15, py + 15);
         });
       });
       var x0 = Math.min.apply(null, x), x1 = Math.max.apply(null, x),
@@ -346,6 +443,162 @@
                             .fnum(d$pvalue, pvalue = TRUE)), "")
   )
   ifelse(is.na(d$est), NA_character_, title)
+}
+
+#' Which estimates have a test, and which have a confidence interval?
+#'
+#' A fixed parameter has neither. Where lavaan gives it an interval, its two limits are the same.
+#' @param d Data frame with `ci.lower`, `ci.upper`, `se`, `z` and `pvalue`.
+#' @return List of two logical vectors, `test` and `interval`.
+#' @noRd
+#' @keywords internal
+.has_inference <- function(d) {
+  list(test     = !is.na(d$z) & !is.na(d$pvalue),
+       interval = !is.na(d$se) & d$se > 0 & !is.na(d$ci.lower) & !is.na(d$ci.upper))
+}
+
+#' What the values on the lines show besides the estimate
+#'
+#' @param pe Table of `.complete_estimates()`.
+#' @param stars,star_levels,ci Results of `.check_ops()` and `.check_star_levels()`.
+#' @return List with `stars` and `ci` (operators) and `star_levels`, or `NULL` if the values are only the
+#'   estimates. What no parameter of the model has is left out with a warning.
+#' @noRd
+#' @keywords internal
+.value_extras <- function(pe, stars, star_levels, ci) {
+  has <- lapply(.has_inference(pe), any)
+  absent <- c(if (length(stars) > 0L && !has$test) "p-values",
+              if (length(ci) > 0L && !has$interval) "confidence intervals")
+  if (length(absent) > 0L) {
+    rlang::warn(paste0("The estimates of the model have no ", paste(absent, collapse = " and no "),
+                       ", so the diagram does not show them."))
+  }
+  if (!has$test) stars <- character()
+  if (!has$interval) ci <- character()
+  if (length(c(stars, ci)) > 0L) list(stars = stars, star_levels = star_levels, ci = ci)
+}
+
+#' Which estimates can have stars, and which show their interval?
+#'
+#' @param d Data frame with `op` and the columns for `.has_inference()`.
+#' @param extras List from `.value_extras()`, or `NULL`.
+#' @return List of two logical vectors, `stars` (also if they are not significant) and `ci`.
+#' @noRd
+#' @keywords internal
+.shown_extras <- function(d, extras) {
+  has <- .has_inference(d)
+  list(stars = has$test & d$op %in% extras$stars, ci = has$interval & d$op %in% extras$ci)
+}
+
+#' Do the loops or the arrows of intercepts need room for intervals?
+#'
+#' With all operators always, so that the places do not depend on which parameters are fixed.
+#' @param parts Tibble from `.diagram_parts()`.
+#' @param extras List from `.value_extras()`, or `NULL`.
+#' @noRd
+#' @keywords internal
+.has_wide_parts <- function(parts, extras) {
+  parts$op <- unname(c(loop = "~~", residual = "residual", intercept = "~1")[parts$part])
+  setequal(extras$ci, .value_ops) || any(.shown_extras(parts, extras)$ci)
+}
+
+#' Add stars and confidence intervals to the values on the lines
+#'
+#' The interval is a second line of the value.
+#' @param edges Edges with `label` and the columns of the estimates.
+#' @param extras List from `.value_extras()`.
+#' @return Labels of the edges; those without a value stay `NA`.
+#' @noRd
+#' @keywords internal
+.extend_values <- function(edges, extras) {
+  shown <- .shown_extras(edges, extras)
+  below <- rowSums(outer(edges$pvalue, extras$star_levels, "<"))
+  stars <- strrep("*", ifelse(shown$stars, below, 0))
+  interval <- ifelse(
+    shown$ci,
+    paste0("\n[", .fnum(edges$ci.lower), ", ", .fnum(edges$ci.upper), "]"), ""
+  )
+  ifelse(is.na(edges$label), NA_character_, paste0(edges$label, stars, interval))
+}
+
+#' Names in a sentence: "a", "a and b", "a, b and c"
+#' @noRd
+#' @keywords internal
+.and_list <- function(x) {
+  last <- length(x)
+  if (last > 1L) paste(toString(x[-last]), "and", x[last]) else x
+}
+
+#' For which kinds of parameters are stars or intervals shown?
+#'
+#' @param edges Edges that are drawn.
+#' @param has Which of them have a p-value (or an interval)?
+#' @param selected Operators that the user selected.
+#' @return Second half of a sentence (HTML), or `""` if no kind is left out that could show them.
+#' @noRd
+#' @keywords internal
+.only_for <- function(edges, has, selected) {
+  edges <- edges[has & edges$op %in% .value_ops, ]
+  if (all(edges$op %in% selected)) return("")
+  variance <- edges$op == "~~" & edges$from == edges$to
+  kinds <- c("=~" = "loadings", "<~" = "weights", "~" = "regressions",
+             "~~" = paste(c(if (any(variance)) "variances",
+                            if (any(edges$op == "~~" & !variance)) "covariances"), collapse = " and "),
+             "~1" = "intercepts")
+  shown <- .value_ops[.value_ops %in% selected & .value_ops %in% edges$op]
+  .escape_html(paste0(", only for ", .and_list(paste0(kinds[shown], " (", shown, ")"))))
+}
+
+#' Explanation of the stars and intervals
+#'
+#' @param edges Edges that are drawn.
+#' @param extras List from `.value_extras()`.
+#' @param level Confidence level of the intervals.
+#' @return HTML, or `NULL` if no drawn value can have stars or an interval.
+#' @noRd
+#' @keywords internal
+.extras_caption <- function(edges, extras, level) {
+  has   <- .has_inference(edges)
+  shown <- lapply(.shown_extras(edges, extras), any)
+  if (!shown$stars && !shown$ci) return(NULL)
+  levels <- vapply(extras$star_levels, format, "", scientific = FALSE)
+  paste(c(
+    if (shown$stars) {
+      paste0(paste0(strrep("*", seq_along(levels)), " <i>p</i> &lt; ", levels, collapse = ", "),
+             .only_for(edges, has$test, extras$stars))
+    },
+    if (shown$ci) paste0("Brackets: ", format(100 * level), "% confidence interval",
+                         .only_for(edges, has$interval, extras$ci))
+  ), collapse = ". ")
+}
+
+#' JavaScript for the text below the diagram of plot_cfa()
+#'
+#' In the style of the text of `.js_mi()`, which contains it for `plot_cfa_mi()`. The third argument in
+#' JavaScript has `caption` (HTML).
+#' @noRd
+#' @keywords internal
+.js_caption <- function() {
+  "function(el, x, data) {
+    var main = document.getElementById('maindiv' + el.id),
+        net = document.getElementById('graph' + el.id).chart, caption = document.createElement('div');
+    caption.className = 'lavdiag-caption';
+    caption.style.cssText = 'flex: none; max-height: 35%; overflow: auto; margin: 6px 4px 2px 4px; ' +
+      'font: 12px/1.35 sans-serif; color: #333;';
+    caption.innerHTML = data.caption;
+
+    // The graph gets the height that is left, as in .js_mi()
+    el.insertBefore(caption, main.nextSibling);
+    el.style.display = 'flex';
+    el.style.flexDirection = 'column';
+    main.style.flex = '1 1 0';
+    main.style.minHeight = '0';
+    main.style.height = 'auto';
+    setTimeout(function() {
+      net.canvas.setSize();
+      net.fit();
+    }, 0);
+  }"
 }
 
 #' JavaScript for the tooltips of the edges

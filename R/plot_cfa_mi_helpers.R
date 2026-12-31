@@ -156,10 +156,7 @@
              "|" = "thresholds", "~*~" = "response scales")
   chosen <- .mi_operators[.mi_operators %in% op]
   if (is.null(op) || length(chosen) == length(.mi_operators)) return("")
-  text <- paste0(kinds[chosen], " (", chosen, ")")
-  last <- length(text)
-  if (last > 1L) text <- paste(toString(text[-last]), "and", text[last])
-  paste0("; only ", text, " are included")
+  paste0("; only ", .and_list(paste0(kinds[chosen], " (", chosen, ")")), " are included")
 }
 
 # Edges ----------------------------------------------------------------------------------------
@@ -231,7 +228,7 @@
   out
 }
 
-#' Curvature of edges from -1 to 1, positive for `curvedCW`
+#' Curvature of edges, positive for `curvedCW`
 #'
 #' For the curve `diagonalCross` of vis.js, it is that of an arc of the same height: its control point
 #' lies half of the longer side of the rectangle between the nodes away from the start, in both
@@ -259,13 +256,13 @@
 }
 
 #' Curvature for a height of the control point, the inverse of `.bend_height()`
-#' @param height Numeric vector; values outside -1 to 1 give the largest curvature.
+#' @param height Numeric vector.
 #' @keywords internal
 #' @noRd
 .bend_for <- function(height) {
   bend <- seq(-1, 1, by = 0.01)
   if (length(height) == 0L) return(numeric())
-  stats::approx(.bend_height(bend), bend, xout = height, rule = 2)$y
+  ifelse(abs(height) > 1, height, stats::approx(.bend_height(bend), bend, xout = height)$y)
 }
 
 #' More curvature for arcs beside a column of boxes
@@ -289,7 +286,8 @@
 #' In a model with regressions, `y ~ x`, `x ~ y` and `y ~~ x` can have an index at the same time, and
 #' a fixed parameter has a line of the model too. The lines of the model keep their curvature. Every
 #' other line takes the free curvature that is closest to its own one: arcs first further out on
-#' their side, straight lines on both sides. The result is the same in all groups.
+#' their side, straight lines on both sides, up to the curvature 1 unless the user asked for more. The
+#' result is the same in all groups.
 #' @param edges Edges of the indices, with the nodes at which they end; the most important ones last.
 #' @param bend Their curvatures.
 #' @param cw Side of a straight line that is bent first: that of `curvedCW`?
@@ -312,12 +310,13 @@
   for (i in first) {
     side <- if (bend[i] == 0) c(-1, 1)[cw[i] + 1L] else sign(bend[i])
     more <- 0.2 * seq_len(10)
+    limit <- if (abs(bend[i]) > 1) Inf else 1
     candidates <- if (bend[i] == 0) {
       as.vector(rbind(side * more, -side * more))
     } else {
       c(bend[i] + side * more, bend[i] - side * more)
     }
-    candidates <- c(bend[i], candidates[abs(candidates) <= 1])
+    candidates <- c(bend[i], candidates[abs(candidates) <= limit])
     used <- taken[[pairs[i]]]
     gap  <- vapply(candidates * turns[i], function(b) min(abs(b - used), Inf), numeric(1))
     best <- if (any(gap >= 0.15)) which(gap >= 0.15)[1] else which.max(gap)

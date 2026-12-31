@@ -71,11 +71,15 @@
 #' @param lines Points on the edges that are drawn (`.edge_points()`).
 #' @param fixed Result of an earlier call, whose places for the variances are kept: the
 #'   covariances of residuals can only be in `lines` when the residuals have their places.
+#' @param wide Do the values have a second line with the confidence interval? They are then about 90 units
+#'   wide, so the value of an intercept is further out than that of a loop, not beside it.
+#' @param value_size Font size of the values. Values larger than 14 get more room.
 #' @return Tibble with `id`, `part`, `x`, `y` and `angle` (radians, counterclockwise from the
 #'   right, as vis.js measures the angle of loops).
 #' @noRd
 #' @keywords internal
-.place_parts <- function(parts, coords, latent, lines, fixed = NULL) {
+.place_parts <- function(parts, coords, latent, lines, fixed = NULL, wide = FALSE,
+                         value_size = 14) {
   kinds <- lapply(split(parts$part, factor(parts$id, levels = coords$id)), unique)
   coords <- as.list(coords)
   labels <- as.list(lines[lines$t == 0.5, c("x", "y")])
@@ -87,6 +91,10 @@
   half_y <- ifelse(coords$id %in% latent, .factor_diameter / 2, 20)
   far    <- c(residual = 75, loop = 15, intercept = 75)
   radius <- c(residual = 27, loop = 34, intercept = 25)
+  # Values larger than the usual ones: how much larger, and the height and width that this adds
+  more   <- max(value_size / 14, 1) - 1
+  higher <- more * if (wide) 28 else 14
+  wider  <- more * if (wide) 86 else 45
 
   degrees <- seq(-90, 90, by = 10)
   placed  <- list()
@@ -112,7 +120,15 @@
     candidates <- function(part) {
       # The value of an intercept is in the middle of its arrow. It needs more space if the
       # arrow is flat.
-      out <- far[[part]] + if (part == "intercept") 20 * abs(dir_x) else 0
+      out <- far[[part]]
+      if (part == "intercept") {
+        out <- out + (if (wide) 60 else 20) * abs(dir_x) + wider * abs(dir_x) + higher * abs(dir_y)
+        # Behind the value of the loop; if the free side is to the right or left, they are above each other
+        if ("loop" %in% kind) out <- out + ((if (wide) 55 else 0) + 2 * higher) * abs(s[2])
+      } else if (part == "residual" && "intercept" %in% kind) {
+        # Behind the value of the intercept
+        out <- out + 1.6 * higher * abs(dir_y)
+      }
       x <- coords$x[k] + dir_x * (border + out)
       y <- coords$y[k] + dir_y * (border + out)
       label_x <- coords$x[k] + dir_x * (border + out / 2)
@@ -123,9 +139,9 @@
                           pmax(abs(coords$y - y[i]) - half_y, 0)^2)[-k]
         d_parts <- sqrt((taken$x - x[i])^2 + (taken$y - y[i])^2) - taken$radius
         d_label <- if (part != "loop") {
-          sqrt((labels$x - label_x[i])^2 + (labels$y - label_y[i])^2)
+          sqrt(((labels$x - label_x[i]) / if (wide) 2.5 else 1)^2 + (labels$y - label_y[i])^2)
         }
-        max(0, radius[[part]] - d_lines) + 0.5 * max(0, 32 - d_label) +
+        max(0, radius[[part]] - d_lines) + 0.5 * max(0, 32 + higher - d_label) +
           2 * sum(pmax(0, radius[[part]] - c(d_nodes, d_parts)))
       }, numeric(1))
       list(x = x, y = y, cost = cost + 0.15 * abs(degrees))
@@ -158,7 +174,9 @@
       one  <- candidates(first)
       two  <- candidates("intercept")
       if (length(keep)) one$cost[-keep] <- Inf
-      need <- if (first == "loop") 55 else 40
+      # Large values beside a column of variables fit best if both are close to the free side
+      beside <- more > 0 && abs(s[2]) < 0.5
+      need <- if (first == "loop" && !beside) 55 else 40
       cost <- outer(one$cost, two$cost, "+") +
         2 * pmax(0, need - outer(degrees, degrees, function(i, j) j - i)) +
         0.1 * abs(outer(degrees, degrees, "+"))
@@ -178,17 +196,20 @@
 
 #' Height of the control point of an arc as a share of the distance between its ends
 #'
-#' The curve reaches half of this height. The formula is that of vis.js and of `heightOf()` in
-#' `.js_edit_edges()`.
-#' @param bend Curvature from -1 to 1, positive for `curvedCW`.
+#' The curve reaches half of this height. From -1 to 1, the formula is that of vis.js; further out, the
+#' height is the curvature itself, which continues it (the height is 1 at 1). `heightOf()` in
+#' `.js_edit_edges()` is the same.
+#' @param bend Curvature, positive for `curvedCW`.
 #' @noRd
 #' @keywords internal
-.bend_height <- function(bend) (0.5 + abs(bend) / 2) * sin(bend * pi / 2)
+.bend_height <- function(bend) {
+  ifelse(abs(bend) > 1, bend, (0.5 + abs(bend) / 2) * sin(bend * pi / 2))
+}
 
 #' Points on edges
 #'
 #' Arcs are computed like in `net.lavDiagVia()` of `.js_edit_edges()`: quadratic curves whose control
-#' point is above the middle of the line, at the height of `curvedCW` and `curvedCCW` of vis.js.
+#' point is above the middle of the line, at the height `.bend_height()`.
 #' @param edges Edges after `.set_curvature()`.
 #' @param a,b Coordinates (`x`, `y`) of their ends, one row per edge.
 #' @return Tibble with `x`, `y` and `t`, the position on the edge from 0 to 1.
@@ -237,7 +258,8 @@
 #'   `attached_to`.
 #' @noRd
 #' @keywords internal
-.add_parts <- function(nodes, edges, parts, coords, latent, curve) {
+.add_parts <- function(nodes, edges, parts, coords, latent, curve, wide = FALSE,
+                       value_size = 14) {
   parts$node  <- .part_ids(parts$part, parts$id, coords$id)
   parts$label <- .fnum(parts$est)
   parts$title <- .estimate_title(parts, parts$name)
@@ -256,13 +278,15 @@
   # Edges are obstacles, with several groups only once
   once   <- !edges$hidden & !duplicated(edges[c("from", "to", "op")])
   points <- function(rows) .edge_points(edges[rows, ], start[rows, ], end[rows, ])
-  places <- .place_parts(parts, coords, latent, points(once & !moved))
+  places <- .place_parts(parts, coords, latent, points(once & !moved), wide = wide,
+                         value_size = value_size)
   if (any(moved)) {
     residual <- dplyr::left_join(residual, places[places$part == "residual", ], by = "id")
     start[!is.na(from), ] <- residual[from[!is.na(from)], c("x", "y")]
     end[!is.na(to), ]     <- residual[to[!is.na(to)], c("x", "y")]
     edges  <- curve(edges, start, end)
-    places <- .place_parts(parts, coords, latent, points(once), fixed = places)
+    places <- .place_parts(parts, coords, latent, points(once), fixed = places, wide = wide,
+                           value_size = value_size)
     edges$from <- dplyr::coalesce(residual$node[from], edges$from)
     edges$to   <- dplyr::coalesce(residual$node[to], edges$to)
   }

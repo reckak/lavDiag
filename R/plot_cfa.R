@@ -16,8 +16,8 @@
 #' The diagram visualizes all latent and observed variables and connects them
 #' according to the fitted model. Arrows point from factors to their indicators,
 #' from the indicators of a composite (formative factor, \code{<~}) to the composite,
-#' and from predictors to outcomes. Edge thickness and opacity are scaled by the
-#' squared standardized estimate. Tooltips on edges display parameter estimates,
+#' and from predictors to outcomes. Edge thickness and opacity show the size of the
+#' displayed estimate, see *Size of the estimates*. Tooltips on edges display parameter estimates,
 #' confidence intervals, and significance tests. Tooltips on nodes summarize
 #' residual variances, intercepts, thresholds (if categorical), and optionally
 #' \eqn{R^2} values. Confidence intervals, standard errors and tests are left out where
@@ -77,7 +77,8 @@
 #' keep their distances when they are moved together. The grid is not saved.
 #'
 #' *SVG* saves the diagram as a vector graphic, e.g. for an article. The file contains the complete
-#' diagram as it is shown, with all changes made with the mouse, at any zoom, but without the heading.
+#' diagram as it is shown, with all changes made with the mouse, at any zoom, but without the heading
+#' and the text below.
 #' With tabs, it is the group that is shown. Text stays text, so it can be edited, e.g. in Inkscape;
 #' it is set in Arial or a similar font. If the viewer of your editor does not save files, open the
 #' diagram in a web browser.
@@ -91,10 +92,13 @@
 #'   `"x1 ~~ x1"`, or an intercept, e.g. `"x1 ~1"`. Without a row, these follow their variable.
 #' * `edges`: a data frame with `edge`, the parameter in the syntax of lavaan (`"f =~ x1"`,
 #'   `"y ~ x"`, `"x1 ~~ x2"`), and any of these columns, where `NA` stands for the default:
-#'     * `curvature`, from -1 to 1. Seen from the start of the line, positive values bend it to the
-#'       left. A covariance starts at the variable that is named first.
-#'     * `skew`, from -0.5 (the curve leans to the start of the line) to 0.5 (to its end). The
-#'       default 0 is a symmetric curve. Without effect on straight lines.
+#'     * `curvature`, 0 for a straight line. Seen from the start of the line, positive values bend it to
+#'       the left and negative ones to the right. A covariance starts at the variable that is named first.
+#'       There is no limit: at 1, the arc is half as high as the distance between the variables, at 3 one
+#'       and a half times as high.
+#'     * `skew`: negative values let the curve lean to the start of the line, positive ones to its end. At
+#'       -0.5 and 0.5, the curve is pulled to the place above the start or the end, further out beyond it.
+#'       The default 0 is a symmetric curve. Without effect on straight lines.
 #'     * `label`, the position of the value on the visible part of the line, from 0 (start) to 1
 #'       (end). The default 0.5 is its middle.
 #'     * `angle` of the loop of a variance (`"x1 ~~ x1"`) in degrees: 0 is right of the variable, 90
@@ -103,6 +107,38 @@
 #' The list can be written or changed by hand, and used for a similar model: names that the model
 #' does not have are ignored with a warning.
 #'
+#' @section Size of the estimates:
+#' The width and the opacity of loadings, weights, regressions and covariances grow with the square of
+#' the displayed estimate, from the smallest to the largest one of the diagram. With
+#' `standardized = "std.all"`, a wide line is a strong relationship. Raw estimates
+#' (`standardized = "none"`) depend on the units of the variables, and so do the widths: a wide line
+#' can simply mean that a variable is measured in small units.
+#'
+#' `scale_lines` turns this off for the width, the opacity or both, for all lines or by operator. Lines
+#' without a scaled width have the width 2, those without a scaled opacity are opaque. The other lines
+#' do not change.
+#'
+#' @section Stars and confidence intervals:
+#' With `stars` and `ci`, the values on the lines, loops and arrows of intercepts also show the
+#' significance and the confidence interval of the estimate, e.g. `0.55***` with `[0.41, 0.69]` below it.
+#' A text below the diagram explains both. They belong to the displayed estimates: with
+#' `standardized`, the p-values and intervals are those of the standardized estimates. The p-values are not
+#' corrected for multiple testing.
+#'
+#' Both can be limited to some kinds of parameters, e.g. `stars = c("=~", "~"), ci = "=~"`. A value of
+#' another kind then has no stars, however small its p-value is. The text below the
+#' diagram then names the kinds that have them. The tooltips do not depend on this choice.
+#'
+#' Fixed parameters have neither stars nor an interval. The circles of residual variances
+#' (`variances = "nodes"`) have no room for them; their tooltips show the interval and the p-value.
+#' Intervals need space, so `layout = "tree"` suits them better than `"auto"`, and arrows of intercepts can
+#' be longer than without them. Values that overlap can be moved with the mouse.
+#'
+#' If the values are too small to read, for example in a small window, use a larger `value_size`. The
+#' variables keep their distances, so large values can overlap. With intervals, this happens between
+#' neighboring loadings of the tree as soon as the values are larger than the default; `direction = "right"`
+#' has room for them. The numbers in the circles of residual variances keep their size.
+#'
 #' @section Curvature:
 #' In the tree, covariances and regressions between variables of the same row are arcs with the
 #' curvature 0.35, on the side of the row that is free of loadings. All other lines are straight.
@@ -110,7 +146,8 @@
 #'
 #' `curvature` sets the arcs of the covariances: `factors` those between two latent variables,
 #' `residuals` all others (including those of observed predictors). A component that is not
-#' given keeps its default. Covariances between variables of different rows of the tree, and all
+#' given keeps its default. At 1, an arc is half as high as the distance between its ends, and there
+#' is no upper limit. Covariances between variables of different rows of the tree, and all
 #' covariances in the other layouts, are bent away from the center of the graph. Loadings and
 #' regressions are never changed. With 0, a line in the tree can run behind the variables
 #' between its ends.
@@ -158,7 +195,7 @@
 #'   given and the model has no latent variables, `"auto"` is used. See *Layouts*.
 #' @param direction Direction from the factors to the items in the tree: `"down"` (default),
 #'   `"up"`, `"right"` or `"left"`. Ignored with a warning in the other layouts.
-#' @param curvature Curvature of the covariances, from 0 (straight line) to 1: `NULL` (default),
+#' @param curvature Curvature of the covariances, 0 (straight line) or larger: `NULL` (default),
 #'   one number for all covariances, or a named vector with `factors` and/or `residuals`, e.g.
 #'   `c(factors = 0.5, residuals = 0.2)`. See *Curvature*.
 #' @param variances How to draw (residual) variances: `"none"` (default, only in the tooltips),
@@ -175,6 +212,22 @@
 #'   `c("black", "black")`.
 #' @param export Logical; add buttons that show a grid and save the diagram, with all changes made
 #'   with the mouse, as an SVG file and its layout as R code? Default `FALSE`. See *Saving an edited diagram*.
+#' @param scale_lines How the lines show the size of the estimates: `"both"` (default, width and opacity),
+#'   `"width"`, `"opacity"` or `"none"`. One value for all lines, or a vector with the operators `"=~"`,
+#'   `"~"`, `"~~"` and `"<~"` as names, e.g. `c("=~" = "both", "~~" = "none")`; operators that are not
+#'   named keep `"both"`. See *Size of the estimates*.
+#' @param stars Mark significant estimates with stars after the value? `FALSE` (default), `TRUE` for all
+#'   values on lines, or the operators of the parameters that get stars: `"=~"` (loadings), `"<~"` (weights of
+#'   composites), `"~"` (regressions), `"~~"` (covariances and loops of variances) and `"~1"` (intercepts).
+#'   Operators that the diagram does not have are ignored. See *Stars and confidence intervals*.
+#' @param star_levels Significance levels of the stars, different numbers between 0 and 1. An estimate
+#'   gets one star for each level that its p-value is below. Default `c(0.05, 0.01, 0.001)`.
+#' @param ci Show the confidence intervals below the values? `FALSE` (default), `TRUE`, or a vector of
+#'   operators as in `stars`, e.g. `"=~"` for the loadings only.
+#' @param level Confidence level of the intervals, on the lines and in the tooltips. Default `0.95`.
+#' @param value_size Font size of the values on lines, loops and arrows of intercepts, a positive number.
+#'   Default `14`; the names of observed variables have the size 30. It grows and shrinks with the
+#'   diagram. The numbers in the circles of residual variances do not change.
 #'
 #' @return
 #' A list of \pkg{visNetwork} \code{htmlwidget}s:
@@ -210,6 +263,11 @@
 #'
 #' # Colors for positive and negative values
 #' plot_cfa(fit, standardized = "std.all", colors = c("steelblue4", "firebrick"))
+#'
+#' # Stars and 90% confidence intervals in a larger font; only the loadings show their size by width
+#' # and opacity
+#' plot_cfa(fit, standardized = "std.all", stars = TRUE, ci = TRUE, level = 0.9, value_size = 18,
+#'          direction = "right", scale_lines = c("~~" = "none"))
 #'
 #' # Move variables and lines with the mouse, then save the diagram with the button "SVG", or its
 #' # layout with the button "R code"
@@ -252,17 +310,24 @@ plot_cfa <- function(fit,
                      intercepts = FALSE,
                      groups = "separate",
                      colors = c("black", "black"),
-                     export = FALSE) {
+                     export = FALSE,
+                     scale_lines = "both",
+                     stars = FALSE,
+                     star_levels = c(0.05, 0.01, 0.001),
+                     ci = FALSE,
+                     level = 0.95,
+                     value_size = 14) {
   .plot_cfa(fit, standardized = standardized, include_r2 = include_r2, layout = layout,
             direction = direction, curvature = curvature, variances = variances,
             covariances = covariances, intercepts = intercepts, groups = groups,
-            colors = colors, export = export,
+            colors = colors, export = export, scale_lines = scale_lines, stars = stars,
+            star_levels = star_levels, ci = ci, level = level, value_size = value_size,
             layout_given = !missing(layout), direction_given = !missing(direction))
 }
 
 #' Diagrams of plot_cfa() and plot_cfa_mi()
 #'
-#' @param fit,standardized,include_r2,layout,direction,curvature,variances,covariances,intercepts,groups,colors,export
+#' @param fit,standardized,include_r2,layout,direction,curvature,variances,covariances,intercepts,groups,colors,export,scale_lines,stars,star_levels,ci,level,value_size
 #'   Arguments of [plot_cfa()], with the same defaults: `plot_cfa_mi()` passes on only those that
 #'   the user gives.
 #' @param layout_given,direction_given Did the user give these arguments?
@@ -283,6 +348,12 @@ plot_cfa <- function(fit,
                       groups = "separate",
                       colors = c("black", "black"),
                       export = FALSE,
+                      scale_lines = "both",
+                      stars = FALSE,
+                      star_levels = c(0.05, 0.01, 0.001),
+                      ci = FALSE,
+                      level = 0.95,
+                      value_size = 14,
                       layout_given = !missing(layout),
                       direction_given = !missing(direction),
                       mi = NULL) {
@@ -333,6 +404,12 @@ plot_cfa <- function(fit,
   groups <- match.arg(groups, c("separate", "tabs"))
   colors <- .check_colors(colors)
   .check_flag(export, "export")
+  scale_lines <- .check_scale_lines(scale_lines)
+  stars <- .check_ops(stars, "stars")
+  star_levels <- .check_star_levels(star_levels)
+  ci <- .check_ops(ci, "ci")
+  .mi_check_share(level, "level")
+  .check_value_size(value_size)
 
   # -- Model info --------------------------------------------------------------
   info <- model_info(fit)
@@ -363,7 +440,8 @@ plot_cfa <- function(fit,
   }
 
   # -- Estimates: only one type (raw or standardized) --------------------------
-  pe <- .complete_estimates(parameter_estimates(fit, standardized = std_type))
+  pe <- .complete_estimates(parameter_estimates(fit, level = level, standardized = std_type))
+  extras <- .value_extras(pe, stars, star_levels, ci)
 
   if (!is.null(given)) {
     given <- .match_layout(given, c(info$latent_variables, info$observed_variables), pe, mi$table)
@@ -502,6 +580,9 @@ plot_cfa <- function(fit,
     ) |>
     tibble::as_tibble()
   edges$title <- .estimate_title(edges, "Coef")
+  # After the common scale, so that one kind of lines does not change the others
+  edges$width[!scale_lines[edges$op] %in% c("both", "width")] <- 2
+  edges$`color.opacity`[!scale_lines[edges$op] %in% c("both", "opacity")] <- 1
 
   # -- Hidden helper edges to keep adjacent indicators aligned -----------------
   hidden <- edges |>
@@ -548,9 +629,16 @@ plot_cfa <- function(fit,
   if (!covariances) edges <- edges[!edges$op %in% "~~", ]
 
   if (nrow(parts) > 0L) {
-    full  <- .add_parts(nodes, edges, parts, coords, info$latent_variables, curve)
+    full  <- .add_parts(nodes, edges, parts, coords, info$latent_variables, curve,
+                        wide = .has_wide_parts(parts, extras), value_size = value_size)
     nodes <- full$nodes
     edges <- full$edges
+  }
+  # The values of residual variances are in their nodes, which have no room for more
+  caption <- NULL
+  if (!is.null(extras)) {
+    edges$label <- .extend_values(edges, extras)
+    caption <- .extras_caption(edges, extras, level)
   }
   # From the default places, like the arcs of the model; they change nothing of the model
   mi_edges <- if (!is.null(mi$lines)) {
@@ -567,10 +655,21 @@ plot_cfa <- function(fit,
     edges$`color.color` <- ifelse(is_path & !is.na(sign), colors[sign], "#000000")
   }
   if (!is.null(mi)) edges <- .mi_add_edges(edges, mi_edges, mi$data$y)
+  if (!is.null(mi) && !is.null(caption)) {
+    mi$data$caption <- paste0(mi$data$caption, "<br>Values of the model: ", caption)
+  }
   if (!is.null(mi$constraints)) {
     equal <- .mi_add_constraints(edges, nodes, mi$constraints, info$group_labels)
     edges <- equal$edges
     mi$data$constraints <- c(list(index = !is.null(mi$lines)), equal$data)
+  }
+
+  # Without these columns, the values have the size 14 of vis.js and the border of .vis_network(). With
+  # two lines, the white border around the text of one line would cover the line above it.
+  if (value_size != 14) edges$`font.size` <- value_size
+  two_lines <- grepl("\n", edges$label, fixed = TRUE)
+  if (value_size != 14 || any(two_lines)) {
+    edges$`font.strokeWidth` <- ifelse(two_lines, 2, 10) * value_size / 14
   }
 
   # -- Nest per-group and prepare panel labels ---------------------------------
@@ -610,7 +709,11 @@ plot_cfa <- function(fit,
   } else {
     widgets <- purrr::pmap(nested[c("nodes","edges","main")], .vis_network, edits = edits)
   }
-  if (!is.null(mi)) widgets <- lapply(widgets, htmlwidgets::onRender, .js_mi(), data = mi$data)
+  if (!is.null(mi)) {
+    widgets <- lapply(widgets, htmlwidgets::onRender, .js_mi(), data = mi$data)
+  } else if (!is.null(caption)) {
+    widgets <- lapply(widgets, htmlwidgets::onRender, .js_caption(), data = list(caption = caption))
+  }
   if (export) {
     data <- list(
       type   = if (is.data.frame(layout)) "table" else layout,
