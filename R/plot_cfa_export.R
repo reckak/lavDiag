@@ -67,7 +67,7 @@
     type  = type,
     nodes = table("nodes", "id", c("x", "y"), needed = c("x", "y")),
     edges = table("edges", "edge", c("curvature", "skew", "label", "angle"), needed = character(),
-                  limits = list(curvature = c(-1, 1), skew = c(-0.5, 0.5), label = c(0, 1)))
+                  limits = list(label = c(0, 1)))
   )
 }
 

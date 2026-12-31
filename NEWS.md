@@ -128,6 +128,8 @@
   significant lines the expected difference. `constraints = FALSE` skips these tests.
 * The text below the diagram explains the lines, the correction for multiple testing and which
   parameters `op` selected.
+* `level` is also the confidence level of the intervals of the model, in the tooltips and, with `ci = TRUE`,
+  on the lines.
 * It accepts all arguments of `plot_cfa()`, whose interface and results do not change. A layout that was
   saved with `export = TRUE` works in both functions.
 
@@ -215,6 +217,19 @@
 * Lines can be edited with the mouse too: drag a value to move it along its line, a line to change its
   curvature or to let it lean to one of its ends, and the loop of a variance to move it around the variable. A double click restores the
   line. The diagram looks the same as before until something is dragged.
+* Curves have no limits: the argument `curvature` takes any number from 0, `curvature` and `skew` of single
+  lines in a list for `layout` any number, and a line can be dragged as far as you like.
+* New arguments `stars` and `ci`. `TRUE` adds stars for the significance and the confidence interval to
+  the values of loadings, weights, regressions, covariances, loops of variances and intercepts, with an
+  explanation below the diagram. `star_levels` sets the significance levels of the stars, and `level` the
+  confidence level of these intervals and of those in the tooltips. Both also take the operators of the
+  parameters that get them, e.g. `stars = c("=~", "~"), ci = "=~"`.
+* New argument `value_size`: the font size of the values on the lines, e.g. for small windows. In
+  `plot_cfa_mi()` it applies to the values of the added lines too.
+* New argument `scale_lines`. It says whether the width, the opacity, both (as before) or neither shows the
+  size of the estimates, for all lines or by operator, e.g. `c("=~" = "both", "~~" = "none")`.
+* The help page said that the width and opacity of the lines show the standardized estimates. They show the
+  displayed ones, so with `standardized = "none"` they depend on the units of the variables.
 * New argument `export`. `TRUE` adds three buttons for editing the diagram and saving it with all
   changes made with the mouse:
   * *Show grid* turns a grid on and off to which moved variables snap. The grid is not saved.

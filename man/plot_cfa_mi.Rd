@@ -34,8 +34,8 @@ you look at the results.}
 together.}
 
 \item{level}{Number between 0 and 1. \code{1 - level} is the significance level of the opaque lines, and
-\code{level} is the confidence level of the EPC in the tooltips of the added lines. The confidence
-intervals in the tooltips of the model stay at 95\%.}
+\code{level} is the confidence level of all intervals: those of the EPC in the tooltips of the added lines,
+and those of the estimates of the model, in the tooltips and, with \code{ci = TRUE}, on the lines.}
 
 \item{delta}{The smallest misspecification that matters, as a standardized parameter. It is only
 used for the power and the decision in the tooltips. Either a vector with operators as names or
@@ -46,8 +46,10 @@ tests, which can take long, for example with the estimator \code{"PML"}. For a m
 constraints the argument has no effect.}
 
 \item{...}{Arguments of \code{\link[=plot_cfa]{plot_cfa()}}, with their names: \code{standardized}, \code{include_r2}, \code{layout},
-\code{direction}, \code{curvature}, \code{variances}, \code{covariances}, \code{intercepts}, \code{groups}, \code{colors} and
-\code{export}. They have the same defaults and the same meaning as there. \code{curvature} also applies to the
+\code{direction}, \code{curvature}, \code{variances}, \code{covariances}, \code{intercepts}, \code{groups}, \code{colors}, \code{export},
+\code{scale_lines}, \code{stars}, \code{star_levels}, \code{ci} and \code{value_size}. They have the same defaults and the
+same meaning as there. \code{scale_lines}, \code{stars} and \code{ci} (also with operators, e.g. \code{ci = "=~"}) apply only
+to the lines of the model, \code{value_size} to the values of all lines in every view. \code{curvature} also applies to the
 covariances among the added lines. \code{covariances = FALSE} leaves out only those of the model; use
 \code{op} to choose the added lines.}
 }

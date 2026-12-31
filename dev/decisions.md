@@ -1315,7 +1315,8 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
 
 ### 46. `plot_cfa()`: `layout`, `direction` and `curvature`
 
-- **Superseded in part by 51** (the default of `layout` is `"tree"`; the rest is still valid).
+- **Superseded in part by 51** (the default of `layout` is `"tree"`) **and by 78** (`curvature` has no upper
+  limit); the rest is still valid.
 - **Date:** 2026-12-29.
 - **Decision:** three new arguments after the existing ones, so that calls by position keep working:
   - `layout = "auto"` (default), `"tree"`, `"circle"`, or a data frame with `id`, `x`, `y`;
@@ -1522,6 +1523,7 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
 
 ### 55. `plot_cfa()`: `export`, and a list as `layout`
 
+- **Superseded in part by 78** (`curvature` in `edges` has no limits; the rest is still valid).
 - **Date:** 2026-12-29.
 - **Decision:**
   - A new last argument `export = FALSE`. `TRUE` adds the button "R code", which shows the current
@@ -1579,6 +1581,7 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
 
 ### 57. `plot_cfa()`: symmetric arcs, and `skew`
 
+- **Superseded in part by 78** (`skew` has no limits; the rest is still valid).
 - **Date:** 2026-12-29.
 - **Decision:** arcs are symmetric. Dragging a line along its direction lets it lean to one of its ends; the
   list for `layout` has the optional column `skew` for this, from -0.5 to 0.5.
@@ -1681,6 +1684,66 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
 - **Decided by:** the maintainer: the layer with a switch, pale lines with a button that hides them, both
   statistics, and an own function. The details: the implementer.
 - **See also:** entry 69 adds a view of the equality constraints.
+
+### 78. `plot_cfa()`: `scale_lines`, stars and intervals on the lines, `value_size`, curves without limits
+
+- **Date:** 2026-12-31.
+- **Decision:** six new last arguments, which `plot_cfa_mi()` accepts too:
+  - `scale_lines = "both"`, `"width"`, `"opacity"` or `"none"`, for all lines or by operator;
+  - `stars = FALSE` and `star_levels = c(0.05, 0.01, 0.001)`: stars directly after the estimate;
+  - `ci = FALSE`: the confidence interval on a second line below the estimate;
+  - `stars` and `ci` also take operators, independently of each other: `"=~"`, `"<~"`, `"~"`, `"~~"` (covariances
+    and loops of variances) and `"~1"`;
+  - `level = 0.95` for these intervals and all intervals in the tooltips of the model. In `plot_cfa_mi()` it is
+    the existing argument `level`, which now holds for the intervals of the model too;
+  - `value_size = 14`: the font size of all values on lines, also of the added lines of `plot_cfa_mi()`.
+
+  `curvature` and `skew` have no limits any more, neither as arguments, nor in a list for `layout`, nor with
+  the mouse.
+- **Why:** the maintainer asked for a choice of what shows the size of the estimates, for significance and
+  intervals without the mouse, and could not drag a line as far as needed. The values, above all with
+  intervals, were too small in a small window.
+- **Alternatives:** higher limits for the curves. Not chosen: any limit is arbitrary, and a double click restores
+  a line that went too far.
+- **Consequences:**
+  - The diagrams of all calls without the new arguments are the same as before, also saved layouts: the height of
+    a curve has the same formula up to the curvature 1.
+  - In `plot_cfa_mi()` with another `level` than 0.95, the tooltips of the model have other intervals than
+    before.
+  - With `ci = TRUE` the arrows of intercepts can be longer, so that the values have room.
+- **Details of the implementation**, chosen by the implementer:
+  - The scale is computed from all lines before `scale_lines` is applied, so the other lines do not change.
+    A line has the width 2 or the opacity 1 where it is not scaled. The arrows of variances and
+    intercepts, the added lines of `plot_cfa_mi()` and its view *Constraints* are not concerned.
+  - Stars: strictly below the level. The p-values are those of the displayed type of estimates and not
+    corrected for multiple testing, as in the tooltips; the help page says so.
+  - Fixed parameters have no stars and no interval. The circles of residual variances have no room for
+    them. A model without p-values or intervals gives one warning.
+  - A text below the diagram explains stars and brackets. `plot_cfa()` has it only with `stars` or `ci`.
+  - `value_size` is one number for all kinds of lines, in the units of the diagram. 14 is the size that vis.js
+    has used so far. Values above 14 get more room around the variables, but the variables keep their
+    distances, so large intervals of neighboring loadings overlap in the tree downwards or upwards. The
+    numbers in the circles of residual variances are not concerned.
+  - Operators that the diagram does not have are ignored, as in `scale_lines`. The tooltips always show
+    the interval. The text below the diagram explains only what a drawn value can have, the stars also if
+    nothing is significant, and names the kinds if others are left out ("only for loadings (=~)"), because a
+    value without stars would look like one that is not significant.
+  - Beyond 1, the height of the control point is the curvature itself times the distance, which continues
+    the formula of vis.js without a jump.
+  - vis.js finds the wrong border and direction of the arrowhead for curves that cross their own variable.
+    They are corrected only above the former limits, so that no existing diagram changes.
+- **Also corrected:** the help page said that width and opacity show the *standardized* estimate. They have
+  always shown the displayed one. The text was changed, not the computation.
+- **Evidence:** `test-plot_cfa.R` compares values, stars and intervals with `lavaan::parameterEstimates()` and
+  `lavaan::standardizedSolution()`, also by group and for another `level`, and checks the formula of the curves.
+  The data of the widgets of both functions were identical before and after the change in 280 calls, and eight
+  diagrams were the same pixel by pixel in headless Chrome. There, with real mouse input, lines were dragged
+  to curvatures up to 4.3 and skews up to -4.1: they stayed within 11 pixels of the pointer, the arrowheads ended
+  at the border of the variable, and the diagram drawn again from its R code was the same. The scripts are not
+  in the repository. Other browsers and the viewer of RStudio were not tried.
+- **Decided by:** the maintainer (2026-12-31: the arguments, their defaults, among them `value_size` and the operators in `stars` and `ci` after a
+  first look at the result, and curves without limits); the
+  implementer (details).
 
 ## Modification indices
 

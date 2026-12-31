@@ -299,19 +299,24 @@ test_that("the tabs contain the arrows of composites", {
 })
 
 test_that("arcs are symmetric, on the side of their type and higher with more curvature", {
-  arcs <- data.frame(smooth.enabled = TRUE, smooth.type = c("curvedCW", "curvedCCW", "curvedCW"),
-                     smooth.roundness = c(0.35, 0.35, 1))
+  arcs <- data.frame(smooth.enabled = TRUE,
+                     smooth.type = c("curvedCW", "curvedCCW", "curvedCW", "curvedCCW"),
+                     smooth.roundness = c(0.35, 0.35, 1, 3))
   # From left to right; the y axis points down
-  p <- .edge_points(arcs, data.frame(x = rep(0, 3), y = 0), data.frame(x = rep(100, 3), y = 0))
-  p$edge <- rep(1:3, length.out = nrow(p))
-  for (i in 1:3) {
+  p <- .edge_points(arcs, data.frame(x = rep(0, 4), y = 0), data.frame(x = rep(100, 4), y = 0))
+  p$edge <- rep(1:4, length.out = nrow(p))
+  for (i in 1:4) {
     line <- p[p$edge == i, ]
     expect_equal(line$x, 100 - rev(line$x))
     expect_equal(line$y, rev(line$y))
   }
   # The curve reaches half the height of its control point
   middle <- p$y[p$t == 0.5]
-  expect_equal(middle, 100 * c(-1, 1, -1) * c(rep(0.675 * sin(0.35 * pi / 2), 2), 1) / 2)
+  expect_equal(middle, 100 * c(-1, 1, -1, 1) * c(rep(0.675 * sin(0.35 * pi / 2), 2), 1, 3) / 2)
+  # Without a jump at 1, and with an inverse
+  expect_equal(.bend_height(c(1, 1 + 1e-9)), c(1, 1))
+  bends <- c(-2.5, -1, -0.4, 0, 0.7, 1, 1.2)
+  expect_equal(.bend_for(.bend_height(bends)), bends)
 })
 
 test_that("a table sets the coordinates", {
@@ -348,8 +353,8 @@ test_that("a list sets positions, curvatures, places of values and angles of loo
       # A covariance in the order of the model (x1 ~~ x7) and in the other one
       edge = c("x7~~x1", "ageyr ~~ x2", "speed ~ visual", "visual =~ x2", "x1 ~1", "x1 ~~ x1",
                "visual ~~ visual"),
-      curvature = c(0.5, NA, 0.4, NA, -0.2, 0.3, NA),
-      skew = c(0.1, NA, -0.2, NA, NA, 0.25, NA),
+      curvature = c(0.5, NA, 0.4, NA, -0.2, -3, NA),
+      skew = c(0.1, NA, -0.2, NA, NA, 1.5, NA),
       label = c(0.2, 0.3, NA, 0.7, NA, NA, NA),
       angle = c(NA, NA, NA, NA, NA, NA, 90)
     )
@@ -376,7 +381,7 @@ test_that("a list sets positions, curvatures, places of values and angles of loo
   expect_equal(edits[["visual ~ speed"]][c("curvature", "skew")], list(curvature = 0.4, skew = -0.2))
   expect_equal(edits[["visual =~ x2"]]$label, 0.7)
   expect_equal(edits[["x1 ~1 x1"]]$curvature, -0.2)
-  expect_equal(edits[["x1 residual x1"]][c("curvature", "skew")], list(curvature = 0.3, skew = 0.25))
+  expect_equal(edits[["x1 residual x1"]][c("curvature", "skew")], list(curvature = -3, skew = 1.5))
   expect_equal(sin(edits[["visual ~~ visual"]]$angle), 1)
   # The edges keep their defaults in the data, which a double click restores
   expect_equal(pc_edges(w), pc_edges(pc_plot("sem", variances = "nodes", intercepts = TRUE)))
@@ -407,8 +412,8 @@ test_that("a list can be incomplete, and unknown names are left out with a warni
   expect_error(plot_cfa(fit, layout = list(type = "star")), "layout$type", fixed = TRUE)
   expect_error(plot_cfa(fit, layout = list(nodes = xy[c("id", "x")])), "Missing: y")
   expect_error(plot_cfa(fit, layout = edge(edge = "F2 =~ c1", bend = 1)), "Unknown: bend")
-  expect_error(plot_cfa(fit, layout = edge(edge = "F2 =~ c1", curvature = 2)), "from -1 to 1")
-  expect_error(plot_cfa(fit, layout = edge(edge = "F2 =~ c1", skew = 1)), "from -0.5 to 0.5")
+  expect_error(plot_cfa(fit, layout = edge(edge = "F2 =~ c1", curvature = Inf)), "finite numbers.")
+  expect_error(plot_cfa(fit, layout = edge(edge = "F2 =~ c1", label = 2)), "from 0 to 1")
   expect_error(plot_cfa(fit, layout = edge(edge = "F2 =~ c1", label = "a")), "must contain numbers")
   expect_error(plot_cfa(fit, layout = edge(edge = c("F2 =~ c1", "F2=~c1"), label = 0.2)),
                "more than one row for: F2=~c1")
@@ -444,8 +449,8 @@ test_that("invalid arguments are errors", {
   expect_error(plot_cfa(fit, layout = "tree", direction = "sideways"), "should be one of")
   expect_warning(plot_cfa(fit, layout = "circle", direction = "up"), "`direction` is ignored")
   expect_warning(plot_cfa(pc_fit("path"), direction = "up"), "`direction` is ignored")
-  for (bad in list(1.2, -0.1, NA_real_)) {
-    expect_error(plot_cfa(fit, curvature = bad), "between 0")
+  for (bad in list(Inf, -0.1, NA_real_)) {
+    expect_error(plot_cfa(fit, curvature = bad), "positive finite number")
   }
   for (bad in list("0.3", c(0.1, 0.2), numeric())) {
     expect_error(plot_cfa(fit, curvature = bad), "one number")
@@ -462,6 +467,23 @@ test_that("invalid arguments are errors", {
   }
   expect_error(plot_cfa(fit, colors = c("red", "reddd")), "reddd")
   expect_error(plot_cfa(fit, export = NA), "`export` must be TRUE or FALSE")
+  for (bad in list("all", c("both", "none"), character(), TRUE, c("~~" = NA))) {
+    expect_error(plot_cfa(fit, scale_lines = bad), "`scale_lines` must be")
+  }
+  for (bad in list(c("~1" = "none"), c("~" = "none", "~" = "width"), c("~" = "none", "width"))) {
+    expect_error(plot_cfa(fit, scale_lines = bad), "names of `scale_lines`")
+  }
+  for (bad in list(0, 1, c(0.05, 0.05), c(0.05, NA), numeric(), "0.05")) {
+    expect_error(plot_cfa(fit, star_levels = bad), "`star_levels` must be")
+  }
+  for (bad in list(NA, character(), c("=~", "|"), c("=~", NA), 1, c(TRUE, FALSE))) {
+    expect_error(plot_cfa(fit, ci = bad), "`ci` must be .*\"~~\"")
+  }
+  expect_error(plot_cfa(fit, stars = "yes"), "`stars` must be .*\"~~\"")
+  expect_error(plot_cfa(fit, level = 95), "`level` must be one number")
+  for (bad in list(0, Inf, NA_real_, c(10, 12), "14")) {
+    expect_error(plot_cfa(fit, value_size = bad), "`value_size` must be")
+  }
 })
 
 test_that("a factor without indicators and circular loadings do not break the rows", {
@@ -696,6 +718,159 @@ test_that("colors show the sign of loadings, weights, regressions and covariance
   expect_identical(.check_colors(named), c(positive = "#36648B", negative = "#FF0000"))
   # The default changes nothing in the data of the diagram
   expect_false("color.color" %in% names(pc_edges(pc_plot("cfa"))))
+})
+
+test_that("scale_lines turns off width or opacity of one kind of lines and changes no other", {
+  skip_on_cran()
+  line <- function(...) {
+    e <- pc_edges(pc_plot("sem", variances = "loops", intercepts = TRUE, ...))
+    list(op = ifelse(e$from == e$to, "loop", e$op), width = e$width, opacity = e$color.opacity)
+  }
+  all <- line()
+  one <- line(scale_lines = c("~~" = "none", "~" = "width"))
+  expect_identical(one$width, ifelse(all$op == "~~", 2, all$width))
+  expect_identical(one$opacity, ifelse(all$op %in% c("~~", "~"), 1, all$opacity))
+  scaled <- all$op %in% c("=~", "~", "~~")
+  one <- line(scale_lines = "opacity")
+  expect_identical(one$width, ifelse(scaled, 2, all$width))
+  expect_identical(one$opacity, all$opacity)
+})
+
+test_that("value_size is the font size of all values, and the default adds nothing", {
+  skip_on_cran()
+  before <- pc_plot("sem", variances = "nodes", intercepts = TRUE)
+  expect_false(any(startsWith(names(pc_edges(before)), "font")))
+  w <- pc_plot("sem", variances = "nodes", intercepts = TRUE, value_size = 21)
+  e <- pc_edges(w)
+  expect_identical(unique(e$font.size), 21)
+  # The white border grows too; it is thinner around two lines
+  expect_equal(unique(e$font.strokeWidth), 15)
+  e <- pc_edges(pc_plot("sem", ci = TRUE, value_size = 7))
+  expect_equal(e$font.strokeWidth, ifelse(grepl("\n", e$label), 1, 5))
+  # The variables stay and the numbers in the circles keep their size; intercepts are further away
+  n0 <- pc_nodes(before)
+  n  <- pc_nodes(w)
+  own <- is.na(n0$attached_to)
+  expect_identical(n[own, ], n0[own, ])
+  expect_identical(n$font.size, n0$font.size)
+  far <- function(n) abs(n["intercept:x3", "y"] - n["x3", "y"])
+  expect_gt(far(n), far(n0))
+})
+
+# Values that the lines should have, from a table of lavaan, with the names "from op to". Only free
+# parameters have a standard error above 0.
+pc_values <- function(tab, levels = c(0.05, 0.01, 0.001)) {
+  if (!is.null(tab$est.std)) tab$est <- tab$est.std
+  number <- function(x) sub("-", "\u2013", sprintf("%.2f", x))
+  tab <- tab[tab$op %in% c("=~", "~", "~~"), ]
+  tested <- !is.na(tab$se) & tab$se > 0
+  stars <- vapply(tab$pvalue, function(p) strrep("*", sum(p < levels, na.rm = TRUE)), "")
+  out <- paste0(number(tab$est), stars, ifelse(
+    tested, paste0("\n[", number(tab$ci.lower), ", ", number(tab$ci.upper), "]"), ""
+  ))
+  turned <- tab$op == "~"
+  stats::setNames(out, paste(ifelse(turned, tab$rhs, tab$lhs), tab$op, ifelse(turned, tab$lhs, tab$rhs)))
+}
+
+test_that("stars and intervals are those of lavaan for the displayed estimates", {
+  fit <- pc_fit("sem")
+  w <- pc_plot("sem", stars = TRUE, ci = TRUE, variances = "loops", intercepts = TRUE)
+  e <- pc_edges(w)
+  ref <- pc_values(lavaan::parameterEstimates(fit))
+  lines <- e[e$op != "~1", ]
+  expect_identical(lines$label, unname(ref[rownames(lines)]))
+  # A fixed loading has only its value; stars of several levels
+  expect_identical(e["visual =~ x1", "label"], "1.00")
+  stars <- nchar(gsub("[^*]", "", lines$label))
+  expect_true(all(c(0, 3) %in% stars))
+  expect_match(e$label[e$op == "~1"], "^[^\n]+\\*{3}\n\\[.+, .+\\]$")
+  hook <- w[[1]]$jsHooks$render[[4]]
+  expect_identical(c(hook$code), .js_caption())
+  expect_identical(hook$data$caption, paste0(
+    "* <i>p</i> &lt; 0.05, ** <i>p</i> &lt; 0.01, *** <i>p</i> &lt; 0.001. Brackets: 95% confidence interval"
+  ))
+
+  skip_on_cran()
+  # Another level and other stars, in any order; standardized, where the marker has a test
+  w <- pc_plot("sem", standardized = "std.all", stars = TRUE, ci = TRUE, level = 0.8,
+               star_levels = c(1e-5, 0.3), variances = "nodes")
+  e <- pc_edges(w)
+  tab <- lavaan::standardizedSolution(fit, level = 0.8)
+  ref <- pc_values(tab, c(0.3, 1e-5))
+  paths <- rownames(e)[e$op %in% c("=~", "~")]
+  expect_identical(e[paths, "label"], unname(ref[paths]))
+  expect_match(w[[1]]$jsHooks$render[[4]]$data$caption,
+               "^\\* <i>p</i> &lt; 0.3, \\*\\* <i>p</i> &lt; 0.00001. Brackets: 80% confidence interval$")
+  # The circles have only the value; the level holds for the tooltips of nodes and lines
+  n <- pc_nodes(w)
+  expect_no_match(n$label[n$attached_to %in% "x1"], "[*[]")
+  v <- tab[tab$lhs == "x1" & tab$rhs == "x1", ]
+  expect_match(n["x1", "title"], .ci(v$est.std, v$ci.lower, v$ci.upper), fixed = TRUE)
+  l <- tab[tab$lhs == "visual" & tab$rhs == "x2", ]
+  expect_match(e["visual =~ x2", "title"], .ci(l$est.std, l$ci.lower, l$ci.upper), fixed = TRUE)
+})
+
+test_that("stars and intervals can be limited to some operators", {
+  skip_on_cran()
+  parts <- function(...) pc_plot("sem", variances = "loops", intercepts = TRUE, ...)
+  caption <- function(w) w[[1]]$jsHooks$render[[4]]$data$caption
+  none <- pc_edges(parts())
+  all  <- pc_edges(parts(stars = TRUE, ci = TRUE))
+  w <- parts(stars = c("~~", "~1", "~~"), ci = c("=~", "<~"))
+  e <- pc_edges(w)
+  # The values with everything are those of lavaan (test above): the first or the second line of them
+  expect_identical(e$label, ifelse(
+    e$op == "=~", gsub("*", "", all$label, fixed = TRUE),
+    ifelse(e$op == "~", none$label, sub("\n.*", "", all$label))
+  ))
+  expect_identical(e$title, all$title)
+  expect_equal(e$font.strokeWidth, ifelse(grepl("\n", e$label), 2, 10))
+  expect_match(caption(w), fixed = TRUE, paste0(
+    "0.001, only for variances and covariances (~~) and intercepts (~1). ",
+    "Brackets: 95% confidence interval, only for loadings (=~)"
+  ))
+  # Loops and intercepts without intervals stay where they are, others get more room
+  expect_identical(pc_nodes(w), pc_nodes(parts()))
+  expect_false(identical(pc_nodes(parts(ci = "~1")), pc_nodes(parts())))
+  # A kind that the diagram does not have changes nothing, without a warning
+  expect_no_warning(w <- parts(stars = "<~", ci = "<~"))
+  expect_identical(w[[1]]$x, parts()[[1]]$x)
+  expect_length(w[[1]]$jsHooks$render, 3)
+  # Stars are explained also if there are none
+  w <- parts(stars = "~", star_levels = 1e-8)
+  expect_false(any(grepl("*", pc_edges(w)$label, fixed = TRUE)))
+  expect_match(caption(w), "^\\* <i>p</i> &lt; 0.00000001, only for regressions \\(~\\)$")
+  # Without loops and intercepts, "~~" are covariances. Nothing is added if no kind is left out
+  w <- pc_plot("sem", stars = c("=~", "~~", "~1"), ci = c("=~", "~", "~~"))
+  expect_match(caption(w), "0.001, only for loadings (=~) and covariances (~~). Brackets", fixed = TRUE)
+  expect_match(caption(w), "interval$")
+  w <- suppressWarnings(pc_plot("composite", ci = c("<~", "~", "=~")))
+  expect_match(caption(w), "interval$")
+  w <- suppressWarnings(pc_plot("composite", ci = "<~", covariances = FALSE, variances = "loops"))
+  expect_match(caption(w), "only for weights (&lt;~)", fixed = TRUE)
+})
+
+test_that("each group has its own stars and intervals, separately and in tabs", {
+  skip_on_cran()
+  ref <- lavaan::parameterEstimates(pc_fit("groups"))
+  sep <- pc_plot("groups", ci = TRUE, stars = TRUE)
+  tabs <- pc_plot("groups", ci = TRUE, stars = TRUE, groups = "tabs", export = TRUE)
+  for (g in 1:2) {
+    e <- pc_edges(sep[g])
+    expect_identical(e$label, unname(pc_values(ref[ref$group == g, ])[rownames(e)]))
+    expect_identical(pc_tabs(tabs)[[g]]$edges$label, as.data.frame(sep[[g]]$x$edges)$label)
+  }
+  # After the tabs and before the buttons, which it leaves where they are
+  code <- vapply(tabs[[1]]$jsHooks$render, function(h) c(h$code), "")
+  expect_identical(code[4:6], c(.js_tabs(), .js_caption(), .js_svg()))
+})
+
+test_that("one warning says that a model has no p-values or intervals", {
+  skip_on_cran()
+  warned <- capture_warnings(w <- plot_cfa(pc_fit("no_se"), stars = TRUE, ci = TRUE))
+  expect_match(warned, "no p-values and no confidence intervals")
+  expect_length(warned, 1)
+  expect_identical(w, plot_cfa(pc_fit("no_se")), ignore_attr = TRUE)
 })
 
 test_that("attached nodes in the tree are on the free side and do not overlap", {

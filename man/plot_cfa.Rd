@@ -16,7 +16,13 @@ plot_cfa(
   intercepts = FALSE,
   groups = "separate",
   colors = c("black", "black"),
-  export = FALSE
+  export = FALSE,
+  scale_lines = "both",
+  stars = FALSE,
+  star_levels = c(0.05, 0.01, 0.001),
+  ci = FALSE,
+  level = 0.95,
+  value_size = 14
 )
 }
 \arguments{
@@ -37,7 +43,7 @@ given and the model has no latent variables, \code{"auto"} is used. See \emph{La
 \item{direction}{Direction from the factors to the items in the tree: \code{"down"} (default),
 \code{"up"}, \code{"right"} or \code{"left"}. Ignored with a warning in the other layouts.}
 
-\item{curvature}{Curvature of the covariances, from 0 (straight line) to 1: \code{NULL} (default),
+\item{curvature}{Curvature of the covariances, 0 (straight line) or larger: \code{NULL} (default),
 one number for all covariances, or a named vector with \code{factors} and/or \code{residuals}, e.g.
 \code{c(factors = 0.5, residuals = 0.2)}. See \emph{Curvature}.}
 
@@ -60,6 +66,28 @@ transparency is ignored, because it shows the size of the estimate. Default
 
 \item{export}{Logical; add buttons that show a grid and save the diagram, with all changes made
 with the mouse, as an SVG file and its layout as R code? Default \code{FALSE}. See \emph{Saving an edited diagram}.}
+
+\item{scale_lines}{How the lines show the size of the estimates: \code{"both"} (default, width and opacity),
+\code{"width"}, \code{"opacity"} or \code{"none"}. One value for all lines, or a vector with the operators \code{"=~"},
+\code{"~"}, \code{"~~"} and \code{"<~"} as names, e.g. \code{c("=~" = "both", "~~" = "none")}; operators that are not
+named keep \code{"both"}. See \emph{Size of the estimates}.}
+
+\item{stars}{Mark significant estimates with stars after the value? \code{FALSE} (default), \code{TRUE} for all
+values on lines, or the operators of the parameters that get stars: \code{"=~"} (loadings), \code{"<~"} (weights of
+composites), \code{"~"} (regressions), \code{"~~"} (covariances and loops of variances) and \code{"~1"} (intercepts).
+Operators that the diagram does not have are ignored. See \emph{Stars and confidence intervals}.}
+
+\item{star_levels}{Significance levels of the stars, different numbers between 0 and 1. An estimate
+gets one star for each level that its p-value is below. Default \code{c(0.05, 0.01, 0.001)}.}
+
+\item{ci}{Show the confidence intervals below the values? \code{FALSE} (default), \code{TRUE}, or a vector of
+operators as in \code{stars}, e.g. \code{"=~"} for the loadings only.}
+
+\item{level}{Confidence level of the intervals, on the lines and in the tooltips. Default \code{0.95}.}
+
+\item{value_size}{Font size of the values on lines, loops and arrows of intercepts, a positive number.
+Default \code{14}; the names of observed variables have the size 30. It grows and shrinks with the
+diagram. The numbers in the circles of residual variances do not change.}
 }
 \value{
 A list of \pkg{visNetwork} \code{htmlwidget}s:
@@ -85,8 +113,8 @@ returned.
 The diagram visualizes all latent and observed variables and connects them
 according to the fitted model. Arrows point from factors to their indicators,
 from the indicators of a composite (formative factor, \code{<~}) to the composite,
-and from predictors to outcomes. Edge thickness and opacity are scaled by the
-squared standardized estimate. Tooltips on edges display parameter estimates,
+and from predictors to outcomes. Edge thickness and opacity show the size of the
+displayed estimate, see \emph{Size of the estimates}. Tooltips on edges display parameter estimates,
 confidence intervals, and significance tests. Tooltips on nodes summarize
 residual variances, intercepts, thresholds (if categorical), and optionally
 \eqn{R^2} values. Confidence intervals, standard errors and tests are left out where
@@ -155,7 +183,8 @@ moved snaps to its lines, which are 25 units apart, every fourth one darker. Sel
 keep their distances when they are moved together. The grid is not saved.
 
 \emph{SVG} saves the diagram as a vector graphic, e.g. for an article. The file contains the complete
-diagram as it is shown, with all changes made with the mouse, at any zoom, but without the heading.
+diagram as it is shown, with all changes made with the mouse, at any zoom, but without the heading
+and the text below.
 With tabs, it is the group that is shown. Text stays text, so it can be edited, e.g. in Inkscape;
 it is set in Arial or a similar font. If the viewer of your editor does not save files, open the
 diagram in a web browser.
@@ -171,10 +200,13 @@ contains all variables. Without it, the default layout is used.
 \item \code{edges}: a data frame with \code{edge}, the parameter in the syntax of lavaan (\code{"f =~ x1"},
 \code{"y ~ x"}, \code{"x1 ~~ x2"}), and any of these columns, where \code{NA} stands for the default:
 \itemize{
-\item \code{curvature}, from -1 to 1. Seen from the start of the line, positive values bend it to the
-left. A covariance starts at the variable that is named first.
-\item \code{skew}, from -0.5 (the curve leans to the start of the line) to 0.5 (to its end). The
-default 0 is a symmetric curve. Without effect on straight lines.
+\item \code{curvature}, 0 for a straight line. Seen from the start of the line, positive values bend it to
+the left and negative ones to the right. A covariance starts at the variable that is named first.
+There is no limit: at 1, the arc is half as high as the distance between the variables, at 3 one
+and a half times as high.
+\item \code{skew}: negative values let the curve lean to the start of the line, positive ones to its end. At
+-0.5 and 0.5, the curve is pulled to the place above the start or the end, further out beyond it.
+The default 0 is a symmetric curve. Without effect on straight lines.
 \item \code{label}, the position of the value on the visible part of the line, from 0 (start) to 1
 (end). The default 0.5 is its middle.
 \item \code{angle} of the loop of a variance (\code{"x1 ~~ x1"}) in degrees: 0 is right of the variable, 90
@@ -186,6 +218,42 @@ The list can be written or changed by hand, and used for a similar model: names 
 does not have are ignored with a warning.
 }
 
+\section{Size of the estimates}{
+
+The width and the opacity of loadings, weights, regressions and covariances grow with the square of
+the displayed estimate, from the smallest to the largest one of the diagram. With
+\code{standardized = "std.all"}, a wide line is a strong relationship. Raw estimates
+(\code{standardized = "none"}) depend on the units of the variables, and so do the widths: a wide line
+can simply mean that a variable is measured in small units.
+
+\code{scale_lines} turns this off for the width, the opacity or both, for all lines or by operator. Lines
+without a scaled width have the width 2, those without a scaled opacity are opaque. The other lines
+do not change.
+}
+
+\section{Stars and confidence intervals}{
+
+With \code{stars} and \code{ci}, the values on the lines, loops and arrows of intercepts also show the
+significance and the confidence interval of the estimate, e.g. \verb{0.55***} with \verb{[0.41, 0.69]} below it.
+A text below the diagram explains both. They belong to the displayed estimates: with
+\code{standardized}, the p-values and intervals are those of the standardized estimates. The p-values are not
+corrected for multiple testing.
+
+Both can be limited to some kinds of parameters, e.g. \verb{stars = c("=~", "~"), ci = "=~"}. A value of
+another kind then has no stars, however small its p-value is. The text below the
+diagram then names the kinds that have them. The tooltips do not depend on this choice.
+
+Fixed parameters have neither stars nor an interval. The circles of residual variances
+(\code{variances = "nodes"}) have no room for them; their tooltips show the interval and the p-value.
+Intervals need space, so \code{layout = "tree"} suits them better than \code{"auto"}, and arrows of intercepts can
+be longer than without them. Values that overlap can be moved with the mouse.
+
+If the values are too small to read, for example in a small window, use a larger \code{value_size}. The
+variables keep their distances, so large values can overlap. With intervals, this happens between
+neighboring loadings of the tree as soon as the values are larger than the default; \code{direction = "right"}
+has room for them. The numbers in the circles of residual variances keep their size.
+}
+
 \section{Curvature}{
 
 In the tree, covariances and regressions between variables of the same row are arcs with the
@@ -194,7 +262,8 @@ In the other layouts, covariances are slightly curved if \code{curvature} is \co
 
 \code{curvature} sets the arcs of the covariances: \code{factors} those between two latent variables,
 \code{residuals} all others (including those of observed predictors). A component that is not
-given keeps its default. Covariances between variables of different rows of the tree, and all
+given keeps its default. At 1, an arc is half as high as the distance between its ends, and there
+is no upper limit. Covariances between variables of different rows of the tree, and all
 covariances in the other layouts, are bent away from the center of the graph. Loadings and
 regressions are never changed. With 0, a line in the tree can run behind the variables
 between its ends.
@@ -259,6 +328,11 @@ plot_cfa(fit, standardized = "std.all", layout = "auto")
 
 # Colors for positive and negative values
 plot_cfa(fit, standardized = "std.all", colors = c("steelblue4", "firebrick"))
+
+# Stars and 90\% confidence intervals in a larger font; only the loadings show their size by width
+# and opacity
+plot_cfa(fit, standardized = "std.all", stars = TRUE, ci = TRUE, level = 0.9, value_size = 18,
+         direction = "right", scale_lines = c("~~" = "none"))
 
 # Move variables and lines with the mouse, then save the diagram with the button "SVG", or its
 # layout with the button "R code"
