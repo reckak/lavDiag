@@ -112,9 +112,9 @@
 #' - `at(edge, side)`: the fixed place of an end (`side` is `from` or `to`), or null for the way of vis.js;
 #'   `point()` is the same for an edge that is not drawn.
 #' - `followsBend(edge)`: does the default place of an end depend on the direction in which the arc is bent?
-#' - `angleAt(node, point, near, step)`: the angle of the place on the border closest to a point, with a stop in the
-#'   middle of the sides. With `step`, the distance of the lines of a grid, it is the closest place where the border
-#'   crosses one of them, or the middle of a side if it is near.
+#' - `angleAt(node, point, near, step)`: the angle of the place on the border closest to a point, with a stop
+#'   every 45 degrees: the middles of the sides and the corners. With `step`, the distance of the lines of a grid, it is
+#'   the closest place where the border crosses one of them, or a stop if it is near.
 #' - `inward(node, point)`: the direction from a point of the border into the node.
 #' @noRd
 #' @keywords internal
@@ -245,18 +245,20 @@
       } else if (isBox) {
         v = v < 0 ? -1 : 1;
       }
-      var angle = Math.atan2(v, u) * 180 / Math.PI, side = Math.round(angle / 90) * 90,
-          here = pointOf(node, angle), middle = pointOf(node, side),
-          // Half the side, or for round nodes the smaller radius
-          half = !isBox ? Math.min(a, b) : side % 180 === 0 ? b : a;
-      // On small nodes, the stop leaves room for other places
-      if (Math.hypot(here.x - middle.x, here.y - middle.y) < Math.min(near, 0.4 * half)) return round(side);
+      var angle = Math.atan2(v, u) * 180 / Math.PI, before = Math.floor(angle / 45) * 45,
+          here = pointOf(node, angle), first = pointOf(node, before), second = pointOf(node, before + 45),
+          // Half of the way between two stops is always free, also on small nodes
+          reach = Math.min(near, Math.hypot(first.x - second.x, first.y - second.y) / 4);
+      if (Math.hypot(here.x - first.x, here.y - first.y) < reach) return round(before);
+      if (Math.hypot(here.x - second.x, here.y - second.y) < reach) return round(before + 45);
       var crossing = step ? crossingAt(node, here, step) : null;
       return round(crossing === null ? angle : crossing);
     }
     function inward(node, p) {
       var u = (p.x - node.x) / node.shape.width, v = (p.y - node.y) / node.shape.height;
       if (node.options.shape === 'box') {
+        // At a corner, along the diagonal
+        if (Math.abs(Math.abs(u) - Math.abs(v)) < 0.005) return Math.atan2(-Math.sign(v), -Math.sign(u));
         return Math.abs(u) > Math.abs(v) ? Math.atan2(0, -u) : Math.atan2(-v, 0);
       }
       return Math.atan2(-v / node.shape.height, -u / node.shape.width);

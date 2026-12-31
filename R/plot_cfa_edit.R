@@ -15,7 +15,8 @@
 
 #' JavaScript for editing the edges with the mouse
 #'
-#' - Dragging the value of an edge moves it along the edge.
+#' - Dragging the value of an edge moves it along the edge, with stops at 0.1, 0.25, 0.5, 0.75 and 0.9 of the visible
+#'   line.
 #' - Dragging the line across its direction changes its curvature, and along its direction its skew,
 #'   i.e. to which end the curve leans. A click selects an edge, which then has a handle
 #'   for the same purpose, because the value can cover most of a short line.
@@ -82,7 +83,7 @@
         findPlaces = (", .js_value_places(), ")(net, {
           lineOf: visibleOf, pointAt: pointAt, middleOf: loopValueAt, hiddenByNodes: hiddenByNodes,
           startOf: labelAt,
-          isPlaced: function(edge) { return (edits[edge.lavDiagKey] || {}).label !== undefined; }
+          isPlaced: isPlaced
         }), isStale = true, late = [], lastEdge = null;
     net.lavDiagEdits = edits;
     net.lavDiagGridStep = 25;
@@ -200,7 +201,9 @@
     function correctEnd(edge, position, arrow) {
       var type = edge.edgeType, p = type[position], end = position === 'from' ? 0 : 1, base = null;
       if (type.options.smooth.enabled) {
-        base = leave(curveOf(type), end, 1 - end, function(q) { return Math.hypot(q.x - p.x, q.y - p.y) < arrow.length; });
+        base = leave(curveOf(type), end, 1 - end, function(q) {
+          return Math.hypot(q.x - p.x, q.y - p.y) < arrow.length;
+        });
       }
       if (base !== null) {
         base = type.getPoint(base);
@@ -401,6 +404,7 @@
 
     // Position of the value: 0 = start of the visible line, 1 = end. The default is the middle, or
     // the column `label_at` of the edges (.mi_edges()), or another place if the value would cover others there
+    function isPlaced(edge) { return (edits[edge.lavDiagKey] || {}).label !== undefined; }
     function labelAt(edge) {
       var edit = edits[edge.lavDiagKey];
       return edit && edit.label !== undefined ? edit.label :
@@ -461,13 +465,21 @@
         if (isLoop(edge)) return drawLoopValue(edge, drawLabel, arguments);
         if (!edge.options.label) return drawLabel.apply(edge, arguments);
         var place = pointAt(visibleOf(edge), labelAt(edge));
-        if (isOnNode(edge, place)) drawValue(arguments, place); else waiting = arguments;
+        // Behind a node that it touches, so that it hides no name. One that the user has put beside a node stays readable
+        if (isOnNode(edge, place) && (!isPlaced(edge) || net.body.nodeIndices.some(function(id) {
+          return isInside(net.body.nodes[id], place);
+        }))) {
+          drawValue(arguments, place);
+        } else {
+          waiting = arguments;
+        }
       };
       edge.drawArrows = function() {
         drawArrows.apply(edge, arguments);
-        if (waiting && edge.lavDiagShare === undefined) drawWaiting();
+        if (waiting && edge.lavDiagShare === undefined && !isPlaced(edge)) drawWaiting();
         if (waiting) late.push(drawWaiting);
-        // Values that have moved are above the arrowheads of all lines, which would hide their digits
+        // Values that have moved or were placed by the user are above the arrowheads of all lines, which would hide
+        // their digits
         if (edge === lastEdge) late.splice(0).forEach(function(draw) { draw(); });
       };
       function drawWaiting() {
@@ -611,10 +623,19 @@
       return {x: m.x + nx * out, y: m.y + ny * out, radius: radius};
     }
 
+    // Is a point on the value of an edge and closer to its middle than to the handle at an end? A value can be so
+    // close to the end that the handle would leave nothing of it to drag
+    function isOnValue(edge, side, point) {
+      if (!edge.labelModule.visible() || isInside(edge[side], point)) return false;
+      var box = edge.labelModule.getSize(), end = endAt(edge, side),
+          dx = Math.abs(point.x - box.left - box.width / 2), dy = Math.abs(point.y - box.top - box.height / 2);
+      return dx < box.width / 2 && dy < box.height / 2 &&
+        Math.hypot(dx, dy) < Math.hypot(point.x - end.x, point.y - end.y);
+    }
     // What is under the pointer: {edge, part}
     function pick(point) {
       var edge = edgeOf(selected), part = handleAt(edge, point), found;
-      if (part) return {edge: edge, part: part};
+      if (part) return {edge: edge, part: isEnd(part) && isOnValue(edge, part, point) ? 'label' : part};
       var node = net.lavDiagNodeAt(point), scale = net.getScale();
       // Arrowheads end so close to the border that the pointer is easily inside
       if (node) return endOf(node, point, Math.min(4 / scale, node.shape.width / 6, node.shape.height / 6));
@@ -840,10 +861,13 @@
             angles = start.angles[edge.from.options.shape === 'circle' ? 'circle' : 'box'];
         change(edge, {angle: angles[(step % 72 + 72) % 72]});
       } else if (drag.part === 'label') {
+        // Half of the way between two stops is always free, also on short lines
         var line = visibleOf(edge), at = clamp(shareAt(line, point) + drag.offset, 0.05, 0.95),
-            p = pointAt(line, at), m = pointAt(line, 0.5);
-        change(edge, {label: Math.hypot(p.x - m.x, p.y - m.y) < near ? 0.5 :
-                               round(hasGrid ? shareOnGrid(line, at) : at)});
+            gap = at < 0.25 || at > 0.75 ? 0.15 : 0.25,
+            stop = [0.1, 0.25, 0.5, 0.75, 0.9].find(function(share) {
+              return Math.abs(at - share) * line.total < Math.min(near, gap * line.total / 4);
+            });
+        change(edge, {label: stop || round(hasGrid ? shareOnGrid(line, at) : at)});
       } else if (isEnd(drag.part)) {
         var edit = Object.assign({}, drag.form);
         edit[drag.part + '_angle'] =

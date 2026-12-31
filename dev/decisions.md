@@ -1615,7 +1615,8 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
 ### 58b. `plot_cfa()`: values at the middle of the visible line, frame, Shift for several nodes, grid
 
 - **Superseded in part by 93** (the button for the grid is there by default; lines, their ends and values snap to the grid
-  too, not only nodes; values that overlap are not in the middle of their line); the rest is still valid.
+  too, not only nodes; values that overlap are not in the middle of their line; a dragged value has five stops, and beside a
+  node it is drawn above it); the rest is still valid.
 - **Date:** 2026-12-29.
 - **Decision:**
   - The value of a line is at the middle of what can be seen of it, from border to border including the
@@ -1813,7 +1814,7 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
 - **Decision:**
   - In trees to the right or left, the arrows of loadings end in the middle of the left or right side of the boxes, also
     those of the added loadings of `plot_cfa_mi()`. Trees down and up and all other layouts do not change. (Superseded in
-    part by entry 93: arcs within a column have such ends too.)
+    part by entry 93: arcs within a column have such ends too, and dragged ends have eight stops, not four.)
   - The start and the end of every line between two nodes can be dragged along the border of the node, with a stop in
     the middle of the sides. A selected line has a handle at both ends, which comes first where several lines end. A
     double click restores the default.
@@ -1874,6 +1875,9 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
   - In both functions, values that overlap move apart along their lines. All others stay in the middle of their line (or
     at 0.7, entry 60), and so do those that the user placed.
   - While the grid is shown, lines, their ends and values snap to it as well as nodes.
+  - A dragged end of a line has stops every 45 degrees, in boxes in the middles of the sides and at the corners. This
+    changes entry 88, which had only the four middles. A dragged value has stops at 0.1, 0.25, 0.5, 0.75 and 0.9 of the
+    visible line, not only in the middle.
   - In trees to the right or left, arcs between boxes of the same column (covariances and regressions, of the model and
     of the indices) start and end in the middle of the free side. This changes entry 88. Trees down and up do not change.
 - **Why:** the former switch could only show or hide the model, and the values of lines that are not significant were
@@ -1907,8 +1911,13 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
     the layout is drawn from it.
   - Grid: the middle of a symmetric curve snaps across its direction to the next line; of a leaning curve, the dragged
     point snaps to the next crossing. Ends snap to the crossings of grid and border, values to those of grid and line. The
-    stops without the grid (straight, symmetric, middle of a side or of the line) come first when they are close. A node
+    stops without the grid (straight, symmetric, those of ends and values) come first when they are close. A node
     without a line of the grid across it has free ends. Loops keep their steps. Switching the grid on moves nothing.
+  - Stops of ends and values attract from 6 and 5 pixels on the screen, but at most from a quarter of the way to the next
+    stop, so that places between them can be reached on small nodes and short lines. A value that the user places
+    beside a node is drawn above the node and the arrowheads, so it stays readable; before, it was behind the node
+    (entry 58b). On a selected line it can be dragged even where it lies under the handle of an end. An arrowhead at a corner that
+    would lie on its node points along the diagonal.
   - Ends of arcs: the side is the one to which the arc bulges, also after the user has bent it to the other side. A straight
     line points to the centers. Circles, ellipses and residuals keep the usual end, and so does a box that was moved so
     far that the arc would come from behind it. A place given by the user stays.
@@ -1942,11 +1951,14 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
   different boxes, factors as boxes, regressions, groups, 30 items) and up to three views, all 5076 ends of arcs at boxes were in
   the middle of the outer side, before none. No arc crossed another box (before: 1023 did) or ended in a loop (133), and values
   covered 12 arrowheads instead of 368. Dragged across the column in seven cases, with and without the grid, each arc
-  changed its ends once on each side of the straight line. The scripts are not in the repository. Other browsers and the viewer of RStudio were
+  changed its ends once on each side of the straight line. Stops of ends: all eight and the places between them were
+  reached at boxes of three sizes, circles and ellipses, at the scales 1 and 0.3, except for some that were less than 5
+  pixels apart on the screen; no arrowhead at one of them, or at a corner given in the layout, lay on its node. The five stops of values and the places
+  between them were reached on straight and curved lines from 44 to 1002 pixels. The scripts are not in the repository. Other browsers and the viewer of RStudio were
   not tried.
 - **Decided by:** the maintainer (the controls, the default of `export`, the button and its name; that overlapping
   values move apart, dashed faded lines without scaling, solid covariances, the grid for lines, that arcs leave
-  boxes at one side); the implementer (details).
+  boxes at one side, the stops of ends and values); the implementer (details).
 - **See also:** entries 55, 56, 58b, 60 and 69.
 
 ## Modification indices

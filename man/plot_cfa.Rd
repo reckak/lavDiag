@@ -178,15 +178,16 @@ Shift ends the selection.
 
 What can be dragged is highlighted under the pointer:
 \itemize{
-\item The value of a line moves along the line. Values that would overlap have moved apart already, to the closest free
-place on their lines; the others stay in the middle. They do so again after each change, but never move
-one that you have placed yourself.
+\item The value of a line moves along the line, with stops at 0.1, 0.25, 0.5, 0.75 and 0.9 of its visible part. Values
+that would overlap have moved apart already, to the closest free place on their lines; the others stay in the
+middle. They do so again after each change, but never move one that you have placed yourself.
 \item The line itself changes its curvature. Close to a straight line, it becomes straight. Moved
 along its direction, it leans to one of its ends; close to the middle, it becomes symmetric.
-\item The start or the end of a line moves along the border of its variable, with a stop in the middle of each side.
-This holds for all lines between two variables or their residuals, but not for the short arrows of residuals
-and intercepts. The place stays the same if the variable is moved or gets another size. A straight line runs
-behind the variable if its end is moved to the far side.
+\item The start or the end of a line moves along the border of its variable, with stops in the middle of each
+side and at the corners of a box, and every 45 degrees on circles and ellipses. This holds for all lines between
+two variables or their residuals, but not for the short arrows of residuals and intercepts. The place
+stays the same if the variable is moved or gets another size. A straight line runs behind the variable if its end is
+moved to the far side.
 \item The loop of a variance moves around its variable, in steps of 5 degrees.
 }
 
@@ -214,8 +215,8 @@ While it is shown, what you move snaps to it, and everything else stays:
 \item The middle of a symmetric curve snaps to the next line of the grid, so several arcs can get the same height. If the
 curve leans to one end, the point that you drag snaps to the next crossing of two lines.
 \item The ends of lines snap to the places where the grid crosses the border of the variable, and values to those where
-it crosses their line. The middle of a side, the middle of a line, and straight and symmetric lines are
-still stops too. Loops keep their steps of 5 degrees.
+it crosses their line. The stops without the grid (for ends, values, and straight and symmetric lines) come
+first when they are close. Loops keep their steps of 5 degrees.
 }
 
 The grid is not saved, but the places are.

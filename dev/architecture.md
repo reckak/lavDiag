@@ -1661,7 +1661,9 @@ default.
   touches a text, a place outside 15% to 85% of the line, and arrowheads. If a value still loses text, `makeWay()`
   moves up to two others that are not more important.
 - **Drawing.** vis.js draws the arrowheads after the nodes, edge by edge, and a value follows those of its own edge. Values
-  that have moved are drawn after the last edge (`late`), because dense places are full of arrowheads.
+  that have moved are drawn after the last edge (`late`), because dense places are full of arrowheads, and so are those
+  that the user placed. A value that touches a node is drawn behind it, except one that the user placed and whose middle
+  is outside: at 0.1 or 0.9 of a short line, the node would cut it off.
 
 ### Ends of the lines
 
@@ -1696,7 +1698,13 @@ can also have a fixed place, an angle in degrees in the node scaled to a square 
   `formFrom()` converts curvature and skew to the shorter curve, and `diagonalCross` to a usual curve.
 - **Arrowheads.** `correctEnd()` puts the tip at the place. If the arrowhead would lie on its own node, because the line
   comes from behind it, it points to the border from outside. `.js_fit_arcs()` leaves room for it.
-- **What a drag hits** (`pick()`): the handles of the selected edge, then nodes, then values and lines. Without a selection
+- **Stops of a dragged end** (`angleAt()`): every 45 degrees of the angle, i.e. the middles of the sides and the corners
+  of a box. A stop attracts from 6 pixels, but at most from a quarter of the way to the next one, so that there are free
+  places on small nodes and in a small zoom too. The values have stops at 0.1, 0.25, 0.5, 0.75 and 0.9 of the visible
+  line with the same rule and 5 pixels (`move()` of `.js_edit_edges()`). At a corner, `inward()` is the diagonal. With the
+  grid, the stops come before its crossings.
+- **What a drag hits** (`pick()`): the handles of the selected edge, except where its value is closer than the handle at an
+  end (`isOnValue()`), then nodes, then values and lines. Without a selection
   an end counts within 9 pixels outside its node and 4 inside, less in small nodes, and only if no other line ends
   there and the line is at least 40 pixels long.
 
