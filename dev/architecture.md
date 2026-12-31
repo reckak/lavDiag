@@ -216,7 +216,7 @@ Two patterns recur everywhere:
 | `resid_reference()` | `resid_reference.R` | `resid_reference_helpers.R` (`.hopper_reference()`), `.is_single_group()` | tibble | `test-resid_reference.R`, `test-resid_reference_helpers.R` |
 | `parameter_estimates()` | `parameter_estimates.R` | | data frame in the style of `lavaan::parameterEstimates()` | `test-parameter_estimates.R` |
 | `compare_fit()` | `compare_fit.R` | `compare_fit_helpers.R`, `.assert_lavaan_fit()`, `resid_cor()`, `.resid_cor_table()` | tibble | `test-compare_fit.R` |
-| `plot_cfa()` | `plot_cfa.R` | `parameter_estimates()`, `.fnum()`, `.ci()`, `.rescale()`, `compute_xy.R`, `plot_cfa_helpers.R`, `plot_cfa_attached.R`, `plot_cfa_edit.R`, `plot_cfa_nodes.R`, `plot_cfa_export.R`, `plot_cfa_svg.R`, `plot_cfa_tabs.R`, `.generate_node_labels()`, `.vis_network()` | list of visNetwork widgets, one per group, or one for all groups (`groups = "tabs"`) | `test-plot_cfa.R` |
+| `plot_cfa()` | `plot_cfa.R` | `parameter_estimates()`, `.fnum()`, `.ci()`, `.rescale()`, `compute_xy.R`, `plot_cfa_helpers.R`, `plot_cfa_attached.R`, `plot_cfa_edit.R`, `plot_cfa_ends.R`, `plot_cfa_nodes.R`, `plot_cfa_export.R`, `plot_cfa_svg.R`, `plot_cfa_tabs.R`, `.generate_node_labels()`, `.vis_network()` | list of visNetwork widgets, one per group, or one for all groups (`groups = "tabs"`) | `test-plot_cfa.R` |
 | `plot_cfa_mi()` | `plot_cfa_mi.R` | `modification_indices()`, `.mi_check_rows()`, `.plot_cfa()`, `plot_cfa_mi_helpers.R`, `plot_cfa_mi_constraints.R`, `.ct_tests()`, `.ct_plot_test()`, `.ct_plot_epv()`, `.mi_tooltip()`, `.ct_tooltip()`, `.tooltip_glossary()`, `.plot_significant()`, `.plot_points_caption()` | as `plot_cfa()` | `test-plot_cfa_mi.R` |
 
 Shared internal helpers:
@@ -1535,7 +1535,7 @@ in the diagram" below.
      this one network, never the prototypes of vis.js, so other networks on the page stay as they are.
      It also lets the mouse pass through the box of the tooltip. The effect needs a browser too.
    - `.js_edit_edges()` (`plot_cfa_edit.R`), a second `onRender()` call, lets the user drag values,
-     lines and loops. It replaces the entries of `body.eventListeners` of this network and passes on
+     lines, ends of lines and loops. It replaces the entries of `body.eventListeners` of this network and passes on
      everything that does not start on an edge. `net.lavDiagEdgeAt()` and `net.lavDiagNodeAt()` of
      `.js_edge_tooltips()` say what is under the pointer.
      - Curvature and angle are written to the data of the edge, in the form of `.set_curvature()` and
@@ -1547,8 +1547,9 @@ in the diagram" below.
        arrowheads of its edge (`drawArrows()`), which would cover it on very short lines, unless it
        would cover a node: vis.js draws the arrowheads after the nodes.
      - `net.lavDiagEdits` keeps the edits by variables and operator, because the tabs replace the edges:
-       `smooth`, `skew`, `label` (0 to 1 along the visible line) and `angle` (radians). `net.lavDiagEdited()` applies
-       them to the data of an edge.
+       `smooth`, `skew`, `label` (0 to 1 along the visible line), `angle` (radians),
+       `from_angle` and `to_angle` (degrees). `net.lavDiagEdited()` applies them to the data of an edge, except
+       `label` and the last two, which are read while drawing.
      - The curves `curvedCW` and `curvedCCW` of vis.js lean to one end, because their control point is
        turned around the start of the line. `net.lavDiagVia()` puts it above the middle at the same
        height, moved along the line by `skew`. It replaces `_getViaCoordinates()` of the `edgeType` of
@@ -1561,6 +1562,7 @@ in the diagram" below.
        the border from the end of the curve and measures the arrowhead along the curve, and
        `.js_fit_arcs()` includes the whole curve, not only its middle. All other curves are drawn and fitted
        exactly as before these limits were removed.
+     - Ends of lines at a fixed place on the border: see "Ends of the lines" below.
      - Loops get their angle from the table `.loop_angles()`, which is only in widgets with loops,
        because `.loop_angle()` cannot be called in the browser.
    - `.js_edit_nodes()` (`plot_cfa_nodes.R`), a third `onRender()` call, draws the frame of the drawing
@@ -1571,7 +1573,7 @@ in the diagram" below.
      the same way. The grid and the outlines are left out while `net.lavDiagSaving` is set.
    - `.js_resize()`, `.js_node_sizes()`, `.js_fit_arcs()`, `.js_drag_attached()`, `.js_edge_tooltips()`, `.js_edit_edges()`,
      `.js_edit_nodes()` and `.js_svg()` use internals of vis.js 9.1.0 (`body.nodes`, `body.edges`, `body.eventListeners`,
-     `body.view`, `canvas`, `renderer`, `edgeType`, `labelModule`, `drawLabel`, `_getViaCoordinates`, `getArrowData`, `interactionHandler`, `selectionHandler`). Check them when visNetwork moves to another version.
+     `body.view`, `canvas`, `renderer`, `edgeType`, `labelModule`, `drawLabel`, `_getViaCoordinates`, `getArrowData`, `fromPoint`, `getFormattingValues`, `popupTimer`, `interactionHandler`, `selectionHandler`). Check them when visNetwork moves to another version.
    - A list given as `layout` (`plot_cfa_export.R`) is a layout plus edits. `.check_layout_list()` checks
      its form, `.match_layout()` finds its names in the parameter table. Steps 2 to 5 run for its
      `type`; only then `.move_nodes()` moves the nodes, so that arcs and default places are those of
@@ -1600,6 +1602,33 @@ in the diagram" below.
      of them.
    - Before a change, `myclick()` of visNetwork ends the highlighting of a clicked node. The highlighting
      keeps changed colors and labels in the data, which would otherwise mix with the new group.
+
+### Ends of the lines
+
+`plot_cfa_ends.R`, entry 88. By default, vis.js draws a line to the center of a node and ends it at the border. An end
+can also have a fixed place, an angle in degrees in the node scaled to a square or circle.
+
+- **Default at the sides of boxes.** In trees to the right or left, `.add_side_ends()` gives the loadings of the model
+  and of the indices the column `side_end` if they end at a node of the shape `"box"`. Other layouts do not have the
+  column. The side, or none if the other node is above or below the box, is chosen in the browser at every drawing.
+  `.side_points()` has the same rule in R, so that `.place_parts()` keeps clear of the lines as they are drawn.
+- **Given places** are `from_angle` and `to_angle` in `net.lavDiagEdits`. They are not in the data of the edge. The keys
+  name variables, so the angle also holds for the residual node at which a covariance ends. `edge.lavDiagMovable` is
+  false for loops and for the arrows of residuals and intercepts; `.match_layout()` gives a warning for them.
+- **How vis.js gets the place.** `use()` of `.js_line_ends()` turns `from` and `to` of the `edgeType` into accessors. For a
+  fixed end they return an object made from the node, with the place as `x` and `y` and the distance 0 to its border. They
+  survive `setOptions()` and `connect()` of vis.js; a new `edgeType` is changed again by `useVia()` before the
+  next drawing. `edge.from` and `edge.to` stay the nodes: use those for what belongs to the node, and the ones of
+  `edgeType` for the geometry of the line.
+- **First drawing.** vis.js draws a line between the points that it computed in the drawing before.
+  `refresh()` computes them before each drawing, only for edges with a fixed end.
+- **Curves** are measured between `edgeType.from` and `edgeType.to`. When an automatic end becomes a fixed one,
+  `formFrom()` converts curvature and skew to the shorter curve, and `diagonalCross` to a usual curve.
+- **Arrowheads.** `correctEnd()` puts the tip at the place. If the arrowhead would lie on its own node, because the line
+  comes from behind it, it points to the border from outside. `.js_fit_arcs()` leaves room for it.
+- **What a drag hits** (`pick()`): the handles of the selected edge, then nodes, then values and lines. Without a selection
+  an end counts within 9 pixels outside its node and 4 inside, less in small nodes, and only if no other line ends
+  there and the line is at least 40 pixels long.
 
 ### Look of the nodes (`node_labels`, `node_style`)
 

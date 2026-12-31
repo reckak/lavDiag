@@ -223,6 +223,12 @@
 * Lines can be edited with the mouse too: drag a value to move it along its line, a line to change its
   curvature or to let it lean to one of its ends, and the loop of a variance to move it around the variable. A double click restores the
   line. The diagram looks the same as before until something is dragged.
+* The start and the end of a line can be dragged along the border of the variable, with a stop in the middle of each
+  side. The places stay when the variable, the group or the view changes, and they are part of the SVG file and of the R
+  code: `edges` in a list for `layout` has the optional columns `from_angle` and `to_angle`.
+* In trees to the right or left, the arrows of the loadings end in the middle of the side of the boxes. Before, they
+  pointed to the center, so the outer ones ended at the upper or lower side of wide boxes. This also holds for the
+  added loadings of `plot_cfa_mi()`, and for layouts that were saved as R code from such a tree before.
 * Curves have no limits: the argument `curvature` takes any number from 0, `curvature` and `skew` of single
   lines in a list for `layout` any number, and a line can be dragged as far as you like.
 * New arguments `stars` and `ci`. `TRUE` adds stars for the significance and the confidence interval to
