@@ -5,7 +5,7 @@ Developer material, not part of the built package (`dev/` is in `.Rbuildignore`)
 **Status:** run on 2026-12-31. For the same data `person_fit()` gives the rates of the earlier study. Its default reference
 `"conditional"` keeps the level in all 15 cells without deviating persons, also with cross-loadings, correlated errors, second-order
 factors, a bifactor model, two groups, and mixed items with missing answers. `"marginal"` fails in the two cells with items of two
-categories; the function warns there. No model has to be rejected. The decisions are entries 79 to 84 and 87 of
+categories; the function warns there. No model has to be rejected. The decisions are entries 79 to 84, 87 and 92 of
 `dev/decisions.md`.
 
 ## Questions
@@ -117,6 +117,9 @@ true factor values between -2 and 2 SD, and below -2 / above 2 SD. Bold: outside
   them nearly all with two or three categories and all with strongly skewed answers. It also comes for 8 of the 54 scales
   that keep it: `c02`, `c15`, and six whose four or five categories are used equally often. No scale with four to ten
   categories and more answers in the middle gets a warning unless the answers are skewed.
+- **Range in the plot** (`plot_range.log`): with `range = "narrowest"`, the default of `person_fit_plot()`, .2 to 2.3% of the
+  answers of persons who follow the model are outside the 95% range, and with `"central"` 0 to .8% (2 to 7 categories). Of random
+  answers it is 10 to 23% and 4 to 16% with five or seven categories, but hardly any with two.
 - **Beyond 2 SD** C flags .045 to .067 of the persons, but only .020 to .041 with two categories. The rule does not cover these
   groups, which hold 2% of the persons each.
 - **Scores that explain much of the distances** do no harm to the level: in `c19` they explain .81 of the variance
@@ -204,6 +207,7 @@ SIM_OUT=results_local Rscript dev/simulations/person-fit-function/summarise.R
 
 Rscript dev/simulations/person-fit-function/distance_checks.R > dev/simulations/person-fit-function/distance_checks.log
 Rscript dev/simulations/person-fit-function/categories.R
+Rscript dev/simulations/person-fit-function/plot_range.R > dev/simulations/person-fit-function/plot_range.log
 Rscript dev/simulations/person-fit-function/timing.R <library with lavDiag> > dev/simulations/person-fit-function/timing.log
 ```
 
@@ -226,6 +230,7 @@ gh workflow run item-fit-study.yaml --ref <branch> -f study=person-fit-function 
 | `results/cells.csv` | datasets, reasons for lost ones, versions, seconds, warnings |
 | `distance_checks.R`, `distance_checks.log` | accuracy and speed of the distance, lavaan in comparison, smoothing, share of the variance explained by the scores, `"marginal"` if only some items have two categories, what the function measures about it |
 | `categories.R`, `categories.csv` | chi-square for ordinal items with 3 to 20 categories |
+| `plot_range.R`, `plot_range.log` | share of the answers outside the range of `person_fit_plot()`, with three definitions of the range for ordinal items |
 | `timing.R`, `timing.log` | seconds of the whole function with one and four processes |
 
 The files with the results of single datasets (`results/chunks/*.rds`) are not tracked (`dev/decisions.md`, entry 24).

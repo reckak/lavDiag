@@ -128,13 +128,14 @@
 #' u_rk = frac(0.5 + r / g^k), with g the positive root of g^(K + 1) = g + 1, as normal quantiles,
 #' transformed linearly to mean 0 and covariance matrix I, which makes the integral exact for
 #' linear and nearly exact for quadratic functions of z if the posterior is normal.
+#' @param K Number of dimensions.
+#' @param R Number of nodes.
 #' @return `list(z, log_q)`: matrix with a row for every node, and the log density of the
 #'   distribution that the nodes represent, up to a constant.
 #' @noRd
 #' @keywords internal
-.person_fit_nodes <- function(K) {
-  if (K == 1L) return(list(z = matrix(seq(-5, 5, length.out = 32L)), log_q = numeric(32L)))
-  R <- max(32L, 4L * K)
+.person_fit_nodes <- function(K, R = max(32L, 4L * K)) {
+  if (K == 1L) return(list(z = matrix(seq(-5, 5, length.out = R)), log_q = numeric(R)))
   g <- 2
   for (i in seq_len(60L)) g <- (1 + g)^(1 / (K + 1))          # a contraction, converges to the root
   u <- 0.5 + outer(seq_len(R), g^-seq_len(K))
@@ -202,7 +203,7 @@
 #' The functions l, m and v of an item for the answers of persons
 #'
 #' @param t Linear predictors.
-#' @param y Answers as prepared by `.person_fit_distance()`, of the length of `t`.
+#' @param y Answers as prepared by `.person_fit_answers()`, of the length of `t`.
 #' @param item `.person_fit_item()`.
 #' @return `list(l, m, v)`.
 #' @noRd
@@ -244,14 +245,7 @@
   y <- unname(as.matrix(y))
   if (!mod$ordinal) return(.person_fit_closed(y, mod))
 
-  for (j in seq_along(mod$items)) {
-    item <- mod$items[[j]]
-    if (is.null(item$n)) {
-      y[, j] <- y[, j] - mod$center[j]
-    } else {
-      y[is.na(y[, j]), j] <- length(item$lower)
-    }
-  }
+  y <- .person_fit_answers(y, mod)
   # Persons with the same answers get the same values to the last bit, which the comparison of
   # observed with simulated persons needs to count ties. It also saves time.
   id    <- vctrs::vec_group_id(y)
@@ -265,6 +259,24 @@
   colnames(scores) <- colnames(mod$L)
   list(d2 = if (mod$df) value[, 1L] else rep(NA_real_, length(id)),
        df = rep(mod$df, length(id)), scores = scores)
+}
+
+#' Answers in the form that `.person_fit_answer()` needs
+#' @param y Matrix without dimnames, see `.person_fit_distance()`.
+#' @return `y` with continuous items as differences from mu, and missing answers to ordinal items as
+#'   the category without limits.
+#' @noRd
+#' @keywords internal
+.person_fit_answers <- function(y, mod) {
+  for (j in seq_along(mod$items)) {
+    item <- mod$items[[j]]
+    if (is.null(item$n)) {
+      y[, j] <- y[, j] - mod$center[j]
+    } else {
+      y[is.na(y[, j]), j] <- length(item$lower)
+    }
+  }
+  y
 }
 
 #' Distances with continuous indicators only, one pattern of missing answers at a time
@@ -287,29 +299,21 @@
 
 #' Distances and scores of some persons with ordinal or mixed items
 #'
-#' Importance sampling with the nodes x_r = mode + widen U^-1 z_r, H = U'U the negative Hessian of
-#' the log posterior at the mode, and the weights p(answers | x_r) p(x_r) / q(z_r).
-#' @param y Answers as prepared by `.person_fit_distance()`.
+#' Importance sampling with the nodes of `.person_fit_points()`.
+#' @param y Answers as prepared by `.person_fit_answers()`.
 #' @param mod `.person_fit_model()`.
 #' @return Matrix with a row for every person: the distance, then the scores.
 #' @noRd
 #' @keywords internal
 .person_fit_chunk <- function(y, mod) {
   n <- nrow(y)
-  z <- mod$nodes$z
-  R <- nrow(z)
-  K <- ncol(z)
-  mode <- .person_fit_mode(y, mod)
-
+  R <- nrow(mod$nodes$z)
+  points <- .person_fit_points(y, mod)
   # Rows of x, t and g: all nodes of the first person, then those of the second one, ...
-  x <- vapply(seq_len(K), function(k) {
-    shift <- tcrossprod(z[, k:K, drop = FALSE], matrix(mode$U_inv[, k, k:K], n))
-    rep(mode$z[, k], each = R) + .person_fit_widen * as.vector(shift)
-  }, numeric(n * R))
-  dim(x) <- c(n * R, K)
+  x     <- points$x
+  log_w <- points$log_w
   t <- tcrossprod(x, mod$W)
   g <- tcrossprod(x[, -seq_len(mod$k), drop = FALSE], mod$A)
-  log_w <- -rowSums((x %*% mod$P_inv) * x) / 2 - rep(mod$nodes$log_q, n)
   M_v   <- 0                                                  # sum_j M_jj v_j
   M_jj  <- rowSums(mod$B^2)
   for (j in seq_along(mod$items)) {
@@ -319,13 +323,45 @@
     M_v    <- M_v + M_jj[j] * f$v
   }
 
-  dim(log_w) <- c(R, n)
-  top <- log_w[cbind(max.col(t(log_w), "first"), seq_len(n))]
-  w   <- exp(log_w - rep(top, each = R))
-  w   <- as.vector(w) / rep(colSums(w), each = R)
+  w      <- .person_fit_weights(log_w, R)
   values <- cbind(rowSums((g %*% mod$B)^2) + M_v, x[, seq_len(mod$k)])
   vapply(seq_len(ncol(values)), function(k) colSums(matrix(w * values[, k], R)), numeric(n)) |>
     matrix(n)
+}
+
+#' Nodes of some persons, x_r = mode + widen U^-1 z_r
+#'
+#' H = U'U is the negative Hessian of the log posterior at the mode. The weight of a node is
+#' p(answers | x_r) p(x_r) / q(z_r).
+#' @inheritParams .person_fit_chunk
+#' @return `list(x, log_w)`: matrix with a row for every node of the first person, then of the second
+#'   one, ..., and log p(x_r) - log q(z_r), to which the log-likelihoods of the answers must be added.
+#' @noRd
+#' @keywords internal
+.person_fit_points <- function(y, mod) {
+  n <- nrow(y)
+  z <- mod$nodes$z
+  R <- nrow(z)
+  K <- ncol(z)
+  mode <- .person_fit_mode(y, mod)
+  x <- vapply(seq_len(K), function(k) {
+    shift <- tcrossprod(z[, k:K, drop = FALSE], matrix(mode$U_inv[, k, k:K], n))
+    rep(mode$z[, k], each = R) + .person_fit_widen * as.vector(shift)
+  }, numeric(n * R))
+  dim(x) <- c(n * R, K)
+  list(x = x, log_w = -rowSums((x %*% mod$P_inv) * x) / 2 - rep(mod$nodes$log_q, n))
+}
+
+#' Weights of the nodes from their logarithms
+#' @param log_w Log weights, `R` nodes of every person one after another.
+#' @return Vector like `log_w` with the sum 1 for every person.
+#' @noRd
+#' @keywords internal
+.person_fit_weights <- function(log_w, R) {
+  dim(log_w) <- c(R, length(log_w) / R)
+  top <- log_w[cbind(max.col(t(log_w), "first"), seq_len(ncol(log_w)))]
+  w   <- exp(log_w - rep(top, each = R))
+  as.vector(w) / rep(colSums(w), each = R)
 }
 
 #' Mode of the posterior of z for every person, and the curvature there

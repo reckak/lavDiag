@@ -2819,6 +2819,91 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
   `results/cells.csv` (estimated ones, `warned`).
 - **Decided by:** the maintainer (that the function measures and warns); the implementer (the measure).
 
+### 89. `person_fit_plot()`: one panel per person, and an overview of many persons
+
+- **Date:** 2026-12-31.
+- **Decision:** the plot has two types.
+  - `type = "detail"` (default) has one panel per person, with the answers as points on the scale of the answers and what
+    the model expects of every item. A point is filled if the answer is outside the range of 95% (entry 92). Unless persons
+    are chosen, it shows the four with the smallest p-values.
+  - `probability` sets how `"detail"` shows the probabilities: `"color"` (tiles for ordinal and strips for continuous items),
+    `"height"` (bars and density curves) or, by default, `"auto"`: tiles for ordinal and curves for continuous items. With 20
+    ordinal items bars are very low, while tiles stay legible. How far a value of a continuous item is from the expected
+    one, and where the range ends, is easier to see with a curve than with a strip.
+  - `type = "overview"` has one row per person and one column per item, colored by the answer minus the expected answer in SDs:
+    red if the answer is lower and blue if it is higher, the direction of the colors of `resid_corrplot()`. It shows the 20
+    persons with the smallest p-values, because hundreds of rows are not legible. The answers are in the tiles
+    (`show_observed`); the expected ones (`show_expected`) and bold type for the answers (`bold_observed`) are off by default.
+  - The caption of `"detail"` says that the test judges all answers of a person together, because a flagged person may have no
+    filled point.
+- **Why:** a flag does not tell the reason. On the scale of the answers, patterns can be seen that deviations alone do not
+  show: the same answer everywhere, or answers on the wrong side for negatively worded items only.
+- **Alternatives** (drawn for `HolzingerSwineford1939` and for simulated answers to 20 items and shown to the maintainer):
+  - only the range of 95% as a bar. With five categories it covers three or four of them. A person with p = .008 had no answer
+    outside it, although five answers had probabilities of .04 to .06;
+  - one fixed way to show the probabilities. The maintainer preferred an argument;
+  - the expected answers in the overview by default, left out by the function if there is no room for them. Here, too, the
+    maintainer preferred arguments.
+- **Evidence:** the drawings, which are not stored; the person with p = .008 is in
+  `dev/simulations/person-fit-function/plot_range.log`, section 2.
+- **Decided by:** the maintainer.
+
+### 90. `person_fit_plot()`: the expected answer comes from the other answers of the person
+
+- **Date:** 2026-12-31.
+- **Decision:** what the model expects of an answer is its distribution given the other answers of the person,
+  `p(y_j | y_-j)`, with the distribution of the factors in the person's group.
+- **Why:** the answer in question does not pull the expected one toward itself. If the model is correct, 95% of the answers to
+  a continuous item are inside the range of 95%, and at least 95% of those to an ordinal one. The definition is the same for
+  continuous, ordinal and mixed items and with missing answers.
+- **Consequences:** several deviating answers also distort what is expected of the others. The factor distribution draws the
+  expected answers of persons with extreme factor values toward the mean, while the distance of the test does not depend on the
+  factor values if all items are continuous.
+- **Alternatives:** the expected answer at the factor scores from all answers, with standardized residuals (Bollen &
+  Arminger, 1991; Ferrando, 2010, Eqs. 20 to 22). The answer in question then also determines what is expected of it. For
+  continuous items the variance of the residual allows for this; for ordinal items the sources give no such variance, and
+  Bartlett scores do not exist for persons who choose the lowest or the highest category of every item.
+- **Evidence:** the definition; `tests/testthat/test-person_fit_plot.R` compares the values with `lavaan::lavPredictY()` and
+  with integration over an even grid.
+- **Decided by:** the implementer; the maintainer saw it with the drawings.
+
+### 91. The result of `person_fit()` contains the answers and the estimates
+
+- **Date:** 2026-12-31.
+- **Decision:** `person_fit()` stores the answers of all persons, the estimates with which they were tested and the labels of
+  the categories in the attribute `lavdiag_person_fit_model`. `person_fit_plot()` needs only this result.
+- **Why:** with `refit = TRUE` the persons are tested with estimates that are not in the model of the user. `item_fit_plot()`
+  also reads only the result of `item_fit()`.
+- **Consequences:** whoever saves or shares the result shares the data. The help page says so and tells how to remove the
+  attribute.
+- **Alternatives:** the fitted model as an argument of the plot. The estimates after fitting again would then be missing.
+- **Decided by:** the maintainer.
+
+### 92. `person_fit_plot()`: when an answer to an ordinal item is outside the expected range
+
+- **Date:** 2026-12-31.
+- **Decision:** the argument `range` sets the range of 95% for ordinal items, outside which a point is filled.
+  - `"narrowest"` (default): the fewest neighboring categories with a probability of at least 95%.
+  - `"central"`: an answer is outside if it and all more extreme answers in the same direction have a probability of at most
+    2.5%.
+  - For continuous items there is no difference: the range lies between the quantiles.
+- **Why:** the probabilities of categories change in large steps, so that `"central"` marks few answers.
+
+  | Answers outside, one factor, 12 items | `"narrowest"` | `"central"` |
+  |---|---|---|
+  | 3 to 7 categories, persons who follow the model | .61 to 2.25% | .15 to .78% |
+  | 3 to 7 categories, random answers | 3 to 23% | 1 to 16% |
+  | 2 categories, both kinds of persons | .2 to .6% | 0 to .2% |
+  | continuous items (no difference), follow the model / random | 5.1% / 14.6% | 5.1% / 14.6% |
+
+  In `HolzingerSwineford1939`, cut into five categories of equal width, 12 of the 16 persons with p <= .05 have at least
+  one filled point with `"narrowest"` and 8 with `"central"`; of the other 285 persons it is 29 and 12. `"central"` is a
+  common rule, and the maintainer wanted to leave the choice to the user.
+- **Alternatives:** the most probable categories, whether or not they are neighbors. A rarely used category between two
+  probable ones is then outside, although it says nothing about the person.
+- **Evidence:** `dev/simulations/person-fit-function/plot_range.log`.
+- **Decided by:** the maintainer.
+
 ## Comparison of models
 
 ### 62. `compare_fit()`: one table for several models, with checks that they are comparable
@@ -3029,14 +3114,11 @@ numbers.
   `results_actions_crossload/summary.csv`); with the exact test in at most .18 (`crossload_exact.csv`).
   Another ordering variable has not been studied.
 
-The fit of single persons is tested by `person_fit()` (entries 70 to 77, 79 to 84 and 87). The literature is summarized in
+The fit of single persons is tested by `person_fit()` (entries 70 to 77, 79 to 84, 87 and 89 to 92). The literature is summarized in
 `dev/research_notes/person_fit.md`; the simulation studies are `dev/simulations/person-fit/` and
 `dev/simulations/person-fit-function/`. "Log" below is `design_checks.log`, and "part 4" is a part, of the first one. Open
 are:
 
-- **What does the plot of single persons look like?** `person_fit_plot()` is to show, for chosen persons, the answer to
-  every item, the expected one and the range that the model expects, because a flag does not tell the reason. The
-  maintainer chooses the form from examples; the function then gets its own pull request.
 - **Can the p-values of `"conditional"` depend less on the smoothing if items have two categories?** With 12 such items,
   half or twice the basis dimension of the smooth terms changes the p-values near .05 by .04 (RMS) and the decision at
   .05 for 2.6 to 2.7% of the persons, although the share of flagged persons stays the same

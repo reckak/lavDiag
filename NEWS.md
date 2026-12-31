@@ -82,6 +82,13 @@
   person. See the help page.
 * The function warns if the model treats items with at most 10 different values as continuous, because the
   chi-square distribution does not fit if they are ordinal.
+* New function `person_fit_plot()`. It shows which answers of a person do not fit: every answer next to what
+  the model expects given the other answers of the same person. `type = "detail"` has one panel per person, with
+  the probabilities of the answers as colors or heights (`probability`) and filled points for answers outside the
+  95% range (`range` chooses its definition for ordinal items). `type = "overview"` has one row per person and one
+  column per item, colored by the deviation from the expected answer; `show_observed`, `show_expected` and
+  `bold_observed` choose the numbers in it. For the plot, the result of `person_fit()` keeps **the answers of all
+  persons** and the estimates in the attribute `lavdiag_person_fit_model`.
 
 ### Modification indices with p-values and power: `modification_indices()`
 

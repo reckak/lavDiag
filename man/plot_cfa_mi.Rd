@@ -243,6 +243,7 @@ Other lavDiag-visualization:
 \code{\link[=hopper_plot]{hopper_plot()}},
 \code{\link[=item_fit_plot]{item_fit_plot()}},
 \code{\link[=item_plot]{item_plot()}},
-\code{\link[=modification_plot]{modification_plot()}}
+\code{\link[=modification_plot]{modification_plot()}},
+\code{\link[=person_fit_plot]{person_fit_plot()}}
 }
 \concept{lavDiag-visualization}

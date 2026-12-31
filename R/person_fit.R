@@ -244,6 +244,11 @@
 #' `round`, `removed` (the number of persons without whom it was fitted) and `changed` (the share of persons
 #' who changed from flagged to not flagged or back).
 #'
+#' The attribute `lavdiag_person_fit_model` holds what [person_fit_plot()] needs: the estimates with which
+#' the persons were tested (with `refit = TRUE` the last ones), **the answers of all persons** and the
+#' labels of the categories. Keep this in mind before you save or share the result; without the answers it
+#' is `attr(x, "lavdiag_person_fit_model") <- NULL`.
+#'
 #' @references
 #' Mansolf, M., & Reise, S. P. (2018). Case diagnostics for factor analysis of ordered categorical data
 #' with applications to person-fit measurement. *Structural Equation Modeling: A Multidisciplinary
@@ -260,7 +265,8 @@
 #' Yuan, K.-H., & Hayashi, K. (2010). Fitting data to model: Structural equation modeling diagnosis
 #' using two scatter plots. *Psychological Methods, 15*(4), 335-351. \doi{10.1037/a0020140}
 #'
-#' @seealso [item_fit()] for the fit of single items, [resid_cor()] and [modification_indices()] for
+#' @seealso [person_fit_plot()] for the answers of single persons next to those that the model expects,
+#'   [item_fit()] for the fit of single items, [resid_cor()] and [modification_indices()] for
 #'   pairs of items and omitted parameters, [factor_scores()] for the factor scores of the persons.
 #'
 #' @examples
@@ -279,6 +285,7 @@
 #' worst <- head(res[order(res$p_value), ])
 #' worst
 #' hs[worst$.rid, paste0("x", 1:9)]
+#' person_fit_plot(res)
 #'
 #' # Ordinal items: simulated persons, 5000 instead of the default 100,000 to save time
 #' items  <- paste0("x", 1:9)
@@ -444,6 +451,13 @@ person_fit <- function(fit,
     p_adjust  = p_adjust,
     seed      = seed,
     rounds    = rounds
+  )
+  # Data of person_fit_plot(). Attributes survive `[` and dplyr::filter()
+  attr(out, "lavdiag_person_fit_model") <- list(
+    par    = if (refit) last$par else par,
+    data   = data,
+    rid    = unname(rid),
+    levels = .ordinal_levels(fit, info)
   )
   out
 }

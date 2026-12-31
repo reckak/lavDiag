@@ -74,6 +74,11 @@ The attribute \code{lavdiag_person_fit_meta}, read with \code{attr(x, "lavdiag_p
 \code{seed}, and \code{rounds}: a tibble with one row for every time the model was fitted again, with the columns
 \code{round}, \code{removed} (the number of persons without whom it was fitted) and \code{changed} (the share of persons
 who changed from flagged to not flagged or back).
+
+The attribute \code{lavdiag_person_fit_model} holds what \code{\link[=person_fit_plot]{person_fit_plot()}} needs: the estimates with which
+the persons were tested (with \code{refit = TRUE} the last ones), \strong{the answers of all persons} and the
+labels of the categories. Keep this in mind before you save or share the result; without the answers it
+is \code{attr(x, "lavdiag_person_fit_model") <- NULL}.
 }
 \description{
 Tests for every person whether the answers fit the model. The distance of a person is large if
@@ -315,6 +320,7 @@ mean(res$p_value <= 0.05)
 worst <- head(res[order(res$p_value), ])
 worst
 hs[worst$.rid, paste0("x", 1:9)]
+person_fit_plot(res)
 
 # Ordinal items: simulated persons, 5000 instead of the default 100,000 to save time
 items  <- paste0("x", 1:9)
@@ -348,6 +354,7 @@ Yuan, K.-H., & Hayashi, K. (2010). Fitting data to model: Structural equation mo
 using two scatter plots. \emph{Psychological Methods, 15}(4), 335-351. \doi{10.1037/a0020140}
 }
 \seealso{
+\code{\link[=person_fit_plot]{person_fit_plot()}} for the answers of single persons next to those that the model expects,
 \code{\link[=item_fit]{item_fit()}} for the fit of single items, \code{\link[=resid_cor]{resid_cor()}} and \code{\link[=modification_indices]{modification_indices()}} for
 pairs of items and omitted parameters, \code{\link[=factor_scores]{factor_scores()}} for the factor scores of the persons.
 }
