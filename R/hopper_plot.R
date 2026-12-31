@@ -246,7 +246,7 @@ hopper_plot <- function(fit, title = NULL, n_max = 15, sep = "___",
   caption <- c(
     if (!is.null(ref)) .hopper_plot_caption(ref, reference, band, level, multi_group),
     .plot_points_caption(df$significant, tab[["p_value"]], if (multi_group) tab$group,
-                         p_adjust, level),
+                         p_adjust, 1 - level),
     .resid_conditional_caption(fit)
   )
   p <- .plot_ranked(
@@ -283,7 +283,7 @@ hopper_plot <- function(fit, title = NULL, n_max = 15, sep = "___",
 #' @noRd
 .hopper_plot_data <- function(tab, ref, n_max, level, groups, short = NULL) {
   tab$group       <- .resid_ref_row_groups(tab)
-  tab$significant <- .plot_significant(tab[["p_adjusted"]], level)
+  tab$significant <- .plot_significant(tab[["p_adjusted"]], 1 - level)
 
   df <- if (is.null(ref)) {
     tab |>

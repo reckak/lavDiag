@@ -52,6 +52,14 @@ test_that("two groups: the plot shows the statistics of constraint_tests()", {
   expect_identical(p$labels$title, "A")
   # the correction covers all rows
   expect_match(p$labels$caption, "level 0.05 \\(df = 1\\)\n.*Holm correction for 15 tests")
+
+  skip_on_cran()
+  p <- constraint_plot(cp_fit("two"), n_max = 8, alpha = 0.001)
+  h <- cp(p)
+  expect_equal(h$GeomPoint$shape, ifelse(top$p_adjusted < 0.001, 19, 21))
+  expect_false(identical(h$GeomPoint$shape, cp_shape(top$p_adjusted)))
+  expect_equal(h$GeomHline$yintercept, stats::qchisq(0.999, 1))
+  expect_match(p$labels$caption, "level 0.001 \\(df = 1\\)\n.*p < 0.001 after")
 })
 
 test_that("two groups: differences from the common estimate, one panel per kind", {
@@ -89,7 +97,7 @@ cp_tests <- function(x2, df, refit_df = df) {
 test_that("statistics with different df are converted to 1 df", {
   x2 <- c(9, 9, 2, NA, 0.5)
   df <- c(4, 1, 2, 1, 3)
-  t <- .ct_plot_test(cp_tests(x2, df), FALSE, 0.9)
+  t <- .ct_plot_test(cp_tests(x2, df), FALSE, 0.1)
   expect_true(t$converted)
   # through the p-value itself, which is no problem for ordinary values
   expect_equal(t$one_df, stats::qchisq(stats::pchisq(x2, df, lower.tail = FALSE), 1, lower.tail = FALSE))
@@ -97,23 +105,23 @@ test_that("statistics with different df are converted to 1 df", {
   expect_equal(t$critical, stats::qchisq(0.9, 1))
   expect_identical(t$order, order(t$p_value)[1:4])
   # p-values that are zero as numbers keep their order and a finite value
-  t <- .ct_plot_test(cp_tests(c(2000, 2004, 2001), c(1, 3, 2)), FALSE, 0.95)
+  t <- .ct_plot_test(cp_tests(c(2000, 2004, 2001), c(1, 3, 2)), FALSE, 0.05)
   expect_identical(t$p_value, c(0, 0, 0))
   log_p <- function(x, df) stats::pchisq(x, df, lower.tail = FALSE, log.p = TRUE)
   expect_equal(log_p(t$one_df, 1), log_p(c(2000, 2004, 2001), c(1, 3, 2)), tolerance = 1e-12)
   expect_identical(t$order, order(-t$one_df))
   # the same df: nothing is converted, not even with rows without a test
-  t <- .ct_plot_test(cp_tests(c(5, NA, 7), c(2, 1, 2)), FALSE, 0.95)
+  t <- .ct_plot_test(cp_tests(c(5, NA, 7), c(2, 1, 2)), FALSE, 0.05)
   expect_false(t$converted)
   expect_equal(t$critical, stats::qchisq(0.95, 2))
   # degrees of freedom that lavaan estimates (PML)
   tests <- cp_tests(c(5, 7), c(2, 2), refit_df = c(1.7, 1.9))
-  t <- .ct_plot_test(tests, TRUE, 0.95)
+  t <- .ct_plot_test(tests, TRUE, 0.05)
   expect_true(t$converted)
   expect_equal(stats::pchisq(t$one_df, 1, lower.tail = FALSE), t$p_value)
   # the order is that of the test which is shown
   expect_identical(t$order, 1:2)
-  expect_identical(.ct_plot_test(tests, FALSE, 0.95)$order, 2:1)
+  expect_identical(.ct_plot_test(tests, FALSE, 0.05)$order, 2:1)
 })
 
 test_that("three groups: the original statistic with 2 df, and the refitted models", {
@@ -255,6 +263,7 @@ test_that("nothing to plot and invalid arguments are errors", {
   expect_error(constraint_plot(fit, y = "est"), "should be one of")
   expect_error(constraint_plot(fit, n_max = 0), "`n_max` must be")
   expect_error(constraint_plot(fit, level = 95), "`level` must be")
+  expect_error(constraint_plot(fit, alpha = 5), "`alpha` must be")
   expect_error(constraint_plot(fit, abbreviate = NA), "`abbreviate` must be")
   expect_error(constraint_plot(fit, refit = NA), "`refit` must be")
 })

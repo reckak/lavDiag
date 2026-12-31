@@ -19,9 +19,10 @@
 #'   (default), `"hochberg"`, `"hommel"`, `"bonferroni"`, `"BH"`, `"BY"`, `"fdr"`
 #'   (the same as `"BH"`) or `"none"`. In multi-group models each group is
 #'   corrected separately.
-#' @param level Confidence level of the limits of the EPC, a number between 0 and
-#'   1. The tests behind `power` and `decision` have the significance level
-#'   `1 - level`.
+#' @param level Confidence level of the limits of the EPC, a number between 0 and 1.
+#' @param alpha Significance level of the tests behind `power` and `decision`, a number
+#'   between 0 and 1 (default `1 - level`). It is separate from `level`, so that a stricter
+#'   test does not also widen the confidence limits.
 #' @param delta The smallest misspecification that matters, as a standardized
 #'   parameter (on the scale of `sepc_all`). Either a vector with operators as
 #'   names or one number without a name for all operators. For operators that are
@@ -64,7 +65,7 @@
 #' A significant index does not mean that the misspecification is large, and an
 #' index that is not significant does not mean that there is none: both depend on the
 #' power of the test. `power` is the probability that the test of this parameter, at the
-#' level `1 - level`, detects a misspecification of the size `delta`
+#' level `alpha`, detects a misspecification of the size `delta`
 #' (Saris et al., 2009, Eqs. 9-11). `decision` combines the two (Table 6, p. 573):
 #'
 #' | `decision` | Index | Power | Meaning |
@@ -173,6 +174,7 @@ modification_indices <- function(
     op = NULL,
     p_adjust = "holm",
     level = 0.95,
+    alpha = 1 - level,
     delta = c("=~" = 0.4, "~" = 0.1, "~~" = 0.1),
     high_power = 0.75) {
 
@@ -180,6 +182,7 @@ modification_indices <- function(
   .mi_check_op(op)
   p_adjust <- match.arg(p_adjust, stats::p.adjust.methods)
   .mi_check_share(level, "level")
+  .mi_check_share(alpha, "alpha")
   .mi_check_delta(delta)
   .mi_check_share(high_power, "high_power")
 
@@ -216,7 +219,7 @@ modification_indices <- function(
   # and the one of a response scale is 1 or -1. Neither is a change that `delta` describes.
   delta_row <- if (is.null(names(delta))) rep(delta, nrow(x)) else unname(delta[x$op])
   delta_row[x$lhs == x$rhs] <- NA_real_
-  power <- .mi_power(epc, epc_se, x$sepc.all, delta_row, level)
+  power <- .mi_power(epc, epc_se, x$sepc.all, delta_row, alpha)
 
   out <- tibble::tibble(
     lhs = as.character(x$lhs), op = as.character(x$op), rhs = as.character(x$rhs),
@@ -226,7 +229,7 @@ modification_indices <- function(
     sepc_nox = as.numeric(x$sepc.nox),
     p_value = p_value, p_adjusted = .p_adjust_by_group(p_value, gid, p_adjust),
     delta = delta_row, power = power,
-    decision = .mi_decision(p_value < 1 - level, power > high_power, x$sepc.all, delta_row)
+    decision = .mi_decision(p_value < alpha, power > high_power, x$sepc.all, delta_row)
   )
   if (n_groups > 1L) {
     out <- dplyr::mutate(out, group = lavaan::lavInspect(fit, "group.label")[gid], .after = "rhs")
@@ -285,14 +288,14 @@ modification_indices <- function(
 #' a misspecification `delta` is (delta / se)^2. `delta` is standardized, so the standard error
 #' is brought to the scale of `sepc_all` by the factor sepc_all / epc, which is treated as known.
 #' @param epc,epc_se,sepc,delta Vectors: EPC, its standard error, `sepc_all` and `delta`.
-#' @param level 1 minus the significance level.
+#' @param alpha Significance level.
 #' @return Power; `NA` where an input is missing or the standardized change is zero.
 #' @keywords internal
 #' @noRd
-.mi_power <- function(epc, epc_se, sepc, delta, level) {
+.mi_power <- function(epc, epc_se, sepc, delta, alpha) {
   sepc_se <- epc_se * abs(sepc / epc)
   sepc_se[!is.finite(sepc_se) | sepc_se == 0] <- NA_real_
-  stats::pchisq(stats::qchisq(level, df = 1), df = 1, ncp = (delta / sepc_se)^2,
+  stats::pchisq(stats::qchisq(1 - alpha, df = 1), df = 1, ncp = (delta / sepc_se)^2,
                 lower.tail = FALSE)
 }
 

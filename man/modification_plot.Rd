@@ -12,6 +12,7 @@ modification_plot(
   title = NULL,
   p_adjust = "holm",
   level = 0.95,
+  alpha = 1 - level,
   delta = c(`=~` = 0.4, `~` = 0.1, `~~` = 0.1),
   abbreviate = FALSE,
   interactive = FALSE,
@@ -42,8 +43,11 @@ in the column \code{p_adjusted}, one of the methods of \code{\link[stats:p.adjus
 (the same as \code{"BH"}) or \code{"none"}. In multi-group models each group is
 corrected separately.}
 
-\item{level}{Number between 0 and 1. \code{1 - level} is the significance level of the dashed line
-and of the filled points; \code{level} is the confidence level of the intervals.}
+\item{level}{Confidence level of the intervals, a number between 0 and 1.}
+
+\item{alpha}{Significance level of the dashed line and of the filled points, and of the power
+and the decision in the tooltips; a number between 0 and 1 (default \code{1 - level}). It is
+separate from \code{level}, so that a stricter test does not also widen the intervals.}
 
 \item{delta}{The smallest misspecification that matters, as a standardized parameter; drawn as
 marks with \code{y = "epc"} and not used with \code{y = "mi"}. Either a vector with operators as names
@@ -107,7 +111,7 @@ The color shows the sign of the EPC in both plots.
 often has dozens of parameters. Some of them can be expected to exceed the line even if
 the model is correct.
 \item Filled points are the parameters that are significant after the correction for multiple
-testing (\code{p_adjusted} below \code{1 - level}). The correction covers all parameters in the
+testing (\code{p_adjusted} below \code{alpha}). The correction covers all parameters in the
 table of \code{\link[=modification_indices]{modification_indices()}}, not only the ones shown, so it does not depend on
 \code{n_max}. In multi-group models each group is corrected separately.
 \item The confidence intervals are not corrected for multiple testing. An open point can
@@ -177,6 +181,9 @@ modification_plot(fit)
 
 # Size of the changes, with confidence intervals
 modification_plot(fit, y = "epc")
+
+# A stricter significance level; the intervals stay at 95\%
+modification_plot(fit, y = "epc", alpha = 0.01)
 
 # Cross-loadings only: the correction covers these parameters only
 modification_plot(fit, op = "=~", n_max = 10)

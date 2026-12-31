@@ -117,14 +117,14 @@
 #' estimates them for the estimator PML.
 #' @param tests List from `.ct_tests()`.
 #' @param refit Show the difference test instead of the score test?
-#' @param level Argument of [constraint_plot()].
+#' @param alpha Argument of [constraint_plot()].
 #' @return A list: the vectors `x2`, `df`, `p_value`, `p_adjusted`, `significant` and `one_df` (statistic
 #'   converted to 1 df) with one value per row of the table; `converted`, do the tests of
 #'   the whole table have different degrees of freedom; `critical`, the critical value of one test;
 #'   `scaled`; and `order`, the rows with a test by increasing p-value, or all rows without any test.
 #' @keywords internal
 #' @noRd
-.ct_plot_test <- function(tests, refit, level) {
+.ct_plot_test <- function(tests, refit, alpha) {
   tab <- tests$table
   out <- if (refit) {
     list(x2 = tab$x2_refit, df = tests$df_refit, p_value = tab$p_refit,
@@ -133,7 +133,7 @@
     list(x2 = tab$x2, df = as.numeric(tab$df), p_value = tab$p_value,
          p_adjusted = tab$p_adjusted, scaled = tests$scaled[["score"]])
   }
-  out$significant <- rep_len(.plot_significant(out$p_adjusted, level), nrow(tab))
+  out$significant <- rep_len(.plot_significant(out$p_adjusted, alpha), nrow(tab))
   tested <- which(!is.na(out$p_value))
 
   log_p <- stats::pchisq(out$x2, out$df, lower.tail = FALSE, log.p = TRUE)
@@ -144,7 +144,7 @@
   df <- range(out$df[tested], 1)   # 1 only if there is no test
   if (length(tested) > 0L) df <- range(out$df[tested])
   out$converted <- df[2L] - df[1L] > 1e-8
-  out$critical  <- stats::qchisq(level, if (out$converted) 1 else df[1L])
+  out$critical  <- stats::qchisq(1 - alpha, if (out$converted) 1 else df[1L])
   out$order <- if (length(tested) > 0L) tested[order(-out$one_df[tested])] else seq_len(nrow(tab))
   out
 }
@@ -321,13 +321,13 @@
 #' @return Single string.
 #' @keywords internal
 #' @noRd
-.ct_plot_caption <- function(significant, test, y, refit, p_adjust, level) {
-  points <- .plot_points_caption(significant, test$p_value, NULL, p_adjust, level)
+.ct_plot_caption <- function(significant, test, y, refit, p_adjust, alpha) {
+  points <- .plot_points_caption(significant, test$p_value, NULL, p_adjust, alpha)
   df <- test$df[test$order[1L]]
   paste(c(
     if (y == "x2") c(
       if (test$converted) "Points: chi-square value with 1 df that has the same p-value",
-      paste0("Dashed line: critical value of one test at the level ", format(1 - level),
+      paste0("Dashed line: critical value of one test at the level ", format(alpha),
              " (df = ", if (test$converted) 1 else format(df, digits = 3), ")")
     ) else {
       c("Zero: common estimate of the set", "Vertical lines: range of the set, not a confidence interval")

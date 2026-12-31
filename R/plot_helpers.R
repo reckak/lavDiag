@@ -46,14 +46,14 @@
 
 #' Which points are filled?
 #' @param p_adjusted Corrected p-values of all tests, or `NULL` if there are none.
-#' @param level 1 minus the significance level.
+#' @param alpha Significance level.
 #' @return `"Yes"` or `"No"` for each value; a single missing p-value gives `"No"`. `NA` if there
 #'   is no p-value at all: the plot then makes no distinction.
 #' @keywords internal
 #' @noRd
-.plot_significant <- function(p_adjusted, level) {
+.plot_significant <- function(p_adjusted, alpha) {
   if (all(is.na(p_adjusted))) return(NA_character_)
-  ifelse(!is.na(p_adjusted) & p_adjusted < 1 - level, "Yes", "No")
+  ifelse(!is.na(p_adjusted) & p_adjusted < alpha, "Yes", "No")
 }
 
 #' Line through the points of each panel
@@ -162,12 +162,12 @@
 #' @param p_value All p-values that the correction covers, also those of points not shown.
 #' @param group Group of each p-value, or `NULL` for a single group.
 #' @param p_adjust One of `stats::p.adjust.methods`.
-#' @param level 1 minus the significance level.
+#' @param alpha Significance level.
 #' @param marks Names of what is significant (`Yes`) and of what is not (`No`).
 #' @return Single string, or `NULL` if there is no test.
 #' @keywords internal
 #' @noRd
-.plot_points_caption <- function(significant, p_value, group, p_adjust, level,
+.plot_points_caption <- function(significant, p_value, group, p_adjust, alpha,
                                  marks = c(Yes = "Filled points", No = "Open points")) {
   if (all(is.na(significant))) return(NULL)
   n     <- range(tapply(!is.na(p_value), if (is.null(group)) rep(1, length(p_value)) else group, sum))
@@ -178,7 +178,7 @@
   )
   paste0(
     if ("Yes" %in% significant) paste0(marks[["Yes"]], ": p < ") else paste0(marks[["No"]], ": p >= "),
-    format(1 - level),
+    format(alpha),
     if (p_adjust == "none") {
       paste0(", not corrected for multiple testing (", tests, ")")
     } else {

@@ -14,6 +14,12 @@ Developer material, not part of the built package (`dev/` is in
   the order in which they were added. Never renumber or delete an entry: when a
   decision is replaced, add a new entry and mark the old one
   "Superseded by N".
+- Branches that are open at the same time can take the same number. Before you
+  open a pull request, look for new entries in the other open ones too, and take
+  the next number that is free in all of them. If a number is in `main` twice
+  anyway, one of the two entries gets a letter: 46b, 50b and 58b, all about
+  `plot_cfa()`, had the number of another entry until 2026-12-31. In pull requests
+  and commits before that day, 46, 50 and 58 can mean either entry.
 - **Date**: the day the decision was made if that is recorded, otherwise the
   day the pull request that carries it was merged.
 - **Evidence**: a tracked file (table, CSV, script, test) or a pull request.
@@ -1313,7 +1319,7 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
 
 ## Path diagrams
 
-### 46. `plot_cfa()`: `layout`, `direction` and `curvature`
+### 46b. `plot_cfa()`: `layout`, `direction` and `curvature`
 
 - **Superseded in part by 51** (the default of `layout` is `"tree"`) **and by 78** (`curvature` has no upper
   limit); the rest is still valid.
@@ -1414,7 +1420,7 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
   not by the package tests.
 - **Decided by:** the maintainer.
 
-### 50. `plot_cfa()`: circles of latent variables have one size
+### 50b. `plot_cfa()`: circles of latent variables have one size
 
 - **Date:** 2026-12-29.
 - **Decision:** all latent variables are circles with a diameter of 88 units, in every layout and group.
@@ -1436,11 +1442,11 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
 
 - **Date:** 2026-12-29.
 - **Decision:** the default of `layout` is `"tree"` instead of `"auto"`. This replaces the default in
-  entry 46. If `layout` is not given and the model has no latent variables, `"auto"` is used without a
+  entry 46b. If `layout` is not given and the model has no latent variables, `"auto"` is used without a
   message, so that `plot_cfa(fit)` keeps working for path models. `layout = "tree"` given for such a
   model is still an error. `direction` given together with the fallback is ignored with a warning.
 - **Why:** the tree is the most common diagram for a CFA.
-- **Alternatives:** keeping `"auto"`, so that the default diagram keeps its look (entry 46).
+- **Alternatives:** keeping `"auto"`, so that the default diagram keeps its look (entry 46b).
 - **Consequences:** the default diagram of every model with latent variables looks different from version
   0.1.0. `layout = "auto"` gives the former arrangement.
 - **Evidence:** none beyond common practice. `test-plot_cfa.R` checks the default and the fallback.
@@ -1602,7 +1608,7 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
   `skew` is read.
 - **Decided by:** the maintainer; the details as stated.
 
-### 58. `plot_cfa()`: values at the middle of the visible line, frame, Shift for several nodes, grid
+### 58b. `plot_cfa()`: values at the middle of the visible line, frame, Shift for several nodes, grid
 
 - **Date:** 2026-12-29.
 - **Decision:**
@@ -1683,7 +1689,8 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
   installed, and other browsers and the viewer of RStudio were not tried.
 - **Decided by:** the maintainer: the layer with a switch, pale lines with a button that hides them, both
   statistics, and an own function. The details: the implementer.
-- **See also:** entry 69 adds a view of the equality constraints.
+- **See also:** entry 69 adds a view of the equality constraints. Entry 85: the significance level is now the
+  argument `alpha`, by default `1 - level`.
 
 ### 78. `plot_cfa()`: `scale_lines`, stars and intervals on the lines, `value_size`, curves without limits
 
@@ -1744,6 +1751,8 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
 - **Decided by:** the maintainer (2026-12-31: the arguments, their defaults, among them `value_size` and the operators in `stars` and `ci` after a
   first look at the result, and curves without limits); the
   implementer (details).
+- **See also:** entry 85: `plot_cfa_mi()` has `alpha` for the significance level, so `level` can be the confidence
+  level alone.
 
 ## Modification indices
 
@@ -1792,6 +1801,7 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
 - **Decided by:** the maintainer: power and decision are included, `NA` with a warning for ULS and
   DWLS, and the plan with the interface and the defaults. The treatment of variances: the
   implementer.
+- **See also:** entry 85: the significance level is now the argument `alpha`, by default `1 - level`.
 
 ### 41. All columns of `modification_indices()` are in snake_case
 
@@ -1857,6 +1867,7 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
   y axis and the argument for short names. The details above: the implementer.
 - **Later change:** `hopper_plot()` got zero on the y axis, filled and open points and the argument for
   short names as well (entry 43).
+- **See also:** entry 85: the significance level is now the argument `alpha`, by default `1 - level`.
 
 ### 50. `modification_plot()` keeps Holm's correction; no reference band for the indices
 
@@ -2047,6 +2058,7 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
   used, run once during the implementation, not in the repository).
 - **Decided by:** the maintainer (2026-12-30: the function, both plots, the conversion to 1 df); the implementer
   (rest).
+- **See also:** entry 85: the significance level is now the argument `alpha`, by default `1 - level`.
 
 ### 69. `plot_cfa_mi()`: tests of equality constraints as a view of the diagram
 
@@ -2098,6 +2110,39 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
   edits, and every view looks the same again afterwards. The scripts are not in the repository.
 - **Decided by:** the maintainer (2026-12-30: a view in `plot_cfa_mi()` with the switch, the colors, the width); the
   implementer (rest).
+
+### 85. `alpha` beside `level` in the functions for modification indices and equality constraints
+
+- **Date:** 2026-12-31.
+- **Decision:** `modification_indices()`, `modification_plot()`, `constraint_plot()` and `plot_cfa_mi()` get the
+  argument `alpha = 1 - level`, directly after `level`.
+  - `alpha` is the significance level: filled points, opaque lines and their values, the critical value, the
+    power, the decision, and the texts about them.
+  - `level` is the confidence level of the intervals only.
+- **Why:** `level` set both. In `plot_cfa_mi()` it also holds for the intervals of the model (entry 78), so a stricter
+  significance level for the indices changed intervals that have nothing to do with them.
+- **Alternatives:**
+  - `alpha` instead of `level`. Rejected: `level` is the name in the rest of the package and in lavaan, and it
+    describes intervals better;
+  - only `level`, as before. Rejected: a stricter significance level then also widens the intervals.
+- **Consequences:**
+  - Calls without `alpha` give the same results as before.
+  - The arguments after `level` move by one place. The four functions have not been on CRAN yet.
+  - With an `alpha` other than `1 - level`, an interval without zero no longer means that the uncorrected test is
+    significant.
+  - `hopper_plot()` and the other functions keep `level` alone, `plot_cfa()` its `star_levels`.
+- **Details of the implementation**, chosen by the implementer: `constraint_plot()` has no intervals, so its
+  `level` only sets the default of `alpha`. It stays, so that the plots have the same arguments; the help page
+  says so. The shared helpers take `alpha`, and `hopper_plot()` passes `1 - level`.
+- **Evidence:** `test-modification_indices.R` compares power and decision for another `alpha` with
+  `lavaan::modindices(power = TRUE, alpha = )`; the tests of the three plots check that `alpha` changes the
+  significance and not the intervals.
+  Tables, data and captions of the plots and data of the widgets were identical before and after the change for these
+  functions, `plot_cfa()`, `hopper_plot()` and `resid_qq()` in 337 comparisons (seven models with ML, MLR and ULS,
+  one to three groups, with and without equality constraints; levels 0.8, 0.9, 0.95 and 0.99). The scripts are not
+  in the repository.
+- **Decided by:** the maintainer (2026-12-31: the argument, its default, its place and the four functions); the
+  implementer (details).
 
 ## Fit of single items
 

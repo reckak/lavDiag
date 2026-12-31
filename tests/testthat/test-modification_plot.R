@@ -140,6 +140,26 @@ test_that("arguments are passed on to modification_indices()", {
   expect_match(p$scales$get_scales("shape")$name, "not corrected")
 })
 
+test_that("alpha sets the significance and leaves the intervals", {
+  skip_on_cran()
+  fit <- mp_fit("ml")
+  r <- modification_indices(fit, alpha = 0.001)
+  p <- modification_plot(fit, alpha = 0.001)
+  h <- mp(p)
+  expect_equal(mp_layer(h, "GeomHline")$yintercept, stats::qchisq(0.999, 1))
+  shape <- mp_shape(r[1:15, ], 0.999)
+  expect_equal(mp_layer(h, "GeomPoint")$shape, shape)
+  expect_false(identical(shape, mp_shape(r[1:15, ])))
+  # what the tooltips show
+  expect_identical(p$data[c("power", "decision")], r[1:15, c("power", "decision")])
+  expect_match(p$labels$caption, "at the level 0.001\n.*p < 0.001 after")
+
+  p <- modification_plot(fit, y = "epc", alpha = 0.001)
+  expect_identical(mp_layer(mp(p), "GeomLinerange"),
+                   mp_layer(mp(modification_plot(fit, y = "epc")), "GeomLinerange"))
+  expect_match(p$labels$caption, "95% confidence intervals.*p < 0.001 after")
+})
+
 test_that("a plot with one parameter has no line and keeps colours and shapes", {
   skip_on_cran()
   h <- mp(modification_plot(mp_fit("mlr"), n_max = 1))
@@ -213,7 +233,7 @@ test_that("short names stay different and thresholds stay whole", {
     mi_scaled = NA_real_, epc = 1, epc_lower = 0, epc_upper = 2, sepc_all = 1, p_adjusted = 1
   )
   short <- c(threshold1 = "th", t1 = "t")
-  expect_identical(.mi_plot_data(tab, "mi", 15, 0.95, short)$label, c("th | t1", "th ~1", "th ~~ t"))
+  expect_identical(.mi_plot_data(tab, "mi", 15, 0.05, short)$label, c("th | t1", "th ~1", "th ~~ t"))
 })
 
 test_that("variances are left out for y = \"epc\", and missing intervals keep the point", {
@@ -251,7 +271,7 @@ test_that("ties, signs, zero changes and names do not disturb the rows", {
     epc_upper = c(1.5, -0.5, 3, 1, NA, 3),
     sepc_all = c(0.5, -0.5, -1, 0, 0.1, 0.2), p_adjusted = 1, delta = 0.1
   )
-  x <- .mi_plot_data(tab, "mi", 15, 0.95)
+  x <- .mi_plot_data(tab, "mi", 15, 0.05)
   expect_identical(x$label, paste(tab$lhs, tab$op, tab$rhs))
   expect_identical(as.character(unique(x$group)), c("z", "a"))
   # one position per row, in the order of the rows within each group

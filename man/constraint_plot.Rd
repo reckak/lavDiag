@@ -12,6 +12,7 @@ constraint_plot(
   title = NULL,
   p_adjust = "holm",
   level = 0.95,
+  alpha = 1 - level,
   free = NULL,
   refit = FALSE,
   abbreviate = FALSE,
@@ -42,8 +43,12 @@ returned, so choose \code{op} before you look at the results.}
 \code{"hommel"}, \code{"bonferroni"}, \code{"BH"}, \code{"BY"}, \code{"fdr"} (the same as \code{"BH"}) or \code{"none"}. There is one
 correction for the whole table, because the constraints link the groups.}
 
-\item{level}{Number between 0 and 1. \code{1 - level} is the significance level of the dashed line and
-of the filled points.}
+\item{level}{Number between 0 and 1. This plot has no confidence intervals, so \code{level} only sets the
+default of \code{alpha}. Both arguments exist so that they mean the same as in \code{\link[=modification_plot]{modification_plot()}} and
+\code{\link[=plot_cfa_mi]{plot_cfa_mi()}}, where \code{level} is the confidence level of the intervals.}
+
+\item{alpha}{Significance level of the dashed line and of the filled points, a number between 0 and 1
+(default \code{1 - level}).}
 
 \item{free}{\code{NULL} (default) for one test per set, or the releases to test instead. A release has
 one joint test and one row in the result; \code{free} cannot be combined with \code{op}. Parameters are
@@ -129,7 +134,7 @@ converted depends on the whole table and not on \code{n_max}.
 \item The dashed line is the critical value of one test. Some of many tests can be expected to exceed
 it even if all constraints are correct.
 \item Filled points are significant after the correction for multiple testing (\code{p_adjusted}, or
-\code{p_refit_adjusted} with \code{refit = TRUE}, below \code{1 - level}). The correction covers the whole
+\code{p_refit_adjusted} with \code{refit = TRUE}, below \code{alpha}). The correction covers the whole
 table and not only the rows shown. With \code{y = "epv"} all points of a set are filled or none,
 because there is one test per set and not one per group.
 }
