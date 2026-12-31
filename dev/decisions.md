@@ -14,6 +14,12 @@ Developer material, not part of the built package (`dev/` is in
   the order in which they were added. Never renumber or delete an entry: when a
   decision is replaced, add a new entry and mark the old one
   "Superseded by N".
+- Branches that are open at the same time can take the same number. Before you
+  open a pull request, look for new entries in the other open ones too, and take
+  the next number that is free in all of them. If a number is in `main` twice
+  anyway, one of the two entries gets a letter: 46b, 50b and 58b, all about
+  `plot_cfa()`, had the number of another entry until 2026-12-31. In pull requests
+  and commits before that day, 46, 50 and 58 can mean either entry.
 - **Date**: the day the decision was made if that is recorded, otherwise the
   day the pull request that carries it was merged.
 - **Evidence**: a tracked file (table, CSV, script, test) or a pull request.
@@ -1313,7 +1319,7 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
 
 ## Path diagrams
 
-### 46. `plot_cfa()`: `layout`, `direction` and `curvature`
+### 46b. `plot_cfa()`: `layout`, `direction` and `curvature`
 
 - **Superseded in part by 51** (the default of `layout` is `"tree"`) **and by 78** (`curvature` has no upper
   limit); the rest is still valid.
@@ -1414,7 +1420,7 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
   not by the package tests.
 - **Decided by:** the maintainer.
 
-### 50. `plot_cfa()`: circles of latent variables have one size
+### 50b. `plot_cfa()`: circles of latent variables have one size
 
 - **Date:** 2026-12-29.
 - **Decision:** all latent variables are circles with a diameter of 88 units, in every layout and group.
@@ -1436,11 +1442,11 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
 
 - **Date:** 2026-12-29.
 - **Decision:** the default of `layout` is `"tree"` instead of `"auto"`. This replaces the default in
-  entry 46. If `layout` is not given and the model has no latent variables, `"auto"` is used without a
+  entry 46b. If `layout` is not given and the model has no latent variables, `"auto"` is used without a
   message, so that `plot_cfa(fit)` keeps working for path models. `layout = "tree"` given for such a
   model is still an error. `direction` given together with the fallback is ignored with a warning.
 - **Why:** the tree is the most common diagram for a CFA.
-- **Alternatives:** keeping `"auto"`, so that the default diagram keeps its look (entry 46).
+- **Alternatives:** keeping `"auto"`, so that the default diagram keeps its look (entry 46b).
 - **Consequences:** the default diagram of every model with latent variables looks different from version
   0.1.0. `layout = "auto"` gives the former arrangement.
 - **Evidence:** none beyond common practice. `test-plot_cfa.R` checks the default and the fallback.
@@ -1602,7 +1608,7 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
   `skew` is read.
 - **Decided by:** the maintainer; the details as stated.
 
-### 58. `plot_cfa()`: values at the middle of the visible line, frame, Shift for several nodes, grid
+### 58b. `plot_cfa()`: values at the middle of the visible line, frame, Shift for several nodes, grid
 
 - **Date:** 2026-12-29.
 - **Decision:**
