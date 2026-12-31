@@ -1,0 +1,30 @@
+R version 4.6.2 (2026-10-29 ucrt)
+
+1. Answers outside the 95% range (%). One factor, 12 items
+
+categories           | persons who follow the model | random answers            
+                     |  narrowest  central      set |  narrowest  central      set
+2: 50/50             |       0.18     0.03     0.18 |        0.3      0.1      0.3
+2: 80/20             |       0.58     0.18     0.58 |        0.3      0.1      0.3
+3: 33/33/33          |       0.61     0.15     0.61 |        3.0      1.0      3.0
+3: 60/30/10          |       1.03     0.33     1.03 |        5.0      1.7      5.0
+4: 25/25/25/25       |       1.04     0.31     1.04 |        7.0      2.7      7.0
+5: 20/20/20/20/20    |       1.49     0.45     1.49 |       10.0      4.5     10.0
+5: 10/20/40/20/10    |       2.01     0.78     2.01 |       22.8     15.8     22.8
+5: 5/15/25/35/20     |       1.98     0.77     1.98 |       20.8     14.3     20.8
+5: 40/30/15/10/5     |       1.89     0.70     1.89 |       12.5      6.5     12.5
+5: 20/28/4/28/20     |       1.37     0.42     3.18 |        9.5      4.3     19.6
+7: equal             |       2.25     0.76     2.25 |       13.5      7.3     13.5
+continuous           |                         5.10 |                         14.6
+
+2. HolzingerSwineford1939, x1 to x9 in five categories of equal width, three factors, person_fit(fit, seed = 1)
+
+narrowest  | persons with an answer outside the range: 12 of 16 with p <= .05, 29 of 285 others | 1.88% of all answers
+central    | persons with an answer outside the range:  8 of 16 with p <= .05, 12 of 285 others | 0.81% of all answers
+
+Person 254, p = 0.008
+item                             |    x1    x2    x3    x4    x5    x6    x7    x8    x9
+answer                           |     2     4     3     4     3     4     4     2     1
+probability given the others     | 0.042 0.143 0.178 0.271 0.054 0.037 0.064 0.584 0.043
+outside, narrowest               |     -     -     -     -     -   yes     -     -   yes
+outside, central                 |     -     -     -     -     -     -     -     -     -

@@ -93,6 +93,12 @@ fitted lavaan model (fit)
 |     |     +-- .person_fit_p()
 |     +-- .person_fit_repeat()       refit = TRUE: .item_fit_try() without the flagged persons, test again
 |     +-- .person_fit_workers()      plan = "auto"; .p_adjust_by_group()
+|     +-- person_fit_plot(x) ................... answers of single persons next to those that the model
+|           |                                    expects; reads the attributes only (person_fit_plot_helpers.R)
+|           +-- .person_fit_plot_rows()     checks; persons in the order of the panels or rows
+|           +-- .person_fit_plot_cells()    one row per person and item: answer, expected answer, SD, range
+|           |     +-- .person_fit_expected()  p(y_j | y_-j) (person_fit_expected.R)
+|           +-- .person_fit_plot_detail(), .person_fit_plot_overview(), .person_fit_plot_caption()
 |
 +-- resid_cor(fit) ............................. lavaan::lavResiduals() as a tidy table
 |     |                                          (.resid_cor_table()), without its summary;
@@ -203,7 +209,8 @@ Two patterns recur everywhere:
 | `item_data()` | `item_data.R` | `item_data_fit.R`, `item_data_helpers.R`, `.set_future_plan()` | list of class `lavdiag_item_data`: `original_data`, `metrics`, `new_data`; attribute `lavdiag_item_meta` | `test-item_data.R`, `test-ordinal_codes.R` |
 | `item_plot()` | `item_plot.R` | | ggplot | `test-item_plot.R` |
 | `item_fit()` | `item_fit.R` | `item_fit_helpers.R`, `plausible_values_helpers.R`, `.ordinal_predict()`, `.set_future_plan()`, `.p_adjust_by_group()` | tibble; attributes `lavdiag_item_fit_meta`, `lavdiag_item_fit_bins` | `test-item_fit.R` |
-| `person_fit()` | `person_fit.R` | `person_fit_distance.R`, `person_fit_helpers.R`, `item_fit_helpers.R` (checks, data, parameters, simulation, refit), `.set_future_plan()`, `.p_adjust_by_group()` | tibble; attribute `lavdiag_person_fit_meta` | `test-person_fit.R` |
+| `person_fit()` | `person_fit.R` | `person_fit_distance.R`, `person_fit_helpers.R`, `item_fit_helpers.R` (checks, data, parameters, simulation, refit), `.set_future_plan()`, `.p_adjust_by_group()` | tibble; attributes `lavdiag_person_fit_meta`, `lavdiag_person_fit_model` | `test-person_fit.R` |
+| `person_fit_plot()` | `person_fit_plot.R` | `person_fit_plot_helpers.R`, `person_fit_expected.R`, `person_fit_distance.R` (model, nodes, mode), `.plot_add_caption()`, `.fnum()`, `.tooltip_p()`, `.p_adjust_name()`, `.mi_check_share()`, `.check_flag()` | ggplot | `test-person_fit_plot.R` |
 | `item_fit_plot()` | `item_fit_plot.R` | `item_fit_plot_helpers.R`, `.item_fit_curve()`, `.item_fit_unit()`, `.global_envelope()`, `.plot_add_caption()`, `.fnum()`, `.tooltip_p()`, `.p_adjust_name()`, `.mi_check_share()` | ggplot | `test-item_fit_plot.R` |
 | `resid_cor()` | `resid_cor.R` | `.resid_type()`, `.resid_cor_table()`, `.resid_cor_p_values()` | tibble | `test-resid_cor.R` |
 | `modification_indices()` | `modification_indices.R` | `.mi_epc_se()`, `.mi_power()`, `.mi_decision()`, `.score_not_chisq()`, `.warn_score_not_chisq()`, `.p_adjust_by_group()`, `.mi_check_*()` | tibble | `test-modification_indices.R` |
@@ -248,7 +255,7 @@ Shared internal helpers:
 - `plot_interactive.R`, for `hopper_plot()`, `modification_plot()`, `constraint_plot()` and `resid_qq()`: arguments
   `interactive` and `labels`, text of the tooltips, layer of the points, widget. The only code that
   calls ggiraph, which is in Suggests. See "Interactive plots" below.
-- `plot_caption.R`, for the same four functions and `item_fit_plot()`: `.plot_add_caption()` and the
+- `plot_caption.R`, for the same four functions, `item_fit_plot()` and `person_fit_plot()`: `.plot_add_caption()` and the
   theme element that draws italics and, in the interactive version, the explanation of the
   abbreviations. See "Text below the plots" below.
 - `%||%` (`null_coalescing.R`), `.is_single_group()`, `.fnum()`, `.ci()`,
@@ -422,7 +429,10 @@ are in snake_case without dots. `item_fit()` has the anchor columns `.gid` and `
   groups, unlike `factor_scores()`, which has one group after another. The attribute
   `lavdiag_person_fit_meta` is a list with `reference` (`"chi-square"`, `"conditional"`, `"marginal"`),
   `n_sim` (`NA` for chi-square), `p_adjust`, `seed` (the argument) and `rounds` (tibble `round`, `removed`,
-  `changed`, one row for every time the model was fitted again).
+  `changed`, one row for every time the model was fitted again). The attribute `lavdiag_person_fit_model` holds the
+  data of `person_fit_plot()`: `par` (`.pv_group_params()` of every group, with `refit = TRUE` of the last estimates),
+  `data` (matrices with the answers of all persons, one per group), `rid` (their rows in the data) and `levels` (labels of
+  the categories). `[` and `dplyr::filter()` keep it unchanged, so readers must match by `.rid`, never by position.
 
 ## Ordinal indicators
 
@@ -839,7 +849,7 @@ sampler and 30% into the refits.
 
 The method and its evidence: `dev/simulations/person-fit/README.md` (references, missing answers, fitting again)
 and `dev/simulations/person-fit-function/README.md` (the finished function, accuracy of the distance);
-decisions: `dev/decisions.md`, entries 70 to 77, 79 to 84 and 87. The distance is in `person_fit_distance.R`, everything else in
+decisions: `dev/decisions.md`, entries 70 to 77, 79 to 84, 87 and 89 to 92. The distance is in `person_fit_distance.R`, everything else in
 `person_fit_helpers.R`. What `item_fit()` and `person_fit()` share is in `item_fit_helpers.R`.
 
 - **Distance.** `d2 = eps' M eps` with `M = B B'` (`.person_fit_root()`), so that a loading matrix without full rank and
@@ -873,6 +883,15 @@ decisions: `dev/decisions.md`, entries 70 to 77, 79 to 84 and 87. The distance i
   for everybody, the function stops.
 - **Sampling weights** pass without `refit`. Without a mean structure lavaan then uses weighted means, which
   `.pv_group_params()` does not know (`.person_fit_params()`).
+- **Plot.** `person_fit_plot()` compares every answer with its distribution given the other answers of the person
+  (`.person_fit_expected()`). With continuous indicators only, this is a conditional normal distribution. Otherwise the
+  answer is treated as missing, and the probabilities of the categories (or, for a continuous item, normal
+  distributions) are averaged over nodes that are placed as for the distance, but with 4096 nodes in `"detail"` and
+  1024 in `"overview"`, and with a larger SD. With one dimension there are 201 even nodes.
+- **One x axis for two kinds of panels.** A model with ordinal and continuous items has two panels per person with free x
+  axes, but ggplot2 has one x scale. Its functions for breaks and labels tell the kinds apart: the numbers of the
+  categories begin at 1, and the axis of the continuous items always contains 0. There is also only one scale for the
+  filling, so strips next to tiles use the colors of the probabilities (`.person_fit_plot_strips()`).
 
 ## Version of lavaan
 
@@ -1108,7 +1127,7 @@ both versions; only the layer of the points, the text below the plot and the cla
 ### Text below the plots
 
 `.plot_add_caption()` (`plot_caption.R`) adds the caption to these four plots, static and interactive, and
-to `item_fit_plot()`, which is always static. `p$labels$caption` is an ordinary string. The theme element
+to `item_fit_plot()` and `person_fit_plot()`, which are always static. `p$labels$caption` is an ordinary string. The theme element
 `plot.caption` gets the additional class `lavdiag_caption`, for which the package has a method of
 `ggplot2::element_grob()`.
 

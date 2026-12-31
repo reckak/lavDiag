@@ -931,7 +931,10 @@ test_that(".hopper_reference() returns one row per rank with the observed residu
   a <- .resid_cor_acov(fit, "data")
   s <- withr::with_seed(1, .resid_reference_curves(a$B, a$pairs, 1000, 1))$curves
   expect_equal(x$p_largest, rep((1 + sum(s >= x$abs_cor[1])) / 1001, 15))
-  expect_false(x$p_largest[1] == x$p_value[1])
+  # It is not `p_value`. Checked with a model that fits: with this one both are close to
+  # 1 / 1001, and rounding in the BLAS library, which can change the draws, can make them equal
+  m <- .hopper_reference(rr_fit("mixed"), n_draws = 1000, seed = 1)
+  expect_gt(abs(m$p_largest[1] - m$p_value[1]), 0.2)
   y <- .hopper_reference(fit, n_max = 1, n_draws = 1000, seed = 1)
   expect_identical(c(y$p_value, y$p_largest), x$p_largest[1:2])
 })
