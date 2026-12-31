@@ -10,6 +10,7 @@ plot_cfa_mi(
   op = NULL,
   p_adjust = "holm",
   level = 0.95,
+  alpha = 1 - level,
   delta = c(`=~` = 0.4, `~` = 0.1, `~~` = 0.1),
   constraints = TRUE,
   ...
@@ -33,9 +34,14 @@ you look at the results.}
 \code{"fdr"} (the same as \code{"BH"}) or \code{"none"}. The section "Significance" says which tests are corrected
 together.}
 
-\item{level}{Number between 0 and 1. \code{1 - level} is the significance level of the opaque lines, and
-\code{level} is the confidence level of all intervals: those of the EPC in the tooltips of the added lines,
-and those of the estimates of the model, in the tooltips and, with \code{ci = TRUE}, on the lines.}
+\item{level}{Confidence level of all intervals, a number between 0 and 1: those of the EPC in the
+tooltips of the added lines, and those of the estimates of the model, in the tooltips and, with
+\code{ci = TRUE}, on the lines.}
+
+\item{alpha}{Significance level of the opaque lines, in all views, and of the power and the decision in
+the tooltips; a number between 0 and 1 (default \code{1 - level}). It is separate from \code{level}, so that a
+stricter test does not also widen the intervals of the model. It does not change the stars, which have
+\code{star_levels}.}
 
 \item{delta}{The smallest misspecification that matters, as a standardized parameter. It is only
 used for the power and the decision in the tooltips. Either a vector with operators as names or
@@ -126,7 +132,7 @@ inequality constraints. A warning then gives the reason.
 \section{Significance}{
 
 Lines that are significant after the correction for multiple testing (\code{p_adjusted} below
-\code{1 - level}) are opaque and have their value on them. All others are pale, and their value is
+\code{alpha}) are opaque and have their value on them. All others are pale, and their value is
 only in the tooltip.
 \itemize{
 \item \strong{Modification indices:} the correction covers the whole table of \code{\link[=modification_indices]{modification_indices()}}, also the

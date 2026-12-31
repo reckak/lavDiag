@@ -8,16 +8,16 @@
 #'
 #' `constraint_tests()` does not support some models that can be drawn. They get a warning with the reason
 #' and a diagram without this view.
-#' @param fit,op,p_adjust,level Arguments of [plot_cfa_mi()], checked.
+#' @param fit,op,p_adjust,alpha Arguments of [plot_cfa_mi()], checked.
 #' @return `NULL` if the model has no equality constraints or none with a test, otherwise a list:
 #'   - `tests`, `test`: results of `.ct_tests()` and `.ct_plot_test()`;
 #'   - `lines`: one row per parameter of a set with expected values, see `.ct_plot_epv()`, with
 #'     `statistic` (converted to 1 df if the tests have different df) and `title` (HTML);
 #'   - `glossary`: explanation of the abbreviations in `title`;
-#'   - `op`, `p_adjust`, `level`: the arguments, for the text below the diagram.
+#'   - `op`, `p_adjust`, `alpha`: the arguments, for the text below the diagram.
 #' @keywords internal
 #' @noRd
-.mi_constraints <- function(fit, op, p_adjust, level) {
+.mi_constraints <- function(fit, op, p_adjust, alpha) {
   pt <- lavaan::parTable(fit)
   # lavaan keeps equalities in rows of their own or as equal numbers, see .ct_constraints()
   if (!any(pt$op == "==") && !anyDuplicated(pt$free[pt$free > 0L])) return(NULL)
@@ -30,7 +30,7 @@
   })
   if (is.null(tests) || nrow(tests$table) == 0L) return(NULL)
 
-  test   <- .ct_plot_test(tests, refit = FALSE, level)
+  test   <- .ct_plot_test(tests, refit = FALSE, alpha)
   groups <- if (lavaan::lavInspect(fit, "ngroups") > 1L) lavaan::lavInspect(fit, "group.label")
   lines  <- .ct_plot_epv(tests, test, n_max = Inf, refit = FALSE, short = NULL,
                          lv = lavaan::lavNames(fit, "lv"), groups = groups)
@@ -42,7 +42,7 @@
   lines$title <- as.character(tooltip)
   list(tests = tests, test = test, lines = lines,
        glossary = .tooltip_glossary(tooltip, p_adjust, .ct_glossary(tests, refit = FALSE)),
-       op = op, p_adjust = p_adjust, level = level)
+       op = op, p_adjust = p_adjust, alpha = alpha)
 }
 
 #' Names of the sets for the tooltips
@@ -169,7 +169,7 @@
   .mi_caption_html(
     about,
     .plot_points_caption(
-      significant, test$p_value, NULL, constraints$p_adjust, constraints$level,
+      significant, test$p_value, NULL, constraints$p_adjust, constraints$alpha,
       marks = if (any(drawn)) .mi_marks else c(Yes = "Significant", No = "Not significant")
     ) %||% .ct_no_tests,
     .mi_constraints_not_drawn(constraints, drawn),

@@ -27,7 +27,7 @@
 #' * The dashed line is the critical value of one test. Some of many tests can be expected to exceed
 #'   it even if all constraints are correct.
 #' * Filled points are significant after the correction for multiple testing (`p_adjusted`, or
-#'   `p_refit_adjusted` with `refit = TRUE`, below `1 - level`). The correction covers the whole
+#'   `p_refit_adjusted` with `refit = TRUE`, below `alpha`). The correction covers the whole
 #'   table and not only the rows shown. With `y = "epv"` all points of a set are filled or none,
 #'   because there is one test per set and not one per group.
 #'
@@ -57,8 +57,11 @@
 #' @param n_max Single whole number, at least 1 (default 15); the number of rows of
 #'   [constraint_tests()] to show, that is of sets or of releases in `free`.
 #' @param title Optional plot title.
-#' @param level Number between 0 and 1. `1 - level` is the significance level of the dashed line and
-#'   of the filled points.
+#' @param level Number between 0 and 1. This plot has no confidence intervals, so `level` only sets the
+#'   default of `alpha`. Both arguments exist so that they mean the same as in [modification_plot()] and
+#'   [plot_cfa_mi()], where `level` is the confidence level of the intervals.
+#' @param alpha Significance level of the dashed line and of the filled points, a number between 0 and 1
+#'   (default `1 - level`).
 #' @param refit `TRUE` or `FALSE` (default). `TRUE` also fits the released models, which takes
 #'   longer, and shows their results: the chi-square difference with `y = "x2"` and the new
 #'   estimates with `y = "epv"`. The order and the filled points then follow the chi-square
@@ -114,14 +117,15 @@
 #'
 #' @export
 constraint_plot <- function(fit, y = c("x2", "epv"), op = NULL, n_max = 15, title = NULL,
-                            p_adjust = "holm", level = 0.95, free = NULL, refit = FALSE,
-                            abbreviate = FALSE, interactive = FALSE, labels = NULL) {
+                            p_adjust = "holm", level = 0.95, alpha = 1 - level, free = NULL,
+                            refit = FALSE, abbreviate = FALSE, interactive = FALSE, labels = NULL) {
   .assert_lavaan_fit(fit)
   y <- match.arg(y)
   if (!.resid_ref_is_whole(n_max, 1)) {
     rlang::abort("`n_max` must be a single whole number of at least 1.")
   }
   .mi_check_share(level, "level")
+  .mi_check_share(alpha, "alpha")
   short  <- .plot_short_names(fit, abbreviate)
   labels <- .plot_check_interactive(fit, interactive, labels)
 
@@ -129,7 +133,7 @@ constraint_plot <- function(fit, y = c("x2", "epv"), op = NULL, n_max = 15, titl
   if (nrow(tests$table) == 0L) {
     rlang::abort("There is nothing to plot: the model has no equal parameters with an operator in `op`.")
   }
-  test <- .ct_plot_test(tests, refit, level)
+  test <- .ct_plot_test(tests, refit, alpha)
   lv   <- lavaan::lavNames(fit, "lv")
   if (y == "x2") {
     if (all(is.na(test$p_value))) {
@@ -162,7 +166,7 @@ constraint_plot <- function(fit, y = c("x2", "epv"), op = NULL, n_max = 15, titl
     .ct_draw_epv(df, refit, corrected = p_adjust != "none", x = x)
   }
   p <- .plot_add_caption(
-    p, .ct_plot_caption(df$significant, test, y, refit, p_adjust, level),
+    p, .ct_plot_caption(df$significant, test, y, refit, p_adjust, alpha),
     if (interactive) .tooltip_glossary(df$tooltip, p_adjust, .ct_glossary(tests, refit))
   )
   if (!is.null(title)) p <- p + ggplot2::labs(title = title)

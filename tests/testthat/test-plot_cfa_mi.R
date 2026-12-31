@@ -161,6 +161,29 @@ test_that("stars, intervals and their level are those of plot_cfa(), only for th
   expect_identical(unique(as.data.frame(pm_plot("cfa", value_size = 18)[[1]]$x$edges)$font.size), 18)
 })
 
+test_that("alpha sets the significance in both views and leaves the intervals", {
+  skip_on_cran()
+  strict <- pm_plot("equal", ci = TRUE, intercepts = TRUE, alpha = 0.001)[[1]]
+  usual  <- pm_plot("equal", ci = TRUE, intercepts = TRUE)[[1]]
+  look <- c("label", "title", "width")
+  expect_identical(pm_edges(strict, "model")[look], pm_edges(usual, "model")[look])
+  mi <- pm_quiet(modification_indices(pm_fit("equal"), alpha = 0.001))
+  mi <- mi[mi$group == "Pasteur" & mi$lhs != mi$rhs & mi$op != "~1", ]
+  e  <- pm_edges(strict)[paste(mi$lhs, mi$op, mi$rhs), ]
+  expect_identical(e$significant, mi$p_adjusted < 0.001)
+  power <- sub(".*power\u00a0=\u00a0([0-9.]+).*", "\\1", e$title)
+  expect_identical(power, sprintf("%.2f", mi$power))
+  # The same for the sets of equal parameters, of which one line each is in this group
+  yes <- function(w) sum(pm_edges(w, "model")$ct_significant, na.rm = TRUE)
+  p <- constraint_tests(pm_fit("equal"))$p_adjusted
+  expect_identical(c(yes(strict), yes(usual)), c(sum(p < 0.001), sum(p < 0.05)))
+  expect_lt(yes(strict), yes(usual))
+  for (text in list(pm_data(strict)$caption, pm_data(strict)$constraints$caption)) {
+    expect_match(text, "<i>p</i> (&lt;|>=) 0.001 after")
+  }
+  expect_match(pm_data(strict)$caption, "95% confidence interval$")
+})
+
 test_that("several lines between the same variables do not coincide", {
   middle <- function(e, n) {
     p <- .edge_points(e, n[e$from, c("x", "y")], n[e$to, c("x", "y")])
@@ -250,7 +273,7 @@ test_that("the caption explains the lines and names what is significant but not 
   # By group; labels are text, not HTML
   tab <- modification_indices(pm_fit("variance"))
   tab <- rbind(cbind(tab, group = "a <b>"), cbind(tab, group = "c"))
-  text <- function(op) .mi_layer(tab, "mi", op, "holm", 0.95)$data$caption
+  text <- function(op) .mi_layer(tab, "mi", op, "holm", 0.95, 0.05)$data$caption
   expect_match(text(NULL), "a &lt;b&gt;: x1 ~~ x1 (MI", fixed = TRUE)
   expect_match(text(c("|", "~", "=~")), "only loadings (=~), regressions (~) and thresholds (|) are", fixed = TRUE)
   expect_identical(text(.mi_operators), text(NULL))
@@ -281,7 +304,7 @@ test_that("arguments of plot_cfa() keep their defaults, and wrong ones are error
   expect_identical(as.list(formals(.plot_cfa))[names(defaults)], defaults)
   fit <- pm_fit("cfa")
   expect_error(plot_cfa_mi(fit, laout = "circle"), "Unknown argument: `laout`")
-  expect_error(plot_cfa_mi(fit, "mi", NULL, "holm", 0.95, 0.1, TRUE, "std.all"), "must have names")
+  expect_error(plot_cfa_mi(fit, "mi", NULL, "holm", 0.95, 0.05, 0.1, TRUE, "std.all"), "must have names")
   expect_error(plot_cfa_mi(fit, constraints = "no"), "must be TRUE or FALSE")
   expect_error(plot_cfa_mi(fit, y = "power"), "should be one of")
   expect_error(plot_cfa_mi(structure(list(), class = c("blavaan", "lavaan"))), "blavaan")

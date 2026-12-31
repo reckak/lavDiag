@@ -1001,8 +1001,11 @@ decreasing index.
   and T, not `mi`, gives the noncentrality parameter (Eqs. 9-11). For ML fits `power` and
   `decision` equal those of `lavaan::modindices(power = TRUE, delta_std = "std.all")`, apart from
   the names of the codes (`test-modification_indices.R`).
-- **Decision.** Table 6 with the uncorrected `p_value` at `1 - level`, because the power belongs to
+- **Decision.** Table 6 with the uncorrected `p_value` at `alpha`, because the power belongs to
   that test: `"m"`, `"nm"`, `"epc:m"`, `"epc:nm"`, `"i"`.
+- **`level` and `alpha`.** `level` is used only for the limits of the EPC, `alpha` (default `1 - level`) only for
+  power and decision (`dev/decisions.md`, entry 85). `modification_plot()`, `constraint_plot()` and
+  `plot_cfa_mi()` have both arguments too.
 - **No chi-square distribution.** For ULS and DWLS fits without `mi.scaled`, T is `NA`, and so is
   everything derived from it, with one warning. The rows are then ordered by `mi`.
 - **Fixed variances and response scales** (`lhs == rhs`) have `NA` in `delta`, `power` and
@@ -1021,7 +1024,7 @@ The error rates and the accuracy of the power are studied in
 `dev/simulations/modification-indices/`; the decisions are in `dev/decisions.md`, entries 40 and 41.
 
 `modification_plot()` (entry 42) draws this table and calls `modification_indices()` once, which
-also checks `op`, `p_adjust`, `level` and `delta`.
+also checks `op`, `p_adjust`, `level`, `alpha` and `delta`.
 
 - **Rows.** The `n_max` largest per group, by T with `y = "mi"` and by |`sepc_all`| with
   `y = "epc"`. Ties keep the order of the table. `y = "epc"` leaves out rows with `lhs == rhs` and
@@ -1034,9 +1037,9 @@ also checks `op`, `p_adjust`, `level` and `delta`.
   `sepc_all / epc`, which is treated as known (see *Power* above), and the sign of `sepc_all`, so that
   the interval surrounds the absolute value. For a negative EPC the factor is negative and swaps the
   limits. No interval where `epc_se` is `NA` or `sepc_all` is 0.
-- **Significance.** A point is filled if `p_adjusted < 1 - level`. The number of tests in the caption
+- **Significance.** A point is filled if `p_adjusted < alpha`. The number of tests in the caption
   counts all rows of the table, not only the drawn ones. The dashed line is
-  `qchisq(level, 1)`, the critical value without a correction.
+  `qchisq(1 - alpha, 1)`, the critical value without a correction. `level` sets the intervals only.
 - **No chi-square distribution.** If all p-values are `NA`, the plot has no dashed line, no intervals
   and no scale for the shape. The marks at `delta` stay.
 
@@ -1050,9 +1053,10 @@ The colours show the sign by default; `constraint_plot()` passes another mapping
 - **Panels and positions.** `group` is a factor in the order of the model. The x axis is ordered by
   `rank` within the group; its levels are made of the full names and end with the number of the group.
   The labels are looked up by level, not cut out of it.
-- **Points.** `.plot_significant()` gives `"Yes"` if `p_adjusted < 1 - level`, `"No"` otherwise and for a
+- **Points.** `.plot_significant()` gives `"Yes"` if `p_adjusted < alpha`, `"No"` otherwise and for a
   single missing p-value, and `NA` if there is no p-value at all. In the last case the plot has no scale
-  for the shape, and the caption does not mention significance.
+  for the shape, and the caption does not mention significance. The shared helpers take the significance
+  level `alpha`; `hopper_plot()` has only the argument `level` and passes `1 - level`.
 - **y axis.** It includes zero in every panel (`ggplot2::expand_limits()`).
 - **Short names.** `abbreviate` changes the labels only. `.plot_short_names()` shortens all names of the
   model (`lavaan::lavNames()`, observed and latent) in one call of `base::abbreviate()`. The short form of
@@ -1204,7 +1208,8 @@ named the release, the degrees of freedom of the difference tests, and whether t
   to 1 df through the logarithm of the p-value, so p-values below the smallest number do not become
   zero. For PML the degrees of freedom are those that lavaan estimates (`df_refit`), so the values belong to
   `p_refit`. The rows are ordered by the converted value, which is the order of the p-values without ties at
-  zero.
+  zero. Significance and critical value use `alpha`; `level` only sets its default, because the plot has no
+  intervals.
 - **Expected values.** `.ct_plot_epv()` has one row per member of a set and one position per release and
   set, because every set has its own common estimate. Points of a set are dodged in the order of the
   members. Sets with different parameters get a name at each point (ggrepel, with a fixed seed).
@@ -1595,6 +1600,7 @@ in the diagram" below.
 `plot_cfa_mi()` calls `modification_indices()` once. `.mi_layer()` (`plot_cfa_mi_helpers.R`) turns the
 table into the argument `mi` of `.plot_cfa()`: `table`, `lines` (one row per line) and `data` for the
 browser. With `mi = NULL`, `.plot_cfa()` does what `plot_cfa()` did before (`dev/decisions.md`, entry 60).
+Significance in both views uses `alpha`; `level` goes to `.mi_tooltip()` and `.plot_cfa()` for the intervals.
 
 - **Which rows are lines.** `lhs` and `rhs` are two variables (`=~`, `~`, `~~`), and the tested index is
   above the machine precision, as in `.mi_epc_se()`. Other significant rows are named in the caption.
