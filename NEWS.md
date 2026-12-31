@@ -232,6 +232,14 @@
   parameters that get them, e.g. `stars = c("=~", "~"), ci = "=~"`.
 * New argument `value_size`: the font size of the values on the lines, e.g. for small windows. In
   `plot_cfa_mi()` it applies to the values of the added lines too.
+* New argument `node_labels`: own labels of the variables, e.g. `c(visual = "Visual\nability", x1 = "Cubes")`,
+  or a function such as `toupper`. They are not abbreviated. Tooltips, warnings and the R code of the layout keep
+  the names of the model.
+* New argument `node_style`: shape (circle, ellipse or box), size, font, border and colors of latent variables,
+  observed variables, residuals and intercepts, e.g.
+  `list(latent = list(shape = "ellipse", width = 140, height = 70), observed = list(font_size = 20))`. In
+  the layouts `"tree"` and `"circle"` large nodes get more distance.
+* A click or a drag beside a circle, in the corner of the square around it, no longer hits the circle.
 * New argument `scale_lines`. It says whether the width, the opacity, both (as before) or neither shows the
   size of the estimates, for all lines or by operator, e.g. `c("=~" = "both", "~~" = "none")`.
 * The help page said that the width and opacity of the lines show the standardized estimates. They show the

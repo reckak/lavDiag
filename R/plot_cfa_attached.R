@@ -67,19 +67,19 @@
 #'
 #' @param parts Tibble from `.diagram_parts()`.
 #' @param coords Layout from `.compute_layout()`.
-#' @param latent Names of the latent variables.
 #' @param lines Points on the edges that are drawn (`.edge_points()`).
 #' @param fixed Result of an earlier call, whose places for the variances are kept: the
 #'   covariances of residuals can only be in `lines` when the residuals have their places.
 #' @param wide Do the values have a second line with the confidence interval? They are then about 90 units
 #'   wide, so the value of an intercept is further out than that of a loop, not beside it.
 #' @param value_size Font size of the values. Values larger than 14 get more room.
+#' @param sizes List from `.part_sizes()`. Larger residuals and intercepts are further out.
 #' @return Tibble with `id`, `part`, `x`, `y` and `angle` (radians, counterclockwise from the
 #'   right, as vis.js measures the angle of loops).
 #' @noRd
 #' @keywords internal
-.place_parts <- function(parts, coords, latent, lines, fixed = NULL, wide = FALSE,
-                         value_size = 14) {
+.place_parts <- function(parts, coords, lines, fixed = NULL, wide = FALSE, value_size = 14,
+                         sizes = .part_sizes(list(), character())) {
   kinds <- lapply(split(parts$part, factor(parts$id, levels = coords$id)), unique)
   coords <- as.list(coords)
   labels <- as.list(lines[lines$t == 0.5, c("x", "y")])
@@ -87,14 +87,23 @@
 
   # Approximate sizes of the variables, and of the parts: distance of the middle from the
   # border of the variable, and radius with some space
-  half_x <- ifelse(coords$id %in% latent, .factor_diameter / 2, 50)
-  half_y <- ifelse(coords$id %in% latent, .factor_diameter / 2, 20)
+  half_x <- coords$half_x
+  half_y <- coords$half_y
+  larger <- c(residual = max(0, sizes$residual$half_x - 21, sizes$residual$half_y - 21), loop = 0,
+              intercept = sizes$intercept)
   far    <- c(residual = 75, loop = 15, intercept = 75)
-  radius <- c(residual = 27, loop = 34, intercept = 25)
+  radius <- c(residual = 27, loop = 34, intercept = 25) + larger
   # Values larger than the usual ones: how much larger, and the height and width that this adds
   more   <- max(value_size / 14, 1) - 1
   higher <- more * if (wide) 28 else 14
   wider  <- more * if (wide) 86 else 45
+
+  # Residuals that get their place later. Nodes of the usual size leave enough room without this
+  usual_x <- ifelse(coords$latent, .node_defaults$latent$half[1], .node_defaults$observed$half[1])
+  usual_y <- ifelse(coords$latent, .node_defaults$latent$half[2], .node_defaults$observed$half[2])
+  later <- if (any(larger > 0) || any(half_x != usual_x | half_y != usual_y)) {
+    fixed[fixed$part == "residual", ]
+  }
 
   degrees <- seq(-90, 90, by = 10)
   placed  <- list()
@@ -106,21 +115,22 @@
 
     # Directions of the candidates: 0 degrees is the free side; along the row of the tree, the
     # angle grows from left to right or from top to bottom
+    next_to <- later[match(later$id, coords$id) > k, ]
     s <- c(coords$side_x[k], coords$side_y[k])
     t <- if (is.na(coords$level[k])) c(-s[2], s[1]) else abs(rev(s))
     a <- degrees * pi / 180
     dir_x <- cos(a) * s[1] + sin(a) * t[1]
     dir_y <- cos(a) * s[2] + sin(a) * t[2]
-    border <- if (coords$id[k] %in% latent) {
-      rep(half_x[k], length(a))
-    } else {
-      pmin(half_x[k] / abs(dir_x), half_y[k] / abs(dir_y))
-    }
+    border <- .border_distance(coords$shape[k], half_x[k], half_y[k], dir_x, dir_y)
 
     candidates <- function(part) {
       # The value of an intercept is in the middle of its arrow. It needs more space if the
       # arrow is flat.
-      out <- far[[part]]
+      out <- far[[part]] + larger[[part]]
+      if (part == "residual") {
+        res <- sizes$residual
+        out <- far[[part]] + pmax(0, .border_distance(res$shape, res$half_x, res$half_y, dir_x, dir_y) - 21)
+      }
       if (part == "intercept") {
         out <- out + (if (wide) 60 else 20) * abs(dir_x) + wider * abs(dir_x) + higher * abs(dir_y)
         # Behind the value of the loop; if the free side is to the right or left, they are above each other
@@ -137,7 +147,8 @@
         d_lines <- sqrt((lines$x - x[i])^2 + (lines$y - y[i])^2)
         d_nodes <- sqrt(pmax(abs(coords$x - x[i]) - half_x, 0)^2 +
                           pmax(abs(coords$y - y[i]) - half_y, 0)^2)[-k]
-        d_parts <- sqrt((taken$x - x[i])^2 + (taken$y - y[i])^2) - taken$radius
+        d_parts <- c(sqrt((taken$x - x[i])^2 + (taken$y - y[i])^2) - taken$radius,
+                     sqrt((next_to$x - x[i])^2 + (next_to$y - y[i])^2) - radius[["residual"]])
         d_label <- if (part != "loop") {
           sqrt(((labels$x - label_x[i]) / if (wide) 2.5 else 1)^2 + (labels$y - label_y[i])^2)
         }
@@ -177,6 +188,10 @@
       # Large values beside a column of variables fit best if both are close to the free side
       beside <- more > 0 && abs(s[2]) < 0.5
       need <- if (first == "loop" && !beside) 55 else 40
+      # These degrees are for a variable of the usual size; they are about 1.6 units each
+      need <- need + 0.6 * (larger[[first]] + larger[["intercept"]])
+      side <- function(x, y) .border_distance("box", x, y, s[1], s[2]) + far[[first]]
+      need <- need * side(usual_x[k], usual_y[k]) / side(half_x[k], half_y[k])
       cost <- outer(one$cost, two$cost, "+") +
         2 * pmax(0, need - outer(degrees, degrees, function(i, j) j - i)) +
         0.1 * abs(outer(degrees, degrees, "+"))
@@ -253,15 +268,17 @@
 #' @param nodes,edges Nodes with coordinates, and edges after `.set_curvature()`.
 #' @param parts Tibble from `.diagram_parts()`.
 #' @param curve Function that sets the curvature of edges for given coordinates of their ends.
+#' @param style List from `.check_node_style()`.
 #' @inheritParams .place_parts
 #' @return List with `nodes` and `edges`. Attached nodes have the name of their variable in
 #'   `attached_to`.
 #' @noRd
 #' @keywords internal
 .add_parts <- function(nodes, edges, parts, coords, latent, curve, wide = FALSE,
-                       value_size = 14) {
+                       value_size = 14, style = list()) {
   parts$node  <- .part_ids(parts$part, parts$id, coords$id)
   parts$label <- .fnum(parts$est)
+  sizes <- .part_sizes(style, parts$label[parts$part == "residual"])
   parts$title <- .estimate_title(parts, parts$name)
 
   key   <- function(group, id) paste(group, id, sep = "\r")
@@ -278,15 +295,15 @@
   # Edges are obstacles, with several groups only once
   once   <- !edges$hidden & !duplicated(edges[c("from", "to", "op")])
   points <- function(rows) .edge_points(edges[rows, ], start[rows, ], end[rows, ])
-  places <- .place_parts(parts, coords, latent, points(once & !moved), wide = wide,
-                         value_size = value_size)
+  places <- .place_parts(parts, coords, points(once & !moved), wide = wide, value_size = value_size,
+                         sizes = sizes)
   if (any(moved)) {
     residual <- dplyr::left_join(residual, places[places$part == "residual", ], by = "id")
     start[!is.na(from), ] <- residual[from[!is.na(from)], c("x", "y")]
     end[!is.na(to), ]     <- residual[to[!is.na(to)], c("x", "y")]
-    edges  <- curve(edges, start, end)
-    places <- .place_parts(parts, coords, latent, points(once), fixed = places, wide = wide,
-                           value_size = value_size)
+    edges  <- curve(edges, start, end, .beyond_ends(edges, coords, !is.na(from), !is.na(to)))
+    places <- .place_parts(parts, coords, points(once), fixed = places, wide = wide,
+                           value_size = value_size, sizes = sizes)
     edges$from <- dplyr::coalesce(residual$node[from], edges$from)
     edges$to   <- dplyr::coalesce(residual$node[to], edges$to)
   }
@@ -314,7 +331,11 @@
       title  = .data$title
     )
   if (any(loop)) {
-    new_edges$selfReference.size  <- ifelse(loop, 28, NA)
+    # The loop is 1.4 times as wide as a flat or narrow node, so that it always meets its border
+    at <- match(parts$id, coords$id)
+    new_edges$selfReference.size  <- ifelse(
+      loop, pmin(28, 1.4 * pmin(coords$half_x, coords$half_y)[at]), NA
+    )
     new_edges$selfReference.angle <- NA_real_
     # Many loops have the same angle
     turns <- dplyr::distinct(tibble::tibble(angle = parts$angle[loop],
@@ -348,8 +369,32 @@
       y = .data$y,
       attached_to = parts$id[!loop]
     )
-  if (nrow(new_nodes) > 0L) nodes <- dplyr::bind_rows(nodes, new_nodes)
+  if (nrow(new_nodes) > 0L) {
+    if (length(style) > 0L) {
+      looks <- .node_looks("residual", new_nodes$label, style$residual)
+      is_int <- is_int[!loop]
+      new_nodes$shape[!is_int] <- looks$shape[!is_int]
+      new_nodes$font.size <- ifelse(is_int, 16, looks$font)
+      looks[is_int, c("width", "height")] <- NA
+      if (!is.null(style$intercept$width)) new_nodes$size[is_int] <- style$intercept$width / 2.3
+      new_nodes <- .add_style(new_nodes, ifelse(is_int, "intercept", "residual"), looks, style)
+    }
+    nodes <- dplyr::bind_rows(nodes, new_nodes)
+  }
   list(nodes = nodes, edges = dplyr::bind_rows(edges, new_edges))
+}
+
+#' How much further than usual do the nodes at the ends of arcs reach?
+#'
+#' For `beyond` of `.set_curvature()`.
+#' @param edges Edges between variables.
+#' @param coords Layout from `.compute_layout()`.
+#' @param from,to Does the edge start or end at the residual of its variable instead?
+#' @noRd
+#' @keywords internal
+.beyond_ends <- function(edges, coords, from, to) {
+  row <- match(edges$from, coords$id)
+  pmax(ifelse(from & to, 0, coords$beyond[row]), ifelse(from | to, coords$beyond_residual[row], 0))
 }
 
 #' Angle of a loop at which vis.js finds the ends of its arrows
@@ -359,8 +404,9 @@
 #' angles and sizes of nodes it finds the wrong end, or none, and an arrowhead is drawn inside
 #' the node. The loop is the same after full turns, but the interval is not. The function
 #' repeats the search of vis.js (9.1.0, `_findBorderPositionCircle()`) for the circles of the
-#' latent variables or for boxes of usual sizes, and returns the angle plus the number of full
-#' turns that works for most of them.
+#' latent variables or for boxes, both of the usual sizes, and returns the angle plus the number of full
+#' turns that works for most of them. For other nodes (`node_style`), `correctLoop()` in
+#' `.js_edit_edges()` puts the arrowheads in their place.
 #' @param angle Angle in radians.
 #' @param latent Is the node a circle (or a box)?
 #' @param size Radius of the loop.
@@ -368,7 +414,7 @@
 #' @keywords internal
 .loop_angle <- function(angle, latent, size = 28) {
   nodes <- if (latent) {
-    data.frame(w = .factor_diameter, h = NA)
+    data.frame(w = .node_defaults$latent$sizes$circle[1], h = NA)
   } else {
     expand.grid(w = seq(60, 180, by = 1), h = c(36, 40, 44))
   }

@@ -193,7 +193,8 @@
   key   <- function(group, id) paste(group, id, sep = "\r")
   own   <- key(nodes$group, nodes$id)
   attached <- nodes[["attached_to"]] %||% rep(NA, nrow(nodes))
-  owner <- ifelse(is.na(attached) | nodes$shape != "circle", NA, key(nodes$group, attached))
+  # Triangles are the intercepts, residuals can have any other shape
+  owner <- ifelse(is.na(attached) | nodes$shape == "triangle", NA, key(nodes$group, attached))
   at <- function(id) {
     residual <- match(key(out$group, id), owner)
     dplyr::coalesce(ifelse(out$dashes, residual, NA), match(key(out$group, id), own))
@@ -207,13 +208,15 @@
 
   given <- !is.na(curvature)
   if (!tree) curvature[!given] <- 0.2
-  out  <- .set_curvature(out, coords, latent, curvature, tree, start = start, end = end)
+  out  <- .set_curvature(out, coords, latent, curvature, tree, start = start, end = end,
+                         beyond = .beyond_ends(out, coords, out$from != start$id, out$to != end$id))
   bend <- .edge_bends(out, start, end)
   if (tree) {
     both  <- out$from %in% latent & out$to %in% latent
     free  <- !given[ifelse(both, "factors", "residuals")] & out$from == start$id & out$to == end$id
     beside <- bend != 0 & free & abs(start$x - end$x) < 1e-6
-    bend[beside] <- .mi_clear_boxes(bend[beside], abs(start$y - end$y)[beside], both[beside])
+    beyond <- coords$beyond[match(out$from, coords$id)][beside]
+    bend[beside] <- .mi_clear_boxes(bend[beside], abs(start$y - end$y)[beside], both[beside], beyond)
   }
 
   out$from <- start$id
@@ -273,12 +276,16 @@
 #' @param bend Curvatures.
 #' @param distance Distances between the ends.
 #' @param latent Are the ends latent variables?
+#' @param beyond How much wider than usual the nodes of the column are, on one side.
 #' @keywords internal
 #' @noRd
-.mi_clear_boxes <- function(bend, distance, latent) {
-  # Half the width of the node and some space; the arc reaches half the height of its control point
-  out <- ifelse(latent, .factor_diameter / 2, 50) + 12
-  sign(bend) * pmax(abs(bend), pmin(0.9, .bend_for(pmin(1, 2 * out / distance))))
+.mi_clear_boxes <- function(bend, distance, latent, beyond) {
+  # Half the usual width of the node and some space; the arc reaches half the height of its control point
+  out <- ifelse(latent, .node_defaults$latent$half[1], .node_defaults$observed$half[1]) + 12
+  clear <- pmin(0.9, .bend_for(pmin(1, 2 * out / distance)))
+  wide  <- which(beyond > 0)
+  clear[wide] <- .bend_higher(clear, beyond, distance)[wide]
+  sign(bend) * pmax(abs(bend), clear)
 }
 
 #' Curvatures with which no two lines between the same two nodes coincide

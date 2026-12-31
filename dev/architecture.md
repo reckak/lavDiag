@@ -1446,13 +1446,15 @@ in the diagram" below.
    The width and opacity come from the square of the displayed estimate, on one scale for all lines and
    groups (`.rescale()`). `scale_lines` replaces them by constants afterwards, so one kind of lines does not
    change the others.
+   Label, shape, size and font of the variables come from `.variable_looks()`; see "Look of the nodes" below.
 2. The default of `layout` is `"tree"`. If the user does not give it and the model has no latent
    variables, `plot_cfa()` uses `"auto"`. `.compute_layout()` (`compute_xy.R`) returns one table for all panels, computed from the edges of
    all groups (`.union_edges()`; the same as those of the first group if the groups have the same
    structure). Columns: `id`, `x`, `y`, `level` (row of the tree, 0 = items; `NA` in the other
    layouts), `side_x`, `side_y`, the unit vector to the free side of the variable: away from the
-   loadings in the tree, away from the center of the graph elsewhere, and `turned`. Only `x` and `y` go to the
-   widget. The y axis of vis.js points down.
+   loadings in the tree, away from the center of the graph elsewhere, and `turned`; `latent`, `shape`,
+   `half_x`, `half_y`, `beyond` and `beyond_residual` are about the size of the nodes. Only `x` and `y` go to
+   the widget. The y axis of vis.js points down.
    - `"auto"`: `.compute_xy()`, i.e. `igraph::layout_nicely()` with a fixed seed inside
      `withr::with_seed()`, which restores the random numbers of the user.
    - `"tree"`: `.layout_tree()`. `.tree_levels()` gives the rows (longest path along `=~`; observed
@@ -1509,9 +1511,9 @@ in the diagram" below.
    tabs that exists only with such a text. In `plot_cfa_mi()` it is part of the caption of the indices.
 6. `.vis_network()` draws one panel.
    - vis.js sizes a circle by its label. The latent variables have the column `widthConstraint.minimum`
-     instead, so that all have the diameter `.factor_diameter`, which `.place_parts()` and
-     `.loop_angle()` use too. `.factor_font()` chooses a font size with which the label stays inside,
-     from a table of character widths; a wider text would enlarge the circle.
+     instead, so that all have the same diameter (`.node_defaults`). `.label_font()` chooses a font size with
+     which the label stays inside, from a table of character widths; a wider text would enlarge the circle.
+     With `node_labels` or `node_style`, the columns `width` and `height` replace this column.
    - With the columns of step 3 or with loops, `.js_fit_arcs()` extends `fit()` of the network: vis.js
      fits the view to the nodes and would cut off arcs and loops outside them.
    - `.js_resize()` extends `fit()` too, for a change of the size: visNetwork calls `fit()` before vis.js
@@ -1524,7 +1526,8 @@ in the diagram" below.
      nodes of the network may change between two drags. The tests cannot check this; it needs real
      mouse input in a browser.
    - `.js_edge_tooltips()` decides which edge gets the tooltip: the one whose label is under the pointer,
-     otherwise the nearest line as drawn. Nodes come first, circles only where they are drawn. It is an `htmlwidgets::onRender()` call, not part of the data of
+     otherwise the nearest line as drawn. Nodes come first, circles and ellipses only where they are drawn: it
+     replaces `isOverlappingWith()` of these nodes, which clicks and drags use too. It is an `htmlwidgets::onRender()` call, not part of the data of
      the widget. It replaces `_checkShowPopup()` and `_checkHidePopup()` of the `interactionHandler` of
      this one network, never the prototypes of vis.js, so other networks on the page stay as they are.
      It also lets the mouse pass through the box of the tooltip. The effect needs a browser too.
@@ -1563,7 +1566,7 @@ in the diagram" below.
      the order of the calls matters. For the grid, it passes on the event with the pointer at the
      place that belongs to the snapped node; vis.js and `.js_drag_attached()` then move everything by
      the same way. The grid and the outlines are left out while `net.lavDiagSaving` is set.
-   - `.js_resize()`, `.js_fit_arcs()`, `.js_drag_attached()`, `.js_edge_tooltips()`, `.js_edit_edges()`,
+   - `.js_resize()`, `.js_node_sizes()`, `.js_fit_arcs()`, `.js_drag_attached()`, `.js_edge_tooltips()`, `.js_edit_edges()`,
      `.js_edit_nodes()` and `.js_svg()` use internals of vis.js 9.1.0 (`body.nodes`, `body.edges`, `body.eventListeners`,
      `body.view`, `canvas`, `renderer`, `edgeType`, `labelModule`, `drawLabel`, `_getViaCoordinates`, `getArrowData`, `interactionHandler`, `selectionHandler`). Check them when visNetwork moves to another version.
    - A list given as `layout` (`plot_cfa_export.R`) is a layout plus edits. `.check_layout_list()` checks
@@ -1594,6 +1597,37 @@ in the diagram" below.
      of them.
    - Before a change, `myclick()` of visNetwork ends the highlighting of a clicked node. The highlighting
      keeps changed colors and labels in the data, which would otherwise mix with the new group.
+
+### Look of the nodes (`node_labels`, `node_style`)
+
+`plot_cfa_style.R` has the checks of both arguments and everything about shapes and sizes. Nothing else in R may
+assume that latent variables are circles or that nodes have a certain size.
+
+- **One table.** `.node_defaults` has the usual shapes, sizes and fonts. `.node_looks()` applies the style of one
+  kind of nodes (`latent`, `observed`, `residual`) to labels and returns `shape`, `width`, `height` (`NA` where the
+  node grows with its text), `font`, `half_x` and `half_y`. The last two are half the size for the layouts,
+  estimated from the widths of the characters where the node grows. With an abbreviated label and without a style,
+  they are the usual sizes (boxes of 100 x 40), whatever the label is, so the default places do not depend on it.
+- **Layout.** `.compute_layout()` gets the table of the variables and returns it with the coordinates, so
+  `.place_parts()` and `.set_curvature()` find it there. `.part_sizes()` gives the size of residuals and
+  intercepts, one for all. In the tree, `distances()` gives each pair of neighbors at least the usual distance, and
+  `beyond` is how much further than usual the largest node of a row reaches out of it: the rows are that much
+  further apart, and arcs without a given curvature that much higher (`.bend_higher()`, also in
+  `.mi_clear_boxes()`). For arcs between residuals, it is `beyond_residual` (`.beyond_ends()`).
+- **Data for the browser.** Only with one of the arguments, the nodes have the columns `width` and `height`, and
+  `font.color` and `borderWidth` if they are given (`.add_style()`). Without them, the data of the widget are exactly
+  those from before the arguments existed.
+- **Drawn size.** vis.js makes each shape at least as large as its label and computes ellipses from it.
+  `.js_node_sizes()`, part of the handler before the first drawing (`.js_before_drawing()`), wraps `resize()` of
+  the shape of each node and sets the size afterwards. It also moves the arrowheads out of wide borders, which
+  vis.js draws with the same width at every zoom.
+- **Geometry in the browser.** `isOverlappingWith()` and `distanceToBorder()` of the nodes know the real shape;
+  `covers()`, `isInside()`, the outlines of selected nodes and `.js_fit_arcs()` use them or `node.shape`.
+- **Loops.** `.loop_angle()` avoids the errors of vis.js only for the usual sizes. For all others, `correctLoop()`
+  in `.js_edit_edges()` searches both ends of the loop from its outer end and replaces what is more than 2 units
+  off. The radius is smaller at flat nodes, so that the loop meets the border.
+- **Which node is what.** Intercepts are the only triangles; every other node with `attached_to` is a residual,
+  whatever its shape.
 
 ### Modification indices in the diagram (`plot_cfa_mi()`)
 

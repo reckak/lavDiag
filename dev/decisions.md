@@ -1422,6 +1422,7 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
 
 ### 50b. `plot_cfa()`: circles of latent variables have one size
 
+- **Superseded in part by 86** (`node_style` can change shape, size and font; the default is still valid).
 - **Date:** 2026-12-29.
 - **Decision:** all latent variables are circles with a diameter of 88 units, in every layout and group.
   The font size of the label is 40 as before, or smaller if the label would not fit. Boxes, residuals and
@@ -1753,6 +1754,51 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
   implementer (details).
 - **See also:** entry 85: `plot_cfa_mi()` has `alpha` for the significance level, so `level` can be the confidence
   level alone.
+
+### 86. `plot_cfa()`: `node_labels` and `node_style`
+
+- **Date:** 2026-12-31.
+- **Decision:** two new last arguments, which `plot_cfa_mi()` accepts too:
+  - `node_labels = NULL`: own labels as a named vector or list, or a function of the names. They are plain text,
+    never abbreviated, and `"\n"` starts a new line. Unknown names give a warning. Tooltips, texts, warnings and the
+    exported R code keep the names of the model;
+  - `node_style = NULL`: a list with `latent`, `observed`, `residual` and `intercept`, each with any of `shape`,
+    `width`, `height`, `font_size`, `font_color`, `border_width`, `fill` and `border`. What is not given stays as it is.
+    Sizes are those that are drawn, without the border. The font adapts to a fixed size, unless `font_size`
+    is given. Intercepts stay triangles and have only `width`, `border_width`, `fill` and `border`.
+- **Why:** the names of the model are often codes that a reader of a figure does not know, and abbreviations of
+  three characters say little. Journals and other programs draw latent variables as ellipses.
+- **Alternatives:** none recorded for the interface. For the drawn size, the options of vis.js (`widthConstraint`,
+  `heightConstraint`, `margin`) were not chosen by the implementer: they are only minimums, an ellipse gets its
+  size from the text, and a text that sticks out would enlarge the node.
+- **Consequences:** without the arguments, the data of the diagrams do not change. The exported R code does not contain
+  the arguments, so they have to stay in the call.
+- **Details of the implementation**, chosen by the implementer:
+  - Default sizes of the other shapes: latent ellipses 120 x 70 and boxes 100 x 60, observed ellipses 120 x 60 and
+    circles 70, residual ellipses 60 x 36. Boxes of observed variables and residuals, and circles of residuals, grow
+    with their text. If only one of width and height is given, the other one keeps its default.
+  - The largest fonts are the usual ones (40, 30 and 16), so a larger node alone does not enlarge the text.
+  - `node_style` applies to all nodes of a kind. Two different values for the size of a circle are an error that
+    recommends the ellipse.
+  - Short labels of boxes are padded with spaces to 8 characters, as the default ones are, but by the same number
+    on both sides.
+  - In the tree and on the circle, large nodes get more distance; smaller ones not less. Default arcs beside larger
+    nodes are higher. The layout `"auto"` and given coordinates do not change.
+  - The width of the border is that of vis.js: the same on the screen at every zoom.
+  - Loops at nodes that are flatter or narrower than 40 units have a smaller radius, because a loop of the usual size
+    could enclose the node without meeting it.
+- **Also changed:** in all diagrams, a click or a drag beside a circle, in the corner of the square around it, no longer
+  hits the circle. The tooltips did this already.
+- **Evidence:** `test-plot_cfa.R` and `test-plot_cfa_mi.R` check labels, sizes and colors in the data, distances, and the
+  ends of the lines. The data of the widgets of both functions were identical before and after the change in 308
+  calls, and seven diagrams without the arguments were the same pixel by pixel in headless Chrome. There, 21
+  diagrams with all shapes of all kinds of nodes, small and large, were measured: the drawn sizes were the
+  requested ones, and the arrowheads ended within 2 units of the border, except between nodes that overlap in the
+  layout `"auto"`. The same holds for all loops of five diagrams at 72 angles. An edited diagram drawn again from
+  its R code was the same within 1 unit. The scripts are not in the repository. Other browsers and the viewer of RStudio were not tried.
+- **Decided by:** the maintainer (2026-12-31: the arguments, their names, elements and defaults); the implementer
+  (details).
+- **See also:** entries 46b, 50b and 58b for the layouts, the usual circles and the grid.
 
 ## Modification indices
 

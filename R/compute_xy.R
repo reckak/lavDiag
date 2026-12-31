@@ -6,6 +6,11 @@
 #                   from the center of the graph in the other layouts
 #   turned          TRUE for composites in the tree that have no `=~`: their free side is that
 #                   of the items, because the arrows of their indicators come from above
+#   latent, shape, half_x, half_y  is the variable latent, and shape and half the size of its node
+#                   (`.variable_looks()`)
+#   beyond          how much further than usual the largest node of the row reaches, on each side of
+#                   the row; 0 in the other layouts
+#   beyond_residual the same for the residuals
 
 #' Coordinates of the variables for one of the layouts of plot_cfa()
 #'
@@ -17,16 +22,21 @@
 #' @param direction Direction from the factors to the items, for the tree only.
 #' @param parts Variances and intercepts to be drawn (`.diagram_parts()`), or `NULL`. Only the
 #'   tree makes room for them; the other layouts do not depend on them.
+#' @param looks Tibble with `id` and the columns of `.node_looks()`, one row per variable. The tree and
+#'   the circle make room for nodes that are larger than usual.
+#' @param sizes List from `.part_sizes()`.
 #' @noRd
 #' @keywords internal
-.compute_layout <- function(observed, latent, edges, layout, direction = "down", parts = NULL) {
+.compute_layout <- function(observed, latent, edges, layout, direction = "down", parts = NULL, looks,
+                            sizes) {
+  looks <- looks[c("id", "latent", "shape", "half_x", "half_y")]
   if (identical(layout, "tree")) {
-    return(.layout_tree(observed, latent, edges, direction, parts))
+    return(.layout_tree(observed, latent, edges, direction, parts, looks, sizes))
   }
   xy <- if (is.data.frame(layout)) {
     layout
   } else if (identical(layout, "circle")) {
-    .layout_circle(observed, latent, edges)
+    .layout_circle(observed, latent, edges, looks)
   } else {
     .compute_xy(tibble::tibble(id = sort(c(latent, observed))), edges)
   }
@@ -40,7 +50,8 @@
   mid <- len < 1e-8
   xy$side_x <- ifelse(mid, 0, dx / len)
   xy$side_y <- ifelse(mid, -1, dy / len)
-  xy
+  xy$beyond <- xy$beyond_residual <- 0
+  dplyr::left_join(xy, looks, by = "id")
 }
 
 #' Edges of all groups without repetition
@@ -104,10 +115,21 @@
 #'
 #' The indicators of a composite (`<~`) are placed like predictors of it. A composite without
 #' `=~` has nothing below it; it gets as much space as its indicators need above it.
+#'
+#' The distances are made for nodes of the usual size. Larger ones, and larger residuals and intercepts,
+#' get more, but smaller ones not less.
 #' @noRd
 #' @keywords internal
-.layout_tree <- function(observed, latent, edges, direction, parts = NULL) {
+.layout_tree <- function(observed, latent, edges, direction, parts, looks, sizes) {
   horizontal <- direction %in% c("down", "up")
+  # Half the size of the nodes along the rows, and how much more than usual they need across the rows
+  size <- function(half, along) half[[if (along == horizontal) 1L else 2L]]
+  half <- stats::setNames(size(looks[c("half_x", "half_y")], TRUE), looks$id)
+  more <- function(ids, along) {
+    has <- function(part) ids %in% parts$id[parts$part == part]
+    max_residual <- max(0, size(sizes$residual[c("half_x", "half_y")], along) - 21)
+    has("residual") * max_residual + has("intercept") * sizes$intercept
+  }
   loadings <- edges[edges$op %in% "=~", ]
   paths    <- edges[edges$op %in% c("~", "<~", "~~"), ]
   level    <- .tree_levels(observed, latent, loadings)
@@ -135,6 +157,16 @@
     # A variance and an intercept next to each other
     if (any((has("residual") | has("loop")) & has("intercept"))) max(s, 150) else s
   }
+  # Distances between neighbors: at least `s`, and for large nodes a gap of 30, or in a column the usual
+  # one, in which arcs and values have room
+  distances <- function(ids, s) {
+    if (length(ids) < 2L) return(numeric())
+    i <- ids[-length(ids)]
+    j <- ids[-1]
+    usual <- .node_defaults[[if (ids[1] %in% latent) "latent" else "observed"]]$half[2]
+    gap <- if (horizontal) 30 else s - 2 * usual
+    unname(pmax(s, half[i] + half[j] + gap, s + more(i, TRUE) + more(j, TRUE)))
+  }
 
   pos <- stats::setNames(rep(NA_real_, length(level)), names(level))
   for (l in seq.int(0L, top)) {
@@ -143,8 +175,8 @@
     if (l == 0L) {
       # Items in model order, next to their first factor
       ids <- intersect(.first_loadings(loadings, latent)$to, ids)
-      s   <- row_spacing(ids)
-      pos[ids] <- (seq_along(ids) - (length(ids) + 1) / 2) * s
+      place <- cumsum(c(0, distances(ids, row_spacing(ids))))
+      pos[ids] <- place - max(place) / 2
       next
     }
     # Factors: the mean over all their indicators. Observed predictors: the mean over the
@@ -162,9 +194,10 @@
     by_place <- order(round(wanted, 6))
     ids    <- ids[by_place]
     wanted <- sort(wanted)
-    space  <- rep(row_spacing(ids), length(ids) - 1L)
+    space  <- distances(ids, row_spacing(ids))
     if (any(n_above[ids] > 0L)) {
-      wide  <- pmax(1, n_above[ids]) * row_spacing(names(level)[level == top])
+      above <- names(level)[level == top]
+      wide  <- pmax(1, n_above[ids]) * max(row_spacing(above), distances(above, row_spacing(above)))
       space <- pmax(space, (wide[-1] + wide[-length(wide)]) / 2)
       # At the end of the row, without pushing the others away
       last <- sum(!free)
@@ -179,8 +212,14 @@
   # arcs that end below the next row
   gap   <- max(320, diff(range(pos)) / 4)
   # Room for nodes attached to factors, from which the arcs of the factors start
-  if (any(parts$id %in% latent & parts$part != "loop")) gap <- gap + 110
-  depth <- -level * gap
+  if (any(parts$id %in% latent & parts$part != "loop")) gap <- gap + 110 + 2 * max(more(latent, FALSE))
+  # Room for nodes that reach further than usual out of their row
+  usual  <- ifelse(names(level) %in% latent, size(.node_defaults$latent$half, FALSE),
+                   size(.node_defaults$observed$half, FALSE))
+  across <- size(looks[c("half_x", "half_y")], FALSE)[match(names(level), looks$id)]
+  beyond <- vapply(seq.int(0L, top), function(l) max(0, (across - usual)[level == l]), numeric(1))
+  extra  <- cumsum(c(0, beyond[-1] + beyond[-length(beyond)]))
+  depth <- -(level * gap + extra[level + 1L])
 
   # `depth` grows from the factors to the items
   sgn  <- if (direction %in% c("down", "right")) 1 else -1
@@ -194,8 +233,11 @@
     level  = unname(level),
     side_x = unname(if (horizontal) 0 * side else side),
     side_y = unname(if (horizontal) side else 0 * side),
-    turned = turned
-  )
+    turned = turned,
+    beyond = beyond[level + 1L],
+    beyond_residual = max(0, size(sizes$residual[c("half_x", "half_y")], FALSE) - 21)
+  ) |>
+    dplyr::left_join(looks, by = "id")
 }
 
 #' Rows of the tree
@@ -237,10 +279,11 @@
 #' Circle: every factor is followed by the items of which it is the first factor
 #'
 #' Clockwise from the top. The indicators of a composite (`<~`) follow it in the same way, unless
-#' they are also items of a factor. All other variables come last.
+#' they are also items of a factor. All other variables come last. The circle is larger if neighbors would
+#' otherwise be closer than 20 units.
 #' @noRd
 #' @keywords internal
-.layout_circle <- function(observed, latent, edges) {
+.layout_circle <- function(observed, latent, edges, looks) {
   loadings <- edges[edges$op %in% "=~", c("from", "to")]
   weights  <- edges[edges$op %in% "<~", ]
   weights  <- weights[!weights$from %in% loadings$to, ]
@@ -254,5 +297,16 @@
   n      <- length(ids)
   radius <- max(200, n * 180 / (2 * pi))
   angle  <- 2 * pi * (seq_len(n) - 1) / n
+  if (n > 1L) {
+    i <- match(ids, looks$id)
+    j <- c(i[-1], i[1])
+    # Way from one variable to the next on a circle with the radius 1. They need the gap in one direction.
+    after  <- c(angle[-1], angle[1])
+    way_x  <- abs(sin(after) - sin(angle))
+    way_y  <- abs(cos(after) - cos(angle))
+    needed <- pmin((looks$half_x[i] + looks$half_x[j] + 20) / way_x,
+                   (looks$half_y[i] + looks$half_y[j] + 20) / way_y)
+    radius <- max(radius, needed)
+  }
   tibble::tibble(id = ids, x = radius * sin(angle), y = -radius * cos(angle))
 }

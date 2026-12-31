@@ -83,13 +83,7 @@
     ))
   }
   if (is.null(names(colors))) names(colors) <- sides
-  # The browser does not know all color names of R
-  vapply(colors[sides], function(color) {
-    rgb <- tryCatch(grDevices::col2rgb(color), error = function(e) {
-      rlang::abort(paste0("`colors` contains \"", color, "\", which is not a color in R."))
-    })
-    grDevices::rgb(rgb[1], rgb[2], rgb[3], maxColorValue = 255)
-  }, character(1))
+  vapply(colors[sides], .hex_color, character(1), name = "colors")
 }
 
 #' Check `scale_lines` of plot_cfa()
@@ -187,9 +181,12 @@
 #' @param tree Is the layout the tree?
 #' @param start,end Coordinates (`x`, `y`) at which the edges start and end, if these are not
 #'   the variables `from` and `to` but nodes attached to them.
+#' @param beyond How much further than usual the nodes of the row reach on the side of the arcs, by
+#'   default the column of `coords`. The arcs without a given curvature are higher by the same distance.
 #' @noRd
 #' @keywords internal
-.set_curvature <- function(edges, coords, latent, curvature, tree, start = NULL, end = NULL) {
+.set_curvature <- function(edges, coords, latent, curvature, tree, start = NULL, end = NULL,
+                           beyond = NULL) {
   if (!tree && all(is.na(curvature))) return(edges)
 
   from <- coords[match(edges$from, coords$id), ]
@@ -204,7 +201,11 @@
 
   # Tree: a straight line within a row would run through the nodes between its ends
   same_row <- tree & edges$op %in% c("~~", "~", "<~") & from$level == to$level
-  roundness[is.na(roundness) & same_row] <- 0.35
+  usual <- is.na(roundness) & same_row
+  roundness[usual] <- 0.35
+  if (is.null(beyond)) beyond <- from$beyond
+  higher <- which(usual & beyond > 0)
+  roundness[higher] <- .bend_higher(0.35, beyond, sqrt((end$x - start$x)^2 + (end$y - start$y)^2))[higher]
 
   # Side of the arc: the free side of the row, otherwise away from the center of the graph
   # A composite without items has the other free side than the factors in its row, whose
@@ -227,6 +228,17 @@
   edges$smooth.type      <- ifelse(as_before, "diagonalCross", ifelse(cw, "curvedCW", "curvedCCW"))
   edges$smooth.roundness <- ifelse(as_before, 0.5, ifelse(arc, roundness, 0))
   edges
+}
+
+#' Curvature of an arc that is higher by a given distance
+#'
+#' @param bend Curvature, 0 or larger. The arc reaches half the height of its control point.
+#' @param more How much higher.
+#' @param distance Distance between the ends of the arc.
+#' @noRd
+#' @keywords internal
+.bend_higher <- function(bend, more, distance) {
+  .bend_for(.bend_height(bend) + 2 * more / distance)
 }
 
 #' JavaScript for a change of the size of the widget
@@ -309,10 +321,11 @@
         }
       }
       Object.values(net.body.nodes).forEach(function(node) {
-        // A hidden node (of another group) is not drawn and has no size
-        var box = node.options.hidden ?
-          {left: node.x - 45, right: node.x + 45, top: node.y - 45, bottom: node.y + 45} :
-          node.shape.boundingBox;
+        // A hidden node (of another group) is not drawn and has no size, except a given one
+        var w = Math.max(45, (node.options.width || 0) / 2), h = Math.max(45, (node.options.height || 0) / 2),
+            box = node.options.hidden ?
+              {left: node.x - w, right: node.x + w, top: node.y - h, bottom: node.y + h} :
+              node.shape.boundingBox;
         x.push(box.left, box.right);
         y.push(box.top, box.bottom);
       });
@@ -339,8 +352,8 @@
           if (edge.hidden || !a || !b) return;
           if (a === b) {
             // Approximate outer end of the loop with its value
-            px = a.x + 110 * Math.cos(edge.selfReference.angle);
-            py = a.y - 100 * Math.sin(edge.selfReference.angle);
+            px = a.x + Math.max(110, (a.options.width || 0) / 2 + 60) * Math.cos(edge.selfReference.angle);
+            py = a.y - Math.max(100, (a.options.height || 0) / 2 + 56) * Math.sin(edge.selfReference.angle);
             x.push(px - size.x, px + size.x);
             y.push(py - size.y, py + size.y);
           } else if (smooth || size.x > 25) {
@@ -364,42 +377,6 @@
     };
     net.fit();
   }"
-}
-
-#' Diameter of the circles of the latent variables in plot_cfa()
-#' @noRd
-#' @keywords internal
-.factor_diameter <- 88
-
-#' Font size with which a label fits into the circle of a latent variable
-#'
-#' vis.js makes a circle larger if its label is wider than the diameter minus 5 units on each
-#' side. The text stays within a circle that is smaller by this margin, so all circles keep the
-#' same size. The widths of the characters are those of Arial, the font of vis.js, rounded up in
-#' groups, with a reserve for similar fonts.
-#' @param label Labels of the latent variables.
-#' @return Integer vector, at most 40.
-#' @noRd
-#' @keywords internal
-.factor_font <- function(label) {
-  # Widths as parts of the font size; characters that are not listed count as 1
-  groups <- c("fijltI.,:;'|!/ " = 0.28, "r-()" = 0.34, "abcdeghknopqsuvxyz0123456789_J" = 0.56,
-              "FLTZ" = 0.62, "ABEKPSVXY" = 0.67, "CDHNRUw" = 0.73, "GOQ" = 0.78, "Mm" = 0.84)
-  chars  <- strsplit(names(groups), "")
-  widths <- stats::setNames(rep(unname(groups), lengths(chars)), unlist(chars))
-
-  width <- vapply(strsplit(label, ""), function(ch) {
-    w <- unname(widths[ch])
-    # Latin letters with diacritics, without the wide ones; Greek letters
-    latin <- grepl("[\u00c0-\u017f]", ch) & !grepl("[\u00c6\u00e6\u0152\u0153\u0174]", ch)
-    w[latin] <- ifelse(ch == tolower(ch), 0.62, 0.78)[latin]
-    w[grepl("[\u0370-\u03ff]", ch)] <- 0.84
-    sum(ifelse(is.na(w), 1, w))
-  }, numeric(1))
-
-  # Corners of the text, whose letters are up to 0.4 above and below its middle
-  corner <- sqrt((1.05 * width / 2)^2 + 0.4^2)
-  as.integer(pmin(40, floor((.factor_diameter / 2 - 5) / corner)))
 }
 
 #' Estimates with all columns that the diagram uses
@@ -604,13 +581,14 @@
 #' JavaScript for the tooltips of the edges
 #'
 #' A tooltip belongs to the edge whose label is under the pointer, otherwise to the nearest edge
-#' within 10 units, the limit of vis.js. Nodes come first, as in vis.js, but a circle only where it
-#' is drawn: vis.js takes the square around it, also over labels beside the circle. vis.js itself
+#' within 10 units, the limit of vis.js. Nodes come first, as in vis.js, but circles and ellipses only
+#' where they are drawn: vis.js takes the rectangle around them, also over labels beside them. Their
+#' `isOverlappingWith()` is replaced, which also decides what a click or a drag hits. vis.js itself
 #' - ignores the labels and measures the distance to a curve between the centers of the nodes, but
 #'   draws the curve between their borders, so the label of an arc can be too far away;
 #' - takes the last one of several near edges and keeps its tooltip on the label of another edge.
 #'
-#' The function replaces two methods of the interaction handler of this one network. While they
+#' The function also replaces two methods of the interaction handler of this one network. While they
 #' run, only the right edge says that it is under the pointer. An edge without a tooltip then shows
 #' none, not that of its neighbor.
 #'
@@ -658,10 +636,14 @@
       return found;
     }
 
-    function isCircle(node) { return node.options.shape === 'circle'; }
-    function isInCircle(node, point) {
-      return Math.hypot(point.x - node.x, point.y - node.y) < node.shape.radius;
-    }
+    // Circles and ellipses: a rectangle overlaps if its closest point to the middle is inside
+    Object.values(net.body.nodes).forEach(function(node) {
+      if (node.options.shape !== 'circle' && node.options.shape !== 'ellipse') return;
+      node.isOverlappingWith = function(box) {
+        return Math.hypot(Math.max(box.left - node.x, 0, node.x - box.right) / (node.shape.width / 2),
+                          Math.max(box.top - node.y, 0, node.y - box.bottom) / (node.shape.height / 2)) < 1;
+      };
+    });
 
     // Also for .js_edit_edges(): the edge at a point, and whether it is its value or its line
     net.lavDiagEdgeAt = function(point, limit) {
@@ -674,8 +656,7 @@
     net.lavDiagNodeAt = function(point) {
       var box = {left: point.x, right: point.x, top: point.y, bottom: point.y};
       return net.body.nodeIndices.some(function(id) {
-        var node = net.body.nodes[id];
-        return isCircle(node) ? isInCircle(node, point) : node.isOverlappingWith(box);
+        return net.body.nodes[id].isOverlappingWith(box);
       });
     };
 
@@ -683,16 +664,13 @@
       var original = handler[name];
       handler[name] = function(pointer) {
         var point = net.canvas.DOMtoCanvas(pointer), edges = Object.values(net.body.edges),
-            circles = Object.values(net.body.nodes).filter(isCircle),
             target = net.lavDiagEdgeAt(point, 10);
         function isTarget() { return target !== null && this === target.edge; }
-        function inCircle() { return isInCircle(this, point); }
         edges.forEach(function(edge) { edge.isOverlappingWith = isTarget; });
-        circles.forEach(function(node) { node.isOverlappingWith = inCircle; });
         try {
           return original.apply(handler, arguments);
         } finally {
-          edges.concat(circles).forEach(function(item) { delete item.isOverlappingWith; });
+          edges.forEach(function(edge) { delete edge.isOverlappingWith; });
         }
       };
     });
