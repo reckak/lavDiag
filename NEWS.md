@@ -71,8 +71,8 @@
   indicators a person is compared with persons simulated from the model: by default with those with similar
   factor scores (`reference = "conditional"`), so that persons are treated equally whatever their
   scores, or with all of them (`reference = "marginal"`), which finds more careless persons if the items
-  have few or skewed categories, but is not equally strict at all scores (with a warning if all items
-  have two categories).
+  have few or skewed categories, but is not equally strict at all scores. The function measures this for
+  the model with the simulated persons and warns, with the numbers, if it is marked.
 * `refit = TRUE` fits the model again without the persons with p-values up to 0.01 and tests all persons
   with the new estimates, until the flags settle. Careless persons distort the estimates and so hide
   themselves: with 30% of them, one fit found about half and fitting again more than 80% in simulations. The

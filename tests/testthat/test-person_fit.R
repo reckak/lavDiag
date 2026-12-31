@@ -311,7 +311,10 @@ test_that("ordinal items: p-values of both references equal a computation by han
   skip_on_cran()
   # All simulated persons
   hand <- pf_hand(pf_fit("ord"), 2000)
-  res  <- pf_run(pf_fit("ord"), reference = "marginal")
+  # The warning gives the lowest and the highest share of flagged persons by scores
+  sim    <- .person_fit_shares(hand$d2[-hand$own], hand$scores[-hand$own, ])
+  shares <- sprintf("between %.1f%% and %.1f%% .*\"conditional\"", 100 * min(sim$share), 100 * max(sim$share))
+  expect_warning(res <- pf_run(pf_fit("ord"), reference = "marginal"), shares)
   expect_equal(res$d2, hand$d2[hand$own])
   expect_equal(res$p_value, pf_share(hand$d2, hand$own))
 
@@ -422,6 +425,57 @@ test_that("plan = \"auto\" starts workers for long calculations only and keeps t
   expect_identical(.person_fit_workers(list(pf_one_factor(rep(0.8, 6))), list(y[, 1:6]), 1e8, FALSE), 1L)
 })
 
+test_that("shares of flagged persons by factor scores equal a calculation by hand", {
+  skip_on_cran()
+  # One factor, 10 persons per point; the flagged ones have the largest distances
+  s    <- rep(stats::qnorm(stats::ppoints(1000)), each = 10)
+  z    <- (s - mean(s)) / stats::sd(s)
+  hand <- function(d2, groups) {
+    flagged <- rank(-d2, ties.method = "max") + 1 <= 0.05 * (length(d2) + 1)
+    vapply(groups, function(g) mean(flagged[g]), 0)
+  }
+  inner <- list(z >= -2 & z < -1, z >= -1 & z < 0, z >= 0 & z < 1, z >= 1 & z < 2)
+  set.seed(1)
+  noise <- stats::rchisq(1e4, 5)
+  equal <- .person_fit_shares(noise, cbind(s))
+  expect_equal(equal$n, vapply(inner, sum, 0L))
+  expect_equal(equal$share, hand(noise, inner))
+  expect_false(any(equal$unequal))
+  steep <- noise * exp(-z^2 / 2)
+  res   <- .person_fit_shares(steep, cbind(3 + 2 * s))       # the scale of the scores has no influence
+  expect_equal(res$share, hand(steep, inner))
+  expect_identical(res$unequal, c(TRUE, FALSE, FALSE, TRUE))
+
+  # The margin: 2 SE at the limits .025 and .075 are .014 and .024 with 500 persons, .003 and .005 with 10,000
+  part <- function(n, share) {
+    d2 <- rep(1, 2 * n)
+    top <- c(seq_len(share[1] * n), n + seq_len(share[2] * n))
+    d2[top] <- 9
+    .person_fit_shares(d2, cbind(rep(c(-0.5, 0.5), each = n)))
+  }
+  share <- c(0.084, 0.014)
+  few   <- part(500, share)
+  many  <- part(10000, share)
+  expect_equal(few$n, c(500, 500))                           # empty groups are left out
+  expect_equal(few$share, share)
+  expect_equal(many$share, share)
+  expect_identical(few$unequal, c(FALSE, FALSE))
+  expect_identical(many$unequal, c(TRUE, TRUE))
+
+  # Two factors: only the distance from the mean shows that persons far from it are flagged too rarely
+  set.seed(2)
+  f    <- matrix(stats::rnorm(4e4), ncol = 2) %*% chol(matrix(c(1, 0.5, 0.5, 1), 2))
+  far  <- stats::mahalanobis(f, colMeans(f), stats::cov(f))
+  d2   <- stats::rchisq(2e4, 5) * exp(-far / 8)
+  q    <- stats::quantile(far, c(0.5, 0.8, 0.95))
+  res  <- .person_fit_shares(d2, f)
+  expect_equal(res$share[5:7], hand(d2, list(far < q[1], far >= q[1] & far < q[2], far >= q[2] & far < q[3])))
+  expect_identical(which(res$unequal), 7L)
+  # A copy of a score and a constant one add no component
+  expect_equal(.person_fit_shares(d2, cbind(f[, 1], 0))$share, .person_fit_shares(d2, f[, c(1, 1)])$share)
+  expect_null(.person_fit_shares(d2, 0 * f))
+})
+
 test_that("messages, warnings and errors about the reference and the items", {
   skip_on_cran()
   expect_message(person_fit(pf_fit("cont"), reference = "marginal"), "`reference` is not used")
@@ -429,11 +483,13 @@ test_that("messages, warnings and errors about the reference and the items", {
   expect_error(pf_run(pf_fit("ord_na"), reference = "marginal"), "missing.*\"conditional\"")
   expect_warning(person_fit(.fit_bin(ordered = FALSE)), "b1, b2, b3, b4, b5, b6.*ordered = TRUE")
   # 301 persons, a smallest p-value of 1 / 2001
-  expect_warning(pf_run(pf_fit("ord"), reference = "marginal", p_adjust = "holm"), "at least 6,020")
+  expect_warning(expect_warning(pf_run(pf_fit("ord"), reference = "marginal", p_adjust = "holm"),
+                                "at least 6,020"), "does not treat persons equally")
   # the scores determine the distance
   binary <- lavaan::cfa("F =~ b1 + b2 + b3", .make_bin_data(), ordered = TRUE)
   expect_no_warning(expect_error(pf_run(binary), "longer scale.*\"marginal\""))
-  expect_warning(pf_run(binary, reference = "marginal"), "two categories.*\"conditional\"")
+  # 8 patterns: the largest distance is that of 8% of the persons who follow the model
+  expect_warning(pf_run(binary, reference = "marginal"), "too few different answer patterns")
   local_mocked_bindings(.person_fit_standardize = function(job) {
     list(z = job$d2, explained = 0, warnings = c("step failure", "step failure"))
   })
