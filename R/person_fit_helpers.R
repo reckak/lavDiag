@@ -14,6 +14,12 @@
 # A continuous indicator with at most this many different values may be an ordinal item
 .person_fit_few_values <- 10L
 
+# When `reference = "marginal"` treats persons unequally: share of flagged persons in a group by factor
+# scores outside these limits by more than `margin` standard errors. The limits are those of the
+# simulation studies (dev/simulations/person-fit/README.md, "Rules for the decisions"); the margin
+# avoids warnings by chance if there are few simulated persons.
+.person_fit_equal <- list(level = 0.05, lowest = 0.025, highest = 0.075, margin = 2)
+
 # Fitting again: persons with a p-value up to `flag` are left out, until at most the share
 # `change` of all persons changes its flag or the model has been fitted again `rounds` times,
 # with `n_sim` simulated persons for these intermediate tests
@@ -72,8 +78,9 @@
 #' @param seed Seed of the simulation, the same whenever a call of person_fit() simulates, so that
 #'   the rounds of fitting again do not differ by chance.
 #' @param labels Labels of the groups, for messages; `NULL` for one group.
-#' @return `list(d2, df, p, warnings)`: one value per person, the groups one after another, and the
-#'   warnings of mgcv.
+#' @return `list(d2, df, p, warnings, unequal)`: one value per person, the groups one after another, the
+#'   warnings of mgcv, and, if the marginal reference treats persons unequally in some group, the
+#'   lowest and the highest share of `.person_fit_shares()` over all groups, otherwise `NULL`.
 #' @noRd
 #' @keywords internal
 .person_fit_test <- function(par, data, reference, n_sim = NULL, seed = NULL, labels = NULL) {
@@ -98,7 +105,10 @@
   map  <- .person_fit_map()
   dist <- Map(function(p, y) .person_fit_distance(y, .person_fit_model(p), map = map), par[some], all)
   value <- if (reference == "marginal") {
-    lapply(dist, function(d) list(z = d$d2))
+    Map(function(d, o) {
+      s <- -seq_len(nrow(o))
+      list(z = d$d2, shares = .person_fit_shares(d$d2[s], d$scores[s, , drop = FALSE]))
+    }, dist, own)
   } else {
     jobs <- Map(function(p, y, d, o) {
       list(d2 = d$d2, scores = d$scores, df = d$df[1L], n_own = nrow(o),
@@ -120,9 +130,51 @@
     out[[g]]$d2[use[[g]]] <- dist[[k]]$d2[seq_len(n)]
     out[[g]]$p[use[[g]]]  <- .person_fit_p(value[[k]]$z[seq_len(n)], value[[k]]$z[-seq_len(n)])
   }
-  pick <- function(f) unlist(lapply(out, `[[`, f))
+  pick   <- function(f) unlist(lapply(out, `[[`, f))
+  shares <- do.call(rbind, lapply(value, `[[`, "shares"))
   list(d2 = pick("d2"), df = pick("df"), p = pick("p"),
-       warnings = unlist(lapply(value, `[[`, "warnings")))
+       warnings = unlist(lapply(value, `[[`, "warnings")),
+       unequal = if (any(shares$unequal)) range(shares$share))
+}
+
+#' How equally the marginal reference treats persons with different factor scores
+#'
+#' The simulated persons follow the model. Without a dependence on the scores, 5% of them would have a
+#' p-value up to .05 in every group. The groups are those of the simulation studies, but by the scores
+#' instead of the true factor values, which an analysis does not know:
+#' * the first principal component of the scores, for one factor the score itself, with the borders
+#'   -2, -1, 0, 1, 2 (SDs); the two outer groups do not count;
+#' * with several factors also the squared distance of the scores from their mean, with its quantiles
+#'   .5, .8 and .95 as borders; the group above .95 does not count.
+#'
+#' @param d2,scores Distances and scores of the simulated persons.
+#' @return Data frame with one row per group that has persons: `group`, `n`, `share` (flagged persons)
+#'   and `unequal` (see `.person_fit_equal`); `NULL` if all scores are constant.
+#' @noRd
+#' @keywords internal
+.person_fit_shares <- function(d2, scores) {
+  limit   <- .person_fit_equal
+  flagged <- .person_fit_p(d2, d2) <= limit$level
+  scores  <- scores[, apply(scores, 2L, stats::sd) > 1e-8, drop = FALSE]    # a factor without loadings
+  if (!ncol(scores)) return(NULL)
+  e    <- eigen(stats::cor(scores), symmetric = TRUE)
+  keep <- e$values > 1e-8                                     # scores can depend on each other
+  pc   <- scale(scores) %*% e$vectors[, keep, drop = FALSE] / rep(sqrt(e$values[keep]), each = length(d2))
+  group <- list(score = factor(findInterval(pc[, 1L], -2:2), 1:4))
+  if (ncol(pc) > 1L) {
+    far <- rowSums(pc^2)
+    group$distance <- factor(findInterval(far, stats::quantile(far, c(0.5, 0.8, 0.95))), 0:2)
+  }
+  out <- do.call(rbind, lapply(names(group), function(what) {
+    n <- tabulate(group[[what]], nlevels(group[[what]]))
+    data.frame(group = paste0(what, "_", seq_along(n)), n = n,
+               share = as.vector(tapply(flagged, group[[what]], mean)))
+  }))
+  out <- out[out$n > 0L, ]
+  outside <- function(border) limit$margin * sqrt(border * (1 - border) / out$n)
+  out$unequal <- out$share < limit$lowest - outside(limit$lowest) |
+    out$share > limit$highest + outside(limit$highest)
+  out
 }
 
 #' Degrees of freedom that the answers of every person leave: answered items minus the rank of

@@ -2,9 +2,10 @@
 # lavaan in comparison, and the smoothing over the scores (R/person_fit_helpers.R). Not the study of README.md: no
 # model is fitted here except to compare with lavaan, and the parameters are known.
 #   Rscript dev/simulations/person-fit-function/distance_checks.R > dev/simulations/person-fit-function/distance_checks.log
-# About 10 minutes. One section only, or some cases of sections 1, 2, 6 and 8, so that several can run at the same time:
-#   Rscript dev/simulations/person-fit-function/distance_checks.R <section 1 to 8> [<cases, names in `models` (1, 2),
-#   `scales` (6) or `mixtures` (8)>]
+# About 15 minutes. One section only, or some cases of sections 1, 2, 6, 8 and 9, so that several can run at the same
+# time:
+#   Rscript dev/simulations/person-fit-function/distance_checks.R <section 1 to 9> [<cases, names in `models` (1, 2),
+#   `scales` (6), `mixtures` (8) or `measured` (9)>]
 # distance_checks.log is put together from such runs, up to four at the same time, so its times are those of a busy
 # computer. The settings that are fixed inside the package are changed in the namespace that load_all() makes.
 
@@ -374,6 +375,14 @@ mixtures <- c(
 names(mixtures) <- vapply(mixtures, function(x) {
   paste(x$items, x$two, if (is.null(x$cuts)) "cont" else if (identical(x$cuts, skewed)) "5s" else length(x$cuts) + 1L, sep = "_")
 }, "")
+mixture_par <- function(x) {
+  par    <- simple(1L, x$items, 0)
+  is_two <- seq_len(x$items) %in% round(seq(1, x$items, length.out = max(x$two, 1L)))[seq_len(x$two)]
+  stopifnot(sum(is_two) == x$two)
+  if (is.null(x$cuts)) return(continuous(par, !is_two))
+  par$tau[!is_two] <- lapply(par$tau[!is_two], `+`, x$cuts)
+  par
+}
 if (wants("8")) {
   n <- 60000L
   if (length(args) < 2L || args[2L] == names(mixtures)[1L]) {
@@ -383,12 +392,7 @@ if (wants("8")) {
   }
   for (name in cases(names(mixtures))) {
     x    <- mixtures[[name]]
-    par  <- simple(1L, x$items, 0)
-    is_two <- seq_len(x$items) %in% round(seq(1, x$items, length.out = max(x$two, 1L)))[seq_len(x$two)]
-    stopifnot(sum(is_two) == x$two)
-    if (is.null(x$cuts)) par <- continuous(par, !is_two) else {
-      par$tau[!is_two] <- lapply(par$tau[!is_two], `+`, x$cuts)
-    }
+    par  <- mixture_par(x)
     set.seed(1)
     eta <- stats::rnorm(2L * n)
     y   <- outer(eta, par$L[, 1L]) + matrix(stats::rnorm(2L * n * x$items), 2L * n) * rep(sqrt(diag(par$Theta)), each = 2L * n)
@@ -400,5 +404,103 @@ if (wants("8")) {
     kept <- mean(flag) >= 0.04 && mean(flag) <= 0.06 && all(by[2:5] >= 0.025 & by[2:5] <= 0.075)
     say("   %2d items, %2d with 2 categories, the others: %-19s | overall %.3f | %s | %s\n", x$items, x$two,
         if (x$two == x$items) "-" else x$others, mean(flag), paste(sprintf("%.3f", by), collapse = " "), if (kept) "kept" else "not kept")
+  }
+}
+
+# What person_fit() measures about the reference `marginal` ------------------------------------
+
+# Every element of `measured` is a function that returns a list of cases with `par`, `what` and `study`, the verdict of
+# the study for the reference with all persons
+study_cases <- function() {
+  dir <- file.path("dev", "simulations")
+  env <- new.env(parent = globalenv())
+  sys.source(file.path(dir, "person-fit-function", "common.R"), envir = env)
+  old <- utils::read.csv(file.path(dir, "person-fit", "results_parts2to4", "level.csv"))
+  old <- old[old$statistic == "overall" & old$reference == "pop" & old$version == "none" & old$part == 2 &
+               old$N == 1000 & grepl("_none$", old$cell), ]
+  new <- utils::read.csv(file.path(dir, "person-fit-function", "results", "level.csv"))
+  new <- new[new$test == "marginal", ]
+  all <- rbind(old[c("model", "type", "kept")], new[c("model", "type", "kept")])
+  all <- all[!duplicated(all[c("model", "type")]), ]
+  out <- lapply(seq_len(nrow(all)), function(i) {
+    model <- all$model[i]
+    type  <- all$type[i]
+    pars  <- if (type != "ord10" && model %in% names(env$PF$PF_MODELS)) {
+      q <- env$PF$pf_population(model, type)
+      L <- matrix(0, length(q$factor), max(q$factor))
+      L[cbind(seq_along(q$factor), q$factor)] <- q$lambda
+      list(list(L = L, Theta = diag(q$theta), tau = q$tau, alpha = rep(0, ncol(L)), Phi = q$Phi))
+    } else {
+      env$fp_population(model, type)
+    }
+    lapply(seq_along(pars), function(g) {
+      p <- pars[[g]]
+      p$nu  <- rep(0, nrow(p$L))
+      p$ord <- !vapply(p$tau, is.null, NA)
+      list(par = p, what = paste0(model, " ", type, if (length(pars) > 1L) paste0(", group ", g)),
+           study = if (all$kept[i]) "kept" else "not kept")
+    })
+  })
+  do.call(c, out)
+}
+percent <- list(
+  ord2 = c(50, 50), ord2s = c(80, 20), ord3 = c(1, 1, 1), ord3s = c(60, 30, 10), ord4 = c(15, 35, 35, 15),
+  ord4m = c(10, 25, 40, 25), ord5 = c(10, 20, 40, 20, 10), ord5m = c(5, 15, 25, 35, 20), ord5s = c(40, 30, 15, 10, 5),
+  ord7 = c(5, 10, 20, 30, 20, 10, 5), ord7m = c(3, 7, 12, 18, 25, 22, 13)
+)
+further <- function(...) {
+  function() {
+    lapply(list(...), function(x) {
+      share <- percent[[x[[3L]]]]
+      cuts  <- stats::qnorm(utils::head(cumsum(share / sum(share)), -1L))
+      list(par = simple(x[[1L]], x[[2L]], cuts), study = "",
+           what = sprintf("%2d x %2d items, %s", x[[1L]], x[[2L]],
+                          if (x[[3L]] == "ord3") "33/33/33" else paste(share, collapse = "/")))
+    })
+  }
+}
+measured <- list(
+  studies  = study_cases,
+  mixtures = function() lapply(mixtures, function(x) {
+    list(par = mixture_par(x), study = "",
+         what = sprintf("%2d items, %2d with 2%s", x$items, x$two, if (x$two < x$items) paste0(", ", x$others) else ""))
+  }),
+  one      = further(list(1, 4, "ord5"), list(1, 8, "ord4"), list(1, 8, "ord4m"), list(1, 8, "ord5m"), list(1, 12, "ord5m"),
+                     list(1, 20, "ord5m"), list(1, 12, "ord4"), list(1, 12, "ord4m"), list(1, 12, "ord7"),
+                     list(1, 12, "ord7m"), list(1, 8, "ord3"), list(1, 20, "ord3"), list(1, 12, "ord3s"),
+                     list(1, 12, "ord2s")),
+  several  = further(list(2, 5, "ord5"), list(2, 5, "ord5m"), list(3, 4, "ord5m"), list(3, 4, "ord4"), list(3, 4, "ord7"),
+                     list(5, 4, "ord5"), list(5, 4, "ord5m"), list(5, 4, "ord5s"), list(5, 4, "ord7"), list(5, 6, "ord5"),
+                     list(10, 3, "ord5"), list(3, 6, "ord2"), list(3, 6, "ord3"), list(5, 4, "ord2"))
+)
+if (wants("9")) {
+  if (length(args) < 2L || args[2L] == names(measured)[1L]) {
+    cat("\n9. What person_fit() measures about `marginal` (.person_fit_shares()): share with p <= .05 among 100,000 simulated\n",
+        "   persons, known parameters, in groups by factor scores: four by the first principal component (borders -2, -1, 0,\n",
+        "   1, 2) and, with several factors, three by the squared distance from the mean (below its quantiles .5, .8, .95).\n",
+        "   `warns`: a share is below .025 or above .075 by more than two standard errors. Last columns: share of warnings\n",
+        "   in 40 random subsets of 1000 and of 5000 simulated persons.\n", sep = "")
+  }
+  title <- c(studies = "Models of the studies; `kept` or `not kept`: verdict of the study, by true factor values",
+             mixtures = "Scales of section 8, categories of the other items",
+             one = "Further scales with one factor, percentages of the categories if the shift of the thresholds is 0",
+             several = "Further scales, factors x items per factor")
+  for (name in cases(names(measured))) {
+    say("   %s\n", title[[name]])
+    for (x in measured[[name]]()) {
+      n <- 100000L
+      set.seed(1)
+      d    <- distance(persons(x$par, n), x$par)
+      all  <- .person_fit_shares(d$d2, d$scores)
+      some <- function(size) {
+        mean(replicate(40L, {
+          i <- sample.int(n, size)
+          any(.person_fit_shares(d$d2[i], d$scores[i, , drop = FALSE])$unequal)
+        }))
+      }
+      say("     %-40s %-8s | %-5s | %-41s | 1000: %3.0f%%, 5000: %3.0f%%\n", x$what, x$study,
+          if (any(all$unequal)) "warns" else "-", paste(sprintf("%.3f", all$share), collapse = " "),
+          100 * some(1000L), 100 * some(5000L))
+    }
   }
 }
