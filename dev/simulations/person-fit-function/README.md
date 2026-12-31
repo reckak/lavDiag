@@ -111,10 +111,12 @@ true factor values between -2 and 2 SD, and below -2 / above 2 SD. Bold: outside
 - **M on other scales** (`distance_checks.log`, section 8: one factor, known parameters): it fails for 6, 12 and 24 items of two
   categories. For 12 items it keeps the level as soon as two of them have five categories or one is continuous. It fails also
   without any item of two categories, with three (.022 to .065) and with five skewed categories (.009 to .071).
-- **What the function measures about M** (`distance_checks.log`, section 9: 72 scales, known parameters): it groups the simulated
+- **What the function measures about M** (`distance_checks.log`, section 9: 88 scales, known parameters): it groups the simulated
   persons by their factor scores, not by the true factor values, which an analysis does not know. By scores the
-  differences are larger. The warning is therefore stricter than the rule above: it also comes for `c02` and `c15`. It comes for all
-  scales with two or three categories and for strongly skewed answers, and for no scale with four to ten symmetric categories.
+  differences are larger, so the warning is stricter than the rule above. It comes for all 34 scales that break the rule, among
+  them nearly all with two or three categories and all with strongly skewed answers. It also comes for 8 of the 54 scales
+  that keep it: `c02`, `c15`, and six whose four or five categories are used equally often. No scale with four to ten
+  categories and more answers in the middle gets a warning unless the answers are skewed.
 - **Beyond 2 SD** C flags .045 to .067 of the persons, but only .020 to .041 with two categories. The rule does not cover these
   groups, which hold 2% of the persons each.
 - **Scores that explain much of the distances** do no harm to the level: in `c19` they explain .81 of the variance

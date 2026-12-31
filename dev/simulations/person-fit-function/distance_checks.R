@@ -409,8 +409,8 @@ if (wants("8")) {
 
 # What person_fit() measures about the reference `marginal` ------------------------------------
 
-# Every element of `measured` is a function that returns a list of cases with `par`, `what` and `study`, the verdict of
-# the study for the reference with all persons
+# Every element of `measured` is a function that returns a list of cases with `par`, `what` and, except for the further
+# scales, `study`: the verdict of the study for the reference with all persons, empty for the scales of section 8
 study_cases <- function() {
   dir <- file.path("dev", "simulations")
   env <- new.env(parent = globalenv())
@@ -446,18 +446,35 @@ study_cases <- function() {
 percent <- list(
   ord2 = c(50, 50), ord2s = c(80, 20), ord3 = c(1, 1, 1), ord3s = c(60, 30, 10), ord4 = c(15, 35, 35, 15),
   ord4m = c(10, 25, 40, 25), ord5 = c(10, 20, 40, 20, 10), ord5m = c(5, 15, 25, 35, 20), ord5s = c(40, 30, 15, 10, 5),
-  ord7 = c(5, 10, 20, 30, 20, 10, 5), ord7m = c(3, 7, 12, 18, 25, 22, 13)
+  ord7 = c(5, 10, 20, 30, 20, 10, 5), ord7m = c(3, 7, 12, 18, 25, 22, 13),
+  equal4 = rep(25, 4), equal5 = rep(20, 5), equal7 = rep(1, 7), equal10 = rep(1, 10), flat5 = c(15, 22, 26, 22, 15),
+  ends5 = c(30, 15, 10, 15, 30)
 )
 further <- function(...) {
   function() {
     lapply(list(...), function(x) {
       share <- percent[[x[[3L]]]]
       cuts  <- stats::qnorm(utils::head(cumsum(share / sum(share)), -1L))
-      list(par = simple(x[[1L]], x[[2L]], cuts), study = "",
-           what = sprintf("%2d x %2d items, %s", x[[1L]], x[[2L]],
-                          if (x[[3L]] == "ord3") "33/33/33" else paste(share, collapse = "/")))
+      what  <- if (x[[3L]] == "ord3") "33/33/33" else if (all(share == 1)) paste(length(share), "equal categories") else
+        paste(share, collapse = "/")
+      list(par = simple(x[[1L]], x[[2L]], cuts), what = sprintf("%2d x %2d items, %s", x[[1L]], x[[2L]], what))
     })
   }
+}
+# The rule of the studies for the persons that persons(par, nrow) draws after set.seed(1), by their true factor values:
+# these are the first numbers that it draws
+verdict <- function(par, d2) {
+  n <- length(d2)
+  q <- ncol(par$L)
+  set.seed(1)
+  eta   <- matrix(stats::rnorm(n * q), n) %*% chol(par$Phi)
+  flag  <- .person_fit_p(d2, d2) <= 0.05
+  share <- tapply(flag, factor(findInterval(rowSums(eta) / sqrt(sum(par$Phi)), -2:2), 1:4), mean)
+  if (q > 1L) {
+    far   <- stats::mahalanobis(eta, rep(0, q), par$Phi)
+    share <- c(share, tapply(flag, factor(findInterval(far, stats::qchisq(c(0.5, 0.8, 0.95), q)), 0:2), mean))
+  }
+  if (mean(flag) >= 0.04 && mean(flag) <= 0.06 && all(share >= 0.025 & share <= 0.075)) "kept" else "not kept"
 }
 measured <- list(
   studies  = study_cases,
@@ -471,7 +488,11 @@ measured <- list(
                      list(1, 12, "ord2s")),
   several  = further(list(2, 5, "ord5"), list(2, 5, "ord5m"), list(3, 4, "ord5m"), list(3, 4, "ord4"), list(3, 4, "ord7"),
                      list(5, 4, "ord5"), list(5, 4, "ord5m"), list(5, 4, "ord5s"), list(5, 4, "ord7"), list(5, 6, "ord5"),
-                     list(10, 3, "ord5"), list(3, 6, "ord2"), list(3, 6, "ord3"), list(5, 4, "ord2"))
+                     list(10, 3, "ord5"), list(3, 6, "ord2"), list(3, 6, "ord3"), list(5, 4, "ord2")),
+  equal    = further(list(1, 12, "equal4"), list(1, 8, "equal5"), list(1, 12, "equal5"), list(1, 20, "equal5"),
+                     list(1, 12, "equal7"), list(1, 12, "equal10"), list(1, 12, "flat5"), list(1, 12, "ends5"),
+                     list(3, 4, "equal4"), list(3, 4, "equal5"), list(3, 4, "equal7"), list(3, 4, "flat5"),
+                     list(3, 4, "ends5"), list(3, 3, "equal5"), list(5, 4, "equal5"), list(3, 3, "ord5"))
 )
 if (wants("9")) {
   if (length(args) < 2L || args[2L] == names(measured)[1L]) {
@@ -479,12 +500,18 @@ if (wants("9")) {
         "   persons, known parameters, in groups by factor scores: four by the first principal component (borders -2, -1, 0,\n",
         "   1, 2) and, with several factors, three by the squared distance from the mean (below its quantiles .5, .8, .95).\n",
         "   `warns`: a share is below .025 or above .075 by more than two standard errors. Last columns: share of warnings\n",
-        "   in 40 random subsets of 1000 and of 5000 simulated persons.\n", sep = "")
+        "   in 40 random subsets of 1000 and of 5000 simulated persons.\n",
+        "   `kept` or `not kept`: whether the rule of the studies holds by true factor values. For the models of the studies\n",
+        "   it is the verdict of the study; section 8 has it for its scales; for the further scales it is computed from the\n",
+        "   same 100,000 persons: overall .04 to .06, and .025 to .075 in the four inner groups of the standardized sum of\n",
+        "   the factors and, with several factors, in three groups by the squared distance of the factor values from their\n",
+        "   mean (below the quantiles .5, .8, .95 of chi-square).\n", sep = "")
   }
-  title <- c(studies = "Models of the studies; `kept` or `not kept`: verdict of the study, by true factor values",
+  title <- c(studies = "Models of the studies",
              mixtures = "Scales of section 8, categories of the other items",
              one = "Further scales with one factor, percentages of the categories if the shift of the thresholds is 0",
-             several = "Further scales, factors x items per factor")
+             several = "Further scales, factors x items per factor",
+             equal = "Further scales whose categories are used about equally often")
   for (name in cases(names(measured))) {
     say("   %s\n", title[[name]])
     for (x in measured[[name]]()) {
@@ -492,13 +519,14 @@ if (wants("9")) {
       set.seed(1)
       d    <- distance(persons(x$par, n), x$par)
       all  <- .person_fit_shares(d$d2, d$scores)
+      rule <- if (is.null(x$study)) withr::with_preserve_seed(verdict(x$par, d$d2)) else x$study
       some <- function(size) {
         mean(replicate(40L, {
           i <- sample.int(n, size)
           any(.person_fit_shares(d$d2[i], d$scores[i, , drop = FALSE])$unequal)
         }))
       }
-      say("     %-40s %-8s | %-5s | %-41s | 1000: %3.0f%%, 5000: %3.0f%%\n", x$what, x$study,
+      say("     %-40s %-8s | %-5s | %-41s | 1000: %3.0f%%, 5000: %3.0f%%\n", x$what, rule,
           if (any(all$unequal)) "warns" else "-", paste(sprintf("%.3f", all$share), collapse = " "),
           100 * some(1000L), 100 * some(5000L))
     }

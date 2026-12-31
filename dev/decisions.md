@@ -2745,17 +2745,23 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
   by the number of categories would need another limit for the skewness and could not judge scales with different kinds
   of items. The simulated persons and their scores are there anyway, and users learn how large the difference is for their
   own model.
-- **Consequences:** the warning is stricter than the rule of the studies, which has groups by the true factor values. It
-  also comes for items of three categories on several factors, for which the studies count the level as kept, but
-  close to the limit (`c02` and `c15`: .026 and .028 in the lowest group).
-- **When it warns:** of 72 scales with known parameters, for all 19 with two or three categories, for all 4 with strongly
-  skewed answers in five categories, for 5 of 9 with slightly skewed answers (all with one factor), and for none of the 28
-  with four to ten symmetric categories or with continuous items in turn. The other 12 scales mix items with two and with more
-  categories. Few simulated persons hardly ever lead to a false warning (never with 1000, at most 8% of the subsets with
-  5000), but with 1000 most scales that should get a warning do not get one. With estimated parameters (100 datasets of
-  1000 persons per cell) it warns in every dataset of the four cells with two or three categories and in none of six others. It
-  warns in 46 datasets of the cell with two groups: the answers of its second group are skewed, because the group has a higher
-  mean, and the lowest share is close to the limit (.018 to .022).
+- **When it warns:** of 88 scales with known parameters,
+  - for all 19 with two or three categories, all 4 with strongly skewed answers in five categories and both with most answers
+    at the two ends;
+  - for 6 of 8 whose four or five categories are used equally often (.016 to .026 in the lowest group), and for 5 of 9
+    with slightly skewed answers, all with one factor;
+  - for none of 34 others: symmetric ones with four to ten categories and more answers in the middle, seven or ten equal
+    categories, continuous items in turn;
+  - for 6 of 12 that mix items with two and with more categories.
+- **Consequences:** the warning is stricter than the rule of the studies, which has groups by the true factor values. Every
+  one of the 88 scales that breaks the rule gets a warning, but also 8 that keep it: the 6 with equal categories, and two with
+  three categories on several factors, which are close to the limit in the studies (`c02` and `c15`: .026 and .028 in the
+  lowest group). Scales near the limits can get a warning with one seed and none with another; the numbers in the warning show
+  how large the inequality is. Few simulated persons hardly ever lead to a false warning (never with 1000, at most 8% of the
+  subsets with 5000), but with 1000 most scales that should get a warning do not get one.
+- **With estimated parameters** (100 datasets of 1000 persons per cell) it warns in every dataset of the four cells with two or
+  three categories and in none of six others. It warns in 46 datasets of the cell with two groups: the answers of its second
+  group are skewed, because the group has a higher mean, and the lowest share is close to the limit (.018 to .022).
 - **Alternatives** (compared in trials that are not stored, except where a file is named):
   - groups by the true factor values. Scales with three categories are then so close to the limit (12 items: .022,
     `distance_checks.log`, section 8) that the warning would depend on chance, and the user does not see these values;
