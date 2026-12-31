@@ -839,7 +839,7 @@ sampler and 30% into the refits.
 
 The method and its evidence: `dev/simulations/person-fit/README.md` (references, missing answers, fitting again)
 and `dev/simulations/person-fit-function/README.md` (the finished function, accuracy of the distance);
-decisions: `dev/decisions.md`, entries 70 to 82. The distance is in `person_fit_distance.R`, everything else in
+decisions: `dev/decisions.md`, entries 70 to 84. The distance is in `person_fit_distance.R`, everything else in
 `person_fit_helpers.R`. What `item_fit()` and `person_fit()` share is in `item_fit_helpers.R`.
 
 - **Distance.** `d2 = eps' M eps` with `M = B B'` (`.person_fit_root()`), so that a loading matrix without full rank and

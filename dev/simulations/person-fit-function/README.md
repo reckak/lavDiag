@@ -5,7 +5,8 @@ Developer material, not part of the built package (`dev/` is in `.Rbuildignore`)
 **Status:** run on 2026-12-31. For the same data `person_fit()` gives the rates of the earlier study. Its default reference
 `"conditional"` keeps the level in all 15 cells without deviating persons, also with cross-loadings, correlated errors, second-order
 factors, a bifactor model, two groups, and mixed items with missing answers. `"marginal"` fails in the two cells with items of two
-categories. No model has to be rejected. The decisions are entries 78 to 82 of `dev/decisions.md`.
+categories; the function warns there. No model has to be rejected. The decisions are entries 79 to 84 of
+`dev/decisions.md`.
 
 ## Questions
 
@@ -20,9 +21,10 @@ distance in another way and accepts more models. Open were:
 4. Up to how many categories is chi-square wrong for ordinal items that are analyzed as continuous? (`categories.R`)
 
 **Rule**, fixed with the plan of the function before the run and the same as in the earlier study: the level is kept if
-.04 to .06 of the persons who follow the model are flagged at p <= .05, and .025 to .075 in each of the four groups of
-true factor values between -2 and 2 SD. If a model fails, the function rejects it or the help page says so; the
-maintainer decides.
+.04 to .06 of the persons who follow the model are flagged at p <= .05, and .025 to .075 in every inner group. These are
+the four groups of true factor values between -2 and 2 SD and, with several factors, the three groups of persons below the
+95% quantile of the squared distance of the factor values from their mean. If a model fails, the function rejects it or the
+help page says so; the maintainer decides.
 
 ## Design
 
@@ -62,9 +64,11 @@ reference before it.
   categories are those of the earlier study (five categories: 10 / 20 / 40 / 20 / 10). Ten categories have evenly spaced
   thresholds from -1.6 to 1.6. "Mixed" is continuous and five categories in turn. Answers are missing completely at random.
 - **Groups of true factor values** have the borders -2, -1, 0, 1 and 2 SD of the sum of the factors (`c13`: of the general
-  factor; `c14`: within the own group).
+  factor; `c14`: within the own group). With several factors there are four more groups, by the squared distance of the factor
+  values from their mean, with borders at its 50, 80 and 95% quantiles. The last ones hold the persons who are unusual on
+  several factors at once.
 - **Standard errors** come from the variation between datasets (`*_se` in the tables). They are at most .0007 for the overall
-  rates, .0023 in the groups between -2 and 2 and .0055 beyond.
+  rates, .0023 in the inner groups and .0055 in the outer ones.
 - **Not analyzed** are datasets in which a category is missing or the fit does not converge or is improper. They are counted
   in `results/cells.csv` and not replaced.
 
@@ -95,9 +99,15 @@ true factor values between -2 and 2 SD, and below -2 / above 2 SD. Bold: outside
 
 - **C, the default, keeps the level in all 15 cells.** It flags .049 to .051 of the persons overall and .043 to .062 in the
   groups between -2 and 2 SD. With p <= .01 it flags .008 to .011 (`rate_01`).
+- **Persons who are unusual on several factors at once** (`distance_1` to `distance_4`): in the nine cells with several factors, C
+  flags .048 to .055 of the persons in the three inner groups and .041 to .056 beyond the 95% quantile. M flags .026 to .067
+  and .013 to .038; in `c02` it is close to the limit (.026).
 - **M keeps it in 9 of 11 cells.** It fails in both cells with two categories, where it flags at most .001 of the persons beyond
   2 SD. In the other cells it flags average persons more often than those with low or high factor values, as in the earlier
-  study.
+  study. The maintainer decided that the function warns if all items have two categories (`dev/decisions.md`, entry 84).
+- **M on other scales** (`distance_checks.log`, section 8: one factor, known parameters): it fails for 6, 12 and 24 items of two
+  categories. For 12 items it keeps the level as soon as two of them have five categories or one is continuous. It fails also
+  without any item of two categories, with three (.022 to .065) and with five skewed categories (.009 to .071).
 - **Beyond 2 SD** C flags .045 to .067 of the persons, but only .020 to .041 with two categories. The rule does not cover these
   groups, which hold 2% of the persons each.
 - **Scores that explain much of the distances** do no harm to the level: in `c19` they explain .81 of the variance
@@ -125,7 +135,7 @@ flags at most .046 of the others. It settled in every dataset, after at most sev
 ### Compared with the earlier study
 
 For the same data (`c01` to `c07`; `results/comparison.csv`) the rates overall and the shares found differ by at most .002, the
-rates in the groups between -2 and 2 SD by at most .0014, and beyond by at most .004. The function uses 100,000 simulated
+rates in the inner groups by at most .0014, and in the outer ones by at most .004. The function uses 100,000 simulated
 persons instead of 20,000 and another calculation of the distance.
 
 ### Accuracy, speed and smoothing
@@ -166,8 +176,10 @@ Only three categories with 87% of the answers in the middle one are different: .
 
 ### Notes on the stored run
 
-GitHub Actions, run 52866605505 of 2026-12-31, commit bbd4085: Ubuntu, 4 workers per cell, lavaan 0.7-4, mgcv 1.9-4, no dataset lost, no
-warning of the function (`results/cells.csv`). The 19 jobs took 2 to 14 minutes each. `distance_checks.log`, `categories.csv` and
+GitHub Actions, run 52874608229 of 2026-12-31, commit ffdadf4: Ubuntu, 4 workers per cell, lavaan 0.7-4, mgcv 1.9-4, no dataset
+lost (`results/cells.csv`). The only warnings of the function are those about `"marginal"` with items of two categories (`c17`,
+`c19`). The 19 jobs took 2 to 12 minutes each. A first run on the same day (52866605505, commit bbd4085) lacked the groups by
+squared distance; all other counts of its 1900 datasets are identical to those of the stored run. `distance_checks.log`, `categories.csv` and
 `timing.log` come from a Windows computer that was busy with other work.
 
 ## How to run
@@ -199,11 +211,11 @@ gh workflow run item-fit-study.yaml --ref <branch> -f study=person-fit-function 
 | `common.R` | cells, models, data and analysis of one dataset; uses the models and persons of `../person-fit/` |
 | `chunk_plan.R`, `run_chunk.R` | the study in chunks |
 | `summarise.R` | puts the chunks together, writes the tables and applies the rule |
-| `results/level.csv` | cells without deviating persons: rates overall, by factor value, missing answers and group |
+| `results/level.csv` | cells without deviating persons: rates overall, by factor value, squared distance of the factor values, missing answers and group |
 | `results/power.csv`, `results/refit.csv` | cells with deviating persons: shares found and wrongly flagged; rounds of fitting again |
 | `results/comparison.csv` | the rates of this and of the earlier study for the same data |
 | `results/cells.csv` | datasets, reasons for lost ones, versions, seconds, warnings |
-| `distance_checks.R`, `distance_checks.log` | accuracy and speed of the distance, lavaan in comparison, smoothing, share of the variance explained by the scores |
+| `distance_checks.R`, `distance_checks.log` | accuracy and speed of the distance, lavaan in comparison, smoothing, share of the variance explained by the scores, `"marginal"` if only some items have two categories |
 | `categories.R`, `categories.csv` | chi-square for ordinal items with 3 to 20 categories |
 | `timing.R`, `timing.log` | seconds of the whole function with one and four processes |
 

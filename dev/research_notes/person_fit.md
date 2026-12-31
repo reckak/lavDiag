@@ -1,7 +1,7 @@
 # Person fit: what the literature says for `person_fit()`
 
 Notes for the function `person_fit()`, which tests how well the responses of single persons fit a lavaan model. They
-were written before the function. What is decided about it is in `dev/decisions.md`, entries 70 to 82, and what is open is
+were written before the function. What is decided about it is in `dev/decisions.md`, entries 70 to 84, and what is open is
 listed there under "Open questions". Single articles: `dev/sources.md`, sections F1 to F3. "The study" is our simulation
 study `dev/simulations/person-fit/`; its results are in its `README.md`.
 
@@ -289,7 +289,7 @@ missing data. New in lavDiag would be: lavaan fits, ordinal and mixed items, a s
 ## Consequences for the function and its help page
 
 1. The statistic is $d_r^2$, as in lavaan with `method = "ML"`. lavDiag computes it itself, because lavaan needs minutes for
-   the simulated persons and is wrong in some cases (`dev/decisions.md`, entry 79).
+   the simulated persons and is wrong in some cases (`dev/decisions.md`, entry 80).
 2. The plot of $d_r$ against $d_f$ (Yuan & Hayashi, 2010, p. 339) can use `type = "lv"` directly.
 3. For continuous items chi-square with $p - q$ degrees of freedom; for ordinal and mixed items a simulated reference
    in which every simulated person is scored again: by default the one with standardized distances, on request all
