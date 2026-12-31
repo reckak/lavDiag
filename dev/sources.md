@@ -1,7 +1,7 @@
 # lavDiag reference sources
 
 Map of methodological articles, textbooks, and technical documentation stored
-in subfolders of `sources/` (157 indexed PDFs). The `sources/` directory is listed in
+in subfolders of `sources/` (175 indexed PDFs). The `sources/` directory is listed in
 `.gitignore` and `.Rbuildignore`, so copyrighted PDFs and large books stay out
 of Git and out of built package tarballs, while this index stays tracked in the
 repository.
@@ -77,9 +77,10 @@ section; the quick lookup below names it under every topic.
 | Null reference for the largest or ordered residual correlations: `resid_reference()`, `hopper_plot()` | Christensen et al. (2017), Guo & Tang (2021), Chen et al. (2013), Hills (1969), Debelak & Koller (2020), Byukusenge (2022, Sec. 3.5), Byukusenge et al. (2022), Ludlow (1986), Levy et al. (2009, per pair, Bayesian), Spector et al. (2024, estimated residuals are dependent) |
 | Practical size of local misfit (.10 and .15 reference values, limits of fixed cut-offs): `hopper_plot(cutoff = )`, `resid_cor()` | Shi et al. (2018), Kline (2024), McNeish (2025), McNeish & Wolf (2023), Nason & DeMars (2025), Meyer (2025) |
 | Simulated reference without refitting, cumulative and generalized residuals: `resid_reference()`, `item_plot()` | Sánchez et al. (2009), Lin et al. (2002), Holst (2015), Haberman & Sinharay (2013), Sung et al. (2025) |
-| Fit of single items: statistics from posterior expectations or plausible values, RMSD, Wald tests, their references and power: `item_fit()` | Stone (2000), Stone & Zhang (2003), LaHuis et al. (2011, ordinal items), Chalmers & Ng (2017, plausible values), Köhler et al. (2020, RMSD), Kondratek (2022), Liao et al. (2025) |
-| Fit of single items: score (LM) tests of the item curve, S-X², items that fit flagged next to items with misfit: `item_fit()` | Glas (1999), Glas & Suárez Falcón (2003), Orlando & Thissen (2000), Kang & Chen (2008, ordinal items) |
-| Skewed factor against curved items, which `item_fit()` cannot tell apart | Smits et al. (2016), Molenaar et al. (2010) |
+| Fit of single items: statistics from posterior expectations or plausible values, RMSD, smoothed curves, Wald tests, their references and power: `item_fit()` | Stone (2000, 2003), Stone & Zhang (2003), LaHuis et al. (2011, ordinal items), Chalmers & Ng (2017, plausible values), Köhler et al. (2020, RMSD; 2021), Robitzsch (2022, RMSD), Kim et al. (2026, RMSD), Liang et al. (2014), Kondratek (2022), Liao et al. (2025), Haberman et al. (2013) |
+| Fit of single items: score (LM) tests, smooth tests, S-X², items that fit flagged next to items with misfit, several factors, missing data: `item_fit()` | Glas (1999), Glas & Suárez Falcón (2003), Louis (1982), Rayner et al. (2009, smooth tests), Falk & Monroe (2018), Guastadisegni et al. (2022), Orlando & Thissen (2000), Kang & Chen (2008, ordinal items), Ranger & Brauer (2022, ordinal items), Zhang & Stone (2008, several factors), Zhang & Wang (2022, missing data) |
+| Non-normal factor: what it does to tests of single items, tests of its distribution, skewed factor against curved items: `item_fit()` | Stone (2003), Liang et al. (2014), Monroe (2021), Li & Cai (2018), Guastadisegni et al. (2022), Smits et al. (2016), Molenaar et al. (2010) |
+| Practical significance of misfit; global test that does not see nonlinear relations | Sinharay & Haberman (2014), Fährmann et al. (2022), Mooijaart & Satorra (2009) |
 | Rank-by-rank simulated reference for ordered statistics (parallel analysis): `resid_reference()`, `hopper_plot()` | Horn (1965), Buja & Eyuboglu (1992) |
 | Person-level residuals of observed variables and latent disturbances: `augment()` | Bollen & Arminger (1991), Sánchez et al. (2009), Ferrando (2010, item residuals of one person) |
 | Person fit, residual-based Mahalanobis distance (definition, chi-square reference, one or several factors, ordinal items as in `lavPredict(mdist = TRUE)`): planned person-fit function | Yuan & Hayashi (2010), Yuan & Zhong (2008), Mansolf & Reise (2018), Block et al. (2025, with lavaan), Yuan, Fung & Reise (2004), Ferrando (2007, 2009, 2010), Ferrando et al. (2016), Schuster & Lübbe (2020), Yuan & Zhang (2012, R package `semdiag`) |
@@ -925,8 +926,10 @@ Folder: `sources/case_and_generalized_residuals/`
 
 Folder: `sources/item_fit/`
 
-Statistics from posterior expectations and plausible values first, then score tests, S-X² and the distribution of the
-latent variable. The comparison of statistics is in `dev/simulations/item-fit-statistics/`.
+In this order: statistics from posterior expectations and plausible values, the RMSD and smoothed curves, Wald tests and
+residuals of the curve, score tests, S-X², the distribution of the latent variable, practical significance. What the works say
+together for `item_fit()` is in `dev/research_notes/item_fit.md`; the comparison of statistics is in
+`dev/simulations/item-fit-statistics/`.
 
 ### [x] Stone (2000) — Item fit from posterior expectations with a resampled null distribution
 - **File:** `sources/item_fit/stone_2000_monte_carlo_null_distribution_item_fit.pdf`
@@ -941,6 +944,20 @@ latent variable. The comparison of statistics is in `dev/simulations/item-fit-st
   - Reanalysis of 62 items: 11, 21 or 41 points and 100, 200 or 400 resamples matter little (pp. 69–72).
   - Limits: no study of power; non-normal ability is named as future work (p. 72).
 - **Key sections / equations / pages:** posterior expectations (pp. 60–62); example (Tables 1–2, pp. 62–63); resampling and moments (pp. 64–67); fixed against estimated parameters (pp. 68–71, Table 3); discussion (pp. 71–72).
+
+### [x] Stone (2003) — Fit statistic that allows for the imprecision of ability estimates
+- **File:** `sources/item_fit/stone_2003_irt_fit_statistic_precision_of_ability.pdf`
+- **Citation:** Stone, C. A. (2003). Empirical power and type I error rates for an IRT fit statistic that considers the precision of ability estimates. *Educational and Psychological Measurement*, 63(4), 566–583. https://doi.org/10.1177/0013164402251034
+- **Type & length:** Short methodological article with a simulation study; 18 PDF pages, pp. 566–583.
+- **Used in:** `item_fit()`: a posterior-weighted chi-square with a simulated reference distribution, and an early case of inflated error under a skewed factor.
+- **What to find here:**
+  - Statistic: each person is spread over 11 points between −2 and +2 with posterior probabilities (normal prior). These pseudo-counts are compared with the model expectation by a Pearson (X²*) or likelihood-ratio (G²*) statistic (pp. 568–569, 574). The pseudo-counts are dependent, so there is no ordinary chi-square reference (p. 570).
+  - Reference: the full procedure generates data from the estimates with normal ability, refits, recomputes and takes percentiles (p. 571). The article studies a shortcut without refitting: 200 resamples, scale factor and df from their mean and variance, rescaled statistic compared with a chi-square (pp. 572–573, 576).
+  - Design: 6 or 12 binary and 3-category graded items (some runs with 24), N = 500, 1,000, 2,000, 100 replications, one item misfits. Misfit means that a slope (+.3, +.5) or threshold (+.25) used to compute the statistic is altered. Item parameters are never estimated (p. 576; note 1, p. 582).
+  - Normal ability, α = .05: type I error without misfit 4.2–4.9% (12 items) and 6.6–7.2% (6 items). Power for slope +.5 is 81–100% (12 items) and 45–99% (6 items) (Tables 4–5, pp. 578–579). G²* is slightly less powerful than X²* (pp. 579–580).
+  - Skewed ability (skewness .75) with the normal assumption in weights and resamples: 12 items, N = 1,000, type I error 26.1, 15.6 and 15.4% at α = .10, .05, .01, as printed (p. 580). No table; worse with larger N and fewer items.
+  - Limits: parameters treated as known; one misfitting item only, and the effect of more is called unknown (p. 577). The last row of Table 5 is garbled in print.
+- **Key sections / equations / pages:** procedure pp. 571–573; design pp. 573–577; Tables 4–5, pp. 578–579; skewed ability pp. 580, 582.
 
 ### [x] Stone & Zhang (2003) — Traditional and alternative procedures for item fit
 - **File:** `sources/item_fit/stone_2003_goodness_of_fit_irt_comparison.pdf`
@@ -996,6 +1013,62 @@ latent variable. The comparison of statistics is in `dev/simulations/item-fit-st
   - Limits: binary items, one test length in Study 2, normal latent variable; other distributions are named as future work (p. 269).
 - **Key sections / equations / pages:** definition (Eqs. 2–6, pp. 253–254); bias (Eq. 7, p. 254); bootstraps (pp. 259–261); design (pp. 262–263); Tables 1–5 (pp. 263–266); limitations (pp. 268–269). In Table 2 (p. 264) the labels of the sizes of misfit look exchanged.
 
+### [x] Robitzsch (2022) — Estimators of the RMSD and their bias
+- **File:** `sources/item_fit/robitzsch_2022_estimators_rmsd_item_fit.pdf`
+- **Citation:** Robitzsch, A. (2022). Statistical properties of estimators of the RMSD item fit statistic. *Foundations*, 2, 488–503. https://doi.org/10.3390/foundations2020032
+- **Type & length:** Article with analytical results and four numerical experiments; 16 PDF pages (pp. 488–503).
+- **Used in:** `item_fit()`: the RMSD of one item is relative to the other items and is biased upward in small samples.
+- **What to find here:**
+  - Population RMSD is 0 for a correct model, but items that fit get values above 0 when other items misfit (Eqs. 12–17, p. 491); the sample value is biased upward (Eq. 21, p. 492).
+  - Four estimators: original, analytical correction (Eq. 25), nonparametric bootstrap (200 samples, Eq. 27) and jackknife (50 parts, Eq. 29), all on the squared scale (pp. 492–494).
+  - Correct 1PL, 9 binary items, known item parameters, N = 125 to 2,000, 1,000 replications: mean of item 1 falls from .042 to .010 (original) and from .020 to .005 (analytical); values above .05 occur in .323 of cases at N = 125 and .100 at N = 250 (original), below .01 from N = 500 (pp. 494–495, Table 1).
+  - With one misfitting item (2PL data, 1PL fitted) its population RMSD rises from .037 (6 items) to .090 (15 items), against .159 for the true curve (Table 3, p. 496). With more items with misfit it falls, and the items that fit rise (Tables 2 and 5, pp. 496, 498).
+  - The analytical correction is recommended: less negative bias for items with misfit than bootstrap and jackknife, although they remove more bias for items that fit (pp. 496, 500). A general cut-off may not be justified (p. 500); .05 is probably too high to find misfit in discrimination (p. 495).
+  - Limits: binary items, short tests, normal latent variable, no test and no power. Table 4 does not agree with the population values of Table 2, and the text on p. 498 cites the value of item 3 in Table 5 as that of item 2.
+- **Key sections / equations / pages:** definition (Eqs. 3–11, pp. 489–491); bias (pp. 491–492); corrections (Eqs. 22–29, pp. 492–493); Tables 1–7 (pp. 495–499); discussion (p. 500).
+
+### [x] Kim, Cai & Kim (2026) — Cut-off values and predictive p-values for the RMSD
+- **File:** `sources/item_fit/kim_2026_rmsd_posterior_expectations.pdf`
+- **Citation:** Kim, Y.-K., Cai, L., & Kim, Y. (2026). Evaluation of item fit with output from the EM algorithm: RMSD index based on posterior expectations. *Educational and Psychological Measurement*, 86(1), 156–190. https://doi.org/10.1177/00131644251369532
+- **Type & length:** Methodological article with two simulation studies and an empirical example; 35 PDF pages (pp. 156–190). Published online in 2025. The online supplement is not in the PDF.
+- **Used in:** `item_fit()`: the size of the RMSD that items that fit reach, and a test without refitting that is very conservative in short tests.
+- **What to find here:**
+  - RMSD: observed curve from the posterior probabilities of the last E-step, fitted 2PL curve, squared differences weighted by the normalized normal density (pp. 160–162); 81 nodes from −4 to 4 (p. 168). This is the usual posterior-weight RMSD.
+  - Test by a "poor person's" posterior predictive check: 100 parameter vectors from a normal approximation, one replicated dataset each, statistic computed at the drawn vector (pp. 164, 168); no refit is described.
+  - Study 1: 20, 40, 100 binary items, N = 500, 1,000, 5,000, 5, 10 or 20% items with monotone misfit (population RMSD above .05, pp. 166–168). Type I error .00–.08; power .23–.24 with N = 500 and 20 items, .97–1.00 with N = 5,000 (Table 1, p. 172).
+  - Cut-offs from ROC curves (Youden's J) on the same simulated data: .025, .020, .013 for 20 items at N = 500, 1,000, 5,000; .051, .042, .028 for 100 items (Table 2, p. 174). False positives reach .18 and true positives .73 with N = 500 and 20 items (Table 1). A polynomial in N and test length predicts the cut-off (Tables 6–7, pp. 181–183).
+  - Study 2: N = 10,000–50,000, 100–400 items, 0, 40 or 80% answers missing at random. Items that fit keep means of .004–.018; items with misfit shrink with missingness, to about .03 with 100 items and 80% missing (Tables 3–4, pp. 176–177).
+  - Limits: binary items, 2PL, normal latent variable; ordinal items, nonmonotone curves and non-normality are not studied (p. 185).
+- **Key sections / equations / pages:** RMSD (Eqs. 3–4, pp. 160–162); predictive check (Eqs. 5–7, pp. 163–164); cut-offs (pp. 164–165); Tables 1–2 (pp. 172, 174); Tables 3–5 (pp. 176–180); limitations (p. 185).
+
+### [x] Köhler et al. (2021) — Semiparametric item curves with a group lasso
+- **File:** `sources/item_fit/kohler_2021_semiparametric_item_response_function.pdf`
+- **Citation:** Köhler, C., Robitzsch, A., Fährmann, K., von Davier, M., & Hartig, J. (2021). A semiparametric approach for item response function estimation to detect item misfit. *British Journal of Mathematical and Statistical Psychology*, 74, 157–175. https://doi.org/10.1111/bmsp.12224
+- **Type & length:** Methodological article with a simulation study; 19 PDF pages (pp. 157–175). The appendix with the generating parameters is not in the PDF.
+- **Used in:** `item_fit()`: an alternative that selects items by a penalty; it gives no p-value and needs large samples.
+- **What to find here:**
+  - Logit of the curve = 2PL part plus quadratic B-splines (4 basis functions, knots −3, 0, 3), group lasso on the spline coefficients of each item, penalized EM (Eqs. 7–9, pp. 161–162; p. 164).
+  - The penalty is chosen from .01 to .30 (step .01) by AIC, BIC or cross-validation; an item is flagged when its RMSD between the semiparametric and the 2PL curve exceeds .01, that is, when its spline part is not zero (pp. 164–165). No test, bootstrap or p-value.
+  - 20, 60, 100 binary items, N = 500, 1,000, 5,000, 0, 10 or 30% items with misfit (3PL or a dip, population RMSD .05), 1,000 replications (pp. 163–164).
+  - AIC: items that fit flagged at .000–.247, power .210–.996; at N = 500 and 20 items .018–.026 and .288–.289. Cross-validation has more power but flags up to .663 of the items that fit (Table 2, p. 166).
+  - The RMSD from posterior weights stays below .05 for items with misfit in most cells (.014–.053) and kernel smoothing lies above it (.071–.208) (Table 4, p. 169); the semiparametric RMSD of detected items is .037–.084 (Table 3, p. 168).
+  - Limits: binary items, normal latent variable, all other items fit perfectly; no comparison of level or power with S-X² or a tested RMSD (p. 171).
+- **Key sections / equations / pages:** model and penalty (Eqs. 7–9, pp. 161–162); choice of penalty (pp. 162–165); design (pp. 163–165); Tables 2–4 (pp. 166–169); limitations (p. 171).
+
+### [x] Liang, Wells & Hambleton (2014) — Nonparametric item fit (RISE)
+- **File:** `sources/item_fit/liang_2014_nonparametric_approach_item_fit.pdf`
+- **Citation:** Liang, T., Wells, C. S., & Hambleton, R. K. (2014). An assessment of the nonparametric approach for evaluating the fit of item response models. *Journal of Educational Measurement*, 51(1), 1–17. https://doi.org/10.1111/jedm.12031 (not printed in the PDF).
+- **Type & length:** Simulation study and an empirical example; 18 PDF pages (JSTOR cover, then pp. 1–17).
+- **Used in:** `item_fit()`: distance between a smoothed and a parametric item curve with a parametric bootstrap, which kept its level with skewed abilities.
+- **What to find here:**
+  - RISE: root of the mean squared difference between kernel-smoothed and parametric curves at Q points (e.g., 100), averaged over K − 1 categories (Eq. 1, pp. 3–4). The parametric parameters are fitted to the smoothed curve (p. 3). The bandwidth, the kernel and the ability values used for smoothing are not stated.
+  - Test: M datasets (e.g., 100) from those parameters with N(0, 1) abilities; curves are smoothed and parameters computed again in each; 95th percentile (pp. 4–6).
+  - Design: mixed tests of 30 or 60 items (3PL, 2PL, five-category GPCM or GRM), N = 500, 2,000, 10,000, normal or skewed (±.95) abilities, 20% of items from empirical curves, 100 replications (pp. 6–9).
+  - Type I error at α = .05: RISE .029–.053 (normal) and .026–.054 (skewed). PARSCALE G² reaches 1.000. S-X² is conservative under normality (.001–.064) and often far too high with skew, up to 1.000 (Tables 1, 3, 5, pp. 6, 8, 10).
+  - Power at α = .05, normal: RISE .270–.369 (N = 500), .596–.910 (2,000), .998–1.000 (10,000); S-X² .010–.150, .053–.830, .969–1.000 (Table 2, p. 7).
+  - Real data (42 items, N = 10,000): RISE flags 7, S-X² 8, G² 40 items; replacing them hardly changes the score distribution (Tables 7–8, pp. 13–14).
+- **Key sections / equations / pages:** Eq. 1 and bootstrap pp. 3–6; Tables 1–6, pp. 6–12; consequences pp. 11, 13–14.
+
 ### [x] Kondratek (2022) — Wald test of item fit from posterior probabilities
 - **File:** `sources/item_fit/kondratek_2022_item_fit_posterior_probabilities.pdf`
 - **Citation:** Kondratek, B. (2022). Item-fit statistic based on posterior probabilities of membership in ability groups. *Applied Psychological Measurement*, 46(6), 462–478. https://doi.org/10.1177/01466216221108061
@@ -1023,6 +1096,21 @@ latent variable. The comparison of statistics is in `dev/simulations/item-fit-st
   - Limits: binary items, normal latent variable; no comparison with Stone's statistic or a bootstrapped RMSD.
 - **Key sections / equations / pages:** known parameters (Eqs. 4–14, pp. 4–5); estimated parameters (Eqs. 15–26, pp. 5–7); Tables 1–4 (pp. 8–13); discussion (p. 14).
 
+### [x] Haberman, Sinharay & Chon (2013) — Residuals of estimated item response functions
+- **File:** `sources/item_fit/haberman_2013_item_fit_residuals_item_response_functions.pdf`
+- **Citation:** Haberman, S. J., Sinharay, S., & Chon, K. H. (2013). Assessing item fit for unidimensional item response theory models using residuals from estimated item response functions. *Psychometrika*, 78(3), 417–440. https://doi.org/10.1007/s11336-012-9305-1
+- **Type & length:** Methodological article with a simulation study and an application; 25 PDF pages (pp. 417–440 and one notice page).
+- **Used in:** `item_fit()`: pointwise residual of the item curve with a standard error that accounts for estimated parameters.
+- **What to find here:**
+  - Residual at one point: ratio estimate of the curve (mean of the item score weighted by each person's estimated posterior density there) minus the fitted curve, divided by its standard error (Eqs. 36–38, 44, 49, pp. 422–424); for polytomous items one residual per category (Eqs. 57–64, pp. 427–428).
+  - Standard error: the weighted residual of each person minus its projection on that person's score vector, with the information estimated from outer products of the scores (Eqs. 46–48, p. 424); asymptotically N(0, 1). The plot has a pointwise 95% band (p. 425).
+  - No summary statistic per item and no correction for many points or items; a chi-square summary is left for later work (p. 438).
+  - Design: 10, 20, 40 items (70% binary, 30% with three categories), N = 500, 1,000, 4,000, 100 replications, normal latent variable, residuals at 30 points from -3 to 3 (pp. 428–430).
+  - Proportion of significant residuals at nominal 5% without misfit: .04–.17, worse for long tests and at extreme points; .06 with 40 items and N = 20,000 (Table 2, p. 430; p. 431; Fig. 2, p. 431).
+  - Power per point (counted as |residual| > 2) is .11–.56; .11–.17 for a 3PL/GPCM generator fitted by 2PL/GPCM (Table 3, p. 432). Little power against two dimensions correlated .7 or more (numbers not shown, p. 433).
+  - Real English test (2PL and GPCM, 70 items, N about 2,000): many items with significant residuals, some near 10 in absolute value (pp. 433–437). For large samples the authors advise judging practical significance (pp. 436–438).
+- **Key sections / equations / pages:** known parameters (Eqs. 10–18, pp. 420–421); estimated parameters (Eqs. 36–50, pp. 423–425); polytomous (pp. 426–428); Tables 2–3 (pp. 430, 432); application (pp. 433–437); limits (pp. 437–439).
+
 ### [x] Glas (1999) — Lagrange multiplier tests for the 2PL and nominal response model
 - **File:** `sources/item_fit/glas_1999_modification_indices_2pl_nominal.pdf`
 - **Citation:** Glas, C. A. W. (1999). Modification indices for the 2-PL and the nominal response model. *Psychometrika*, 64(3), 273–294. https://doi.org/10.1007/BF02294296 (not printed in the PDF)
@@ -1049,6 +1137,61 @@ latent variable. The comparison of statistics is in `dev/simulations/item-fit-st
   - Limits: normal latent variable; text and tables disagree on 5 against 9 groups (p. 96).
 - **Key sections / equations / pages:** LM test (Eqs. 4–10, pp. 89–91); S statistics (pp. 91–92); Tables 1–5 (pp. 94–98); local independence (pp. 98–103, Tables 6–10); conclusions (pp. 103–104).
 
+### [x] Louis (1982) — Observed information with the EM algorithm
+- **File:** `sources/item_fit/louis_1982_observed_information_em_algorithm.pdf`
+- **Citation:** Louis, T. A. (1982). Finding the observed information matrix when using the EM algorithm. *Journal of the Royal Statistical Society: Series B (Methodological)*, 44(2), 226–233. https://doi.org/10.1111/j.2517-6161.1982.tb01203.x (not printed in the PDF).
+- **Type & length:** Methodological article; 9 PDF pages (JSTOR cover, then pp. 226–233).
+- **Used in:** `item_fit()`: the score and the observed information of a latent variable model from quantities of the complete data, e.g. for a score test of one item.
+- **What to find here:**
+  - Score of the observed data = conditional expectation of the complete-data score given the observed data; it is zero at the maximum likelihood estimate (Eq. 3.1, p. 227).
+  - Observed information = E(complete-data information) − E(SSᵀ) + S*S*ᵀ, all expectations given the observed data (Eq. 3.2, p. 227).
+  - Short form: information of the complete data minus the information lost, I_Y = I_X − I_{X|Y} (Eq. 3.3, p. 227).
+  - Independent cases: sums over persons with cross-products of the individual scores (Eqs. 3.1′ and 3.2′, p. 228).
+  - Examples: a multinomial model (377.5 = 435.3 − 57.8, p. 229) and a mixture of two normals (p. 230). No item response or factor model and no test statistic.
+- **Key sections / equations / pages:** Eqs. 3.1–3.3 (p. 227); Eqs. 3.1′, 3.2′, 3.4 (p. 228); derivation (Appendix, p. 232).
+
+### [x] Rayner, Thas & Best (2009) — Smooth tests of goodness of fit
+- **File:** `sources/item_fit/rayner_2009_smooth_tests_goodness_of_fit_2ed.pdf`
+- **Citation:** Rayner, J. C. W., Thas, O., & Best, D. J. (2009). *Smooth tests of goodness of fit: Using R* (2nd ed.). John Wiley & Sons (Asia). ISBN 978-0-470-82442-9 (DOI not printed in the PDF).
+- **Type & length:** Monograph; 290 PDF pages. Printed page numbers are not a fixed offset from PDF pages. Read in part (see the chapters below).
+- **Used in:** `item_fit()`: theory of the smooth score test behind a statistic that projects item residuals on Hermite polynomials of orders 2 to 4.
+- **What to find here:**
+  - Smooth test of order k: the null density is multiplied by the exponential of a combination of k functions that are orthonormal under it; the score statistic is the sum of k squared standardized sums, asymptotically chi-square with k df (Theorem 4.2.2, pp. 56-59).
+  - Estimated parameters change the covariance of the score (Theorems 6.1.3-6.1.4, pp. 99-101). For the normal distribution with ML estimates, orders 1 and 2 vanish and the statistic is the sum of squared Hermite components from order 3 (pp. 102-103).
+  - Components are not diagnostic: the variance of component r depends on moments up to 2r (p. 59). Rescaled components need samples that rarely occur in practice (pp. 189-198).
+  - Order: low fixed orders, up to about 4, with a look at the components (pp. 60-61); higher orders dilute power (p. 59). Data-driven choice by BIC needs simulated critical values (pp. 60-61, 101-102).
+  - P-values by parametric bootstrap are recommended because convergence to chi-square is slow (pp. 61, 104, 223; Appendix B, p. 247).
+  - Limits: independent observations from one distribution; nothing on latent variables, and no smooth test for conditional or regression models in the parts read or found by text search.
+- **Key sections / equations / pages:** Neyman and order (4.1-4.3, pp. 53-61); partition of Pearson's X² and class construction (5.1-5.5, pp. 65-89); nuisance parameters and normality (6.1-6.2, pp. 95-109; Table 6.1, p. 104); categorized composite null (7.1-7.2, pp. 137-143); diagnostic components (9.5, pp. 189-198); data-driven tests (10.4, pp. 211-218); bootstrap (p. 223; Appendix B, p. 247); polynomial recurrence (Appendix A, pp. 243-246).
+
+### [x] Falk & Monroe (2018) — Lagrange multiplier tests under misspecification
+- **File:** `sources/item_fit/falk_2018_lagrange_multiplier_multidimensional_irt.pdf`
+- **Citation:** Falk, C. F., & Monroe, S. (2018). On Lagrange multiplier tests in multidimensional item response theory: Information matrices and model misspecification. *Educational and Psychological Measurement*, 78(4), 653–678. https://doi.org/10.1177/0013164417714506
+- **Type & length:** Methodological article with one simulation study; 26 PDF pages (pp. 653–678).
+- **Used in:** `item_fit()`: the choice of the information matrix of a score test, and what such a test says about one item when other items are misspecified.
+- **What to find here:**
+  - Tests of one omitted cross-loading in a two-factor 2PL model. Three versions: observed cross-product, observed Hessian, and the generalized ("sandwich") test (Eqs. 8, 12, 13, 15, pp. 660–662). The expected information is described but not simulated.
+  - Design: binary items, 10, 20, 50; N = 200, 500, 1,000; factor correlation .3; no cross-loading, or cross-loadings of .5, .75, 1 on 1 item, 20% or 40% of the items; 100 datasets per condition (pp. 663–664). Normal latent variables.
+  - Level without misspecification: cross-product up to .195 (50 items, N = 200); Hessian .048–.076; sandwich .014–.055 (Fig. 4, p. 666).
+  - The Hessian version can give a negative statistic, in up to .98 of the tests with 10 items and large misspecification; such cases were counted as non-rejections (p. 665; Figs. 8–9, pp. 671–672).
+  - Cross-loadings that are truly zero are rejected on average in .11–.16 of tests with one misspecified item, .21–.29 with 20% and .31–.44 with 40%; with 40% this is close to the rejection rate of the true cross-loadings (Figs. 5–7, pp. 668–670; p. 673).
+  - The authors recommend the sandwich version (p. 674). It has low power with 10 items and N = 200 (.101–.183 with one cross-loading).
+- **Key sections / equations / pages:** theory (Eqs. 4–15, pp. 659–662); design (pp. 663–664); Figs. 4–9 (pp. 666, 668–672); averages (p. 673); limitations (pp. 674–675).
+
+### [x] Guastadisegni, Cagnone, Moustaki & Vasdekis (2022) — Lagrange multiplier tests under misspecification
+- **File:** `sources/item_fit/guastadisegni_2022_lagrange_multiplier_model_misspecification.pdf`
+- **Citation:** Guastadisegni, L., Cagnone, S., Moustaki, I., & Vasdekis, V. (2022). Use of the Lagrange multiplier test for assessing measurement invariance under model misspecification. *Educational and Psychological Measurement*, 82(2), 254–280. https://doi.org/10.1177/00131644211020355
+- **Type & length:** Methodological article with simulation studies and a data example; 27 PDF pages (pp. 254–280). The supplement with the results for a correct model is not in the PDF.
+- **Used in:** `item_fit()`: a test of one item can lose its level and power when other assumptions of the model fail.
+- **What to find here:**
+  - Score tests for differential item functioning (not for the shape of the curve) with the observed Hessian, LM(H), the cross-product matrix, LM(CP), the sandwich, LM(S), and a jackknife version, GS(J) (Eqs. 5–14, pp. 258–262).
+  - Design: binary 2PL items, p = 10, 20, n = 200, 500, 1,000, 500 replications; local dependence in 20% or 50% of items, or a wrong latent distribution: a mixture of two normals or skew-normal with shape 1 or 3 (pp. 262–269).
+  - False positives with skew-normal shape 3: LM(H) up to .198, LM(CP) up to .293, LM(S) .002–.054; with the mixture LM(H) and LM(S) stay near .05 (Table 4, p. 269).
+  - Power for one item (shift of 0.7), p = 10, n = 200: mixture .316, .396, .324 (H, CP, S); shape 3: .129, .186, .030; at n = 1,000: .406, .402, .328 (Table 5, p. 270).
+  - Strong local dependence raises false positives of all three up to about .98 (Table 1, p. 266); the text does not say whether the tested items are among the dependent ones.
+  - LM(H) is often negative and then excluded: 0.2–43.4% of replications with skewed θ (p. 269). GS(J) is costly and never better (pp. 272–273, 277).
+- **Key sections / equations / pages:** statistics (pp. 258–262); definitions of the error rates (p. 263); Tables 1–8 (pp. 266–273); bootstrap example (pp. 274–276); discussion (pp. 276–277).
+
 ### [x] Orlando & Thissen (2000) — S-X²
 - **File:** `sources/item_fit/orlando_2000_likelihood_based_item_fit.pdf`
 - **Citation:** Orlando, M., & Thissen, D. (2000). Likelihood-based item-fit indices for dichotomous item response theory models. *Applied Psychological Measurement*, 24(1), 50–64. https://doi.org/10.1177/01466216000241003 (not printed in the PDF)
@@ -1071,6 +1214,76 @@ latent variable. The comparison of statistics is in `dev/simulations/item-fit-st
   - Type I error .040–.065, but .095–.126 for 20 items and N = 500 (Table 2, p. 399). Power .25–.98, rising with N (Table 3, p. 400).
   - Limits: in the power conditions the whole test follows another model; normal latent variable, others named as future work (p. 403); the graded response model is not studied.
 - **Key sections / equations / pages:** S-X² (Eqs. 3–6, pp. 393–394); example (Table 1, p. 395); merging and df (p. 396); Tables 2–3 (pp. 399–401); conclusions (p. 403).
+
+### [x] Ranger & Brauer (2022) — Variants and residuals of the generalized S-X²
+- **File:** `sources/item_fit/ranger_2022_generalized_s_x2_variants_residuals.pdf`
+- **Citation:** Ranger, J., & Brauer, K. (2022). On the generalized S − X²-test of item fit: Some variants, residuals, and a graphical visualization. *Journal of Educational and Behavioral Statistics*, 47(2), 202–230. https://doi.org/10.3102/10769986211050304
+- **Type & length:** Methodological article with a small simulation study and an example; 29 PDF pages (pp. 202–230). The online appendices are not in the PDF.
+- **Used in:** `item_fit()`: sums of squared residuals with a moment-matched reference distribution, an alternative to simulation; a plot of surrogate residuals.
+- **What to find here:**
+  - S-X²: observed and expected counts of each category by sum score, referred to chi-square with M(S − 2M + 1) − (M + 1) df on heuristic grounds (Eq. 4, p. 207; M = highest category, S = highest sum score).
+  - LI test: sum of squared differences of observed and expected joint counts of score and category (Eq. 5, p. 208). S-R²: the same for the S-X² residuals, whose covariance comes from the delta method (Eqs. 7–8, pp. 209–210). Both are referred to a gamma distribution matched to the eigenvalues of the covariance matrix (Eqs. 6, 9).
+  - Level: graded response model, five categories, 5, 10, 20 items, N = 125, 250, 1,000, 1,000 replications, normal trait. At 5%, S-R² .043–.059 and LI .048–.061 without merging cells; S-X² .068–.126 without merging, .045–.076 with expected counts of at least 1, .052–.383 with at least 5 (Table 1, p. 214).
+  - Power: 10 items, N = 1,000, items 3 and 8 misfit. Heteroscedastic latent response: S-X² .324, S-R² .232, LI .206 (merged cells; Table 2, p. 217). Non-monotone curve: LI .418, S-R² .283, S-X² .146; the fitting items are flagged at .103, .058 and .057 (Table 3, p. 220). The text on p. 221 gives .393 for S-R², which is the value at the 10% level in Table 3.
+  - Plot: surrogate (augmented) logistic residuals and their squares against the sum of the other items, with a loess curve and the expected value; no confidence limits (pp. 210–212; Figs. 3, 5, 6). Wald tests of single residuals are pointwise (Figs. 1, 2, 4).
+  - Limits: power from one test length and one N; no correction for multiple testing (p. 217); no single variant is named as the recommendation.
+- **Key sections / equations / pages:** S-X² (pp. 205–207); LI and S-R² (Eqs. 5–9, pp. 208–210); plot (pp. 210–212); Tables 1–3 (pp. 214, 217, 220); example (pp. 221–225); discussion (pp. 225–226).
+
+### [x] Zhang & Stone (2008) — S-X² for multidimensional IRT models
+- **File:** `sources/item_fit/zhang_2008_item_fit_multidimensional_irt.pdf`
+- **Citation:** Zhang, B., & Stone, C. A. (2008). Evaluating item fit for multidimensional item response models. *Educational and Psychological Measurement*, 68(2), 181–196. https://doi.org/10.1177/0013164407301547
+- **Type & length:** Simulation article; 16 PDF pages (pp. 181–196).
+- **Used in:** `item_fit()`: grouping by a total score with several factors, and what cross-loadings do to the level of such a test.
+- **What to find here:**
+  - Persons are grouped by the total score of all items (both dimensions together); expected proportions are integrated over a bivariate normal trait (Eqs. 5–7, pp. 184–185); df = score groups − item parameters (3 per item).
+  - Design: compensatory two-dimensional 2PL, binary items, 20 or 40 items, N = 500, 1,000, 4,000, correlation 0, .3, .6, .9, 100 replications; items mostly on one dimension (angle 0–20°) or clearly on both (20–45°); NOHARM estimation (pp. 183–188).
+  - Level at 5%: .05–.09 with approximate simple structure, one cell .14 (Table 1, p. 189); .05–.43 with complex structure, rising with correlation and N (Table 2, p. 190).
+  - Power for one item with a dip in the curve, simple structure: .31–.80 at N = 500, .70–.99 at 1,000, 1.00 at 4,000; lowest at correlation 0 (Table 3, p. 191). For ignored guessing: .08–.30 at N = 500, .14–.30 at 1,000 (Table 5, p. 192). Complex structure (Tables 4, 6) uses cut-offs from ROC analysis, so it is not comparable.
+  - With one misfitting item, the fitting items of the 20-item test are rejected at up to .19 (dip) and .22 (guessing) at N = 4,000 (Tables 3, 5).
+  - Limits: no wrong assignment of items to dimensions, only two dimensions, one misfitting item, normal traits (p. 194).
+- **Key sections / equations / pages:** statistic (pp. 184–185); design and misfit (pp. 185–186); Tables 1–6 (pp. 189–193); discussion (pp. 192–194).
+
+### [x] Zhang & Wang (2022) — Item fit with missing responses
+- **File:** `sources/item_fit/zhang_2022_item_fit_missing_data.pdf`
+- **Citation:** Zhang, X., & Wang, C. (2022). Modified item-fit indices for dichotomous IRT models with missing data. *Applied Psychological Measurement*, 46(8), 705–719. https://doi.org/10.1177/01466216221125176
+- **Type & length:** Methodological article with a simulation study; 15 PDF pages, pp. 705–719. The online supplement is not in the PDF.
+- **Used in:** `item_fit()`: score-based statistics break down when responses are missing.
+- **What to find here:**
+  - M_impute-X² and -G²: S-X² and S-G² on data completed by imputation: person mean (SI), two-way with error (TW-E), corrected item-mean with error (CIMS-E) or response function (RF); df = I − 1 − m (Eqs. 4–6, pp. 708–710).
+  - Design: MCAR only; 1, 10, 20% missing; 10 or 40 binary items; N = 500, 1,000; 10 or 40% misfitting items; five kinds of misfit; 500 replications (pp. 710–711, Table 1).
+  - Unmodified S-X² with 40 items: false positive rate .425–.999 at 10% missing and 1 at 20%. Q1 with 10 items: .119–.984 (Table 3, p. 714).
+  - Modified indices: .034–.098 with 40 items, but .051–.269 with 10 items (Table 3). Detection with 10 items is .04–.76 (Table 4, p. 715).
+  - Tables 3–4 show in each cell the imputation method with the smallest false positive rate, without naming it, so these rates are optimistic. TW-E is recommended; Q1 and G² also for long tests (pp. 713, 716).
+- **Key sections / equations / pages:** Eqs. 4–6, pp. 708–709; design pp. 710–711; Tables 3–4, pp. 714–715.
+
+### [x] Monroe (2021) — Posterior residuals for the fit of the latent distribution
+- **File:** `sources/item_fit/monroe_2021_latent_distribution_fit_posterior_residuals.pdf`
+- **Citation:** Monroe, S. (2021). Testing latent variable distribution fit in IRT using posterior residuals. *Journal of Educational and Behavioral Statistics*, 46(3), 374–398. https://doi.org/10.3102/1076998620953764
+- **Type & length:** Methodological article with a simulation study and three data examples; 26 PDF pages (JSTOR cover, then pp. 374–398).
+- **Used in:** `item_fit()`: a wrong latent distribution can make a statistic of item fit reject items whose curve is right.
+- **What to find here:**
+  - Residual at a point of θ: the sample mean of the persons' posterior densities minus the assumed density, divided by its standard error (Eq. 20, p. 379). The variance is that of a Louis-type generalized residual: each posterior density is adjusted by its regression on the score vectors of the item parameters, with the cross-product information matrix (Eqs. 9, 13–16, pp. 377–380).
+  - Each point is referred to N(0, 1). There is no quadratic form and no df; the overall test z_B is the largest |z| over 31 points from −3 to 3 with a Bonferroni correction (pp. 380, 383).
+  - Design: 2PL with normal θ fitted; 10, 20, 40 binary items; N = 500, 1,000, 2,000; θ normal, skewed, platykurtic or two dimensions with correlation .9; also 3PL items with normal θ; 500 replications (pp. 381–382). Bimodal and heavy-tailed θ are not studied.
+  - Level: pointwise .052–.083; z_B .024–.126, liberal at N = 500 with 20 (.086) and 40 items (.126); the summed score statistic of Li & Cai .030–.072 (Table 2, p. 386).
+  - Power of z_B: skewed .996–1.00; platykurtic .058 (10 items, N = 500) to .802 (40 items, N = 2,000); two dimensions .016–.138, the upper value with an inflated level (Table 3, p. 387).
+  - Skewed θ: S-X² rejects the items, which all have the right curve, at .205, .432, .709 (10 items, N = 500, 1,000, 2,000) and .074–.139 with 40 items; platykurtic θ .053–.078 (Table 3). Slopes are biased by about −.15 with 20 items (Table 1, p. 384).
+  - 3PL items with normal θ: z_B also rejects, .298 (10 items, N = 500) to 1.00, so it cannot tell a wrong density from wrong items (Table 4, p. 390; p. 394).
+- **Key sections / equations / pages:** residual (Eqs. 18–20, pp. 379–380); design (pp. 381–383); Tables 1–4 (pp. 384–390); advice (pp. 394–395). The text on p. 388 gives .13 (M₂) and .41 (S-X²) where Table 3 has .124 and .381.
+
+### [x] Li & Cai (2018) — Fit of the latent distribution from summed scores
+- **File:** `sources/item_fit/li_2018_summed_score_likelihood_latent_distribution.pdf`
+- **Citation:** Li, Z., & Cai, L. (2018). Summed score likelihood–based indices for testing latent variable distribution fit in item response theory. *Educational and Psychological Measurement*, 78(5), 857–886. https://doi.org/10.1177/0013164417717024
+- **Type & length:** Methodological article with a simulation study and a data example; 30 PDF pages (pp. 857–886).
+- **Used in:** `item_fit()`: a cheap test of the normality assumption from the distribution of the sum score.
+- **What to find here:**
+  - Pearson statistic of observed against model-implied proportions of the S summed scores (Eq. 23, p. 866). It is not asymptotically chi-square. It is referred to chi-square with S − 1 − 2 df, as it is or rescaled by its expected value, which uses the Jacobian and the information matrix of the item parameters (Eqs. 24–26, pp. 867–868).
+  - Design: 2PL and graded model; 12, 24 items; N = 500, 1,000, 1,500; equal, random or dispersed item parameters; θ normal, a 1:4 mixture of N(1, SD 0.4) and N(0, 1), or two dimensions with correlation .9; 1,000 replications (Table 1, p. 869). The tables show only selected cells.
+  - Level at .05: rescaled .04–.06, unscaled .03–.06, the low values with dispersed or random parameters (Tables 2–3, pp. 871–872).
+  - Power against the mixture, rescaled, 2PL: 12 items, N = 500: .14–.19; N = 1,500: .34–.51; 24 items, N = 1,500: .68–.73. Graded model: .13–.21, .37–.58, .57–.67 (Tables 4–5, pp. 874–875). M₂ has almost none (.03–.10).
+  - No power against the second dimension (.03–.09 at .05), where M₂ reaches 1.00 (Tables 6–7, pp. 876–877). Wrong item curves are not studied.
+  - Data example (12 ordinal items, N = 2,717): normal θ rejected (208.5 and 179.3, df = 46); with an empirical histogram 51.2 and 49.4, p > .1 (p. 873).
+- **Key sections / equations / pages:** statistic and df (Eqs. 23–26, pp. 866–868); design (pp. 869–870); Tables 2–7 (pp. 871–877); limitations (p. 879); algorithm for the Jacobian (pp. 880–883).
 
 ### [x] Molenaar, Dolan & Verhelst (2010) — Non-normality within the one-factor model
 - **File:** `sources/item_fit/molenaar_2010_non_normality_one_factor_model.pdf`
@@ -1099,6 +1312,48 @@ latent variable. The comparison of statistics is in `dev/simulations/item-fit-st
   - Example: 8 subscales of the SCL-90-R, N = 1,842; AIC, BIC, SABIC and DIC prefer the quadratic model, whose quadratic loadings range from 0.11 to 1.65 (Tables 2–3, pp. 112–113).
   - Limits: moments up to the third only; continuous items; no simulation of estimation, type I error or power.
 - **Key sections / equations / pages:** models (Secs. 2.1–2.2, pp. 106–108); equivalence (Sec. 2.3, Table 1, Figs. 1–2, pp. 108–111); choice between the models (Sec. 2.4, pp. 111–112); example (Sec. 3, pp. 112–113); discussion (pp. 113–114); proofs, also for several factors (Appendices A–D, pp. 116–121).
+
+### [x] Mooijaart & Satorra (2009) — The chi-square test and nonlinear terms
+- **File:** `sources/item_fit/mooijaart_2009_insensitivity_chi_square_nonlinear.pdf`
+- **Citation:** Mooijaart, A., & Satorra, A. (2009). On insensitivity of the chi-square model test to nonlinear misspecification in structural equation models. *Psychometrika*, 74(3), 443–455. https://doi.org/10.1007/s11336-009-9112-5
+- **Type & length:** Theoretical article with a small simulation; 13 PDF pages (pp. 443–455).
+- **Used in:** `item_fit()`: a test based on means and covariances can be blind to a nonlinear relation, so fit of the covariance matrix does not show that relations are linear.
+- **What to find here:**
+  - Result (Corollary 1, p. 450): the normal-theory chi-square keeps its chi-square limit if (ξ, ζ) is independent of the errors, the errors are normal, and the structural part is saturated (Condition U, p. 448). An omitted interaction of latent regressors then gives no power.
+  - Proof: the model is equivalent to a factor model with a free factor covariance matrix, to which asymptotic robustness applies (Lemmas 1–2, p. 449; Theorem A.1, p. 454).
+  - Simulation: three factors with three indicators each, interaction explaining 33% of the variance of the dependent factor, N = 500, 1,000 datasets, skewed or normal regressors. Mean of the statistic 31.99–32.43 at df = 32, variance 61.7–68.6 (Table 1, p. 446).
+  - The result also holds for distribution-free and Satorra–Bentler statistics, several groups, and non-normal errors with independent components and free variances (pp. 451–452).
+  - The measurement part is linear throughout. Nonlinear relations between a factor and its indicators are not studied.
+  - No new statistic is proposed. Other approaches are only listed: product indicators, maximum likelihood, two-stage least squares, Bayes, higher-order moments, mixtures (pp. 451–452).
+- **Key sections / equations / pages:** simulation (Eqs. 1–5, pp. 444–446); Condition U (p. 448); Corollary 1 (p. 450); discussion (pp. 451–453); appendix (pp. 453–454).
+
+### [x] Sinharay & Haberman (2014) — Practical significance of misfit
+- **File:** `sources/item_fit/sinharay_2014_misfit_practically_significant.pdf`
+- **Citation:** Sinharay, S., & Haberman, S. J. (2014). How often is the misfit of item response theory models practically significant? *Educational Measurement: Issues and Practice*, 33(1), 23–35. https://doi.org/10.1111/emip.12024 (DOI seen only in the Wiley download stamp)
+- **Type & length:** Applied article on operational tests; 13 PDF pages, pp. 23–35.
+- **Used in:** `item_fit()`: a significant misfit need not change decisions.
+- **What to find here:**
+  - Fit is judged with item residuals and generalized residuals that are asymptotically N(0, 1) (Eq. 1, p. 24; appendix, p. 34).
+  - Practical significance: do equating and pass–fail or proficiency decisions change under a better-fitting model or without the misfitting items (pp. 24–26, Figure 2)?
+  - English test (about 1,500 per form): 16 items with substantial misfit; dropping five anchor items changes pass–fail status by 0.0003% (pp. 26–28).
+  - State test (31,000–75,000): severe misfit of the 1PL; a restricted 3PL changes no proficiency status in two subjects and 2.4% in the third (pp. 30–31).
+  - Basic skills tests (2,000–3,000): dropping five misfitting items changes 3.3% and 2.4% of decisions, against 2.8% and 1.8% for five random items (pp. 32–33).
+  - Limits: long educational tests; pattern scoring and adaptive testing not studied (p. 33). No item-level effect size or cut-off is proposed.
+- **Key sections / equations / pages:** approach pp. 24–26; examples pp. 26–33; conclusions p. 33.
+
+### [x] Fährmann et al. (2022) — Practical significance of item misfit
+- **File:** `sources/item_fit/fahrmann_2022_practical_significance_item_misfit.pdf`
+- **Citation:** Fährmann, K., Köhler, C., Hartig, J., & Heine, J.-H. (2022). Practical significance of item misfit and its manifestations in constructs assessed in large-scale studies. *Large-scale Assessments in Education*, 10, Article 7. https://doi.org/10.1186/s40536-022-00124-w
+- **Type & length:** Methodological article with two real-data examples (German PISA 2018 field trial); 22 PDF pages (pages 1–21 of the article).
+- **Used in:** `item_fit()`: the size of misfit should be judged by what changes in the results, not only by a p-value.
+- **What to find here:**
+  - Practical significance: the decisions or estimates of interest change when the misfitting items are removed; there is no single threshold (pp. 2–7).
+  - Misfit is measured by the RMSD under the 2PL or generalized partial credit model, with cut-offs .06 and .08 (cognitive, p. 9) and .04 (questionnaire, p. 11).
+  - Reading (N = 1,890, 402 items, RMSD .010–.329): removing 136 or 79 items gives rank correlations of abilities .92 and .93 and no change in mean or variance; many individuals change proficiency level (pp. 13–15, Table 2).
+  - Fear of failure (5 items, N = 772, RMSD .014–.063): removing 2 items gives r = .99, no change in the mean, a smaller variance (pp. 16–17, Table 3).
+  - School climate (10 items, N = 804, RMSD .018–.068): removing 7 items gives r = .83 and a small mean shift (d = 0.154); the correlation with gender hardly changes (pp. 16–17).
+  - Limits: the truth is unknown, so the effect of removal mixes misfit with shorter tests; Table 3 and the text do not fully agree (e.g. the means of ST223).
+- **Key sections / equations / pages:** criteria (pp. 3–7, Fig. 1); methods (pp. 8–12); Tables 1–3 (pp. 13, 15, 16); advice (p. 18); limitations (pp. 18–19).
 
 ---
 
@@ -2292,18 +2547,18 @@ None of the works below has been read, except for abstracts. The first one has n
 - **Bollen, K. A. (1989).** *Structural Equations with Latent Variables.* Wiley. *(Classic reference for LISREL matrix algebra, residual definitions, and delta-method derivations.)*
 - **Morris, T. P., White, I. R., & Crowther, M. J. (2019).** Using simulation studies to evaluate statistical methods. *Statistics in Medicine, 38*(11), 2074–2102. https://doi.org/10.1002/sim.8086 (open access). *(Origin of ADEMP and of the formulas in Siepe et al., 2024, who refer to it for more measures, p. 6. Only needed for a measure that Siepe et al. do not cover.)*
 
-**On the fit of single items.** DOIs checked with Scite on 2026-12-31; only abstracts have been read.
+**On the fit of single items.** From the reference lists of the works in section D4. None has been read; the reasons rest on the
+titles and on the citing works. References checked with Crossref on 2027-01-01.
 
-- **Haberman, S. J., Sinharay, S., & Chon, K. H. (2013).** Assessing item fit for unidimensional item response theory models using residuals from estimated item response functions. *Psychometrika, 78*(3), 417–440. https://doi.org/10.1007/s11336-012-9305-1. *(Residuals of the item curve with standard errors; the basis of Liao et al., 2025.)*
-- **Ranger, J., & Brauer, K. (2022).** On the generalized S−X²–test of item fit: Some variants, residuals, and a graphical visualization. *Journal of Educational and Behavioral Statistics.* https://doi.org/10.3102/10769986211050304. *(Ordinal items; a plot of the form of the misfit.)*
-- **Kim, Y.-K., Cai, L., & Kim, Y. (2025).** Evaluation of item fit with output from the EM algorithm: RMSD index based on posterior expectations. *Educational and Psychological Measurement.* https://doi.org/10.1177/00131644251369532 (open access). *(Missing data; reference values by N and test length.)*
-- **Robitzsch, A. (2022).** Statistical properties of estimators of the RMSD item fit statistic. *Foundations, 2*(2), 488–503. https://doi.org/10.3390/foundations2020032 (open access).
-- **Monroe, S. (2021).** Testing latent variable distribution fit in IRT using posterior residuals. *Journal of Educational and Behavioral Statistics.* https://doi.org/10.3102/1076998620953764. *(Test of the distribution of the latent variable, meant to go with item fit.)*
-- **Li, Z., & Cai, L. (2018).** Summed score likelihood–based indices for testing latent variable distribution fit in item response theory. *Educational and Psychological Measurement, 78*(5), 857–886. https://doi.org/10.1177/0013164417717024 (open access).
-- **Guastadisegni, L., Cagnone, S., Moustaki, I., & Vasdekis, V. (2022).** Use of the Lagrange multiplier test for assessing measurement invariance under model misspecification. *Educational and Psychological Measurement, 82*(2), 254–280. https://doi.org/10.1177/00131644211020355 (open access). *(Score tests with a non-normal latent variable.)*
-- **Zhang, B., & Stone, C. A. (2008).** Evaluating item fit for multidimensional item response models. *Educational and Psychological Measurement, 68*(2), 181–196. https://doi.org/10.1177/0013164407301547.
-- **Liang, T., Wells, C. S., & Hambleton, R. K. (2014).** An assessment of the nonparametric approach for evaluating the fit of item response models. *Journal of Educational Measurement, 51*(1), 1–17. https://doi.org/10.1111/jedm.12031.
-- **Mooijaart, A., & Satorra, A. (2009).** On insensitivity of the chi-square model test to nonlinear misspecification in structural equation models. *Psychometrika, 74*(3), 443–455. https://doi.org/10.1007/s11336-009-9112-5 (open access).
+- **Woods, C. M. (2006).** Ramsay-curve item response theory (RC-IRT) to detect and correct for nonnormal latent variables. *Psychological Methods, 11*(3), 253–270. https://doi.org/10.1037/1082-989X.11.3.253. *(Density of the latent variable estimated with the item parameters; needed if a statistic is to allow for a factor that is not normal.)*
+- **Woods, C. M. (2007).** Empirical histograms in item response theory with ordinal data. *Educational and Psychological Measurement, 67*(1), 73–87. https://doi.org/10.1177/0013164406288163. *(The same with a histogram, ordinal items.)*
+- **Woods, C. M., & Lin, N. (2009).** Item response theory with estimation of the latent density using Davidian curves. *Applied Psychological Measurement, 33*(2), 102–117. https://doi.org/10.1177/0146621608319512. *(The same with a smooth density.)*
+- **von Davier, M., & Bezirhan, U. (2023).** A robust method for detecting item misfit in large-scale assessments. *Educational and Psychological Measurement, 83*(4), 740–765. https://doi.org/10.1177/00131644221105819. *(Several items with misfit.)*
+- **Li, Y., & Rupp, A. A. (2011).** Performance of the S − χ² statistic for full-information bifactor models. *Educational and Psychological Measurement, 71*(6), 986–1005. https://doi.org/10.1177/0013164410392031. *(Several factors.)*
+- **Wells, C. S., & Bolt, D. M. (2008).** Investigation of a nonparametric procedure for assessing goodness-of-fit in item response theory. *Applied Measurement in Education, 21*(1), 22–40. https://doi.org/10.1080/08957340701796464. *(The statistic of Liang et al., 2014.)*
+- **Tijmstra, J., Bolsinova, M., Liaw, Y.-L., Rutkowski, L., & Rutkowski, D. (2020).** Sensitivity of the RMSD for detecting item-level misfit in low-performing countries. *Journal of Educational Measurement, 57*(4), 566–583. https://doi.org/10.1111/jedm.12263. *(RMSD if the latent variable lies far from the item.)*
+- **Sinharay, S. (2006).** Bayesian item fit analysis for unidimensional item response theory models. *British Journal of Mathematical and Statistical Psychology, 59*(2), 429–449. https://doi.org/10.1348/000711005X66888.
+- **Sinharay, S., Johnson, M. S., & Stern, H. S. (2006).** Posterior predictive assessment of item response theory models. *Applied Psychological Measurement, 30*(4), 298–321. https://doi.org/10.1177/0146621605285517.
 
 Candidates on person fit, with reasons and priorities: `dev/research_notes/person_fit.md`,
 "Works not yet in `sources/`".
