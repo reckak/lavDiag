@@ -113,10 +113,11 @@
 #'   are flagged, and .041 to .062 in groups of persons between -2 and 2 SD of the factors.
 #' * **`"marginal"`** compares a person with all simulated persons. It flags as many persons overall, but
 #'   average persons more often than those with low or high scores: .008 to .075 in the same groups, and
-#'   .010 to .014 of the persons with scores beyond 2 SD. This is most marked with two categories, where at
-#'   most .01 of the persons beyond 2 SD of the factors are flagged; the function warns if all items have
-#'   two categories. It is similar, but without a warning, with three categories or if most answers are at
-#'   one end of the scale.
+#'   .010 to .014 of the persons with scores beyond 2 SD. This is most marked with two categories. It is
+#'   also large with three categories or if most answers are at one end of the scale, and can be noticeable
+#'   with four or five categories that are used equally often. `person_fit()` measures it for your model
+#'   with the simulated persons, in groups by their factor scores, and warns if the share of flagged persons
+#'   in a group is clearly below .025 or above .075.
 #'
 #' The gain of `"marginal"` is power if items have few or skewed categories. Of the persons who answer
 #' at random it finds .44 instead of .34 with two categories, .43 instead of .36 with three, and .51
@@ -366,15 +367,6 @@ person_fit <- function(fit,
         "would compare persons with different numbers of answers. Use `reference = \"conditional\"`."
       ))
     }
-    # One threshold for every item; `tau` is NULL for continuous ones
-    if (reference == "marginal" && all(lengths(par[[1L]]$tau) == 1L)) {
-      rlang::warn(paste0(
-        "person_fit(): with items of two categories, `reference = \"marginal\"` does not treat persons ",
-        "equally: persons with average factor scores are flagged much more often than those with low or ",
-        "high ones. Use `reference = \"conditional\"`, unless you only preselect persons for a closer ",
-        "look. See `?person_fit`, section \"Which reference\"."
-      ))
-    }
     # One seed for all simulations of the call; drawing it advances the generator of the session
     test_seed <- if (is.null(seed)) sample.int(.Machine$integer.max, 1L) else seed
     if (plan == "auto" && is.null(workers) && .is_sequential_plan()) {
@@ -397,6 +389,21 @@ person_fit <- function(fit,
     tested <- test(par, n_sim)
     rounds <- .person_fit_no_rounds()
     warned <- tested$warnings
+  }
+  if (length(tested$unequal) && tested$unequal[2L] == 0) {
+    rlang::warn(paste0(
+      "person_fit(): with `reference = \"marginal\"`, persons who follow this model hardly ever have a ",
+      "p-value up to 0.05. This happens if the items have too few different answer patterns. The test ",
+      "needs a longer scale."
+    ))
+  } else if (length(tested$unequal)) {
+    percent <- paste0(format(round(100 * tested$unequal, 1), nsmall = 1L, trim = TRUE), "%")
+    rlang::warn(paste0(
+      "person_fit(): `reference = \"marginal\"` does not treat persons equally for this model: depending ",
+      "on their factor scores, between ", percent[1L], " and ", percent[2L], " of the persons who follow ",
+      "the model have a p-value up to 0.05, instead of 5%. If possible, use `reference = \"conditional\"`, ",
+      "unless you only preselect persons for a closer look. See `?person_fit`, section \"Which reference\"."
+    ))
   }
   gid <- rep(seq_along(data), times = n_rows)
   if (reference != "chi-square" && p_adjust %in% c("holm", "bonferroni")) {
