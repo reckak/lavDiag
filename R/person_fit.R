@@ -245,9 +245,9 @@
 #' who changed from flagged to not flagged or back).
 #'
 #' The attribute `lavdiag_person_fit_model` holds what [person_fit_plot()] needs: the estimates with which
-#' the persons were tested (with `refit = TRUE` the last ones), **the answers of all persons** and the
-#' labels of the categories. Keep this in mind before you save or share the result; without the answers it
-#' is `attr(x, "lavdiag_person_fit_model") <- NULL`.
+#' the persons were tested (with `refit = TRUE` the last ones), **the answers of all persons**, **the factor
+#' scores of the tested persons** and the labels of the categories. Keep this in mind before you save or share
+#' the result; without the answers and scores it is `attr(x, "lavdiag_person_fit_model") <- NULL`.
 #'
 #' @references
 #' Mansolf, M., & Reise, S. P. (2018). Case diagnostics for factor analysis of ordered categorical data
@@ -454,10 +454,11 @@ person_fit <- function(fit,
   )
   # Data of person_fit_plot(). Attributes survive `[` and dplyr::filter()
   attr(out, "lavdiag_person_fit_model") <- list(
-    par    = if (refit) last$par else par,
-    data   = data,
-    rid    = unname(rid),
-    levels = .ordinal_levels(fit, info)
+    par     = if (refit) last$par else par,
+    data    = data,
+    rid     = unname(rid),
+    levels  = .ordinal_levels(fit, info),
+    extreme = tested$extreme
   )
   out
 }

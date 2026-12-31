@@ -76,9 +76,9 @@ The attribute \code{lavdiag_person_fit_meta}, read with \code{attr(x, "lavdiag_p
 who changed from flagged to not flagged or back).
 
 The attribute \code{lavdiag_person_fit_model} holds what \code{\link[=person_fit_plot]{person_fit_plot()}} needs: the estimates with which
-the persons were tested (with \code{refit = TRUE} the last ones), \strong{the answers of all persons} and the
-labels of the categories. Keep this in mind before you save or share the result; without the answers it
-is \code{attr(x, "lavdiag_person_fit_model") <- NULL}.
+the persons were tested (with \code{refit = TRUE} the last ones), \strong{the answers of all persons}, \strong{the factor
+scores of the tested persons} and the labels of the categories. Keep this in mind before you save or share
+the result; without the answers and scores it is \code{attr(x, "lavdiag_person_fit_model") <- NULL}.
 }
 \description{
 Tests for every person whether the answers fit the model. The distance of a person is large if
