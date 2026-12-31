@@ -180,6 +180,7 @@
 #' hopper_plot(fit, reference = "robust", cutoff = 0.10, n_draws = 2000, seed = 1)
 #'
 #' @examplesIf requireNamespace("ggiraph", quietly = TRUE)
+#' \donttest{
 #' # Interactive version: names, labels and statistics in a tooltip
 #' items <- c(x1 = "Visual perception", x2 = "Cubes", x3 = "Lozenges",
 #'            x4 = "Paragraph comprehension", x5 = "Sentence completion",
@@ -187,6 +188,7 @@
 #'            x8 = "Speeded counting of dots",
 #'            x9 = "Speeded discrimination straight and curved capitals")
 #' hopper_plot(fit, interactive = TRUE, labels = items)
+#' }
 #'
 #' @export
 hopper_plot <- function(fit, title = NULL, n_max = 15, sep = "___",

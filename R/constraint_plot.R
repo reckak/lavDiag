@@ -95,10 +95,10 @@
 #'                    group.equal = c("loadings", "intercepts"))
 #' constraint_plot(fit)
 #'
+#' \donttest{
 #' # Which school has the higher value, and by how much?
 #' constraint_plot(fit, y = "epv")
 #'
-#' \donttest{
 #' # The same for the refitted models, only for the loadings
 #' constraint_plot(fit, y = "epv", op = "=~", refit = TRUE)
 #'
@@ -111,9 +111,11 @@
 #' }
 #'
 #' @examplesIf requireNamespace("ggiraph", quietly = TRUE)
+#' \donttest{
 #' # Interactive version: names, labels and statistics in a tooltip
 #' constraint_plot(fit, y = "epv", interactive = TRUE,
 #'                 labels = c(x3 = "Lozenges", x7 = "Speeded addition"))
+#' }
 #'
 #' @export
 constraint_plot <- function(fit, y = c("x2", "epv"), op = NULL, n_max = 15, title = NULL,

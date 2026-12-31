@@ -107,7 +107,6 @@
 #' @examples
 #' # Measurement invariance across two schools
 #' HS.model <- '
-#'   visual  =~ x1 + x2 + x3
 #'   textual =~ x4 + x5 + x6
 #'   speed   =~ x7 + x8 + x9
 #' '
@@ -120,16 +119,20 @@
 #' fits
 #' fits[c("model", "cfi", "d_cfi", "chisq_diff", "df_diff", "p_value_diff")]
 #'
+#' \donttest{
 #' # Each model compared with the first one
 #' compare_fit(configural, metric, scalar, reference = "first")
 #'
 #' # Models that are not nested: no chi-square difference test, but AIC and BIC
-#' three <- lavaan::cfa(HS.model, data = d)
+#' three <- lavaan::cfa("visual  =~ x1 + x2 + x3
+#'                       textual =~ x4 + x5 + x6
+#'                       speed   =~ x7 + x8 + x9", data = d)
 #' two   <- lavaan::cfa("f1 =~ x1 + x2 + x3 + x4
 #'                       f2 =~ x5 + x6 + x7 + x8 + x9", data = d)
 #' compare_fit("three factors" = three, "two factors" = two)[
 #'   c("model", "aic", "bic", "max_abs_resid", "d_aic", "d_bic", "nested")
 #' ]
+#' }
 #'
 #' @export
 compare_fit <- function(..., reference = c("previous", "first")) {

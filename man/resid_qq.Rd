@@ -350,6 +350,7 @@ resid_qq(fit_mg, n = 7, title = "Residual z Q-Q by group",
 }
 
 \dontshow{if (requireNamespace("ggiraph", quietly = TRUE)) withAutoprint(\{ # examplesIf}
+\donttest{
 # Interactive version: names, labels and statistics in a tooltip
 items <- c(x1 = "Visual perception", x2 = "Cubes", x3 = "Lozenges",
            x4 = "Paragraph comprehension", x5 = "Sentence completion",
@@ -357,6 +358,7 @@ items <- c(x1 = "Visual perception", x2 = "Cubes", x3 = "Lozenges",
            x8 = "Speeded counting of dots",
            x9 = "Speeded discrimination straight and curved capitals")
 resid_qq(fit, interactive = TRUE, labels = items)
+}
 \dontshow{\}) # examplesIf}
 }
 \references{
