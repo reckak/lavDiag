@@ -1092,7 +1092,7 @@ together for `item_fit()` is in `dev/research_notes/item_fit.md`; the comparison
   - Observed minus expected proportions in K intervals, quadratic form with df = K − item parameters (Eqs. 21–26, pp. 5–7).
   - Design: 2PL fitted, 20 and 40 binary items, N = 200, 500, 1,000, 3 or 5 intervals, 200 replications. Type I error 5.0–6.1% with 3 and 5.0–8.0% with 5 intervals (Table 1, p. 8).
   - Nearly the same type I error and power as the statistic without the correction (Tables 1–4).
-  - Low power for data from a 3PL or 4PL model, because the 2PL adapts to them; a curve with local waves is hardly found with 3 intervals (6–8%) and better with 5 (up to 69%) (Tables 2–4, pp. 11–13).
+  - Low power for data from a 3PL or 4PL model, because the 2PL adapts to them; a curve with local waves is hardly found with 3 intervals (4–9%, S-X² 7–33%) and better with 5 (7–69%) (Tables 2–4, pp. 11–13).
   - Limits: binary items, normal latent variable; no comparison with Stone's statistic or a bootstrapped RMSD.
 - **Key sections / equations / pages:** known parameters (Eqs. 4–14, pp. 4–5); estimated parameters (Eqs. 15–26, pp. 5–7); Tables 1–4 (pp. 8–13); discussion (p. 14).
 
