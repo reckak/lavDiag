@@ -294,7 +294,9 @@
 
   # Edges are obstacles, with several groups only once
   once   <- !edges$hidden & !duplicated(edges[c("from", "to", "op")])
-  points <- function(rows) .edge_points(edges[rows, ], start[rows, ], end[rows, ])
+  points <- function(rows) {
+    .edge_points(edges[rows, ], start[rows, ], .side_points(edges, start, end, coords)[rows, ])
+  }
   places <- .place_parts(parts, coords, points(once & !moved), wide = wide, value_size = value_size,
                          sizes = sizes)
   if (any(moved)) {

@@ -89,6 +89,13 @@ test_that("the lines have the indices, signs and p-values of lavaan", {
   expect_identical(order, c("FALSE", "model", "TRUE"))
 })
 
+test_that("in a tree to the right, added loadings end at the sides of the boxes too", {
+  skip_on_cran()
+  e <- pm_edges(pm_plot("cfa", direction = "right")[[1]], c("mi", "model"))
+  expect_identical(e$side_end, ifelse(e$op == "=~", TRUE, NA))
+  expect_true(all(c("mi", "model") %in% e$layer[e$side_end %in% TRUE]))
+})
+
 test_that("y = \"epc\" starts with the standardized change", {
   skip_on_cran()
   mi  <- pm_edges(pm_plot("cfa")[[1]])

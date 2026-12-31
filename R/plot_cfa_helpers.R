@@ -339,6 +339,13 @@
           return;
         }
         if (!edge.edgeType.fromPoint) return;
+        // The arrowhead at a fixed place (.js_line_ends()) can be on the outer side of its node
+        ['from', 'to'].forEach(function(side) {
+          if (edge.edgeType[side] === edge[side]) return;
+          var p = edge.edgeType[side + 'Point'];
+          x.push(p.x - 10, p.x + 10);
+          y.push(p.y - 10, p.y + 10);
+        });
         addCurve(function(t) { return edge.edgeType.getPoint(t); }, size,
                  net.lavDiagIsStrong(net.lavDiagSmooth(edge)));
       });
@@ -350,6 +357,7 @@
               size = room(edge.label, edge.font),
               smooth = edge.smooth && edge.smooth.enabled && edge.smooth.type !== 'diagonalCross';
           if (edge.hidden || !a || !b) return;
+          var ends = net.lavDiagEnds(edge);
           if (a === b) {
             // Approximate outer end of the loop with its value
             px = a.x + Math.max(110, (a.options.width || 0) / 2 + 60) * Math.cos(edge.selfReference.angle);
@@ -358,6 +366,8 @@
             y.push(py - size.y, py + size.y);
           } else if (smooth || size.x > 25) {
             // As in .edge_points()
+            a = ends.from;
+            b = ends.to;
             var via = smooth ? net.lavDiagVia(a, b, edge.smooth) : {x: (a.x + b.x) / 2, y: (a.y + b.y) / 2};
             addCurve(function(t) {
               var u = 1 - t;
@@ -655,9 +665,9 @@
     // nodeIndices has no hidden nodes
     net.lavDiagNodeAt = function(point) {
       var box = {left: point.x, right: point.x, top: point.y, bottom: point.y};
-      return net.body.nodeIndices.some(function(id) {
+      return net.body.nodes[net.body.nodeIndices.find(function(id) {
         return net.body.nodes[id].isOverlappingWith(box);
-      });
+      })];
     };
 
     ['_checkShowPopup', '_checkHidePopup'].forEach(function(name) {

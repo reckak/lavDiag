@@ -2,7 +2,7 @@
 # the button of `export = TRUE`, and read again by the argument `layout`.
 #   type   layout that was edited: "tree", "circle", "auto" or "table" (coordinates from `nodes`)
 #   nodes  data frame: id, x, y
-#   edges  data frame: edge, and any of curvature, skew, label, angle
+#   edges  data frame: edge, and any of curvature, skew, label, angle, from_angle, to_angle
 # Parameters have their names in lavaan syntax: "x1 ~~ x2", "f =~ x1", "y ~ x", "x1 ~1". In `nodes`,
 # "x1 ~~ x1" is the residual and "x1 ~1" the intercept of x1. In plot_cfa_mi(), `edges` can also name
 # lines of the modification indices. A parameter that is in the model, e.g. with a fixed value, can
@@ -66,8 +66,8 @@
   list(
     type  = type,
     nodes = table("nodes", "id", c("x", "y"), needed = c("x", "y")),
-    edges = table("edges", "edge", c("curvature", "skew", "label", "angle"), needed = character(),
-                  limits = list(label = c(0, 1)))
+    edges = table("edges", "edge", c("curvature", "skew", "label", "angle", "from_angle", "to_angle"),
+                  needed = character(), limits = list(label = c(0, 1)))
   )
 }
 
@@ -81,7 +81,8 @@
 #' @param mi Table of `modification_indices()`, or `NULL` in `plot_cfa()`.
 #' @return List with `variables` (`id`, `x`, `y`), `attached` (`id`, `op` with `"~~"` or `"~1"`,
 #'   `x`, `y`) and `edits` (`from`, `op`, `to` as in the edges of the diagram, `curvature`, `skew`,
-#'   `label`, `angle` in radians, and `layer`: `"mi"` for a line of a modification index, else `NA`).
+#'   `label`, `angle` in radians, `from_angle` and `to_angle` in degrees, and `layer`: `"mi"` for a line of
+#'   a modification index, else `NA`).
 #' @noRd
 #' @keywords internal
 .match_layout <- function(layout, ids, pe, mi = NULL) {
@@ -142,13 +143,24 @@
   edges$curvature <- ifelse(turned, -edges$curvature, edges$curvature)
   edges$skew      <- ifelse(turned, -edges$skew, edges$skew)
   edges$label     <- ifelse(turned, 1 - edges$label, edges$label)
+  start <- edges$from_angle
+  edges$from_angle <- ifelse(turned, edges$to_angle, start)
+  edges$to_angle   <- ifelse(turned, start, edges$to_angle)
   edges <- edges[!is.na(row), ]
+
+  one_variable <- edges$op == "~1" | (edges$op == "~~" & edges$lhs == edges$rhs)
+  no_ends <- one_variable & !(is.na(edges$from_angle) & is.na(edges$to_angle))
+  if (any(no_ends)) {
+    rlang::warn(paste0("`from_angle` and `to_angle` in `layout$edges` are only for lines between two ",
+                       "variables; they are ignored for: ", toString(edges$name[no_ends]), "."))
+    edges$from_angle[no_ends] <- edges$to_angle[no_ends] <- NA
+  }
   against <- edges$op %in% c("~", "<~")
   edits <- tibble::tibble(
     from = ifelse(against, edges$rhs, edges$lhs), op = edges$op,
     to = ifelse(against | edges$op == "~1", edges$lhs, edges$rhs),
     curvature = edges$curvature, skew = edges$skew, label = edges$label, angle = edges$angle * pi / 180,
-    layer = edges$layer
+    from_angle = edges$from_angle, to_angle = edges$to_angle, layer = edges$layer
   )
   # A variance is a loop, or a line from the residual to the variable
   variance  <- edits$op == "~~" & edits$from == edits$to
@@ -158,7 +170,7 @@
   edits$curvature[variance] <- edits$skew[variance] <- edits$label[variance] <- NA
   edits$angle[!variance]    <- NA
   edits <- dplyr::bind_rows(edits, residuals)
-  given <- !is.na(edits[c("curvature", "skew", "label", "angle")])
+  given <- !is.na(edits[c("curvature", "skew", "label", "angle", "from_angle", "to_angle")])
   edits <- edits[rowSums(given) > 0L, ]
   list(variables = variables, attached = parts, edits = edits)
 }
@@ -286,7 +298,9 @@
                 edit.smooth.roundness * (edit.smooth.type === 'curvedCCW' ? -1 : 1),
               skew: edit.skew || undefined,
               angle: edit.angle === undefined ? undefined :
-                (Math.round(edit.angle * 180 / Math.PI) % 360 + 360) % 360
+                (Math.round(edit.angle * 180 / Math.PI) % 360 + 360) % 360,
+              from_angle: edit.from_angle,
+              to_angle: edit.to_angle
             },
             same;
         if (isIndex && data.both.indexOf(row.edge) >= 0) row.edge += ' [MI]';
@@ -312,7 +326,7 @@
       if (edges.length) {
         parts.push(table('edges', [
           column('edge', edges.map(function(edge) { return string(edge.edge); }))
-        ].concat(['curvature', 'skew', 'label', 'angle'].filter(function(name) {
+        ].concat(['curvature', 'skew', 'label', 'angle', 'from_angle', 'to_angle'].filter(function(name) {
           return edges.some(function(edge) { return edge[name] !== undefined; });
         }).map(function(name) {
           return column(name, edges.map(function(edge) { return number(edge[name]); }));
