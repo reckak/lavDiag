@@ -44,7 +44,8 @@
 #' @param fit lavaan object.
 #' @param info `model_info(fit)`.
 #' @param est `.pv_est_list(fit)`.
-#' @param fun Name of the exported function for the messages; item_fit() uses the checks too.
+#' @param fun Name of the exported function for the messages; item_fit() and person_fit() use the
+#'   checks as well.
 #' @return Invisibly `NULL`; aborts for unsupported models.
 #' @noRd
 #' @keywords internal

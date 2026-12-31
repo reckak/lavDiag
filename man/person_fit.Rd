@@ -124,8 +124,8 @@ draws, so that its values vary a little around those of \code{person_fit()}.
 
 \section{What the test can and cannot show}{
 
-The numbers in this and the next sections come from a simulation study
-(\code{dev/simulations/person-fit} of the source repository \url{https://github.com/reckak/lavDiag}).
+The numbers in this and the next sections come from two simulation studies (\code{dev/simulations/person-fit}
+and \verb{dev/simulations/person-fit-function} of the source repository \url{https://github.com/reckak/lavDiag}).
 Unless stated otherwise, they are the shares of persons with \code{p_value <= 0.05} for 12 items that
 measure one or three factors, 1000 persons, 10\% of whom deviate from the model, and
 \code{reference = "conditional"}.
@@ -166,20 +166,24 @@ persons follow the model (five categories). If nobody does, about 5\% of all per
 persons who follow the model are flagged instead of .05. With skewed errors, persons with high
 scores are flagged much more often than those with low ones (.22 and .04), so the order of the
 distances is no safe way out either. Skewed factors do no harm.
-\item \strong{Short scales.} With six items of two categories neither reference treats persons equally; with
-four or fewer such items do not use the test.
-\item \strong{Items with two categories must differ in difficulty.} If about the same share of persons
-chooses the higher category of every item, the answers can hardly contradict each other, however
-long the scale is. If the scores determine the distances almost completely (more than 90\% of
-their variance), \code{reference = "conditional"} stops with an error.
+\item \strong{Items with two categories need a long scale and must differ in difficulty.} With six such items
+neither reference treats persons equally; with four or fewer do not use the test. If about the same
+share of persons chooses the higher category of every item, the answers can hardly contradict each
+other, however long the scale is. \code{reference = "conditional"} stops with an error if the scores
+determine the distances almost completely (more than 90\% of their variance). This happens with
+items of equal difficulty on one factor, and with three items whatever their difficulty.
 \item \strong{P-values of \code{"conditional"} are less exact for items with two categories}, because they depend on
 how strongly the models smooth over the scores. With 12 such items, another degree of smoothing
 changed the p-values near .05 by .04 to .05 (root mean square) and the decision at the level .05
 for 3 to 4\% of the persons, but not the share of flagged persons. With three categories the
 p-values changed by .01 to .02, with five by less than .005.
-\item \strong{Limits of the study.} The estimates are taken as known, which hardly matters with 300 or more
-persons. For ordinal items, one group and items that load on one factor were studied. Several groups,
-cross-loadings, correlated errors, second-order factors and mixed items are handled in the same way.
+\item \strong{Limits of the studies.} The estimates are taken as known, which hardly matters with 300 or more
+persons. The second study checked the finished function with cross-loadings, correlated errors, a
+second-order factor, a bifactor model, five factors, two groups, items with ten categories, and mixed
+items with missing answers: \code{"conditional"} flagged .049 to .051 of the persons who follow the model,
+and .043 to .062 in groups between -2 and 2 SD of the factors. Beyond 2 SD it was .045 to .067, but
+only .020 to .041 with items of two categories. Real careless answers were not studied, only
+simulated ones.
 }
 }
 
@@ -188,11 +192,12 @@ cross-loadings, correlated errors, second-order factors and mixed items are hand
 The choice exists for ordinal and mixed items only.
 \itemize{
 \item \strong{\code{"conditional"}} (default) compares a person with simulated persons with similar factor scores.
-Persons are treated equally, whatever their scores: .050 to .052 of the persons who follow the model
+Persons are treated equally, whatever their scores: .049 to .052 of the persons who follow the model
 are flagged, and .041 to .062 in groups of persons between -2 and 2 SD of the factors.
 \item \strong{\code{"marginal"}} compares a person with all simulated persons. It flags as many persons overall, but
-average persons more often than those with low or high scores: .011 to .075 in the same groups, and
-.010 to .014 of the persons with scores beyond 2 SD.
+average persons more often than those with low or high scores: .008 to .075 in the same groups, and
+.010 to .014 of the persons with scores beyond 2 SD. This is most marked with two categories, where at
+most .01 of the persons beyond 2 SD of the factors are flagged.
 }
 
 The gain of \code{"marginal"} is power if items have few or skewed categories. Of the persons who answer
@@ -251,10 +256,15 @@ observed person, and the standardization also uses the number of missing answers
 different numbers of answers.
 }
 
-In the simulation, the share of flagged persons stayed at the level .05 with 15 and 30\% of the answers
-missing. Persons whose answers leave no degree of freedom, for example one answer per factor or none,
-cannot be tested; their \code{d2} and p-values are \code{NA}. With listwise deletion (\pkg{lavaan}'s
-default) the result has only the persons with complete answers.
+With 15 and 30\% of the answers missing, the share of flagged persons stayed at the level .05, also for
+mixed items. With 30\% missing, the few persons who answered everything (about 1 in 70) were flagged
+less often, .03. Fitting again works as well: if 10\% of the persons answered at random and 15\% of the
+answers were missing, .77 of these persons were found with one fit and .87 with \code{refit = TRUE}.
+
+Persons whose answers leave no degree of freedom, for example one answer per factor or none, cannot be
+tested; their \code{d2} and p-values are \code{NA}. If this holds for everybody, \code{person_fit()} stops with an
+error. With listwise deletion (\pkg{lavaan}'s default) the result has only the persons with complete
+answers.
 }
 
 \section{Number of simulated persons}{
@@ -262,8 +272,8 @@ default) the result has only the persons with complete answers.
 With the default, a p-value near .05 varies between seeds with an SD of about .002 to .003, and .004 to
 .006 for persons with the lowest and highest scores; with 20,000 simulated persons twice as much. One test
 with 100,000 simulated persons takes about 6 seconds for 12 ordinal items and 12 seconds for 25 items on
-five factors, in one process on a desktop computer. With \code{refit = TRUE}, every round adds about a fifth of
-that and the time to fit the model.
+five factors, in one process on a desktop computer. Fitting again with two or three rounds takes about twice
+as long.
 }
 
 \section{Unsupported models}{
@@ -283,7 +293,7 @@ the standardization. The results do not depend on the number of workers. The pla
 call and restored afterwards; the choices of \code{plan}, \code{workers} and \code{cluster} are those of
 \code{\link[=item_data]{item_data()}} (section \emph{Parallelization}), with one difference: with \code{plan = "auto"} and without
 \code{workers}, as many workers are started as pay off, and none if the calculation takes less than
-about 10 seconds. Models with continuous indicators only never use workers.
+about 10 to 15 seconds. Models with continuous indicators only never use workers.
 }
 
 \examples{

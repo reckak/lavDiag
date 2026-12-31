@@ -293,6 +293,10 @@ test_that("arguments and unsupported models give clear errors", {
   expect_error(person_fit(lavaan::cfa(paste(m, "\n visual ~ ageyr"), d)),
                "person_fit\\(\\) does not support models with exogenous observed covariates")
 
+  # one item per factor: no degree of freedom for anybody
+  expect_error(person_fit(lavaan::cfa("a =~ x1\n b =~ x4\n x1 ~~ 0.5 * x1\n x4 ~~ 0.5 * x4", d)),
+               "nobody can be tested.*degree of freedom")
+
   # Only estimates are needed without a refit; the means are the weighted ones, as in lavaan
   d$w <- rep(1:7 / 4, 43)
   weighted <- lavaan::cfa(m, d, sampling.weights = "w")

@@ -44,8 +44,8 @@
 #' draws, so that its values vary a little around those of `person_fit()`.
 #'
 #' @section What the test can and cannot show:
-#' The numbers in this and the next sections come from a simulation study
-#' (`dev/simulations/person-fit` of the source repository <https://github.com/reckak/lavDiag>).
+#' The numbers in this and the next sections come from two simulation studies (`dev/simulations/person-fit`
+#' and `dev/simulations/person-fit-function` of the source repository <https://github.com/reckak/lavDiag>).
 #' Unless stated otherwise, they are the shares of persons with `p_value <= 0.05` for 12 items that
 #' measure one or three factors, 1000 persons, 10% of whom deviate from the model, and
 #' `reference = "conditional"`.
@@ -86,30 +86,35 @@
 #'   persons who follow the model are flagged instead of .05. With skewed errors, persons with high
 #'   scores are flagged much more often than those with low ones (.22 and .04), so the order of the
 #'   distances is no safe way out either. Skewed factors do no harm.
-#' * **Short scales.** With six items of two categories neither reference treats persons equally; with
-#'   four or fewer such items do not use the test.
-#' * **Items with two categories must differ in difficulty.** If about the same share of persons
-#'   chooses the higher category of every item, the answers can hardly contradict each other, however
-#'   long the scale is. If the scores determine the distances almost completely (more than 90% of
-#'   their variance), `reference = "conditional"` stops with an error.
+#' * **Items with two categories need a long scale and must differ in difficulty.** With six such items
+#'   neither reference treats persons equally; with four or fewer do not use the test. If about the same
+#'   share of persons chooses the higher category of every item, the answers can hardly contradict each
+#'   other, however long the scale is. `reference = "conditional"` stops with an error if the scores
+#'   determine the distances almost completely (more than 90% of their variance). This happens with
+#'   items of equal difficulty on one factor, and with three items whatever their difficulty.
 #' * **P-values of `"conditional"` are less exact for items with two categories**, because they depend on
 #'   how strongly the models smooth over the scores. With 12 such items, another degree of smoothing
 #'   changed the p-values near .05 by .04 to .05 (root mean square) and the decision at the level .05
 #'   for 3 to 4% of the persons, but not the share of flagged persons. With three categories the
 #'   p-values changed by .01 to .02, with five by less than .005.
-#' * **Limits of the study.** The estimates are taken as known, which hardly matters with 300 or more
-#'   persons. For ordinal items, one group and items that load on one factor were studied. Several groups,
-#'   cross-loadings, correlated errors, second-order factors and mixed items are handled in the same way.
+#' * **Limits of the studies.** The estimates are taken as known, which hardly matters with 300 or more
+#'   persons. The second study checked the finished function with cross-loadings, correlated errors, a
+#'   second-order factor, a bifactor model, five factors, two groups, items with ten categories, and mixed
+#'   items with missing answers: `"conditional"` flagged .049 to .051 of the persons who follow the model,
+#'   and .043 to .062 in groups between -2 and 2 SD of the factors. Beyond 2 SD it was .045 to .067, but
+#'   only .020 to .041 with items of two categories. Real careless answers were not studied, only
+#'   simulated ones.
 #'
 #' @section Which reference:
 #' The choice exists for ordinal and mixed items only.
 #'
 #' * **`"conditional"`** (default) compares a person with simulated persons with similar factor scores.
-#'   Persons are treated equally, whatever their scores: .050 to .052 of the persons who follow the model
+#'   Persons are treated equally, whatever their scores: .049 to .052 of the persons who follow the model
 #'   are flagged, and .041 to .062 in groups of persons between -2 and 2 SD of the factors.
 #' * **`"marginal"`** compares a person with all simulated persons. It flags as many persons overall, but
-#'   average persons more often than those with low or high scores: .011 to .075 in the same groups, and
-#'   .010 to .014 of the persons with scores beyond 2 SD.
+#'   average persons more often than those with low or high scores: .008 to .075 in the same groups, and
+#'   .010 to .014 of the persons with scores beyond 2 SD. This is most marked with two categories, where at
+#'   most .01 of the persons beyond 2 SD of the factors are flagged.
 #'
 #' The gain of `"marginal"` is power if items have few or skewed categories. Of the persons who answer
 #' at random it finds .44 instead of .34 with two categories, .43 instead of .36 with three, and .51
@@ -158,17 +163,22 @@
 #'   `reference = "marginal"` is an error if answers are missing, because it would compare persons with
 #'   different numbers of answers.
 #'
-#' In the simulation, the share of flagged persons stayed at the level .05 with 15 and 30% of the answers
-#' missing. Persons whose answers leave no degree of freedom, for example one answer per factor or none,
-#' cannot be tested; their `d2` and p-values are `NA`. With listwise deletion (\pkg{lavaan}'s
-#' default) the result has only the persons with complete answers.
+#' With 15 and 30% of the answers missing, the share of flagged persons stayed at the level .05, also for
+#' mixed items. With 30% missing, the few persons who answered everything (about 1 in 70) were flagged
+#' less often, .03. Fitting again works as well: if 10% of the persons answered at random and 15% of the
+#' answers were missing, .77 of these persons were found with one fit and .87 with `refit = TRUE`.
+#'
+#' Persons whose answers leave no degree of freedom, for example one answer per factor or none, cannot be
+#' tested; their `d2` and p-values are `NA`. If this holds for everybody, `person_fit()` stops with an
+#' error. With listwise deletion (\pkg{lavaan}'s default) the result has only the persons with complete
+#' answers.
 #'
 #' @section Number of simulated persons:
 #' With the default, a p-value near .05 varies between seeds with an SD of about .002 to .003, and .004 to
 #' .006 for persons with the lowest and highest scores; with 20,000 simulated persons twice as much. One test
 #' with 100,000 simulated persons takes about 6 seconds for 12 ordinal items and 12 seconds for 25 items on
-#' five factors, in one process on a desktop computer. With `refit = TRUE`, every round adds about a fifth of
-#' that and the time to fit the model.
+#' five factors, in one process on a desktop computer. Fitting again with two or three rounds takes about twice
+#' as long.
 #'
 #' @section Unsupported models:
 #' Errors are raised for the models that [plausible_values()] does not support (multilevel models,
@@ -184,7 +194,7 @@
 #' call and restored afterwards; the choices of `plan`, `workers` and `cluster` are those of
 #' [item_data()] (section *Parallelization*), with one difference: with `plan = "auto"` and without
 #' `workers`, as many workers are started as pay off, and none if the calculation takes less than
-#' about 10 seconds. Models with continuous indicators only never use workers.
+#' about 10 to 15 seconds. Models with continuous indicators only never use workers.
 #'
 #' @param fit A fitted `lavaan` model object with at least one latent variable, fitted to raw data. See
 #'   *Unsupported models*.
@@ -318,6 +328,13 @@ person_fit <- function(fit,
   .item_fit_check_model(fit, info, fun = "person_fit", refit = refit)
   data   <- .item_fit_data(fit, info, fun = "person_fit")
   par    <- .person_fit_params(fit, info, data)
+  if (!any(unlist(Map(function(p, y) .person_fit_answered_df(y, p$L), par, data)) > 0L)) {
+    rlang::abort(paste0(
+      "person_fit(): nobody can be tested, because the answers of every person leave no degree of ",
+      "freedom. The test needs persons who answered more items than the number of factors that ",
+      "these items measure."
+    ))
+  }
   rid    <- .fs_as_list(lavaan::lavInspect(fit, "case.idx"))
   n_rows <- vapply(data, nrow, 1L)
   if (!identical(unname(lengths(rid)), unname(n_rows))) {
