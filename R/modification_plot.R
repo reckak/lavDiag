@@ -23,7 +23,7 @@
 #'   often has dozens of parameters. Some of them can be expected to exceed the line even if
 #'   the model is correct.
 #' * Filled points are the parameters that are significant after the correction for multiple
-#'   testing (`p_adjusted` below `1 - level`). The correction covers all parameters in the
+#'   testing (`p_adjusted` below `alpha`). The correction covers all parameters in the
 #'   table of [modification_indices()], not only the ones shown, so it does not depend on
 #'   `n_max`. In multi-group models each group is corrected separately.
 #' * The confidence intervals are not corrected for multiple testing. An open point can
@@ -66,8 +66,10 @@
 #' @param n_max Single whole number, at least 1 (default 15); the number of parameters to show,
 #'   in multi-group models per group.
 #' @param title Optional plot title.
-#' @param level Number between 0 and 1. `1 - level` is the significance level of the dashed line
-#'   and of the filled points; `level` is the confidence level of the intervals.
+#' @param level Confidence level of the intervals, a number between 0 and 1.
+#' @param alpha Significance level of the dashed line and of the filled points, and of the power
+#'   and the decision in the tooltips; a number between 0 and 1 (default `1 - level`). It is
+#'   separate from `level`, so that a stricter test does not also widen the intervals.
 #' @param delta The smallest misspecification that matters, as a standardized parameter; drawn as
 #'   marks with `y = "epc"` and not used with `y = "mi"`. Either a vector with operators as names
 #'   or one number without a name for all operators. Operators that are not named get no mark.
@@ -118,6 +120,9 @@
 #' # Size of the changes, with confidence intervals
 #' modification_plot(fit, y = "epc")
 #'
+#' # A stricter significance level; the intervals stay at 95%
+#' modification_plot(fit, y = "epc", alpha = 0.01)
+#'
 #' # Cross-loadings only: the correction covers these parameters only
 #' modification_plot(fit, op = "=~", n_max = 10)
 #'
@@ -140,7 +145,7 @@
 #'
 #' @export
 modification_plot <- function(fit, y = c("mi", "epc"), op = NULL, n_max = 15, title = NULL,
-                              p_adjust = "holm", level = 0.95,
+                              p_adjust = "holm", level = 0.95, alpha = 1 - level,
                               delta = c("=~" = 0.4, "~" = 0.1, "~~" = 0.1),
                               abbreviate = FALSE, interactive = FALSE, labels = NULL) {
   .assert_lavaan_fit(fit)
@@ -152,9 +157,10 @@ modification_plot <- function(fit, y = c("mi", "epc"), op = NULL, n_max = 15, ti
   short  <- .plot_short_names(fit, abbreviate)
   labels <- .plot_check_interactive(fit, interactive, labels)
 
-  tab <- modification_indices(fit, op = op, p_adjust = p_adjust, level = level, delta = delta)
+  tab <- modification_indices(fit, op = op, p_adjust = p_adjust, level = level, alpha = alpha,
+                              delta = delta)
   .mi_check_rows(tab, op)
-  df <- .mi_plot_data(tab, y, n_max, level, short)
+  df <- .mi_plot_data(tab, y, n_max, alpha, short)
   if (nrow(df) == 0L) {
     rlang::abort(if (y == "mi") {
       "There is nothing to plot: no parameter has a finite modification index."
@@ -169,8 +175,8 @@ modification_plot <- function(fit, y = c("mi", "epc"), op = NULL, n_max = 15, ti
   if (interactive) {
     df$tooltip <- .mi_tooltip(df, p_adjust, level, labels, multi_group = "group" %in% names(tab))
   }
-  p <- .mi_plot_draw(df, y, level, corrected = p_adjust != "none") |>
-    .plot_add_caption(.mi_plot_caption(df, tab, y, p_adjust, level),
+  p <- .mi_plot_draw(df, y, alpha, corrected = p_adjust != "none") |>
+    .plot_add_caption(.mi_plot_caption(df, tab, y, p_adjust, level, alpha),
                       if (interactive) .tooltip_glossary(df$tooltip, p_adjust))
   if (!is.null(title)) p <- p + ggplot2::labs(title = title)
   if (interactive) .plot_widget(p, length(unique(df$group))) else p
@@ -208,7 +214,7 @@ modification_plot <- function(fit, y = c("mi", "epc"), op = NULL, n_max = 15, ti
 #'   model.
 #' @keywords internal
 #' @noRd
-.mi_plot_data <- function(tab, y, n_max, level, short = NULL) {
+.mi_plot_data <- function(tab, y, n_max, alpha, short = NULL) {
   tab$group <- if ("group" %in% names(tab)) factor(tab$group, unique(tab$group)) else factor("1")
   to_height <- abs(tab$sepc_all) / tab$epc
   to_height[!is.finite(to_height) | to_height == 0] <- NA_real_
@@ -222,7 +228,7 @@ modification_plot <- function(fit, y = c("mi", "epc"), op = NULL, n_max = 15, ti
   tab$sign  <- ifelse(tab$epc < 0, "Negative", "Positive")
   tab$lower <- pmin(tab$epc_lower * to_height, tab$epc_upper * to_height)
   tab$upper <- pmax(tab$epc_lower * to_height, tab$epc_upper * to_height)
-  tab$significant <- .plot_significant(tab$p_adjusted, level)
+  tab$significant <- .plot_significant(tab$p_adjusted, alpha)
 
   tab |>
     dplyr::filter(is.finite(.data$height)) |>
@@ -253,11 +259,11 @@ modification_plot <- function(fit, y = c("mi", "epc"), op = NULL, n_max = 15, ti
 #' @return A ggplot object without title and caption.
 #' @keywords internal
 #' @noRd
-.mi_plot_draw <- function(df, y, level, corrected) {
+.mi_plot_draw <- function(df, y, alpha, corrected) {
   layers <- if (y == "mi") {
     list(
       if (!all(is.na(df$significant))) ggplot2::geom_hline(
-        yintercept = stats::qchisq(level, df = 1), linetype = "dashed", colour = "grey30"
+        yintercept = stats::qchisq(1 - alpha, df = 1), linetype = "dashed", colour = "grey30"
       ),
       .plot_ranked_line(df)
     )
@@ -292,12 +298,12 @@ modification_plot <- function(fit, y = c("mi", "epc"), op = NULL, n_max = 15, ti
 #' @return Single string.
 #' @keywords internal
 #' @noRd
-.mi_plot_caption <- function(df, tab, y, p_adjust, level) {
+.mi_plot_caption <- function(df, tab, y, p_adjust, level, alpha) {
   points <- .plot_points_caption(df$significant, tab$p_value,
-                                 if ("group" %in% names(tab)) tab$group, p_adjust, level)
+                                 if ("group" %in% names(tab)) tab$group, p_adjust, alpha)
   paste(c(
     if (y == "mi" && !is.null(points)) {
-      paste0("Dashed line: critical value of one test at the level ", format(1 - level))
+      paste0("Dashed line: critical value of one test at the level ", format(alpha))
     },
     if (y == "epc" && !all(is.na(df$lower))) {
       paste0("Vertical lines: ", format(100 * level),

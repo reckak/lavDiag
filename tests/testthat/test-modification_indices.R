@@ -82,6 +82,19 @@ test_that("power and decision are those of lavaan for ML", {
     expect_identical(r$delta, rep(delta, nrow(r)))
   }
   expect_setequal(r$decision, codes)
+
+  # another significance level: the limits of the EPC and the p-values stay
+  strict <- modification_indices(fit, delta = 0.4, alpha = 0.01)
+  x <- lavaan::modindices(fit, power = TRUE, delta = 0.4, delta_std = "std.all", alpha = 0.01)
+  k <- match(paste(r$lhs, r$op, r$rhs), paste(x$lhs, x$op, x$rhs))
+  expect_equal(strict$power, x$power[k], tolerance = 1e-10)
+  expect_identical(strict$decision, unname(codes[x$decision[k]]))
+  expect_false(identical(strict$decision, r$decision))
+  same <- setdiff(names(r), c("power", "decision"))
+  expect_identical(strict[same], r[same])
+  # `level` alone sets both
+  expect_equal(modification_indices(fit, level = 0.99),
+               modification_indices(fit, level = 0.99, alpha = 0.01), tolerance = 1e-12)
 })
 
 test_that("standard error, limits and power by hand, from the scaled index", {
@@ -193,7 +206,7 @@ test_that("an index of zero gives NA, not NaN or Inf", {
   }
   # exact zeros and missing values
   expect_identical(.mi_epc_se(c(0, 1, 1, NA), c(1, 0, 4, 1)), c(NA, NA, 0.5, NA))
-  expect_identical(.mi_power(1, 1, 0, 0.1, 0.95), NA_real_)
+  expect_identical(.mi_power(1, 1, 0, 0.1, 0.05), NA_real_)
 })
 
 test_that("a saturated model gives an empty table with the same columns", {
@@ -222,6 +235,7 @@ test_that("invalid arguments are errors", {
   expect_error(modification_indices(fit, p_adjust = "tukey"), "should be one of")
   for (x in list(0, 1, NA_real_, c(0.5, 0.9), "0.9", NULL)) {
     expect_error(modification_indices(fit, level = x), "`level` must be")
+    expect_error(modification_indices(fit, alpha = x), "`alpha` must be")
     expect_error(modification_indices(fit, high_power = x), "`high_power` must be")
   }
   for (delta in list(0, -0.1, Inf, NA_real_, "0.1", numeric(0), NULL)) {

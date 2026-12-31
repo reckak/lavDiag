@@ -60,7 +60,7 @@
 #'
 #' @section Significance:
 #' Lines that are significant after the correction for multiple testing (`p_adjusted` below
-#' `1 - level`) are opaque and have their value on them. All others are pale, and their value is
+#' `alpha`) are opaque and have their value on them. All others are pale, and their value is
 #' only in the tooltip.
 #'
 #' * **Modification indices:** the correction covers the whole table of [modification_indices()], also the
@@ -123,9 +123,13 @@
 #'   [stats::p.adjust()]: `"holm"` (default), `"hochberg"`, `"hommel"`, `"bonferroni"`, `"BH"`, `"BY"`,
 #'   `"fdr"` (the same as `"BH"`) or `"none"`. The section "Significance" says which tests are corrected
 #'   together.
-#' @param level Number between 0 and 1. `1 - level` is the significance level of the opaque lines, and
-#'   `level` is the confidence level of all intervals: those of the EPC in the tooltips of the added lines,
-#'   and those of the estimates of the model, in the tooltips and, with `ci = TRUE`, on the lines.
+#' @param level Confidence level of all intervals, a number between 0 and 1: those of the EPC in the
+#'   tooltips of the added lines, and those of the estimates of the model, in the tooltips and, with
+#'   `ci = TRUE`, on the lines.
+#' @param alpha Significance level of the opaque lines, in all views, and of the power and the decision in
+#'   the tooltips; a number between 0 and 1 (default `1 - level`). It is separate from `level`, so that a
+#'   stricter test does not also widen the intervals of the model. It does not change the stars, which have
+#'   `star_levels`.
 #' @param delta The smallest misspecification that matters, as a standardized parameter. It is only
 #'   used for the power and the decision in the tooltips. Either a vector with operators as names or
 #'   one number without a name for all operators.
@@ -191,7 +195,8 @@
 #'
 #' @export
 plot_cfa_mi <- function(fit, y = c("mi", "epc"), op = NULL, p_adjust = "holm", level = 0.95,
-                        delta = c("=~" = 0.4, "~" = 0.1, "~~" = 0.1), constraints = TRUE, ...) {
+                        alpha = 1 - level, delta = c("=~" = 0.4, "~" = 0.1, "~~" = 0.1),
+                        constraints = TRUE, ...) {
   if (inherits(fit, "blavaan")) {
     rlang::abort("`fit` is a blavaan model; modification indices need a model fitted with lavaan.")
   }
@@ -200,12 +205,14 @@ plot_cfa_mi <- function(fit, y = c("mi", "epc"), op = NULL, p_adjust = "holm", l
   .check_flag(constraints, "constraints")
   .mi_check_dots(names(list(...)), ...length())
 
-  tab <- modification_indices(fit, op = op, p_adjust = p_adjust, level = level, delta = delta)
+  tab <- modification_indices(fit, op = op, p_adjust = p_adjust, level = level, alpha = alpha,
+                              delta = delta)
   # The abbreviations that modification_indices() accepted
   p_adjust <- match.arg(p_adjust, stats::p.adjust.methods)
-  constraints <- if (constraints) .mi_constraints(fit, op, p_adjust, level)
+  constraints <- if (constraints) .mi_constraints(fit, op, p_adjust, alpha)
   if (is.null(constraints)) .mi_check_rows(tab, op)
-  .plot_cfa(fit, ..., level = level, mi = .mi_layer(tab, y, op, p_adjust, level, constraints))
+  .plot_cfa(fit, ..., level = level,
+            mi = .mi_layer(tab, y, op, p_adjust, level, alpha, constraints))
 }
 
 #' Check the names of the arguments that plot_cfa_mi() passes on

@@ -35,6 +35,7 @@
 * `free` and `refit` work as in `constraint_tests()`. With `refit = TRUE` the plot shows the chi-square differences
   or the estimates of the refitted models.
 * `interactive = TRUE` returns an HTML widget with tooltips, as in `modification_plot()`.
+* `alpha` sets the significance level of the dashed line and of the filled points (default `1 - level`).
 
 ### Fit of single items: `item_fit()`
 
@@ -70,6 +71,8 @@
   the decision that Saris, Satorra and van der Veld (2009) derive from significance, power
   and the size of the EPC. The defaults of `delta` (0.4 for loadings, 0.1 for regressions
   and covariances) and of `high_power` (0.75) are their suggestions.
+* `level` is the confidence level of the limits and `alpha` the significance level of the tests
+  behind the power and the decision (default `1 - level`), so one can change without the other.
 * All added columns use the scaled index (`mi_scaled`) if lavaan returns it, that is for fits
   with robust standard errors or a scaled test. The power therefore differs from
   `lavaan::modindices(power = TRUE)` for such fits, which uses the unscaled index. For ULS
@@ -84,6 +87,8 @@
 * Filled points are significant after the correction for multiple testing. The correction
   covers all parameters of the table, not only the `n_max` that are shown. Multi-group models
   have one panel per group.
+* `level` is the confidence level of the intervals and `alpha` the significance level of the
+  dashed line and of the filled points (default `1 - level`).
 * The y axis always includes zero. `abbreviate = TRUE` or a number of characters shortens long
   names of variables in the labels.
 * For ULS and DWLS fits without robust standard errors or a scaled test, the plot shows no
@@ -107,7 +112,8 @@
 * The text below the diagram explains the lines, the correction for multiple testing and which
   parameters `op` selected.
 * `level` is also the confidence level of the intervals of the model, in the tooltips and, with `ci = TRUE`,
-  on the lines.
+  on the lines. `alpha` is the significance level of the indices and of the tests of equal parameters
+  (default `1 - level`), so a stricter one does not widen these intervals.
 * It accepts all arguments of `plot_cfa()`, whose interface and results do not change. A layout that was
   saved with `export = TRUE` works in both functions.
 

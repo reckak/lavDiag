@@ -9,6 +9,7 @@ modification_indices(
   op = NULL,
   p_adjust = "holm",
   level = 0.95,
+  alpha = 1 - level,
   delta = c(`=~` = 0.4, `~` = 0.1, `~~` = 0.1),
   high_power = 0.75
 )
@@ -29,11 +30,11 @@ in the column \code{p_adjusted}, one of the methods of \code{\link[stats:p.adjus
 (the same as \code{"BH"}) or \code{"none"}. In multi-group models each group is
 corrected separately.}
 
-\item{level}{Confidence level of the limits of the EPC, a number between 0 and
-\enumerate{
-\item The tests behind \code{power} and \code{decision} have the significance level
-\code{1 - level}.
-}}
+\item{level}{Confidence level of the limits of the EPC, a number between 0 and 1.}
+
+\item{alpha}{Significance level of the tests behind \code{power} and \code{decision}, a number
+between 0 and 1 (default \code{1 - level}). It is separate from \code{level}, so that a stricter
+test does not also widen the confidence limits.}
 
 \item{delta}{The smallest misspecification that matters, as a standardized
 parameter (on the scale of \code{sepc_all}). Either a vector with operators as
@@ -117,7 +118,7 @@ degrees of freedom and N = 300, plain ML rejected 18\% of the parameters at the 
 A significant index does not mean that the misspecification is large, and an
 index that is not significant does not mean that there is none: both depend on the
 power of the test. \code{power} is the probability that the test of this parameter, at the
-level \code{1 - level}, detects a misspecification of the size \code{delta}
+level \code{alpha}, detects a misspecification of the size \code{delta}
 (Saris et al., 2009, Eqs. 9-11). \code{decision} combines the two (Table 6, p. 573):\tabular{llll}{
    \code{decision} \tab Index \tab Power \tab Meaning \cr
    \code{"m"} \tab significant \tab low \tab misspecification \cr

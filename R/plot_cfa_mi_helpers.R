@@ -19,7 +19,7 @@
 #' An index that is numerically zero (see `.mi_epc_se()`) gets no line. The widths of each statistic
 #' are on one scale for all groups.
 #' @param tab Tibble from [modification_indices()].
-#' @param y,op,p_adjust,level Arguments of [plot_cfa_mi()].
+#' @param y,op,p_adjust,level,alpha Arguments of [plot_cfa_mi()].
 #' @param constraints Result of `.mi_constraints()`, or `NULL`. Without it, a table without a line is
 #'   an error.
 #' @return List with
@@ -30,9 +30,9 @@
 #'   - `data`: for `.js_mi()`: `y`, `tests` (are there any?) and `caption` (HTML).
 #' @keywords internal
 #' @noRd
-.mi_layer <- function(tab, y, op, p_adjust, level, constraints = NULL) {
+.mi_layer <- function(tab, y, op, p_adjust, level, alpha, constraints = NULL) {
   index <- if (.mi_plot_scaled(tab)) tab$mi_scaled else tab$mi
-  significant <- rep_len(unname(.plot_significant(tab$p_adjusted, level)), nrow(tab))
+  significant <- rep_len(unname(.plot_significant(tab$p_adjusted, alpha)), nrow(tab))
   drawn <- .mi_is_line(tab) & is.finite(index) & index > .Machine$double.eps
   if (!any(drawn)) {
     if (is.null(constraints)) {
@@ -69,7 +69,7 @@
     lines = lines[order(index[drawn]), ],
     data  = list(
       y = y, tests = !all(is.na(significant)),
-      caption = .mi_layer_caption(tab, index, significant, drawn, tooltip, op, p_adjust, level)
+      caption = .mi_layer_caption(tab, index, significant, drawn, tooltip, op, p_adjust, alpha)
     )
   )
 }
@@ -82,9 +82,9 @@
 #' @return HTML, one line per topic. Names of variables and groups are escaped.
 #' @keywords internal
 #' @noRd
-.mi_layer_caption <- function(tab, index, significant, drawn, tooltip, op, p_adjust, level) {
+.mi_layer_caption <- function(tab, index, significant, drawn, tooltip, op, p_adjust, alpha) {
   tests <- .plot_points_caption(
-    significant[drawn], tab$p_value, tab[["group"]], p_adjust, level, marks = .mi_marks
+    significant[drawn], tab$p_value, tab[["group"]], p_adjust, alpha, marks = .mi_marks
   )
   .mi_caption_html(
     paste0("Added lines: ", .mi_sign_html("Positive"), ", ", .mi_sign_html("Negative"),
