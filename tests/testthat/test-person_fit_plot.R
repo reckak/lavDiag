@@ -314,7 +314,7 @@ test_that("overview: numbers, colors and captions", {
   expect_match(one$labels$caption, "^Number: answer expected")
   none <- pfp_plot("ord", type = "overview", persons = 1:12, show_observed = FALSE)
   expect_identical(n_text(none), 0L)
-  expect_match(none$labels$caption, "^Color")
+  expect_match(none$labels$caption, "^Blue")
 
   # Blue above, red below, white without an answer, first person at the top
   tile <- pfp_layer(p, "GeomTile")
@@ -354,6 +354,76 @@ test_that("both types are drawn for ordinal, continuous and mixed items", {
   guide <- function(...) .person_fit_plot_guide(...)
   expect_s3_class(guide(paste0("a_long_name_", 1:9)), "Guide")
   expect_s3_class(guide(paste0("x", 1:9)), "waiver")
+})
+
+test_that("the lines of the caption fit into a figure of 7 inches", {
+  skip_on_cran()
+  withr::local_pdf(NULL, width = 7, height = 5)
+  inches <- function(u) grid::convertWidth(u, "inches", valueOnly = TRUE)
+  for (type in c("detail", "overview")) {
+    p     <- pfp_plot("cont", type = type) + ggplot2::theme_grey()   # the caption as one text
+    g     <- ggplot2::ggplotGrob(p)
+    at    <- g$layout$name == "caption"
+    # The caption ends at the right edge of the panels and begins at the left border at the earliest
+    right <- 7 - sum(inches(g$widths[-seq_len(g$layout$r[at])]))
+    expect_lt(inches(grid::grobWidth(g$grobs[at][[1]]$children[[1]])), right)
+  }
+})
+
+# Texts of a plot, their font size, whether they are italic, and their height
+pfp_texts <- function(p) {
+  walk <- function(g) {
+    if (inherits(g, "lavdiag_text_parts")) g <- grid::makeContent(g)
+    if (inherits(g, "text")) {
+      return(data.frame(text = as.character(g$label), size = g$gp$fontsize,
+                        italic = isTRUE(g$gp$font[[1]] %in% 3:4), y = as.numeric(g$y)))
+    }
+    do.call(rbind, lapply(if (inherits(g, "gtable")) g$grobs else g$children, walk))
+  }
+  walk(ggplot2::ggplotGrob(p))
+}
+
+test_that("p and SD are italic in labels and titles, also after changes of the theme", {
+  skip_on_cran()
+  withr::local_pdf(NULL)
+  italic <- function(p) with(pfp_texts(p), text[italic])
+  size   <- function(p) unique(with(pfp_texts(p), size[italic]))
+  # A group with the name SD: upright, as the s of the plural and the second p-value
+  res <- pfp_res("mg")
+  res$.group[res$.gid == 2] <- "SD"
+  detail   <- person_fit_plot(res, persons = 301)
+  overview <- person_fit_plot(res, "overview", persons = c(300, 301))
+  x <- pfp_texts(detail)
+  expect_identical(x$text[x$italic], c("p", "SD"))
+  expect_identical(italic(person_fit_plot(res, "overview", n = 1)), c("p", "SD", "p"))   # "p-values" in the caption
+  expect_true(all(c("Person 301, SD", "s from the mean of the item)") %in% x$text[!x$italic]))
+  x <- pfp_texts(overview)
+  expect_identical(x$text[x$italic], c("p", "p", "SD"))
+  expect_true(all(c("300, SD,", "301, SD,", "s)") %in% x$text[!x$italic]))
+  expect_length(unique(x$y[x$text == "p"]), 2)
+
+  # Changes of the element or of its parent
+  change <- function(p, new, ...) p + do.call(ggplot2::theme, stats::setNames(rep(list(new), ...length()), c(...)))
+  large  <- ggplot2::element_text(size = 13)
+  none   <- ggplot2::element_blank()
+  for (e in list(c("strip.text", "axis.title"), c("strip.text.x", "axis.title.x"))) {
+    p <- change(detail, large, e[1], e[2])
+    expect_identical(italic(p), c("p", "SD"))
+    expect_equal(size(p), 13)
+    expect_length(italic(change(detail, none, e[1], e[2])), 0)
+  }
+  for (e in c("axis.text", "axis.text.y")) {
+    p <- change(overview, large, e, "legend.title")
+    expect_identical(italic(p), c("p", "p"))
+    expect_equal(size(p), 13)
+    expect_identical(italic(change(overview, none, e)), "SD")
+  }
+  expect_length(italic(overview + ggplot2::theme_bw()), 0)
+
+  # The theme of the session: a complete one keeps the italics, a blank element stays blank
+  old <- ggplot2::theme_set(ggplot2::theme_bw() + ggplot2::theme(strip.text = none))
+  withr::defer(ggplot2::theme_set(old))
+  expect_identical(italic(person_fit_plot(res, persons = 301)), "SD")
 })
 
 test_that("range of ordinal items: narrowest run of neighboring categories, central range", {

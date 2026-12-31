@@ -99,6 +99,10 @@
 #' @return A `ggplot2` object. The label of a person has the number of the row in the data (`.rid`), the
 #'   group in multi-group models, the p-value and, unless [person_fit()] was called with `p_adjust = "none"`, the
 #'   corrected p-value. A caption explains the plot; remove it with `+ ggplot2::labs(caption = NULL)`.
+#'   The *p* in the labels of the persons and in the caption and the *SD* in the titles of the x axis and the
+#'   legend are italic, unless you add a complete theme such as [ggplot2::theme_bw()] or, for the caption and the
+#'   legend, change the theme element `plot.caption` or `legend.title`. A complete theme set with
+#'   [ggplot2::theme_set()] before the call keeps the italics.
 #'
 #'   The element `data` of the plot has one row per person and item with the columns `.rid`, `.gid`, `.group`,
 #'   `item`, `answer`, `expected` (the expected answer), `sd` (its standard deviation) and, depending on the
@@ -152,15 +156,19 @@ person_fit_plot <- function(x, type = c("detail", "overview"), persons = NULL, n
 
   cells <- .person_fit_plot_cells(rows, items, model, type, level, range)
   if (type == "detail") {
-    p <- .person_fit_plot_detail(cells, rows, p_adjust, probability, model$levels)
+    p <- .person_fit_plot_detail(cells, rows, p_adjust, probability, model$levels) |>
+      .plot_add_italics(c("strip.text", "strip.text.x"), .p_italic) |>
+      .plot_add_italics(c("axis.title", "axis.title.x"), .sd_italic)
   } else {
     p <- .person_fit_plot_overview(cells, .person_fit_plot_label(rows, p_adjust, ", "), show_observed,
-                                   show_expected, bold_observed)
+                                   show_expected, bold_observed) |>
+      .plot_add_italics(c("axis.text", "axis.text.y"), .p_italic) |>
+      .plot_add_italics("legend.title", .sd_italic)
   }
   p <- .plot_add_caption(p, .person_fit_plot_caption(
     cells, type, level, range, probability, p_adjust, show_observed, show_expected, bold_observed,
     who = .person_fit_plot_who(x, persons, nrow(rows), sum(lengths(model$rid)))
-  ))
+  ), italic = .p_italic)
   if (!is.null(title)) p <- p + ggplot2::labs(title = title)
   p
 }

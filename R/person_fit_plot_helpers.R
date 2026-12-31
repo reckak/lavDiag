@@ -548,8 +548,8 @@
       } else if (expected) {
         paste0("Number: answer expected ", other, ".")
       },
-      if (expected) "Color: blue if the answer is higher than expected, red if it is lower."
-      else paste0("Color: blue if the answer is higher than expected ", other, ", red if it is lower."),
+      # Short: ggplot2 cuts off lines that are longer than a figure of 7 inches has room for
+      paste0("Blue: answer higher than expected", if (!expected) paste0(" ", other), ", red: lower."),
       if (gone) "White: no answer.",
       who
     )
