@@ -1182,7 +1182,7 @@ Folder: `sources/simulated_reference_max_tests/`
 
 Folder: `sources/person_fit_distances/`
 
-Synthesis of sections F1 to F3 for the planned function, with the formulas and open questions:
+Synthesis of sections F1 to F3 for `person_fit()`, with the formulas and open questions:
 `dev/research_notes/person_fit.md`.
 
 ### [x] Yuan, Fung & Reise (2004) — Three Mahalanobis distances and unidimensionality
