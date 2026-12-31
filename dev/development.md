@@ -110,6 +110,42 @@ starts no local workers at all, mock `.n_local_workers()` to throw an error
 instead of a `future` plan, also mock `.fs_start_cluster()` (see
 `test-factor_scores.R`).
 
+### Time of the examples
+
+`R CMD check` lists every example that takes more than 5 seconds of CPU or elapsed
+time. In a local check with `--as-cran` this is a NOTE; in CI the list is only in the
+log and the status stays OK. The check times the first pass only, which leaves out
+`\donttest{}`. CRAN also runs the second pass (`--run-donttest`), but without a report
+of the times.
+
+- Keep the main calls of a function in the first pass and put slower or secondary
+  calls in `\donttest{}`.
+- Put every interactive plot (`ggiraph`) in `\donttest{}`. The first one on a new
+  Windows machine waits two to three seconds, and this time counts for the example
+  that draws it.
+- An example with 1.3 seconds of elapsed time can already be above the limit on the
+  Ubuntu runners of CI, because its CPU time can be four times as long (see below).
+- To see the times of all examples, add `"_R_CHECK_EXAMPLE_TIMING_THRESHOLD_" = "0"` to
+  `env` in the `rcmdcheck()` command above.
+
+The high CPU time on Ubuntu comes from OpenBLAS, the library for matrix algebra that R
+uses there. It works with one thread per core, which does not help for models of this
+size. lavDiag itself has no compiled code that could start threads, and its examples
+start no further processes. Measured on 2026-12-31 on runners with 4 cores, over all
+examples with and without `\donttest{}`:
+
+- By default the CPU time was up to 4.0 times the elapsed time. With
+  `OPENBLAS_NUM_THREADS=1` it was 1.00 to 1.01 times the elapsed time, and the first pass
+  was faster (for example 14.2 instead of 17.0 seconds).
+- `lavaan::cfa()` alone, without lavDiag, had the same ratio of 4.0.
+- The list of processes, read every 0.05 seconds, never had more than one R process.
+
+`R CMD check` can also report a high ratio of CPU to elapsed time
+(`_R_CHECK_EXAMPLE_TIMING_CPU_TO_ELAPSED_THRESHOLD_`), but `--as-cran` does not switch
+this on. The scripts that CRAN publishes for its regular checks use the limit 2.5 and also
+set `OPENBLAS_NUM_THREADS` to 1 (`check_CRAN_regular.Renviron` and `check_CRAN_regular.R` in
+the R-dev-web repository, read on 2026-12-31).
+
 ### Parallel code and `load_all()`
 
 Parallel workers are separate R processes. They load the *installed* lavDiag,
