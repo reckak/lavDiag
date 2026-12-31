@@ -1,0 +1,389 @@
+# person_fit_plot(): the distribution of every answer given the other answers of the person, compared
+# with lavaan and with sums over a fine grid, and what is drawn.
+
+.pfp_cache <- new.env()
+pfp_two <- "f1 =~ x1 + x2 + x3\n f2 =~ x4 + x5 + x6"
+pfp_res <- function(nm) {
+  if (is.null(.pfp_cache[[nm]])) {
+    run <- function(fit, ...) {
+      person_fit(fit, ..., n_sim = 1000, seed = 1, plan = "sequential", verbose = FALSE)
+    }
+    .pfp_cache[[nm]] <- switch(
+      nm,
+      cont  = run(.fit_hs_cont(pfp_two)),
+      mg    = run(.fit_hs_cont(pfp_two, group = "school"), p_adjust = "holm"),
+      # Categories 0, 1 and 2; person 1 has no answer to x2
+      ord   = {
+        d <- .hs_ord(first = 0L)
+        d$x2[1] <- NA
+        run(lavaan::cfa("f =~ x1 + x2 + x3 + x4", d, ordered = TRUE, missing = "pairwise"))
+      },
+      # One factor, y1 and y2 ordinal, the errors of y1 and y3 correlated, missing answers
+      mixed = run(.fit_mixed_rescov())
+    )
+  }
+  .pfp_cache[[nm]]
+}
+pfp_model <- function(nm) attr(pfp_res(nm), "lavdiag_person_fit_model")
+pfp_own   <- function(m, person) m$data[[1]][match(person, m$rid[[1]]), ]
+pfp_plot  <- function(.nm, ...) person_fit_plot(pfp_res(.nm), ...)
+
+# Draws the plot without a file; ggplot2 warns and sends messages at this step, too
+expect_draws <- function(p) {
+  withr::local_pdf(NULL)
+  expect_silent(ggplot2::ggplotGrob(p))
+}
+# Data of the layer with the geom `geom`, the `i`-th one if there are several
+pfp_layer <- function(p, geom, i = 1L) {
+  is <- vapply(p$layers, function(l) inherits(l$geom, geom), NA)
+  ggplot2::layer_data(p, which(is)[i])
+}
+
+test_that("continuous items: expected answers equal lavPredictY(), points are filled outside the range", {
+  fit <- .fit_hs_cont("f1 =~ x1 + x2 + x3 + x4\n f2 =~ x4 + x5 + x6\n x1 ~~ x5", meanstructure = TRUE)
+  p   <- person_fit_plot(person_fit(fit), persons = c(262, 1, 105), level = 0.8)
+  d   <- p$data
+  ov  <- paste0("x", 1:6)
+  expect_identical(d$.rid, rep(c(262L, 1L, 105L), each = 6))
+  expect_identical(d$item, rep(ov, 3))
+  S   <- unclass(lavaan::fitted(fit)$cov)[ov, ov]
+  for (j in ov) {
+    hand <- lavaan::lavPredictY(fit, ynames = j, xnames = setdiff(ov, j))
+    expect_equal(d$expected[d$item == j], hand[c(262, 1, 105)], tolerance = 1e-6)
+    expect_equal(unique(round(d$sd[d$item == j], 8)), round(1 / sqrt(solve(S)[j, j]), 8))
+  }
+  expect_equal(d$upper - d$expected, stats::qnorm(0.9) * d$sd)
+  expect_equal(d$expected - d$lower, stats::qnorm(0.9) * d$sd)
+  out <- abs(d$answer - d$expected) > stats::qnorm(0.9) * d$sd
+  expect_setequal(out, c(TRUE, FALSE))
+  points <- pfp_layer(p, "GeomPoint")
+  points <- points[order(points$PANEL, -points$y), ]
+  expect_identical(points$shape, ifelse(out, 19, 21))
+  # Implied moments of the items: x axis in SDs from the mean
+  m <- lavaan::fitted(fit)$mean[ov]
+  expect_equal(points$x, unname((d$answer - rep(m, 3)) / rep(sqrt(diag(S)), 3)), tolerance = 1e-6)
+})
+
+test_that("ordinal items: probabilities and range equal a sum over a grid", {
+  m   <- pfp_model("ord")
+  par <- m$par[[1]]
+  eta <- seq(-6, 6, length.out = 1001) * sqrt(par$Phi[1])
+  at  <- lapply(1:4, function(j) {
+    P <- stats::pnorm(outer(-par$L[j, 1] * eta, c(-Inf, par$tau[[j]], Inf), `+`) / sqrt(par$Theta[j, j]))
+    P[, -1] - P[, -ncol(P)]
+  })
+  ids  <- c(1, 262)
+  hand <- lapply(ids, function(i) {
+    y <- pfp_own(m, i)
+    lapply(1:4, function(j) {
+      w <- stats::dnorm(eta, 0, sqrt(par$Phi[1]))
+      for (k in setdiff(which(!is.na(y)), j)) w <- w * at[[k]][, y[k]]
+      colSums(at[[j]] * w) / sum(w)
+    })
+  })
+  p <- unlist(hand)
+  expect_true(is.na(pfp_own(m, 1)[2]))
+  plot <- pfp_plot("ord", persons = ids, level = 0.8)
+  d    <- plot$data
+  tile <- pfp_layer(plot, "GeomTile")
+  tile <- tile[order(tile$PANEL, -tile$y, tile$x), ]
+  shown <- .person_fit_plot_probabilities(
+    transform(.person_fit_plot_cells(pfp_res("ord")[ids, ], paste0("x", 1:4), m, "detail", 0.95),
+              panel = 1, kind = 1, row = 1)
+  )
+  expect_lt(max(abs(shown$probability - p)), 5e-4)
+  expect_identical(nrow(tile), 24L)
+  # The numbers are the labels 0, 1 and 2
+  P <- matrix(p, 3)
+  e <- colSums(P * 0:2)
+  expect_equal(d$expected, e, tolerance = 1e-3)
+  expect_equal(d$sd, sqrt(colSums(P * (0:2)^2) - e^2), tolerance = 1e-3)
+  # No category has a probability of .8: two neighbors (0 and 1, or 1 and 2) or all three
+  expect_lt(max(P), 0.8)
+  two <- pmin(P[1, ], P[3, ]) <= 0.2
+  expect_setequal(two, c(TRUE, FALSE))
+  expect_equal(d$lower, ifelse(two & P[1, ] < P[3, ], 1, 0))
+  expect_equal(d$upper, ifelse(two & P[1, ] > P[3, ], 1, 2))
+  central <- pfp_plot("ord", persons = ids, level = 0.8, range = "central")
+  expect_equal(central$data$lower, ifelse(P[1, ] <= 0.1, 1, 0))
+  expect_equal(central$data$upper, ifelse(P[3, ] <= 0.1, 1, 2))
+  expect_match(plot$labels$caption, "outside the range of 80%")
+  expect_match(central$labels$caption, "outside the central range of 80%")
+  expect_identical(d$answer[2], NA_real_)
+  expect_false(d$outside[2])
+  expect_match(plot$labels$caption, "Item without a point: no answer")
+  axis <- ggplot2::ggplot_build(plot)$layout$panel_params[[1]]$x$get_labels()
+  expect_identical(axis[!is.na(axis)], c("0", "1", "2"))
+})
+
+test_that("mixed items with correlated errors: distributions equal sums over a grid", {
+  skip_on_cran()
+  m   <- pfp_model("mixed")
+  par <- m$par[[1]]
+  ids <- which(rowSums(!is.na(m$data[[1]])) == 5L)[1:3]
+  y   <- m$data[[1]][ids, ]
+  y[3, "y2"] <- NA
+  got <- .person_fit_expected(y, par)
+  dim(got) <- dim(y)
+  eta <- seq(-6, 6, length.out = 401) * sqrt(par$Phi[1])
+  L   <- par$L[, 1]
+  th  <- diag(par$Theta)
+  b   <- par$Theta[1, 3] / th[3]                             # error of y1 given that of y3
+  cat_p <- function(j, k, mean, sd) {
+    cuts <- c(-Inf, par$tau[[j]], Inf)
+    stats::pnorm(cuts[k + 1], mean, sd) - stats::pnorm(cuts[k], mean, sd)
+  }
+  # Probability of category k of y1 given eta and y3
+  one <- function(k, y3) {
+    cat_p(1, k, L[1] * eta + b * (y3 - par$nu[3] - L[3] * eta), sqrt(th[1] - b * par$Theta[1, 3]))
+  }
+  normal <- function(j, y) stats::dnorm(y, par$nu[j] + L[j] * eta, sqrt(th[j]))
+  for (i in 1:3) {
+    a <- y[i, ]
+    w <- stats::dnorm(eta, 0, sqrt(par$Phi[1])) * normal(4, a[4]) * normal(5, a[5])
+    if (!is.na(a[2])) w <- w * cat_p(2, a[2], L[2] * eta, sqrt(th[2]))
+    p1 <- vapply(1:3, function(k) sum(w * normal(3, a[3]) * one(k, a[3])), 0)
+    expect_lt(max(abs(got[[i, 1]]$p - p1 / sum(p1))), 2e-3)
+    at <- seq(-3, 7, length.out = 401)
+    f3 <- vapply(at, function(v) sum(w * normal(3, v) * one(a[1], v)), 0)
+    f3 <- f3 / sum(f3)
+    mean3 <- sum(f3 * at)
+    expect_equal(.person_fit_moments(got[[i, 3]]), c(mean3, sqrt(sum(f3 * (at - mean3)^2))), tolerance = 2e-3)
+    q <- .person_fit_range(got[[i, 3]], 0.9)
+    expect_equal(vapply(q, function(v) sum(got[[i, 3]]$w * stats::pnorm(v, got[[i, 3]]$m, got[[i, 3]]$s)), 0),
+                 c(0.05, 0.95), tolerance = 1e-6)
+  }
+})
+
+test_that("missing answers, groups and refitting: the right parameters are used", {
+  skip_on_cran()
+  # Conditional normal distribution given the answered items
+  given <- function(S, m, y, j) {
+    o <- setdiff(which(!is.na(y)), j)
+    b <- S[j, o] %*% solve(S[o, o])
+    c(m[j] + b %*% (y[o] - m[o]), sqrt(S[j, j] - b %*% S[o, j]))
+  }
+  check <- function(d, y, S, m) {
+    for (j in seq_along(y)) {
+      expect_equal(c(d$expected[j], d$sd[j]), given(S, m, y, j), tolerance = 1e-6)
+    }
+  }
+  ov  <- paste0("x", 1:6)
+  fit <- .fit_hs_cont(pfp_two, missing = "ml", n_miss = 60)
+  y   <- as.matrix(.hs_cont(60)[ov])
+  i   <- which(rowSums(is.na(y)) == 2)[1]
+  imp <- lavaan::fitted(fit)
+  check(person_fit_plot(person_fit(fit), persons = i)$data, y[i, ], unclass(imp$cov)[ov, ov], imp$mean[ov])
+
+  y   <- as.matrix(.hs_cont()[ov])
+  res <- pfp_res("mg")
+  imp <- lavaan::fitted(.fit_hs_cont(pfp_two, group = "school"))
+  for (i in c(1, 301)) {
+    g <- imp[[res$.group[i]]]
+    check(person_fit_plot(res, persons = i)$data, y[i, ], unclass(g$cov)[ov, ov], g$mean[ov])
+  }
+
+  again <- person_fit(.fit_hs_cont(pfp_two), refit = TRUE, verbose = FALSE)
+  gone  <- which(again$removed)
+  expect_gt(length(gone), 0)
+  imp <- lavaan::fitted(lavaan::cfa(pfp_two, .hs_cont()[-gone, ], meanstructure = TRUE))
+  d   <- person_fit_plot(again, persons = gone[1])$data
+  expect_equal(d$expected, vapply(1:6, function(j) given(unclass(imp$cov)[ov, ov], imp$mean[ov], y[gone[1], ], j)[1], 0),
+               tolerance = 1e-4)
+})
+
+test_that("persons and items: choice, order, labels and errors", {
+  res   <- pfp_res("cont")
+  shown <- function(p) unique(p$data$.rid)
+  best  <- res$.rid[order(res$p_value)]
+  expect_identical(shown(person_fit_plot(res)), best[1:4])
+  expect_identical(shown(person_fit_plot(res, "overview")), best[1:20])
+  expect_identical(shown(person_fit_plot(res, n = 2)), best[1:2])
+  p <- person_fit_plot(res, persons = c(105, 3), items = c("x6", "x1"), title = "Two")
+  expect_identical(shown(p), c(105L, 3L))
+  expect_identical(p$data$item, c("x6", "x1", "x6", "x1"))
+  expect_identical(levels(p$data$panel), sprintf("Person %d\np = %.3f", c(105, 3), res$p_value[c(105, 3)]))
+  expect_identical(p$labels$title, "Two")
+  # The items that are not shown are used
+  full <- person_fit_plot(res, persons = 3)$data
+  expect_equal(p$data$expected[3:4], full$expected[c(6, 1)])
+  # Rows of the result
+  some <- c(300, 7, 20)
+  for (x in list(res[some, ], dplyr::filter(res, .data$.rid %in% some))) {
+    expect_identical(shown(person_fit_plot(x)), as.integer(some[order(res$p_value[some])]))
+  }
+  # Corrected p-values and groups
+  p <- person_fit_plot(pfp_res("mg"), persons = 301)
+  expect_match(levels(p$data$panel), "^Person 301, Grant-White\np = [0-9.]+, corrected [0-9.]+$")
+  expect_match(p$labels$caption, "Holm correction")
+
+  # Persons without a p-value
+  res$p_value[best[1:2]] <- NA
+  expect_identical(shown(person_fit_plot(res, n = 1)), best[3])
+  p <- person_fit_plot(res, persons = best[1])
+  expect_match(levels(p$data$panel), "not tested")
+  expect_error(person_fit_plot(res[best[1:2], ]), "Nobody in `x` has a p-value")
+
+  expect_error(person_fit_plot(1), "`x` must be the table that person_fit\\(\\) returns")
+  expect_error(person_fit_plot(as.data.frame(as.list(res))), "`x` must be the table")
+  expect_error(person_fit_plot(res["d2"]), "`x` must be the table")
+  expect_error(person_fit_plot(res[0, ]), "no rows")
+  expect_error(person_fit_plot(res[c(1, 1), ]), "different rows")
+  expect_error(person_fit_plot(res, persons = 1, n = 1), "either `persons` or `n`")
+  expect_error(person_fit_plot(res, persons = c(1, 999)), "not found.*: 999")
+  expect_error(person_fit_plot(res, persons = "1"), "`persons` must be")
+  expect_error(person_fit_plot(res, n = 0), "`n` must be")
+  expect_error(person_fit_plot(res, items = c("x1", "a")), "not found in the model: a")
+  expect_error(person_fit_plot(res, items = 1), "`items`")
+  expect_error(person_fit_plot(res, level = 95), "`level`")
+  expect_error(person_fit_plot(res, probability = "size"), "arg")
+  expect_error(person_fit_plot(res, "overview", bold_observed = NA), "`bold_observed` must be TRUE or FALSE")
+  # Arguments of the other type
+  expect_error(person_fit_plot(res, range = "wide"), "arg")
+  expect_warning(person_fit_plot(res, "overview", level = 0.9, range = "central", probability = "color"),
+                 "`level`, `range`, `probability` are not used for `type = \"overview\"`")
+  expect_warning(person_fit_plot(res, show_expected = TRUE), "`show_expected` is not used")
+})
+
+test_that("heights and colors of type = \"detail\" are the probabilities and densities", {
+  skip_on_cran()
+  fill <- function(p, geom) pfp_layer(p, geom)$fill
+  # "auto" is color for ordinal and height for continuous items
+  expect_identical(fill(pfp_plot("ord"), "GeomTile"), fill(pfp_plot("ord", probability = "color"), "GeomTile"))
+  same <- c("ymin", "ymax", "x")
+  expect_equal(pfp_layer(pfp_plot("cont"), "GeomRibbon")[same],
+               pfp_layer(pfp_plot("cont", probability = "height"), "GeomRibbon")[same])
+
+  tiles <- pfp_plot("ord", probability = "color")
+  bars  <- pfp_plot("ord", probability = "height")
+  # Bars inside and outside both ranges
+  for (rule in c("narrowest", "central")) {
+    p    <- pfp_plot("ord", probability = "height", range = rule)
+    rect <- do.call(rbind, lapply(Filter(function(l) inherits(l$geom, "GeomRect"), p$layers), `[[`, "data"))
+    d    <- p$data[match(paste(rect$panel, rect$item), paste(p$data$panel, p$data$item)), ]
+    expect_identical(rect$inside, rect$category - 1 >= d$lower & rect$category - 1 <= d$upper)
+  }
+  expect_match(tiles$labels$caption, "Color: probability")
+  tile  <- Find(function(l) inherits(l$geom, "GeomTile"), tiles$layers)$data
+  rect  <- do.call(rbind, lapply(Filter(function(l) inherits(l$geom, "GeomRect"), bars$layers), `[[`, "data"))
+  both  <- merge(tile, rect, by = c("panel", "item", "category"))
+  expect_identical(nrow(both), nrow(tile))
+  # One scale for all rows and persons, and the points below the bars
+  expect_equal((both$top - both$row.y) / (both$top - both$row.y)[1], both$probability.x / both$probability.x[1])
+  expect_true(all(pfp_layer(bars, "GeomPoint")$y %% 1 > 0.7))
+  expect_match(bars$labels$caption, sprintf("highest bar: %.0f%%", 100 * max(tile$probability)))
+
+  # Curve and strip of a continuous item: normal density, x in SDs of the item
+  p   <- pfp_plot("cont", persons = 1, items = c("x1", "x5"))
+  crv <- Find(function(l) inherits(l$geom, "GeomRibbon"), p$layers)$data
+  S   <- lavaan::fitted(.fit_hs_cont(pfp_two))$cov
+  for (j in c("x1", "x5")) {
+    d <- p$data[p$data$item == j, ]
+    v <- crv[crv$item == j, ]
+    s <- d$sd / sqrt(S[j, j])
+    m <- d$x - (d$answer - d$expected) / sqrt(S[j, j])
+    expect_equal(v$density, stats::dnorm(v$x, m, s), tolerance = 1e-6)
+    expect_equal(v$top - v$row, 0.95 * v$density / max(crv$density))
+  }
+  p <- pfp_plot("cont", persons = 1, items = c("x1", "x5"), probability = "color")
+  v <- Find(function(l) inherits(l$geom, "GeomTile"), p$layers)$data
+  expect_equal(v$fill, v$density / stats::ave(v$density, v$item, FUN = max))
+  expect_match(p$labels$caption, "Color: the darker, the more probable")
+})
+
+test_that("overview: numbers, colors and captions", {
+  skip_on_cran()
+  p <- pfp_plot("ord", type = "overview", persons = 1:12)
+  d <- p$data
+  expect_equal(d$deviation, (d$answer - d$expected) / d$sd)
+  text <- function(p, i = 1L) pfp_layer(p, "GeomText", i)
+  n_text <- function(p) sum(vapply(p$layers, function(l) inherits(l$geom, "GeomText"), NA))
+  # By default the answers (labels 0, 1, 2) in regular type; no number for the missing one
+  expect_identical(n_text(p), 1L)
+  expect_identical(text(p)$label, as.character(d$answer[-2]))
+  expect_identical(unique(text(p)$fontface), "plain")
+  expect_match(p$labels$caption, "^Number: answer.\n.*White: no answer.\n12 of 301 persons.$")
+  both <- pfp_plot("ord", type = "overview", persons = 1:12, show_expected = TRUE, bold_observed = TRUE)
+  expect_identical(unique(text(both)$fontface), "bold")
+  expect_identical(text(both, 2)$label, sprintf("%.1f", d$expected))
+  expect_true(all(text(both, 2)$y < round(text(both, 2)$y)))
+  expect_match(both$labels$caption, "^Bold number: answer, small number: answer expected")
+  one <- pfp_plot("ord", type = "overview", persons = 1:12, show_observed = FALSE, show_expected = TRUE)
+  expect_identical(n_text(one), 1L)
+  expect_equal(as.numeric(text(one)$y), as.numeric(text(p)$y)[c(1, 1:47)])
+  expect_match(one$labels$caption, "^Number: answer expected")
+  none <- pfp_plot("ord", type = "overview", persons = 1:12, show_observed = FALSE)
+  expect_identical(n_text(none), 0L)
+  expect_match(none$labels$caption, "^Color")
+
+  # Blue above, red below, white without an answer, first person at the top
+  tile <- pfp_layer(p, "GeomTile")
+  rgb  <- grDevices::col2rgb(tile$fill)
+  clear <- !is.na(d$deviation) & abs(d$deviation) > 0.5
+  expect_identical((rgb["blue", ] > rgb["red", ])[clear], (d$deviation > 0)[clear])
+  expect_identical(tile$fill[2], "white")
+  expect_identical(levels(d$row)[12], as.character(d$row[1]))
+  # The number has the color with the higher contrast
+  expect_identical(.person_fit_plot_text_colour(c("#000000", "#ffffff", "white", "#1757ac", "#ec7a7b")),
+                   c("#ffffff", "#262626", "#262626", "#ffffff", "#262626"))
+
+  # Continuous items: three digits, as many decimals for the expected answer
+  p <- pfp_plot("cont", type = "overview", show_expected = TRUE)
+  expect_identical(text(p)$label, sprintf("%.2f", p$data$answer))
+  expect_identical(text(p, 2)$label, sprintf("%.2f", p$data$expected))
+  expect_match(p$labels$caption, "The 20 persons with the smallest p-values of 301.$")
+  expect_match(person_fit_plot(pfp_res("cont")[1:30, ], "overview")$labels$caption,
+               "smallest p-values of 30 selected persons")
+})
+
+test_that("both types are drawn for ordinal, continuous and mixed items", {
+  skip_on_cran()
+  for (nm in c("ord", "cont", "mixed")) {
+    for (how in c("auto", "color", "height")) expect_draws(pfp_plot(nm, probability = how, n = 1))
+    expect_draws(pfp_plot(nm, type = "overview", n = 2, show_expected = TRUE))
+  }
+  p <- pfp_plot("mixed", n = 3)
+  b <- ggplot2::ggplot_build(p)$layout
+  expect_identical(nrow(b$layout), 6L)
+  # The two panels of a person side by side, each with its own x axis
+  labels <- lapply(b$panel_params, function(x) stats::na.omit(x$x$get_labels()))
+  expect_equal(as.vector(labels[[1]]), c("1", "2", "3"))
+  expect_true("0" %in% labels[[2]])
+  expect_identical(as.character(b$layout$panel[1:2]), rep(levels(p$data$panel)[1], 2))
+  # Names without room are turned
+  guide <- function(...) .person_fit_plot_guide(...)
+  expect_s3_class(guide(paste0("a_long_name_", 1:9)), "Guide")
+  expect_s3_class(guide(paste0("x", 1:9)), "waiver")
+})
+
+test_that("range of ordinal items: narrowest run of neighboring categories, central range", {
+  range <- function(..., level = 0.95) .person_fit_range(list(p = c(...)), level)
+  expect_equal(range(0.04, 0.30, 0.40, 0.20, 0.06), c(2, 5))   # .96, and .94 for categories 1 to 4
+  expect_equal(range(0.40, 0.02, 0.58), c(1, 3))               # 1 and 3 have .98, but are no neighbors
+  expect_equal(range(0.97, 0.02, 0.01), c(1, 1))
+  expect_equal(range(0.02, 0.48, 0.48, 0.02), c(2, 3))
+  expect_equal(range(0.03, 0.47, 0.47, 0.03), c(1, 3))         # two runs with .97: the lower one
+  expect_equal(range(0.01, 0.48, 0.48, 0.03), c(2, 3))
+  expect_equal(range(0.04, 0.96), c(2, 2))
+  expect_equal(range(0.05, 0.95), c(2, 2))                     # exactly the level
+  expect_equal(range(0.06, 0.94), c(1, 2))
+  expect_equal(range(0.01, 0.98, 0.01, level = 0.9999), c(1, 3))
+  expect_equal(range(0.1, 0.5, 0.4, level = 0.5), c(2, 2))
+
+  central <- function(..., level = 0.95) .person_fit_range(list(p = c(...)), level, "central")
+  expect_equal(central(0.04, 0.30, 0.40, 0.20, 0.06), c(1, 5))
+  expect_equal(central(0.40, 0.02, 0.58), c(1, 3))
+  expect_equal(central(0.97, 0.02, 0.01), c(1, 2))
+  expect_equal(central(0.02, 0.48, 0.48, 0.02), c(2, 3))
+  expect_equal(central(0.01, 0.015, 0.95, 0.025), c(3, 3))     # tails of exactly .025
+  expect_equal(central(0.04, 0.96), c(1, 2))
+})
+
+test_that("numbers of the categories are the labels only if these are short increasing numbers", {
+  values <- function(...) .person_fit_plot_values(list(a = c(...)), c(a = 3L))$a
+  expect_identical(values("0", "1", "2"), c(0, 1, 2))
+  expect_identical(values("100", "200", "300"), c(1, 2, 3))
+  expect_identical(values("no", "?", "yes"), c(1, 2, 3))
+  expect_identical(values("3", "2", "1"), c(1, 2, 3))
+  expect_identical(values(NULL), c(1, 2, 3))
+})

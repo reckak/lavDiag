@@ -48,6 +48,8 @@ models, returning tidy `tibble` outputs ready for plotting or downstream analysi
   `person_fit()` — a test for every person of whether their answers contradict each other according to the
   model, for example because of careless answers. Persons with similar factor scores are compared.
   `refit = TRUE` fits the model again without the conspicuous persons, who distort the estimates.
+  `person_fit_plot()` shows their answers next to those that the model expects, for a few persons in detail
+  or for many in an overview.
 
 * 🔹 **Residual diagnostics**
 
@@ -145,6 +147,8 @@ item_fit_plot(fit_items)
 # Persons whose answers do not fit the model
 fit_persons <- person_fit(fit, seed = 1)
 head(fit_persons[order(fit_persons$p_value), ])
+person_fit_plot(fit_persons)
+person_fit_plot(fit_persons, type = "overview")
 
 # Residual correlation plot
 resid_corrplot(fit, type = "cor.bentler")
