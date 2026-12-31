@@ -114,7 +114,8 @@
 #' * **`"marginal"`** compares a person with all simulated persons. It flags as many persons overall, but
 #'   average persons more often than those with low or high scores: .008 to .075 in the same groups, and
 #'   .010 to .014 of the persons with scores beyond 2 SD. This is most marked with two categories, where at
-#'   most .01 of the persons beyond 2 SD of the factors are flagged.
+#'   most .01 of the persons beyond 2 SD of the factors are flagged; the function warns if all items have
+#'   two categories.
 #'
 #' The gain of `"marginal"` is power if items have few or skewed categories. Of the persons who answer
 #' at random it finds .44 instead of .34 with two categories, .43 instead of .36 with three, and .51
@@ -362,6 +363,15 @@ person_fit <- function(fit,
       rlang::abort(paste0(
         "person_fit(): `reference = \"marginal\"` cannot be used if answers are missing, because it ",
         "would compare persons with different numbers of answers. Use `reference = \"conditional\"`."
+      ))
+    }
+    # One threshold for every item; `tau` is NULL for continuous ones
+    if (reference == "marginal" && all(lengths(par[[1L]]$tau) == 1L)) {
+      rlang::warn(paste0(
+        "person_fit(): with items of two categories, `reference = \"marginal\"` does not treat persons ",
+        "equally: persons with average factor scores are flagged much more often than those with low or ",
+        "high ones. Use `reference = \"conditional\"`, unless you only preselect persons for a closer ",
+        "look. See `?person_fit`, section \"Which reference\"."
       ))
     }
     # One seed for all simulations of the call; drawing it advances the generator of the session

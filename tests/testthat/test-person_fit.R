@@ -433,6 +433,7 @@ test_that("messages, warnings and errors about the reference and the items", {
   # the scores determine the distance
   binary <- lavaan::cfa("F =~ b1 + b2 + b3", .make_bin_data(), ordered = TRUE)
   expect_no_warning(expect_error(pf_run(binary), "longer scale.*\"marginal\""))
+  expect_warning(pf_run(binary, reference = "marginal"), "two categories.*\"conditional\"")
   local_mocked_bindings(.person_fit_standardize = function(job) {
     list(z = job$d2, explained = 0, warnings = c("step failure", "step failure"))
   })

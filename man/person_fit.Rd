@@ -197,7 +197,8 @@ are flagged, and .041 to .062 in groups of persons between -2 and 2 SD of the fa
 \item \strong{\code{"marginal"}} compares a person with all simulated persons. It flags as many persons overall, but
 average persons more often than those with low or high scores: .008 to .075 in the same groups, and
 .010 to .014 of the persons with scores beyond 2 SD. This is most marked with two categories, where at
-most .01 of the persons beyond 2 SD of the factors are flagged.
+most .01 of the persons beyond 2 SD of the factors are flagged; the function warns if all items have
+two categories.
 }
 
 The gain of \code{"marginal"} is power if items have few or skewed categories. Of the persons who answer

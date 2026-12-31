@@ -2,8 +2,9 @@
 # lavaan in comparison, and the smoothing over the scores (R/person_fit_helpers.R). Not the study of README.md: no
 # model is fitted here except to compare with lavaan, and the parameters are known.
 #   Rscript dev/simulations/person-fit-function/distance_checks.R > dev/simulations/person-fit-function/distance_checks.log
-# About 7 minutes. One section only, or one case of sections 1, 2 and 6, so that several can run at the same time:
-#   Rscript dev/simulations/person-fit-function/distance_checks.R <section 1 to 7> [<case, a name in `models` or `scales`>]
+# About 10 minutes. One section only, or some cases of sections 1, 2, 6 and 8, so that several can run at the same time:
+#   Rscript dev/simulations/person-fit-function/distance_checks.R <section 1 to 8> [<cases, names in `models` (1, 2),
+#   `scales` (6) or `mixtures` (8)>]
 # distance_checks.log is put together from such runs, up to four at the same time, so its times are those of a busy
 # computer. The settings that are fixed inside the package are changed in the namespace that load_all() makes.
 
@@ -353,5 +354,51 @@ if (wants("7")) {
     z <- .person_fit_standardize(list(d2 = d$d2, scores = d$scores, df = d$df[1L], n_own = n_own,
                                       gone = matrix(0, nrow(y), ncol(x$par$L))))
     say("   %-73s df %2d | explained %.3f%s\n", x$what, d$df[1L], z$explained, if (is.null(z$z)) " | stops" else "")
+  }
+}
+
+# Items with two categories and the reference `marginal` ---------------------------------------
+
+# `items` items of one factor, `two` of them with two categories and spread evenly, the others with the thresholds
+# `cuts` (NULL: continuous)
+mixture <- function(items, two, cuts, others) list(items = items, two = two, cuts = cuts, others = others)
+three    <- stats::qnorm(1:2 / 3)
+mixtures <- c(
+  lapply(c(0L, 6L, 8L, 10L, 11L, 12L), mixture, items = 12L, cuts = five, others = "5 categories"),
+  lapply(c(0L, 6L, 10L), mixture, items = 12L, cuts = three, others = "3 categories"),
+  lapply(c(6L, 11L), mixture, items = 12L, cuts = NULL, others = "continuous"),
+  list(mixture(12L, 0L, skewed, "5 skewed categories")),
+  lapply(c(0L, 3L, 5L, 6L), mixture, items = 6L, cuts = five, others = "5 categories"),
+  lapply(c(20L, 22L, 24L), mixture, items = 24L, cuts = five, others = "5 categories")
+)
+names(mixtures) <- vapply(mixtures, function(x) {
+  paste(x$items, x$two, if (is.null(x$cuts)) "cont" else if (identical(x$cuts, skewed)) "5s" else length(x$cuts) + 1L, sep = "_")
+}, "")
+if (wants("8")) {
+  n <- 60000L
+  if (length(args) < 2L || args[2L] == names(mixtures)[1L]) {
+    cat("\n8. `marginal` if only some items have two categories: share with p <= .05 of 60,000 persons who follow the model, 60,000\n",
+        "   simulated ones, known parameters, one factor, loadings from .5 to .8. By true factor value (borders -2, -1, 0, 1, 2).\n",
+        "   `kept`: overall .04 to .06, and .025 to .075 in the four inner groups\n", sep = "")
+  }
+  for (name in cases(names(mixtures))) {
+    x    <- mixtures[[name]]
+    par  <- simple(1L, x$items, 0)
+    is_two <- seq_len(x$items) %in% round(seq(1, x$items, length.out = max(x$two, 1L)))[seq_len(x$two)]
+    stopifnot(sum(is_two) == x$two)
+    if (is.null(x$cuts)) par <- continuous(par, !is_two) else {
+      par$tau[!is_two] <- lapply(par$tau[!is_two], `+`, x$cuts)
+    }
+    set.seed(1)
+    eta <- stats::rnorm(2L * n)
+    y   <- outer(eta, par$L[, 1L]) + matrix(stats::rnorm(2L * n * x$items), 2L * n) * rep(sqrt(diag(par$Theta)), each = 2L * n)
+    for (j in which(par$ord)) y[, j] <- findInterval(y[, j], par$tau[[j]]) + 1
+    d    <- distance(y, par)$d2
+    own  <- seq_len(n)
+    flag <- .person_fit_p(d[own], d[-own]) <= 0.05
+    by   <- tapply(flag, factor(findInterval(eta[own], -2:2) + 1L, 1:6), mean)
+    kept <- mean(flag) >= 0.04 && mean(flag) <= 0.06 && all(by[2:5] >= 0.025 & by[2:5] <= 0.075)
+    say("   %2d items, %2d with 2 categories, the others: %-19s | overall %.3f | %s | %s\n", x$items, x$two,
+        if (x$two == x$items) "-" else x$others, mean(flag), paste(sprintf("%.3f", by), collapse = " "), if (kept) "kept" else "not kept")
   }
 }
