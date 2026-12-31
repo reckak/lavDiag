@@ -185,7 +185,6 @@
     to     = ifelse(against, lines$lhs, lines$rhs),
     group  = if ("group" %in% names(lines)) match(lines$group, group_labels) else 1L,
     arrows = ifelse(is_cov, "to;from", "to"),
-    dashes = is_cov,
     length = ifelse(lines$op == "=~", 150L, 50L),
     layer  = "mi",
     # The values of the loadings of the model are all at half the height, where they would be covered
@@ -201,7 +200,7 @@
   owner <- ifelse(is.na(attached) | nodes$shape == "triangle", NA, key(nodes$group, attached))
   at <- function(id) {
     residual <- match(key(out$group, id), owner)
-    dplyr::coalesce(ifelse(out$dashes, residual, NA), match(key(out$group, id), own))
+    dplyr::coalesce(ifelse(is_cov, residual, NA), match(key(out$group, id), own))
   }
   from <- at(out$from)
   to   <- at(out$to)

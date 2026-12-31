@@ -16,7 +16,7 @@
 #' The diagram visualizes all latent and observed variables and connects them
 #' according to the fitted model. Arrows point from factors to their indicators,
 #' from the indicators of a composite (formative factor, \code{<~}) to the composite,
-#' and from predictors to outcomes. Edge thickness and opacity show the size of the
+#' and from predictors to outcomes; covariances have two arrowheads. Edge thickness and opacity show the size of the
 #' displayed estimate, see *Size of the estimates*. Tooltips on edges display parameter estimates,
 #' confidence intervals, and significance tests. Tooltips on nodes summarize
 #' residual variances, intercepts, thresholds (if categorical), and optionally
@@ -59,7 +59,9 @@
 #'
 #' @section Editing the lines with the mouse:
 #' What can be dragged is highlighted under the pointer:
-#' * The value of a line moves along the line.
+#' * The value of a line moves along the line. Values that would overlap have moved apart already, to the closest free
+#'   place on their lines; the others stay in the middle. They do so again after each change, but never move
+#'   one that you have placed yourself.
 #' * The line itself changes its curvature. Close to a straight line, it becomes straight. Moved
 #'   along its direction, it leans to one of its ends; close to the middle, it becomes symmetric.
 #' * The start or the end of a line moves along the border of its variable, with a stop in the middle of each side.
@@ -83,9 +85,16 @@
 #'
 #' The other three buttons are left out with `export = FALSE`.
 #'
-#' *Show grid* turns a grid behind the diagram on and off. While it is shown, a variable that is
-#' moved snaps to its lines, which are 25 units apart, every fourth one darker. Selected nodes
-#' keep their distances when they are moved together. The grid is not saved.
+#' *Show grid* turns a grid behind the diagram on and off. Its lines are 25 units apart, every fourth one darker.
+#' While it is shown, what you move snaps to it, and everything else stays:
+#' * Variables snap to the lines of the grid. Selected nodes keep their distances when they are moved together.
+#' * The middle of a symmetric curve snaps to the next line of the grid, so several arcs can get the same height. If the
+#'   curve leans to one end, the point that you drag snaps to the next crossing of two lines.
+#' * The ends of lines snap to the places where the grid crosses the border of the variable, and values to those where
+#'   it crosses their line. The middle of a side, the middle of a line, and straight and symmetric lines are
+#'   still stops too. Loops keep their steps of 5 degrees.
+#'
+#' The grid is not saved, but the places are.
 #'
 #' *SVG* saves the diagram as a vector graphic, e.g. for an article. The file contains the complete
 #' diagram as it is shown, with all changes made with the mouse, at any zoom, but without the heading
@@ -187,10 +196,10 @@
 #' Fixed parameters have neither stars nor an interval. The circles of residual variances
 #' (`variances = "nodes"`) have no room for them; their tooltips show the interval and the p-value.
 #' Intervals need space, so `layout = "tree"` suits them better than `"auto"`, and arrows of intercepts can
-#' be longer than without them. Values that overlap can be moved with the mouse.
+#' be longer than without them. Values that still overlap can be moved with the mouse.
 #'
 #' If the values are too small to read, for example in a small window, use a larger `value_size`. The
-#' variables keep their distances, so large values can overlap. With intervals, this happens between
+#' variables keep their distances, so there is not always room for large values. With intervals, this happens between
 #' neighboring loadings of the tree as soon as the values are larger than the default; `direction = "right"`
 #' has room for them. The numbers in the circles of residual variances keep their size.
 #'
@@ -659,7 +668,6 @@ plot_cfa <- function(fit,
       smooth = dplyr::if_else(.data$op == "~~", TRUE, FALSE),
       width  = .rescale(.data$est^2, endpoints = c(1, 5)),
       `color.opacity` = .rescale(.data$width, endpoints = c(0.2, 1)),
-      dashes = dplyr::if_else(.data$op == "~~", TRUE, FALSE),
       label  = {
         z <- round(.data$est, 2)
         fmt <- format(z, nsmall = 2, trim = TRUE)

@@ -327,7 +327,6 @@
       smooth = FALSE,
       width  = 1.5,
       `color.opacity` = 0.7,
-      dashes = FALSE,
       # The value of a residual variance is in its node
       label  = ifelse(.data$part == "residual", NA_character_, .data$label),
       title  = .data$title

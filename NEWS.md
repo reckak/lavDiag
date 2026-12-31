@@ -130,7 +130,7 @@
   indices of the model as further lines, with the numbers of `modification_indices()`. The color
   shows the sign of the expected parameter change, the width its index or its standardized size.
 * Three controls above the diagram choose what is shown. Positions, zoom and changes made with the mouse stay.
-  * *Model*: the lines of the model are shown, faded without their values, or hidden.
+  * *Model*: the lines of the model are shown, faded, or hidden. Faded lines are dashed, have one width and no values.
   * *Added lines*: the index, the standardized expected change, the equality constraints, or none.
   * *Nonsignificant*: these lines are hidden, shown, or shown with their values.
 * Indices that are significant after the correction for multiple testing are opaque and have their
@@ -228,6 +228,9 @@
   you hold Shift.
 * The values of loadings and regressions are at the middle of the visible line. They were closer to
   its start, which was most apparent on short lines, where a variable could even cover them.
+* Values that would overlap move apart along their lines, to the closest free place. All others stay where they were.
+* Covariances are solid lines with two arrowheads, no longer dashed. Dashed lines are only in `plot_cfa_mi()`, for
+  lines of the model that do not show results.
 * A thin frame shows where the drawing area ends.
 * Lines can be edited with the mouse too: drag a value to move it along its line, a line to change its
   curvature or to let it lean to one of its ends, and the loop of a variance to move it around the variable. A double click restores the
@@ -264,7 +267,8 @@
   you move or zoom it.
 * New argument `export`. `TRUE`, the default, adds three buttons for editing the diagram and saving it with all
   changes made with the mouse (`FALSE` was the default in earlier development versions):
-  * *Show grid* turns a grid on and off to which moved variables snap. The grid is not saved.
+  * *Show grid* turns a grid on and off to which variables, curves, the ends of lines and values snap when they are
+    moved. The grid is not saved.
   * *SVG* saves it as a vector graphic, which visNetwork cannot do.
   * *R code* shows its layout as R code. `layout` accepts the list in this code, so an edited diagram
     can be reproduced in a script. The list can also be written by hand, e.g. to change the curvature

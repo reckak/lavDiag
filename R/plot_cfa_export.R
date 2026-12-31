@@ -360,7 +360,7 @@
           'font: 12px monospace;'),
         row = make('div', 'display: flex; gap: 8px; align-items: center; font: 13px sans-serif;'),
         copy = button('Copy'), close = button('Close'), status = make('span', 'color: #333;');
-    grid.title = 'Show a grid to which moved variables snap; it is not saved';
+    grid.title = 'Show a grid to which variables, lines, their ends and values snap when you move them; it is not saved';
     save.title = 'Save the diagram as an SVG file';
     open.title = 'Show the current layout as R code';
     open.setAttribute('aria-expanded', 'false');

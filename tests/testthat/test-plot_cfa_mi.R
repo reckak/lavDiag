@@ -78,7 +78,8 @@ test_that("the lines have the indices, signs and p-values of lavaan", {
   expect_equal(e$color.opacity, ifelse(yes, 1, 0.2))
   expect_identical(e$color.color, ifelse(ref$epc < 0, "#F8766D", "#00BFC4"))
   expect_identical(e$arrows, ifelse(ref$op == "~~", "to;from", "to"))
-  expect_identical(e$dashes, ref$op == "~~")
+  # Only the browser makes lines dashed: those of the model without results
+  expect_false("dashes" %in% names(e))
   # The values of the other statistic, which the browser needs
   expect_equal(e$epc_width, .rescale(abs(ref$sepc.all), c(1, 5)))
   epc <- sub("-", "\u2013", sub("-0.00", "0.00", sprintf("%.2f", ref$sepc.all), fixed = TRUE))
@@ -438,7 +439,7 @@ test_that("the caption names what is significant but not drawn", {
   )), fixed = TRUE)
   expect_match(text, "Pale lines: <i>p</i> >= 0.05 after the Holm correction for 15 tests.", fixed = TRUE)
   # Without a significant line too: its value can be shown
-  expect_match(text, "Value: expected minus common", fixed = TRUE)
+  expect_match(text, "Value: expected minus common, in the units of the variables. Gray dashed lines: all other", fixed = TRUE)
   expect_no_match(pm_data(pm_plot("equal", intercepts = TRUE, groups = "tabs")[[1]])$constraints$caption, "not drawn")
 
   # Thresholds never have a line. One of x2 differs between the schools.

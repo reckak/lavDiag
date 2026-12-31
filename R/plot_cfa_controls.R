@@ -11,10 +11,12 @@
 #' - `weak`: `"hide"`, `"show"` or `"values"`, the lines that are not significant.
 #'
 #' `net.lavDiagShown()` gives the data of an edge what follows from the state: whether it is hidden, its width,
-#' value and color. `net.lavDiagShownNode()` does it for residuals and intercepts, which stay when the lines of
-#' the model are faded or hidden, because added lines can end there; they get pale and lose their value.
+#' value, color and dashes. Dashed lines are always those of the model without results: when it is faded, and beside
+#' the constraints. They have one width and one opacity, because they only show where the lines of the model are.
+#' `net.lavDiagShownNode()` does it for residuals and intercepts, which stay when the lines of the model are faded
+#' or hidden, because added lines can end there; they get pale and lose their value.
 #' `.js_tabs()` calls both for another group. Nothing else changes, so positions, zoom and edits with the mouse
-#' stay. The look of the model from R is kept in the data as `lavDiagModel`.
+#' stay, and only values that overlap can move. The look of the model from R is kept in the data as `lavDiagModel`.
 #'
 #' `.js_fit_arcs()` gets the lines of all states through `net.lavDiagGroups`, so that nothing is cut
 #' off after a change. vis.js ignores hidden edges when it looks for what is under the pointer. It
@@ -38,6 +40,13 @@
         controls = (", .js_mi_controls(), ")(el, data, state, update),
         caption = document.createElement('div'), paper = document.createElement('canvas').getContext('2d');
 
+    var dashes = [8, 7];
+    // Which values stay in the middle of their lines if they overlap (.js_value_places())
+    net.lavDiagRank = function(edge) {
+      var item = net.body.data.edges.get(edge.id);
+      if (item.layer === 'mi') return item.significant === false ? 2 : 0;
+      return state.added !== 'equal' ? 1 : item.ct_significant === false ? 2 : 0;
+    };
     // How the lines of the model look. The constraints are shown on all of them
     function modelLook() { return state.added === 'equal' ? 'show' : state.model; }
     function isHidden(significant) { return state.weak === 'hide' && significant === false; }
@@ -48,15 +57,13 @@
     }
     function modelLine(edge) {
       var own = edge.lavDiagModel || {width: edge.width, label: edge.label || '', title: edge.title,
-                                      color: edge.color},
+                                      color: edge.color, dashes: false},
           look = modelLook(),
           out = Object.assign({}, edge, own, {lavDiagModel: own, hidden: look === 'hide'});
       if (state.added !== 'equal') {
         if (look === 'show') return out;
-        // As pale as added lines that are not significant
-        return Object.assign(out, {label: '', color: Object.assign({}, own.color, {
-          opacity: Math.min(own.color.opacity, 0.25)
-        })});
+        return Object.assign(out, {label: '', width: 1.5, dashes: dashes,
+                                   color: Object.assign({}, own.color, {opacity: 0.35})});
       }
       if (typeof edge.ct_width === 'number') {
         return Object.assign(out, {
@@ -65,7 +72,8 @@
           color: {color: edge.ct_color, opacity: edge.ct_opacity}
         });
       }
-      return Object.assign(out, {width: 1, label: '', color: {color: '#DADADA', opacity: 1}});
+      return Object.assign(out, {width: 1, label: '', dashes: dashes,
+                                 color: {color: '#BDBDBD', opacity: 1}});
     }
     net.lavDiagShown = function(edge) {
       if (edge.layer === 'model') return modelLine(edge);
@@ -244,7 +252,7 @@
     }
     if (hasIndex) choice('Model', 'model', [
       ['hide', 'Hide', 'Hide the lines of the model'],
-      ['fade', 'Faded', 'Pale lines of the model, without their values'],
+      ['fade', 'Faded', 'Pale dashed lines of the model, without their values'],
       ['show', 'Show', 'Show the lines of the model']
     ]);
     choice('Added lines', 'added', (hasIndex ? [

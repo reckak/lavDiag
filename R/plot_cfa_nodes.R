@@ -10,7 +10,7 @@
 #'   but only after Shift was used: a node that was only clicked or dragged looks as before.
 #' - With `net.lavDiagGrid`, which the button of `.js_export()` switches, a grid is drawn behind the
 #'   diagram and a dragged node moves from line to line. Several nodes keep their distances: the
-#'   place of the dragged one counts.
+#'   place of the dragged one counts. `.js_edit_edges()` does the same for lines, their ends and values.
 #'
 #' The function wraps the event listeners that `.js_edit_edges()` left, so it has to run after it. For
 #' the grid, vis.js gets the event with a pointer at the place that belongs to the snapped node.
@@ -23,7 +23,7 @@
     var graph = document.getElementById('graph' + el.id), net = graph.chart,
         handler = net.interactionHandler, selection = net.selectionHandler,
         listeners = net.body.eventListeners, box = net.body.selectionBox,
-        minor = 25, major = 100, marked = false;
+        minor = net.lavDiagGridStep, major = 4 * minor, marked = false;
     net.lavDiagGrid = false;
     graph.style.outline = '1px solid #cccccc';
     graph.style.outlineOffset = '-1px';

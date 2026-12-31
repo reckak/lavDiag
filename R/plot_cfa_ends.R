@@ -50,11 +50,13 @@
 #'   the nodes that vis.js sets when the data of the edge change.
 #' - `refresh(edge, ctx)`: vis.js draws a line between points (`fromPoint`, `toPoint`) that it computes only
 #'   afterwards, with the arrowheads. A line whose end has just moved would be drawn to the old place, so they are
-#'   computed before every drawing.
+#'   computed before every drawing. With `always`, this is done for all lines, so that their visible part is known
+#'   before the first drawing and while a line is bent.
 #' - `at(edge, side)`: the fixed place of an end (`side` is `from` or `to`), or null for the way of vis.js;
 #'   `point()` is the same for an edge that is not drawn.
-#' - `angleAt(node, point, near)`: the angle of the place on the border closest to a point, with a stop in the
-#'   middle of the sides.
+#' - `angleAt(node, point, near, step)`: the angle of the place on the border closest to a point, with a stop in the
+#'   middle of the sides. With `step`, the distance of the lines of a grid, it is the closest place where the border
+#'   crosses one of them, or the middle of a side if it is near.
 #' - `inward(node, point)`: the direction from a point of the border into the node.
 #' @noRd
 #' @keywords internal
@@ -108,9 +110,9 @@
       });
     }
     // The same steps as in drawArrows() of vis.js
-    function refresh(edge, ctx) {
-      if (!edge.connected || edge.options.hidden) return;
-      if (!at(edge, 'from', ctx) && !at(edge, 'to', ctx)) return;
+    function refresh(edge, ctx, always) {
+      if (!edge.connected || edge.options.hidden || edge.from === edge.to) return;
+      if (!always && !at(edge, 'from', ctx) && !at(edge, 'to', ctx)) return;
       var type = edge.edgeType, values = edge.getFormattingValues(), via = type.getViaNode();
       type.fromPoint = type.from;
       type.toPoint = type.to;
@@ -122,7 +124,35 @@
     }
 
     function limit(value) { return Math.min(1, Math.max(-1, value)); }
-    function angleAt(node, p, near) {
+    function round(angle) { return Math.round((angle + 360) % 360 * 10) / 10 % 360; }
+    // Closest crossing of the border and the grid, or null if no line of the grid crosses the node
+    function crossingAt(node, p, step) {
+      var size = {x: node.shape.width / 2, y: node.shape.height / 2}, isBox = node.options.shape === 'box',
+          best = null, distance = Infinity;
+      ['x', 'y'].forEach(function(axis) {
+        var other = axis === 'x' ? 'y' : 'x';
+        for (var i = Math.ceil((node[axis] - size[axis]) / step); i * step <= node[axis] + size[axis]; i++) {
+          [-1, 1].forEach(function(side) {
+            var u = (i * step - node[axis]) / size[axis], at = {}, angle, found, d;
+            // pointOf() is a little outside the border, which moves the place along it too
+            for (var k = 0; k < 3; k++) {
+              at[axis] = limit(u);
+              at[other] = side * (isBox ? 1 : Math.sqrt(1 - at[axis] * at[axis]));
+              angle = Math.atan2(-at.y, at.x) * 180 / Math.PI;
+              found = pointOf(node, angle);
+              u += (i * step - found[axis]) / size[axis];
+            }
+            d = Math.hypot(found.x - p.x, found.y - p.y);
+            if (d < distance) {
+              distance = d;
+              best = angle;
+            }
+          });
+        }
+      });
+      return best;
+    }
+    function angleAt(node, p, near, step) {
       var a = node.shape.width / 2, b = node.shape.height / 2, isBox = node.options.shape === 'box',
           u = (p.x - node.x) / a, v = (node.y - p.y) / b;
       if (isBox && Math.max(Math.abs(u), Math.abs(v)) > 1) {
@@ -138,8 +168,9 @@
           // Half the side, or for round nodes the smaller radius
           half = !isBox ? Math.min(a, b) : side % 180 === 0 ? b : a;
       // On small nodes, the stop leaves room for other places
-      if (Math.hypot(here.x - middle.x, here.y - middle.y) < Math.min(near, 0.4 * half)) angle = side;
-      return Math.round((angle + 360) % 360 * 10) / 10 % 360;
+      if (Math.hypot(here.x - middle.x, here.y - middle.y) < Math.min(near, 0.4 * half)) return round(side);
+      var crossing = step ? crossingAt(node, here, step) : null;
+      return round(crossing === null ? angle : crossing);
     }
     function inward(node, p) {
       var u = (p.x - node.x) / node.shape.width, v = (p.y - node.y) / node.shape.height;

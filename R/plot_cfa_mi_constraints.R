@@ -165,7 +165,7 @@
       if (tested) paste0(". Width: ", .ct_statistic(test, refit = FALSE),
                          if (test$converted) ", converted to 1 df (same p-value)"),
       if (tested) ". Value: expected minus common, in the units of the variables",
-      ". Gray lines: all other parameters",
+      ". Gray dashed lines: all other parameters",
       if (length(residuals) > 0L) {
         paste0(". Numbers in ", c(circle = "circles", ellipse = "ellipses", box = "boxes")[[residuals[1]]],
                ": estimates of the model")

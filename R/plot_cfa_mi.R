@@ -7,7 +7,7 @@
 #'
 #' @section What the added lines show:
 #' Every added line is a parameter that the model fixes, usually to zero, and that could be freed: a
-#' loading or a regression (one arrowhead) or a covariance (dashed, two arrowheads).
+#' loading or a regression (one arrowhead) or a covariance (two arrowheads). All added lines are solid.
 #'
 #' * **Color:** the sign of the expected parameter change (EPC), blue-green for positive and red for
 #'   negative changes, as in [modification_plot()]. The colors of the lines of the model are set by
@@ -47,7 +47,7 @@
 #' * **Tooltip:** the common estimate, the expected value, their difference, the statistic with its degrees
 #'   of freedom, and the p-values. If the set has different parameters or does not include all groups, the
 #'   tooltip lists what is held equal.
-#' * **Thin gray lines** without a value are all other parameters: fixed ones, free ones, and
+#' * **Thin gray dashed lines** without a value are all other parameters: fixed ones, free ones, and
 #'   equal ones without a test. The numbers in the circles of residual variances stay those of the model.
 #'
 #' Intercepts and variances have a line only if they are drawn, with `intercepts = TRUE` and
@@ -74,21 +74,24 @@
 #' is no control for the ones that are not significant.
 #'
 #' @section How to use the controls:
-#' * *Model*: *Faded* makes the lines of the model pale and removes their values, *Hide* removes the lines too.
+#' * *Model*: *Faded* makes the lines of the model pale and dashed and removes their values, so that they cannot be
+#'   confused with the added lines. They then have one width and do not show the size of the estimates. *Hide* removes
+#'   the lines too.
 #'   With both, the nodes of residuals and intercepts get pale and lose their values. They stay, because added lines
 #'   can end there.
 #' * *Added lines*: the modification indices (*MI*), the standardized EPC (*Std. EPC*), the tests of the equal
 #'   parameters (*Constraints*), or *None* for the diagram of [plot_cfa()]. The constraints are shown on the
 #'   lines of the model, so *Model* has no effect on them.
 #' * *Nonsignificant*: the added lines that are not significant are hidden (*Hide*), pale (*Show*), or pale with
-#'   their values (*Show with values*). With *Constraints*, the gray lines of the other parameters always stay.
+#'   their values (*Show with values*). With *Constraints*, the gray dashed lines of the other parameters always stay.
 #'
 #' Choices that the model does not allow are missing. Without an index to draw, only *Constraints* and *None* are left,
 #' and there is no choice for the model.
 #'
 #' The controls also work with the keyboard (Tab, then the arrow keys). They change neither the
-#' places of the variables, the zoom, the shown group nor what was edited with the mouse. The added
-#' lines can be edited like those of the model.
+#' places of the variables, the zoom, the shown group nor what was edited with the mouse. Values that would overlap
+#' move apart along their lines, first those that are not significant, so a value can be at another place in another
+#' view. The added lines can be edited like those of the model.
 #'
 #' The buttons are those of [plot_cfa()]. *Center* fits the view to what is shown, without hidden lines. *SVG* saves
 #' what is shown, without the text below. The *R code* contains the edited lines of both kinds, but not the choices

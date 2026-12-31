@@ -1590,7 +1590,9 @@ in the diagram" below.
      switched by the button of `.js_export()`). It wraps the listeners that `.js_edit_edges()` left, so
      the order of the calls matters. For the grid, it passes on the event with the pointer at the
      place that belongs to the snapped node; vis.js and `.js_drag_attached()` then move everything by
-     the same way. The grid and the outlines are left out while `net.lavDiagSaving` is set.
+     the same way. Lines, their ends and values snap in `move()` of `.js_edit_edges()` (`bendToGrid()`, `shareOnGrid()`,
+     `angleAt()` with the distance of the grid). They have the same form in `net.lavDiagEdits` as without the
+     grid; its three decimals keep them within 1 unit of it. The grid and the outlines are left out while `net.lavDiagSaving` is set.
    - `.js_resize()`, `.js_node_sizes()`, `.js_fit_arcs()`, `.js_drag_attached()`, `.js_edge_tooltips()`, `.js_edit_edges()`,
      `.js_edit_nodes()` and `.js_svg()` use internals of vis.js 9.1.0 (`body.nodes`, `body.edges`, `body.eventListeners`,
      `body.view`, `canvas`, `renderer`, `edgeType`, `labelModule`, `drawLabel`, `_getViaCoordinates`, `getArrowData`, `fromPoint`, `getFormattingValues`, `popupTimer`, `interactionHandler`, `selectionHandler`). Check them when visNetwork moves to another version.
@@ -1628,6 +1630,29 @@ in the diagram" below.
      of them.
    - Before a change, `myclick()` of visNetwork ends the highlighting of a clicked node. The highlighting
      keeps changed colors and labels in the data, which would otherwise mix with the new group.
+
+### Places of the values
+
+`plot_cfa_values.R`, entry 93. The default place of a value is the middle of the visible line, or `label_at`.
+`.js_value_places()`, part of `.js_edit_edges()`, gives values that overlap another place on their line
+(`edge.lavDiagShare`). `labelAt()` takes the place from the user first (`net.lavDiagEdits`), then this one, then the
+default.
+
+- **When.** `placeValues()` runs before a drawing if `isStale` is set: after every change of the data of nodes or edges
+  (controls, groups, edits) and at the end of a drag, never during one. While a node is clicked, visNetwork removes
+  the values of other lines from the data; nothing is computed until they are back, so no value jumps.
+- **What is known.** vis.js computes the sizes of nodes and the ends of lines while it draws. `placeValues()` does it before,
+  so the first drawing has the places already, and with the scale 1, so they do not depend on the zoom.
+- **R code.** The automatic places are not in the code. They are the same when the layout is drawn from it, because
+  `placeValues()` rounds the coordinates of the nodes to whole numbers, as the code does.
+- **Order.** `net.lavDiagRank()` of `.js_mi()`: significant results 0, lines of the model 1, not significant 2. The
+  highest rank and, within it, the line that is drawn last (the largest index) takes its place first.
+- **Which place.** `costOf()` compares the places on the line. Hidden text counts most, no matter whether another value
+  hides it or a node (`hiddenByNodes()`), because a value on a node is drawn behind it. Then follow a white border that
+  touches a text, a place outside 15% to 85% of the line, and arrowheads. If a value still loses text, `makeWay()`
+  moves up to two others that are not more important.
+- **Drawing.** vis.js draws the arrowheads after the nodes, edge by edge, and a value follows those of its own edge. Values
+  that have moved are drawn after the last edge (`late`), because dense places are full of arrowheads.
 
 ### Ends of the lines
 
@@ -1716,6 +1741,8 @@ Significance in both views uses `alpha`; `level` goes to `.mi_tooltip()` and `.p
   (`.edge_bends()`).
 - **Values** of loadings and regressions are at 0.7 of the line (`label_at`, read by
   `.js_edit_edges()`): the values of the model's loadings are all at half the height of the tree.
+- **Dashes.** No edge has the column `dashes` in R. The browser sets it, with one width and opacity, for the lines of the
+  model when they are faded, and for those without results beside the constraints.
 - **Controls** (`plot_cfa_controls.R`, entry 93). `.js_mi()` is an `onRender()` call after `.js_tabs()` and before
   `.js_svg()`; it contains `.js_mi_controls()`, which makes the radio buttons. The state has three parts: `model`
   (`"hide"`, `"fade"`, `"show"`), `added` (`"mi"`, `"epc"`, `"equal"`, `"none"`) and `weak` (`"hide"`, `"show"`,
