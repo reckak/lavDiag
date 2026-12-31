@@ -199,11 +199,6 @@ tests
 # The first set: the intercept of x3. Its expected values in the two schools if it were free
 tests$epv[[1]]
 
-# Free this intercept and test the remaining constraints
-fit2 <- lavaan::cfa(HS.model, data = lavaan::HolzingerSwineford1939, group = "school",
-                    group.equal = c("loadings", "intercepts"), group.partial = "x3 ~ 1")
-constraint_tests(fit2)
-
 # One joint test of two intercepts, and one of a loading
 constraint_tests(fit, free = list(c("x3 ~ 1", "x7 ~ 1"), "visual =~ x3"))
 
@@ -211,6 +206,12 @@ constraint_tests(fit, free = list(c("x3 ~ 1", "x7 ~ 1"), "visual =~ x3"))
 refitted <- constraint_tests(fit, free = "x3 ~ 1", refit = TRUE)
 refitted
 refitted$est_refit[[1]]
+
+\donttest{
+# Free the intercept of x3 and test the remaining constraints
+fit2 <- lavaan::cfa(HS.model, data = lavaan::HolzingerSwineford1939, group = "school",
+                    group.equal = c("loadings", "intercepts"), group.partial = "x3 ~ 1")
+constraint_tests(fit2)
 
 # Four groups (school and sex): loadings are free in one or two groups and stay equal in the others
 hs <- lavaan::HolzingerSwineford1939
@@ -228,6 +229,7 @@ by_group$epv
 fit3 <- lavaan::cfa("visual =~ x1 + a*x2 + a*x3
                      textual =~ x4 + x5 + x6", data = lavaan::HolzingerSwineford1939)
 constraint_tests(fit3)$epv
+}
 
 }
 \seealso{

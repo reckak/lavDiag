@@ -189,10 +189,10 @@ fit <- lavaan::cfa(HS.model, data = lavaan::HolzingerSwineford1939, group = "sch
                    group.equal = c("loadings", "intercepts"))
 constraint_plot(fit)
 
+\donttest{
 # Which school has the higher value, and by how much?
 constraint_plot(fit, y = "epv")
 
-\donttest{
 # The same for the refitted models, only for the loadings
 constraint_plot(fit, y = "epv", op = "=~", refit = TRUE)
 
@@ -205,9 +205,11 @@ constraint_plot(fit4, y = "epv", free = by_group)
 }
 
 \dontshow{if (requireNamespace("ggiraph", quietly = TRUE)) withAutoprint(\{ # examplesIf}
+\donttest{
 # Interactive version: names, labels and statistics in a tooltip
 constraint_plot(fit, y = "epv", interactive = TRUE,
                 labels = c(x3 = "Lozenges", x7 = "Speeded addition"))
+}
 \dontshow{\}) # examplesIf}
 }
 \seealso{

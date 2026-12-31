@@ -248,6 +248,7 @@ hopper_plot(fit, n_max = 10)
 hopper_plot(fit, reference = "robust", cutoff = 0.10, n_draws = 2000, seed = 1)
 
 \dontshow{if (requireNamespace("ggiraph", quietly = TRUE)) withAutoprint(\{ # examplesIf}
+\donttest{
 # Interactive version: names, labels and statistics in a tooltip
 items <- c(x1 = "Visual perception", x2 = "Cubes", x3 = "Lozenges",
            x4 = "Paragraph comprehension", x5 = "Sentence completion",
@@ -255,6 +256,7 @@ items <- c(x1 = "Visual perception", x2 = "Cubes", x3 = "Lozenges",
            x8 = "Speeded counting of dots",
            x9 = "Speeded discrimination straight and curved capitals")
 hopper_plot(fit, interactive = TRUE, labels = items)
+}
 \dontshow{\}) # examplesIf}
 }
 \references{

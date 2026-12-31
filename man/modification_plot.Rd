@@ -182,11 +182,12 @@ modification_plot(fit)
 # Size of the changes, with confidence intervals
 modification_plot(fit, y = "epc")
 
-# A stricter significance level; the intervals stay at 95\%
-modification_plot(fit, y = "epc", alpha = 0.01)
-
 # Cross-loadings only: the correction covers these parameters only
 modification_plot(fit, op = "=~", n_max = 10)
+
+\donttest{
+# A stricter significance level; the intervals stay at 95\%
+modification_plot(fit, y = "epc", alpha = 0.01)
 
 # Long names of variables can be shortened, here to about 4 characters
 modification_plot(fit, abbreviate = 4)
@@ -195,8 +196,10 @@ modification_plot(fit, abbreviate = 4)
 fit_mg <- lavaan::cfa(HS.model, data = lavaan::HolzingerSwineford1939,
                       estimator = "MLR", group = "school")
 modification_plot(fit_mg, n_max = 10)
+}
 
 \dontshow{if (requireNamespace("ggiraph", quietly = TRUE)) withAutoprint(\{ # examplesIf}
+\donttest{
 # Interactive version: names, labels and statistics in a tooltip
 items <- c(x1 = "Visual perception", x2 = "Cubes", x3 = "Lozenges",
            x4 = "Paragraph comprehension", x5 = "Sentence completion",
@@ -204,6 +207,7 @@ items <- c(x1 = "Visual perception", x2 = "Cubes", x3 = "Lozenges",
            x8 = "Speeded counting of dots",
            x9 = "Speeded discrimination straight and curved capitals")
 modification_plot(fit, interactive = TRUE, labels = items)
+}
 \dontshow{\}) # examplesIf}
 }
 \references{
