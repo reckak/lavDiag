@@ -2706,7 +2706,7 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
 
 ### 84. `person_fit()` warns if `"marginal"` is used with items of two categories
 
-- **Superseded by 86** (the function measures the inequality and warns for other items as well).
+- **Superseded by 87** (the function measures the inequality and warns for other items as well).
 - **Date:** 2026-12-31.
 - **Decision:** with `reference = "marginal"` the function warns if all items of the model have two categories. The warning
   says that persons with average scores are flagged much more often than those with low or high ones, and names
@@ -2728,7 +2728,7 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
   `dev/simulations/person-fit/results_parts2to4/level.csv` (`pop`, `p2_*_none`).
 - **Decided by:** the maintainer; that all items must have two categories: the implementer.
 
-### 86. `person_fit()` measures how unequally `"marginal"` treats persons
+### 87. `person_fit()` measures how unequally `"marginal"` treats persons
 
 - **Date:** 2026-12-31.
 - **Decision:** with `reference = "marginal"` the function measures for the fitted model whether persons with different factor
@@ -2983,7 +2983,7 @@ numbers.
   `results_actions_crossload/summary.csv`); with the exact test in at most .18 (`crossload_exact.csv`).
   Another ordering variable has not been studied.
 
-The fit of single persons is tested by `person_fit()` (entries 70 to 77, 79 to 84 and 86). The literature is summarized in
+The fit of single persons is tested by `person_fit()` (entries 70 to 77, 79 to 84 and 87). The literature is summarized in
 `dev/research_notes/person_fit.md`; the simulation studies are `dev/simulations/person-fit/` and
 `dev/simulations/person-fit-function/`. "Log" below is `design_checks.log`, and "part 4" is a part, of the first one. Open
 are:
