@@ -135,8 +135,8 @@ start no further processes. Measured on 2026-12-31 on runners with 4 cores, over
 examples with and without `\donttest{}`:
 
 - By default the CPU time was up to 4.0 times the elapsed time. With
-  `OPENBLAS_NUM_THREADS=1` it was 1.00 to 1.01 times the elapsed time, and the first pass
-  was faster (for example 14.2 instead of 17.0 seconds).
+  `OPENBLAS_NUM_THREADS=1` the two were equal (ratio 0.99 to 1.01), and the first pass was
+  faster (for example 14.2 instead of 17.0 seconds).
 - `lavaan::cfa()` alone, without lavDiag, had the same ratio of 4.0.
 - The list of processes, read every 0.05 seconds, never had more than one R process.
 
