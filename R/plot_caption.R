@@ -1,22 +1,21 @@
 # Text below hopper_plot(), modification_plot(), constraint_plot(), resid_qq() and item_fit_plot() ---
 #
 # ggplot2 draws a caption in one font. The theme element of this file draws the same caption with
-# an italic p before a relation sign (APA style). In the interactive versions it also draws a
+# an italic p before a relation sign and in "p-value" (APA style). In the interactive versions it also draws a
 # second column on the left, with the abbreviations of the tooltips, and wraps the lines of both
-# columns. person_fit_plot() uses the element also for other texts: labels of the persons, titles of
-# the x axis and of the legend. The labels of the plot are ordinary strings in all cases.
+# columns. person_fit_plot() and item_fit_plot() use the element also for other texts: labels of the
+# panels and persons, titles of the x axis and of the legend. The labels of the plot are ordinary strings
+# in all cases.
 
-# Italic in a caption: p before a relation sign, not at the end of a longer word
-.caption_italic <- "(?<![\\p{L}\\p{N}_.])p(?= (?:<|>|=))"
-
-# Italic in the labels and the caption of person_fit_plot(): the same, and the p of "p-value" and "p-values"
-.p_italic <- "(?<![\\p{L}\\p{N}_.])p(?= (?:<|>|=)|-values?(?![\\p{L}\\p{N}_]))"
+# Italic in captions and labels: p before a relation sign, not at the end of a longer word, and the p of
+# "p-value" and "p-values"
+.caption_italic <- "(?<![\\p{L}\\p{N}_.])p(?= (?:<|>|=)|-values?(?![\\p{L}\\p{N}_]))"
 
 # Italic in the title of an axis or legend: SD, also in the plural, whose s stays upright
 .sd_italic <- "(?<![\\p{L}\\p{N}_.])SD(?=s?(?![\\p{L}\\p{N}_]))"
 
 # Italic in the tooltips and in the list of their abbreviations: statistical symbols as words
-.symbol_italic <- "(?<![\\p{L}\\p{N}_])(?:Mdn|SE|df|p|r|z)(?![\\p{L}\\p{N}_])"
+.symbol_italic <- "(?<![\\p{L}\\p{N}_])(?:Mdn|SD|SE|df|P|p|r|z)(?![\\p{L}\\p{N}_])"
 
 #' Add the caption of a plot, with italics and the abbreviations of the tooltips
 #'
@@ -26,21 +25,20 @@
 #' @param caption Single string, or `NULL` for none.
 #' @param glossary Single string for the left column (`.tooltip_glossary()`), or `NULL` for a plot
 #'   without tooltips.
-#' @param italic Regular expression (PCRE) for the italic parts of the caption.
 #' @return `p` with a caption; unchanged if there is no text.
 #' @keywords internal
 #' @noRd
-.plot_add_caption <- function(p, caption, glossary = NULL, italic = .caption_italic) {
+.plot_add_caption <- function(p, caption, glossary = NULL) {
   if (is.null(caption) && is.null(glossary)) return(p)
   theme <- ggplot2::theme_get()
   if (!.is_plain_text(theme[["plot.caption"]])) return(p + ggplot2::labs(caption = caption))
 
   # ggplot2 draws nothing at all without a label
   p <- p + ggplot2::labs(caption = caption %||% "")
-  if (is.null(glossary)) return(p + ggplot2::theme(plot.caption = .text_element(italic)))
+  if (is.null(glossary)) return(p + ggplot2::theme(plot.caption = .text_element(.caption_italic)))
   margin <- ggplot2::calc_element("plot.margin", theme + p$theme)
   p + ggplot2::theme(
-    plot.caption          = .text_element(italic, glossary, margin[c(2L, 4L)]),
+    plot.caption          = .text_element(.caption_italic, glossary, margin[c(2L, 4L)]),
     plot.caption.position = "plot"
   )
 }

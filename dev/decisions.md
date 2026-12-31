@@ -3134,6 +3134,44 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
 - **Evidence:** `dev/simulations/person-fit-function/plot_range.log`.
 - **Decided by:** the maintainer.
 
+### 94. `person_fit_plot()`: interactive version, with a tooltip for every row or tile
+
+- **Date:** 2026-12-31.
+- **Decision:** both types have an interactive version with the arguments `interactive` and `labels`, made by ggiraph as in the
+  other plots (entries 58 and 59). The tooltip shows
+  - in `"detail"` for ordinal items: the probability of every category, the observed one in bold, and the range of 95%;
+  - in `"detail"` for continuous items: the observed and the expected answer, and the probabilities of a lower and of a
+    higher answer, *P*(lower) and *P*(higher), the smaller one in bold;
+  - in `"overview"`: the observed and the expected answer, the *SD*, and the difference in the units of the item and in SDs.
+
+  Without an answer it says "No answer" and shows what the model expects. It appears anywhere in the row of the item or on
+  the tile, which gets a dark frame. With a data frame in `labels`, the value labels of haven name the categories; the
+  labels of factors are known without it.
+- **Why:** the plot has no room for the wording of the items, and the probabilities behind the colors and curves cannot be
+  read from it.
+- **Alternatives:**
+  - plotly. Rejected as in entry 58: it leaves out the caption, and the plot would have to be written twice;
+  - "Answer" instead of "Observed", and one line in words for each of the two probabilities. The maintainer preferred the
+    shorter text;
+  - a tooltip at the point of the answer only, as in the other plots. Rejected: a missing answer has no point.
+- **Details of the implementation**, chosen by the implementer:
+  - Probabilities are percentages with one decimal, or "< 0.1%" and "> 99.9%". The numbers of a continuous item have the
+    decimals that they have in the tiles, and more if the SD would have fewer than two digits. The difference is
+    computed before rounding, so its last digit can differ from that of the rounded numbers.
+  - A label of a category is in parentheses behind the name that the x axis shows, and left out if both are the same.
+  - With curves, the row of an item begins below its line, so that the point is completely in it. The tip of a very high
+    curve is then in the row of the item above.
+  - The widget grows with the number of items and persons. In a low window it keeps a width of at least 75 pixels
+    per inch, and the page scrolls, because otherwise a questionnaire with 30 items would not be legible.
+  - `labels` with value labels only gives no warning if the model has ordinal items.
+- **Consequences:** the pattern for the italic *p* is the same in all plots now. This adds the *p* above the panels of
+  `item_fit_plot()` and that of "*p*-value" in the captions of `item_fit_plot()`, `constraint_plot()` and `plot_cfa_mi()`.
+- **Evidence:** `test-person_fit_plot.R` compares the tooltips of the finished widget with `lavaan::lavPredictY()`, the
+  normal distribution and the drawn probabilities, and their places with those of the points and tiles. In a browser, the
+  tooltips were tried on rows, tiles and numbers, in low and narrow windows and with 30 items.
+- **Decided by:** the maintainer: the content and the wording of the tooltips and the labels of the categories. The
+  details: the implementer.
+
 ## Comparison of models
 
 ### 62. `compare_fit()`: one table for several models, with checks that they are comparable

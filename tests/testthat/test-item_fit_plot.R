@@ -111,6 +111,21 @@ test_that("panels are the rows of x, also of a filtered x", {
   expect_identical(panels(item_fit_plot(res[3:1, ])), strip(res[3:1, ]))
 })
 
+test_that("p is italic above the panels and in the caption", {
+  skip_on_cran()
+  withr::local_pdf(NULL)
+  italic <- function(g) {
+    if (inherits(g, "lavdiag_text_parts")) g <- grid::makeContent(g)
+    if (inherits(g, "text")) return(if (isTRUE(g$gp$font[[1]] == 3L)) as.character(g$label))
+    unlist(lapply(if (inherits(g, "gtable")) g$grobs else g$children, italic), use.names = FALSE)
+  }
+  g     <- ggplot2::ggplotGrob(item_fit_plot(ifp_res("cont")))
+  below <- g$layout$name == "caption"
+  expect_identical(unlist(lapply(g$grobs[!below], italic)), rep("p", 3))
+  # "p = p-value of the test"
+  expect_identical(unlist(lapply(g$grobs[below], italic)), c("p", "p"))
+})
+
 test_that("groups of an item stand side by side", {
   skip_on_cran()
   res <- ifp_res("mg")

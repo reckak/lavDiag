@@ -89,6 +89,11 @@
   column per item, colored by the deviation from the expected answer; `show_observed`, `show_expected` and
   `bold_observed` choose the numbers in it. For the plot, the result of `person_fit()` keeps **the answers of all
   persons** and the estimates in the attribute `lavdiag_person_fit_model`.
+* `person_fit_plot(interactive = TRUE)` returns an HTML widget with tooltips (needs the package ggiraph). They show
+  the probability of every category with the observed one in bold or, for continuous items, the observed and the
+  expected answer and the probabilities of a lower and a higher one. In the overview they show the difference
+  between the observed and the expected answer, in the units of the item and in standard deviations. `labels` adds
+  the labels of the items and, from data imported with haven, those of the categories.
 
 ### Modification indices with p-values and power: `modification_indices()`
 

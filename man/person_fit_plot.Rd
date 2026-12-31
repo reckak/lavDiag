@@ -16,7 +16,9 @@ person_fit_plot(
   show_observed = TRUE,
   show_expected = FALSE,
   bold_observed = FALSE,
-  title = NULL
+  title = NULL,
+  interactive = FALSE,
+  labels = NULL
 )
 }
 \arguments{
@@ -53,6 +55,16 @@ next two arguments are only for \code{type = "overview"}.}
 \code{show_observed}.}
 
 \item{title}{Optional plot title.}
+
+\item{interactive}{\code{FALSE} (default) for a \code{ggplot2} object, \code{TRUE} for an HTML widget
+with tooltips, which needs the package ggiraph. See \emph{Interactive version}.}
+
+\item{labels}{Labels of the items for the tooltips: \code{NULL} (default) for none, a data frame whose columns
+have the attribute \code{"label"} (as in data imported with haven or labeled with labelled), usually the data
+of the model, or a character vector with the names of the items as names. A data frame can also have
+value labels for the categories of ordinal items, in the attribute \code{"labels"} of its columns; the
+tooltips show them, too. The labels have to be given here because lavaan does not keep them. Items without
+a label are shown by name only. Not used with \code{interactive = FALSE}.}
 }
 \value{
 A \code{ggplot2} object. The label of a person has the number of the row in the data (\code{.rid}), the
@@ -68,6 +80,8 @@ The element \code{data} of the plot has one row per person and item with the col
 type, \code{lower}, \code{upper} (limits of the range) and \code{outside}, or \code{deviation} (answer minus expected
 answer in standard deviations); the other columns serve the drawing. Ordinal answers are numbers as
 described for \code{"overview"}.
+
+With \code{interactive = TRUE}, an HTML widget of class \code{girafe}; see \emph{Interactive version}.
 }
 \description{
 Shows for persons from the result of \code{\link[=person_fit]{person_fit()}} which answers do not fit the model, and how. For
@@ -154,6 +168,32 @@ None of these patterns proves that a person was careless. They can have other re
 but honest combination of answers, or a model that does not fit a group of persons.
 }
 
+\section{Interactive version}{
+
+With \code{interactive = TRUE} the plot is an HTML widget, made with the package ggiraph. A tooltip appears
+when the mouse pointer is anywhere in the row of an item or, with \code{type = "overview"}, on a tile. It shows the
+number of the person, the item, its label (argument \code{labels}), in multi-group models the group, and
+\itemize{
+\item \code{type = "detail"}, ordinal items: the probability of every category, the answer in bold, and the range
+of the expected answers;
+\item \code{type = "detail"}, continuous items: the answer, the expected answer and the probabilities of a lower and
+of a higher answer, the smaller one in bold;
+\item \code{type = "overview"}: the answer, the expected answer with its standard deviation, and the difference
+between the two, also in standard deviations.
+}
+
+The text on the left below the plot explains the tooltips. The buttons below it zoom the plot and save it as
+a picture. The plot gets larger with more items and persons, so you may have to scroll.
+\itemize{
+\item The tooltips need HTML output: the Viewer of RStudio, a web browser or an HTML
+report. Use \code{interactive = FALSE} for static formats such as PDF and Word.
+\item The result is not a \code{ggplot2} object, so nothing can be added to it with \code{+}. Set the
+theme with \code{\link[ggplot2:theme_set]{ggplot2::theme_set()}} before the call.
+\item \code{\link[htmlwidgets:saveWidget]{htmlwidgets::saveWidget()}} saves the widget as an HTML file. A self-contained file has
+several megabytes, because ggiraph includes the fonts.
+}
+}
+
 \examples{
 model <- "visual  =~ x1 + x2 + x3
           textual =~ x4 + x5 + x6
@@ -169,6 +209,18 @@ person_fit_plot(res, persons = c(105, 1), items = c("x4", "x5", "x6"))
 # Many persons
 person_fit_plot(res, type = "overview", n = 12)
 person_fit_plot(res, type = "overview", n = 12, show_expected = TRUE, bold_observed = TRUE)
+
+\dontshow{if (requireNamespace("ggiraph", quietly = TRUE)) withAutoprint(\{ # examplesIf}
+\donttest{
+# Interactive version: labels and probabilities in a tooltip
+items <- c(x1 = "Visual perception", x2 = "Cubes", x3 = "Lozenges",
+           x4 = "Paragraph comprehension", x5 = "Sentence completion",
+           x6 = "Word meaning", x7 = "Speeded addition",
+           x8 = "Speeded counting of dots",
+           x9 = "Speeded discrimination straight and curved capitals")
+person_fit_plot(res, interactive = TRUE, labels = items)
+}
+\dontshow{\}) # examplesIf}
 }
 \seealso{
 \code{\link[=person_fit]{person_fit()}} for the test, \code{\link[=item_fit_plot]{item_fit_plot()}} for the fit of single items
