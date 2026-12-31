@@ -216,16 +216,25 @@ fp_syntax <- function(cell) {
   paste(lines, collapse = "\n")
 }
 
+# Group of the squared distance of the factor values from their mean, as in ../person-fit/: 1 to 4, borders at the
+# quantiles .5, .8 and .95 of its distribution; 0 for everybody with one factor. eta: deviations from the means.
+fp_distance_group <- function(eta, Phi) {
+  if (ncol(Phi) == 1L) return(rep(0L, nrow(eta)))
+  findInterval(rowSums((eta %*% solve(Phi)) * eta), stats::qchisq(c(0.5, 0.8, 0.95), ncol(Phi))) + 1L
+}
+
 #' One dataset of a cell
 #'
 #' @return List: `y`, data frame of the answers (NA: missing; `group`: 1 or 2, only with two groups), `trait`, the group
-#'   of factor values (1 to 6, borders -2, -1, 0, 1, 2; with two groups, standardized within the own one), `away`,
-#'   whether the person deviates from the model, `group` (1 for everybody with one group).
+#'   of factor values (1 to 6, borders -2, -1, 0, 1, 2; with two groups, standardized within the own one), `distance`,
+#'   the group of their squared distance (fp_distance_group(); all factors with items), `away`, whether the person
+#'   deviates from the model, `group` (1 for everybody with one group).
 fp_sample <- function(cell, dataset) {
   if (cell$source == "study") {
     data  <- PF$pf_sample(cell, dataset)
-    trait <- PF$pf_trait_group(data$eta, PF$pf_population(cell$model, cell$type))
-    return(list(y = as.data.frame(data$y), trait = trait, away = data$away, group = rep(1L, cell$N)))
+    par   <- PF$pf_population(cell$model, cell$type)
+    return(list(y = as.data.frame(data$y), trait = PF$pf_trait_group(data$eta, par),
+                distance = fp_distance_group(data$eta, par$Phi), away = data$away, group = rep(1L, cell$N)))
   }
   par <- fp_population(cell$model, cell$type)
   n   <- cell$N / length(par)
@@ -235,7 +244,8 @@ fp_sample <- function(cell, dataset) {
     y   <- eta %*% t(p$L) + matrix(stats::rnorm(n * nrow(p$L)), n) %*% chol(p$Theta)
     for (j in seq_along(p$tau)) y[, j] <- findInterval(y[, j], p$tau[[j]]) + 1
     trait <- drop(eta %*% p$trait) - sum(p$alpha * p$trait)
-    list(y = y, trait = findInterval(trait / sqrt(drop(p$trait %*% p$Phi %*% p$trait)), PF$PF_BORDERS) + 1L)
+    list(y = y, trait = findInterval(trait / sqrt(drop(p$trait %*% p$Phi %*% p$trait)), PF$PF_BORDERS) + 1L,
+         distance = fp_distance_group(eta - rep(p$alpha, each = n), p$Phi))
   })
   y <- do.call(rbind, lapply(parts, `[[`, "y"))
   colnames(y) <- paste0("y", seq_len(ncol(y)))
@@ -246,7 +256,8 @@ fp_sample <- function(cell, dataset) {
   group <- rep(seq_along(par), each = n)
   y     <- as.data.frame(y)
   if (length(par) > 1L) y$group <- group
-  list(y = y, trait = unlist(lapply(parts, `[[`, "trait")), away = rep(FALSE, cell$N), group = group)
+  list(y = y, trait = unlist(lapply(parts, `[[`, "trait")), distance = unlist(lapply(parts, `[[`, "distance")),
+       away = rep(FALSE, cell$N), group = group)
 }
 
 # Analysis ----------------------------------------------------------------------------
@@ -287,16 +298,17 @@ fp_fit <- function(y, cell) {
   list(fit = fit)
 }
 
-FP_SLOTS <- c("all", paste0("trait_", 1:6), paste0("missing_", 1:3), paste0("group_", 1:2))
+FP_SLOTS <- c("all", paste0("trait_", 1:6), paste0("distance_", 1:4), paste0("missing_", 1:3), paste0("group_", 1:2))
 
 #' One dataset of a cell: draw, fit, test
 #'
 #' @param cell One row of fp_cells().
 #' @param dataset Number of the dataset.
 #' @return List: `dataset`, `status` ("ok" or "not analysed"), `reason` (one of FP_REASONS), `message`, `sec` (seconds for
-#'   `data`, `fit` and every test). If it was analysed: `n` (persons, slot x status; `missing_1` to `_3`: 0, 1 to 2, 3
-#'   or more missing answers), `count` (flagged persons, slot x status x test x flag, `p05` or `p01`), `untested`
-#'   (persons without a p-value), `refit` (one row per test with fitting again) and `warnings` (test, number, first one).
+#'   `data`, `fit` and every test). If it was analysed: `n` (persons, slot x status; `distance_1` to `_4`: only with
+#'   several factors; `missing_1` to `_3`: 0, 1 to 2, 3 or more missing answers), `count` (flagged persons, slot x
+#'   status x test x flag, `p05` or `p01`), `untested` (persons without a p-value), `refit` (one row per
+#'   test with fitting again) and `warnings` (test, number, first one).
 fp_dataset <- function(cell, dataset) {
   out <- list(dataset = as.integer(dataset), status = "not analysed", reason = NA_character_, message = NA_character_)
   sec <- c(data = system.time(data <- fp_sample(cell, dataset))[["elapsed"]])
@@ -307,7 +319,8 @@ fp_dataset <- function(cell, dataset) {
   status <- c("follows", "deviates")
   answers <- data$y[grep("^y", names(data$y))]
   gaps    <- findInterval(rowSums(is.na(answers)), c(1, 3)) + 1L
-  member  <- cbind(1, outer(data$trait, 1:6, "=="), outer(gaps, 1:3, "==") & cell$missing != "none",
+  member  <- cbind(1, outer(data$trait, 1:6, "=="), outer(data$distance, 1:4, "=="),
+                   outer(gaps, 1:3, "==") & cell$missing != "none",
                    outer(data$group, 1:2, "==") & max(data$group) > 1L)
   member  <- cbind(member * !data$away, member * data$away)
   shape   <- function(x, ...) array(as.integer(x), lengths(list(...)), list(...))

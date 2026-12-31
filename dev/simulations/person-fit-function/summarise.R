@@ -11,12 +11,16 @@
 #
 # Writes to <SIM_OUT>:
 #   level.csv      cells without deviating persons, one row per cell and test: `rate`, by group of true factor values
-#                  (trait_1 to trait_6, borders -2, -1, 0, 1, 2), of missing answers (missing_1 to _3: 0, 1 to 2, 3 or
-#                  more) and by group of the model (group_1, group_2), each with its standard error; `rate_01`, p <= .01;
-#                  `kept`: the overall rate is between .04 and .06 and those of trait_2 to trait_5 between .025 and .075;
-#                  `near_limit`: the decision could be another one if a rate changed by two standard errors
+#                  (trait_1 to trait_6, borders -2, -1, 0, 1, 2), with several factors by group of the squared distance of
+#                  the factor values from their mean (distance_1 to _4, borders at the quantiles .5, .8, .95), of missing
+#                  answers (missing_1 to _3: 0, 1 to 2, 3 or more) and by group of the model (group_1, group_2), each with
+#                  its standard error; `rate_01`, p <= .01; `kept`, the rule of ../person-fit/: the overall rate is between
+#                  .04 and .06 and those of the inner groups, trait_2 to trait_5 and, with several factors, distance_1 to
+#                  distance_3, between .025 and .075; `near_limit`: the decision could be another one if a rate changed by
+#                  two standard errors
 #   power.csv      cells with deviating persons, one row per cell and test: `found` and `wrong`, the shares of the deviating
-#                  and of the other persons that are flagged, also with p <= .01 and by group of true factor values
+#                  and of the other persons that are flagged, also with p <= .01, by group of true factor values and by
+#                  group of their squared distance
 #   refit.csv      tests with fitting again: rounds, persons left out, share changed in the last round
 #   comparison.csv cells with the data of ../person-fit/: the same rates there and here, and their difference
 #   cells.csv      one row per cell: datasets, lost ones by reason, persons that could not be tested, versions, mean
@@ -79,21 +83,28 @@ each_test <- function(keep, fun) {
 level <- each_test(function(x) x$cell$share == 0, function(x, test) {
   all    <- rate(x, "all", "follows", test)
   groups <- with_se(x, FP_SLOTS[-1L], "follows", test)
-  inner  <- groups[paste0("trait_", 2:5)]
-  se     <- groups[paste0("trait_", 2:5, "_se")]
-  margin <- c(all[1L] - 0.04, 0.06 - all[1L], inner - 0.025, 0.075 - inner)
+  slots  <- c(paste0("trait_", 2:5), if (!is.na(groups[["distance_1"]])) paste0("distance_", 1:3))
+  inner  <- groups[slots]
+  se     <- groups[paste0(slots, "_se")]
+  # Distance of every rate from the closer limit, negative outside. A level that is not kept is near a limit only if all
+  # rates outside are, as in ../person-fit/
+  margin <- c(min(all[1L] - 0.04, 0.06 - all[1L]), pmin(inner - 0.025, 0.075 - inner))
+  near   <- abs(margin) < 2 * c(all[2L], se)
+  good   <- margin >= 0
   c(rate = all[1L], rate_se = all[2L], groups, rate_01 = rate(x, "all", "follows", test, "p01")[1L],
-    kept = as.numeric(all(margin >= 0)),
-    near_limit = as.numeric(any(abs(margin) < 2 * c(all[2L], all[2L], se, se), na.rm = TRUE)))
+    kept = as.numeric(all(good)), near_limit = as.numeric(if (all(good)) any(near) else all(near[!good])))
 })
 if (!is.null(level)) level[c("kept", "near_limit")] <- lapply(level[c("kept", "near_limit")], as.logical)
 
-traits <- paste0("trait_", 1:6)
+traits    <- paste0("trait_", 1:6)
+distances <- paste0("distance_", 1:4)
 power <- each_test(function(x) x$cell$share > 0, function(x, test) {
   c(with_se(x, "all", "deviates", test, "found"), with_se(x, "all", "follows", test, "wrong"),
     found_01 = rate(x, "all", "deviates", test, "p01")[1L], wrong_01 = rate(x, "all", "follows", test, "p01")[1L],
     with_se(x, traits, "deviates", test, paste0("found_", traits)),
     with_se(x, traits, "follows", test, paste0("wrong_", traits)),
+    with_se(x, distances, "deviates", test, paste0("found_", distances)),
+    with_se(x, distances, "follows", test, paste0("wrong_", distances)),
     with_se(x, paste0("missing_", 1:3), "deviates", test, paste0("found_missing_", 1:3)),
     with_se(x, paste0("missing_", 1:3), "follows", test, paste0("wrong_missing_", 1:3)))
 })
@@ -132,7 +143,8 @@ comparison <- do.call(rbind, lapply(Filter(function(x) !is.na(x$cell$study) && l
     }
     was <- pick(old_level)
     out <- one("follows", rate(x, "all", "follows", test), was$rate, was$se)
-    out <- rbind(out, do.call(rbind, lapply(traits, function(s) one(paste0("follows_", s), rate(x, s, "follows", test), was[[s]]))))
+    slots <- c(traits, if (!is.na(was$distance_1)) distances)
+    out <- rbind(out, do.call(rbind, lapply(slots, function(s) one(paste0("follows_", s), rate(x, s, "follows", test), was[[s]]))))
     if (x$cell$share > 0) {
       was <- pick(old_power)
       out <- rbind(out, one("found", rate(x, "all", "deviates", test), was$power, was$se))
@@ -173,10 +185,11 @@ show <- function(title, x, columns = names(x)) if (!is.null(x)) {
   print(x[columns], row.names = FALSE, digits = 3)
 }
 show("Persons who follow the model:", level, c("cell", "test", "datasets", "rate", "rate_se", traits, "rate_01", "kept", "near_limit"))
+show("By squared distance of the factor values:", level[!is.na(level$distance_1), ], c("cell", "test", distances))
 show("By missing answers and group:", level[rowSums(!is.na(level[c("missing_1", "group_1")])) > 0, ],
      c("cell", "test", paste0("missing_", 1:3), "group_1", "group_2"))
 show("Cells with deviating persons:", power, c("cell", "test", "datasets", "found", "found_se", "wrong", "wrong_se", "found_01", "wrong_01"))
 show("Fitting again:", refit)
-show("Compared with ../person-fit/:", comparison[!grepl("trait_[16]", comparison$measure), ],
+show("Compared with ../person-fit/:", comparison[!grepl("trait_[16]|distance_4", comparison$measure), ],
      c("cell", "test", "measure", "here", "here_se", "there", "there_se", "difference"))
 show("Cells:", overview, c("cell", "planned", "analysed", gsub(" ", "_", FP_REASONS), "sec_fit", "sec_total", "warned"))
