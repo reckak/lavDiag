@@ -1377,6 +1377,9 @@ in the diagram" below.
    that lavaan leaves out with `se = "none"`, as `NA`, so the rest of the code can rely on them. Arrows
    go from `from` to `to`, so `from` is the left side of `=~` and `~~` but the right side of `~` (the
    predictor) and of `<~` (the indicator of a composite).
+   The width and opacity come from the square of the displayed estimate, on one scale for all lines and
+   groups (`.rescale()`). `scale_lines` replaces them by constants afterwards, so one kind of lines does not
+   change the others.
 2. The default of `layout` is `"tree"`. If the user does not give it and the model has no latent
    variables, `plot_cfa()` uses `"auto"`. `.compute_layout()` (`compute_xy.R`) returns one table for all panels, computed from the edges of
    all groups (`.union_edges()`; the same as those of the first group if the groups have the same
@@ -1419,6 +1422,25 @@ in the diagram" below.
      width. They are added after `.rescale()`.
    - Attached nodes have ids that no variable has (`.part_ids()`) and the column `attached_to` with the
      name of their variable.
+
+   With `stars` or `ci`, `.extend_values()` then adds them to `label` of the edges of the selected operators.
+   `.check_ops()` turns both arguments into operators, and `.shown_extras()` decides for each estimate; the text
+   below the diagram and the room for loops and intercepts (`.has_wide_parts()`) follow it.
+   `.has_inference()` says which estimates have a test and an interval; a fixed parameter has neither (its
+   standard error is 0 or missing). The interval is a second line of the value, which has consequences:
+   - `.place_parts(wide = TRUE)` puts the values of intercepts further out, because the values of a loop and an
+     intercept do not fit beside each other.
+   - The column `font.strokeWidth` makes the white border of the text smaller, which would cover the line above.
+   - The value of a loop moves out until neither its variable nor the arrowheads hide it
+     (`drawLoopValue()` in `.js_edit_edges()`), and `.js_fit_arcs()` leaves more room.
+
+   `value_size` adds the column `font.size` to all edges, only if it is not 14, the size of vis.js. The border of
+   the text, the places of `.place_parts()`, the values of loops and the room in `.js_fit_arcs()` follow it. The
+   distances between the variables do not. vis.js draws text paler below 5 pixels on the screen and not at all
+   below 4 (`scaling.label.drawThreshold`).
+
+   `.extras_caption()` is the text below the diagram: `.js_caption()` shows it, an `onRender()` call after the
+   tabs that exists only with such a text. In `plot_cfa_mi()` it is part of the caption of the indices.
 6. `.vis_network()` draws one panel.
    - vis.js sizes a circle by its label. The latent variables have the column `widthConstraint.minimum`
      instead, so that all have the diameter `.factor_diameter`, which `.place_parts()` and
@@ -1460,6 +1482,13 @@ in the diagram" below.
        height, moved along the line by `skew`. It replaces `_getViaCoordinates()` of the `edgeType` of
        every edge, also without edits. vis.js makes a new `edgeType` when a straight line becomes a
        curve, so this is repeated before every drawing. `.edge_points()` has the same formula in R.
+     - Curvature and skew have no limits. `heightOf()` and `.bend_height()` give the height of the control point
+       as a share of the distance, `bendFor()` and `.bend_for()` are the inverse: from -1 to 1 the formula of
+       vis.js, beyond it the curvature itself. Curves with a curvature above 1 or a skew above 0.5 are
+       "strong" (`net.lavDiagIsStrong()`). They can cross their own variable, so `correctArrow()` searches
+       the border from the end of the curve and measures the arrowhead along the curve, and
+       `.js_fit_arcs()` includes the whole curve, not only its middle. All other curves are drawn and fitted
+       exactly as before these limits were removed.
      - Loops get their angle from the table `.loop_angles()`, which is only in widgets with loops,
        because `.loop_angle()` cannot be called in the browser.
    - `.js_edit_nodes()` (`plot_cfa_nodes.R`), a third `onRender()` call, draws the frame of the drawing

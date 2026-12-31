@@ -3,14 +3,16 @@
 #' @param edges Data frame with at least: from, to; optional: arrows,width,label,title,...
 #' @param main  Character title shown above the network, as plain text.
 #' @param fit_arcs Fit the view to arcs, loops and hidden nodes too? By default with the columns
-#'   of .set_curvature() and .add_parts().
+#'   of .set_curvature() and .add_parts(), and with values of two lines or of another size, which can
+#'   be wider than the variables.
 #' @param edits Edits of the edges from `.edits_data()`, or `NULL`.
 #' @return htmlwidget (visNetwork)
 #' @noRd
 #' @keywords internal
 .vis_network <- function(nodes, edges, main,
-                         fit_arcs = any(c("smooth.roundness", "selfReference.size") %in%
-                                          names(edges)) || !is.null(edits),
+                         fit_arcs = any(c("smooth.roundness", "selfReference.size", "font.size") %in%
+                                          names(edges)) || !is.null(edits) ||
+                           any(grepl("\n", edges$label, fixed = TRUE)),
                          edits = NULL) {
   has_xy <- all(c("x","y") %in% names(nodes)) &&
     all(is.finite(nodes$x)) && all(is.finite(nodes$y))

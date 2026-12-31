@@ -124,8 +124,8 @@
 #'   `"fdr"` (the same as `"BH"`) or `"none"`. The section "Significance" says which tests are corrected
 #'   together.
 #' @param level Number between 0 and 1. `1 - level` is the significance level of the opaque lines, and
-#'   `level` is the confidence level of the EPC in the tooltips of the added lines. The confidence
-#'   intervals in the tooltips of the model stay at 95%.
+#'   `level` is the confidence level of all intervals: those of the EPC in the tooltips of the added lines,
+#'   and those of the estimates of the model, in the tooltips and, with `ci = TRUE`, on the lines.
 #' @param delta The smallest misspecification that matters, as a standardized parameter. It is only
 #'   used for the power and the decision in the tooltips. Either a vector with operators as names or
 #'   one number without a name for all operators.
@@ -133,8 +133,10 @@
 #'   tests, which can take long, for example with the estimator `"PML"`. For a model without equality
 #'   constraints the argument has no effect.
 #' @param ... Arguments of [plot_cfa()], with their names: `standardized`, `include_r2`, `layout`,
-#'   `direction`, `curvature`, `variances`, `covariances`, `intercepts`, `groups`, `colors` and
-#'   `export`. They have the same defaults and the same meaning as there. `curvature` also applies to the
+#'   `direction`, `curvature`, `variances`, `covariances`, `intercepts`, `groups`, `colors`, `export`,
+#'   `scale_lines`, `stars`, `star_levels`, `ci` and `value_size`. They have the same defaults and the
+#'   same meaning as there. `scale_lines`, `stars` and `ci` (also with operators, e.g. `ci = "=~"`) apply only
+#'   to the lines of the model, `value_size` to the values of all lines in every view. `curvature` also applies to the
 #'   covariances among the added lines. `covariances = FALSE` leaves out only those of the model; use
 #'   `op` to choose the added lines.
 #'
@@ -203,7 +205,7 @@ plot_cfa_mi <- function(fit, y = c("mi", "epc"), op = NULL, p_adjust = "holm", l
   p_adjust <- match.arg(p_adjust, stats::p.adjust.methods)
   constraints <- if (constraints) .mi_constraints(fit, op, p_adjust, level)
   if (is.null(constraints)) .mi_check_rows(tab, op)
-  .plot_cfa(fit, ..., mi = .mi_layer(tab, y, op, p_adjust, level, constraints))
+  .plot_cfa(fit, ..., level = level, mi = .mi_layer(tab, y, op, p_adjust, level, constraints))
 }
 
 #' Check the names of the arguments that plot_cfa_mi() passes on
@@ -214,7 +216,7 @@ plot_cfa_mi <- function(fit, y = c("mi", "epc"), op = NULL, p_adjust = "holm", l
 #' @noRd
 .mi_check_dots <- function(names, n) {
   if (n == 0L) return(invisible(NULL))
-  known <- setdiff(names(formals(plot_cfa)), "fit")
+  known <- setdiff(names(formals(plot_cfa)), c("fit", "level"))
   if (is.null(names) || !all(nzchar(names))) {
     rlang::abort("The arguments in `...` must have names, those of the arguments of plot_cfa().")
   }

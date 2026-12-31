@@ -143,6 +143,24 @@ test_that("the nodes and the lines of the model are those of plot_cfa()", {
   expect_false("~~" %in% pm_edges(with, "model")$op)
 })
 
+test_that("stars, intervals and their level are those of plot_cfa(), only for the model", {
+  skip_on_cran()
+  mi <- pm_plot("equal", ci = TRUE, stars = TRUE, level = 0.9, scale_lines = "none")[[1]]
+  e  <- pm_edges(mi, "model")
+  ref <- as.data.frame(plot_cfa(pm_fit("equal"), ci = TRUE, stars = TRUE, level = 0.9,
+                                scale_lines = "none")[[1]]$x$edges)
+  expect_identical(e[c("label", "title", "width")], ref[!ref$hidden, c("label", "title", "width")],
+                   ignore_attr = TRUE)
+  # The added lines and the view of the constraints have neither
+  plain <- pm_edges(pm_plot("equal", level = 0.9)[[1]])
+  expect_identical(pm_edges(mi)[names(plain)], plain)
+  expect_no_match(stats::na.omit(e$ct_label), "[*[]")
+  expect_match(pm_data(mi)$caption, "<br>Values of the model: \\* .* 90% confidence interval$")
+  expect_no_match(pm_data(mi)$constraints$caption, "Brackets")
+  # The size of the values is that of all lines
+  expect_identical(unique(as.data.frame(pm_plot("cfa", value_size = 18)[[1]]$x$edges)$font.size), 18)
+})
+
 test_that("several lines between the same variables do not coincide", {
   middle <- function(e, n) {
     p <- .edge_points(e, n[e$from, c("x", "y")], n[e$to, c("x", "y")])
@@ -167,6 +185,10 @@ test_that("several lines between the same variables do not coincide", {
     # The model keeps its lines
     expect_identical(e$smooth.roundness[e$layer == "model" & e$op == "=~"], rep(0, 6))
   }
+  # With a curvature above 1, the next line is further out
+  e <- data.frame(from = "a", to = "b", op = c("~", "~~"))
+  model <- data.frame(from = "a", to = "b", bend = 2)
+  expect_equal(.mi_bends(e, c(0, 2), c(TRUE, TRUE), model), c(0, 2.2))
 })
 
 test_that("lines avoid the curves that vis.js draws in the other layouts", {

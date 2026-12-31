@@ -38,6 +38,11 @@
 #' first, then the nodes, then the arrowheads, which would cover the values of very short lines. Here
 #' the value follows the arrowheads of its edge, unless it would cover a node.
 #'
+#' Curvature and skew have no limits. A strong curve (`net.lavDiagIsStrong()`) can start backwards and cross
+#' its own variable, or be many times longer than the straight line. The search of vis.js for its border and
+#' the direction of its arrowhead are then wrong, and `correctArrow()` repeats them. All other curves are
+#' left as vis.js draws them.
+#'
 #' `net.lavDiagEdits` keeps the edits by variables and operator, not by the id of the edge, because
 #' the tabs of the groups replace the edges. The lines of the modification indices (`.js_mi()`) have
 #' keys of their own, because a fixed parameter can have a line of the model and one of its index.
@@ -89,16 +94,31 @@
       }
       return out;
     };
-    // Curvature from -1 to 1, positive for 'curvedCW'
+    // Curvature, positive for 'curvedCW'
     // Curves of vis.js lean to one of the variables, because the position of their control point is
     // measured from the start of the line. Here it is above the middle, or moved from there by
     // `skew`: -0.5 is above the start of the line and 0.5 above its end. The height is that of vis.js,
-    // as a share of the distance between the variables. See also .edge_points()
-    function heightOf(bend) { return (0.5 + Math.abs(bend) / 2) * Math.sin(bend * Math.PI / 2); }
+    // as a share of the distance between the variables, and the curvature itself beyond 1, where that
+    // formula ends. See also .bend_height() and .edge_points()
+    function heightOf(bend) {
+      if (Math.abs(bend) > 1) return bend;
+      return (0.5 + Math.abs(bend) / 2) * Math.sin(bend * Math.PI / 2);
+    }
     net.lavDiagVia = function(from, to, smooth) {
       var dx = to.x - from.x, dy = to.y - from.y, along = 0.5 + (smooth.skew || 0),
           height = heightOf(smooth.type === 'curvedCCW' ? -smooth.roundness : smooth.roundness);
       return {x: from.x + along * dx + height * dy, y: from.y + along * dy - height * dx};
+    };
+    // Curves that are bent or lean so much that they can start backwards, through their own variable
+    net.lavDiagIsStrong = function(smooth) {
+      return /^curvedC?CW$/.test(smooth.type) &&
+        (smooth.roundness > 1 || Math.abs(smooth.skew || 0) > 0.5);
+    };
+    // Form of an edge as it is drawn. vis.js does not know `skew`
+    net.lavDiagSmooth = function(edge) {
+      var smooth = edge.edgeType.options.smooth, edit = edits[edge.lavDiagKey];
+      return {type: smooth.type, roundness: smooth.enabled ? smooth.roundness : 0,
+              skew: smooth.enabled && edit ? edit.skew : 0};
     };
     function useVia(edge) {
       var type = edge.edgeType, original = type._getViaCoordinates, arrow = type.getArrowData;
@@ -107,16 +127,48 @@
       type.lavDiagTips = {};
       type.getArrowData = function(ctx, position) {
         var out = arrow.apply(type, arguments);
+        if (position !== 'middle' && net.lavDiagIsStrong(net.lavDiagSmooth(edge))) {
+          correctArrow(edge, position, out);
+        }
         type.lavDiagTips[position] = out.point;
         return out;
       };
       if (!original) return;
       type._getViaCoordinates = function() {
-        var smooth = type.options.smooth, edit = edits[edge.lavDiagKey];
+        var smooth = type.options.smooth;
         if (smooth.type !== 'curvedCW' && smooth.type !== 'curvedCCW') return original.call(type);
-        return net.lavDiagVia(edge.from, edge.to, {type: smooth.type, roundness: smooth.roundness,
-                                                   skew: edit && edit.skew});
+        return net.lavDiagVia(edge.from, edge.to, net.lavDiagSmooth(edge));
       };
+    }
+    // vis.js searches the border of a variable by bisection over the whole curve, and takes the length of
+    // an arrowhead as a share of the straight line. Both fail for a curve that crosses its variable more
+    // than once or is much longer than the straight line. This is the crossing next to the end of the curve
+    function correctArrow(edge, position, arrow) {
+      var type = edge.edgeType, end = position === 'from' ? 0 : 1, other = 1 - end,
+          tip = leave(type, end, other, function(p) { return isInside(edge[position], p); }), p, base;
+      if (tip === null) return;
+      p = type.getPoint(tip);
+      base = leave(type, tip, other, function(q) { return Math.hypot(q.x - p.x, q.y - p.y) < arrow.length; });
+      if (base === null) return;
+      base = type.getPoint(base);
+      arrow.point = p;
+      arrow.angle = Math.atan2(p.y - base.y, p.x - base.x);
+      arrow.core = {x: p.x - 0.9 * arrow.length * Math.cos(arrow.angle),
+                    y: p.y - 0.9 * arrow.length * Math.sin(arrow.angle)};
+    }
+    // First position in getPoint(), on the way from `start` to `end`, where a condition is not true any more
+    function leave(type, start, end, isTrue) {
+      var steps = 200, inside = start, outside = null, i, t;
+      for (i = 1; i <= steps && outside === null; i++) {
+        t = start + (end - start) * i / steps;
+        if (isTrue(type.getPoint(t))) inside = t; else outside = t;
+      }
+      if (outside === null) return null;
+      for (i = 0; i < 20; i++) {
+        t = (inside + outside) / 2;
+        if (isTrue(type.getPoint(t))) inside = t; else outside = t;
+      }
+      return outside;
     }
     function smoothOf(bend) {
       return {enabled: bend !== 0, type: bend < 0 ? 'curvedCCW' : 'curvedCW',
@@ -159,6 +211,10 @@
       function borderAt(node, end) {
         var hidden = end, shown = 0.5;
         if (!isInside(node, type.getPoint(end))) return end;
+        if (net.lavDiagIsStrong(net.lavDiagSmooth(edge))) {
+          shown = leave(type, end, 1 - end, function(p) { return isInside(node, p); });
+          return shown === null ? end : shown;
+        }
         for (var i = 0; i < 20; i++) {
           var t = (hidden + shown) / 2;
           if (isInside(node, type.getPoint(t))) hidden = t; else shown = t;
@@ -188,15 +244,33 @@
       return (a + near.t * (line.lengths[near.index + 1] - a)) / (line.total || 1);
     }
 
-    // Would the value of an edge with its middle at a point cover a part of a node?
+    // Would the value of an edge with its middle at a point be closer to a node than `space`?
+    function covers(edge, p, node, space) {
+      var size = edge.labelModule.getSize(),
+          dx = Math.max(Math.abs(p.x - node.x) - size.width / 2 - space, 0),
+          dy = Math.max(Math.abs(p.y - node.y) - size.height / 2 - space, 0);
+      if (node.options.shape === 'circle') return Math.hypot(dx, dy) < node.shape.radius;
+      return dx < node.shape.width / 2 && dy < node.shape.height / 2;
+    }
     function isOnNode(edge, p) {
-      var size = edge.labelModule.getSize(), w = size.width / 2, h = size.height / 2;
-      return net.body.nodeIndices.some(function(id) {
-        var node = net.body.nodes[id], dx = Math.max(Math.abs(p.x - node.x) - w, 0),
-            dy = Math.max(Math.abs(p.y - node.y) - h, 0);
-        if (node.options.shape === 'circle') return Math.hypot(dx, dy) < node.shape.radius;
-        return dx < node.shape.width / 2 && dy < node.shape.height / 2;
-      });
+      return net.body.nodeIndices.some(function(id) { return covers(edge, p, net.body.nodes[id], 0); });
+    }
+    // The value of a loop is at its outer end. One with an interval or a large font moves further out, where
+    // neither the variable nor the arrowheads hide it
+    function drawLoopValue(edge, drawLabel, values) {
+      var angle = edge.options.selfReference.angle, pointOnCircle = edge._pointOnCircle;
+      edge._pointOnCircle = function() {
+        var p = pointOnCircle.apply(edge, arguments);
+        for (var i = 0; i < 100 && covers(edge, p, edge.from, 18); i++) {
+          p = {x: p.x + 2 * Math.cos(angle), y: p.y - 2 * Math.sin(angle)};
+        }
+        return p;
+      };
+      try {
+        drawLabel.apply(edge, values);
+      } finally {
+        delete edge._pointOnCircle;
+      }
     }
 
     // Position of the value: 0 = start of the visible line, 1 = end. The default is the middle, or
@@ -205,7 +279,7 @@
       var edit = edits[edge.lavDiagKey];
       return edit && edit.label !== undefined ? edit.label : edge.lavDiagLabelAt;
     }
-    net.on('beforeDrawing', function() {
+    function prepare() {
       Object.values(net.body.edges).forEach(function(edge) {
         useVia(edge);
         if (edge.lavDiagKey) return;
@@ -215,7 +289,12 @@
         edge.lavDiagKey = keyOf(item);
         edge.lavDiagLabelAt = item.label_at || 0.5;
         edge.drawLabel = function() {
-          if (isLoop(edge)) return drawLabel.apply(edge, arguments);
+          if (isLoop(edge)) {
+            if (edge.labelModule.lineCount > 1 || edge.options.font.size > 14) {
+              return drawLoopValue(edge, drawLabel, arguments);
+            }
+            return drawLabel.apply(edge, arguments);
+          }
           var place = pointAt(visibleOf(edge), labelAt(edge));
           if (isOnNode(edge, place)) drawValue(arguments, place); else waiting = arguments;
         };
@@ -234,7 +313,16 @@
           }
         }
       });
-    });
+    }
+    net.on('beforeDrawing', prepare);
+    // The update with the edits above has drawn the diagram and fitted the view already, but to the
+    // curves of vis.js. Only strong ones differ so much from them that they would be cut off
+    if (start.edits && Object.values(net.body.edges).some(function(edge) {
+      return net.lavDiagIsStrong(edge.options.smooth);
+    })) {
+      prepare();
+      setTimeout(function() { net.fit(); }, 0);
+    }
 
     // Points on the line as it is drawn, and the position closest to a point
     function pointsOf(edge, steps) {
@@ -283,6 +371,7 @@
     }
     // Curvature for this height of the control point
     function bendFor(height) {
+      if (Math.abs(height) > 1) return round(height);
       var low = -1, high = 1;
       for (var i = 0; i < 20; i++) {
         var bend = (low + high) / 2;
@@ -433,7 +522,7 @@
         // Across the line: its curvature. Along the line: its skew, with a stop at the symmetric curve.
         var via = relative(edge, viaFor(edge, drag.at, {x: point.x + drag.dx, y: point.y + drag.dy})),
             size = Math.hypot(edge.to.x - edge.from.x, edge.to.y - edge.from.y) || 1,
-            share = 2 * drag.at * (1 - drag.at), skew = clamp(via.along + drag.skew, -0.5, 0.5),
+            share = 2 * drag.at * (1 - drag.at), skew = via.along + drag.skew,
             bend = Math.abs(via.side) * share < near ? 0 : bendFor(via.side / size);
         if (bend === 0 || Math.abs(skew) * size * share < 2 * near) skew = 0;
         change(edge, {smooth: smoothOf(bend), skew: round(skew)});
