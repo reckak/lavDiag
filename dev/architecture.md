@@ -80,6 +80,20 @@ fitted lavaan model (fit)
 |           +-- .item_fit_plot_panel()    points, .global_envelope() or quantiles of one panel
 |           +-- .item_fit_plot_strip(), .item_fit_plot_band(), .item_fit_plot_caption()
 |
++-- person_fit(fit) ............................ distance and p-value per person; one row each
+|     |                                          (person_fit_distance.R, person_fit_helpers.R; see
+|     |                                          "Fit of single persons")
+|     +-- .item_fit_check_model(), .item_fit_data(), .item_fit_params() (in .person_fit_params())
+|     +-- .person_fit_check_values() continuous indicators with few values: warning
+|     +-- .person_fit_test()         all persons with given estimates
+|     |     +-- .item_fit_simulate()       simulated persons, with the missing answers of observed ones
+|     |     +-- .person_fit_distance()     observed and simulated persons in one matrix; chunks (furrr):
+|     |     |                              .person_fit_chunk(), .person_fit_mode()
+|     |     +-- .person_fit_standardize()  "conditional" only: two mgcv models of the scores
+|     |     +-- .person_fit_p()
+|     +-- .person_fit_repeat()       refit = TRUE: .item_fit_try() without the flagged persons, test again
+|     +-- .person_fit_workers()      plan = "auto"; .p_adjust_by_group()
+|
 +-- resid_cor(fit) ............................. lavaan::lavResiduals() as a tidy table
 |     |                                          (.resid_cor_table()), without its summary;
 |     |                                          `type` checked by .resid_type(), also in
@@ -189,6 +203,7 @@ Two patterns recur everywhere:
 | `item_data()` | `item_data.R` | `item_data_fit.R`, `item_data_helpers.R`, `.set_future_plan()` | list of class `lavdiag_item_data`: `original_data`, `metrics`, `new_data`; attribute `lavdiag_item_meta` | `test-item_data.R`, `test-ordinal_codes.R` |
 | `item_plot()` | `item_plot.R` | | ggplot | `test-item_plot.R` |
 | `item_fit()` | `item_fit.R` | `item_fit_helpers.R`, `plausible_values_helpers.R`, `.ordinal_predict()`, `.set_future_plan()`, `.p_adjust_by_group()` | tibble; attributes `lavdiag_item_fit_meta`, `lavdiag_item_fit_bins` | `test-item_fit.R` |
+| `person_fit()` | `person_fit.R` | `person_fit_distance.R`, `person_fit_helpers.R`, `item_fit_helpers.R` (checks, data, parameters, simulation, refit), `.set_future_plan()`, `.p_adjust_by_group()` | tibble; attribute `lavdiag_person_fit_meta` | `test-person_fit.R` |
 | `item_fit_plot()` | `item_fit_plot.R` | `item_fit_plot_helpers.R`, `.item_fit_curve()`, `.item_fit_unit()`, `.global_envelope()`, `.plot_add_caption()`, `.fnum()`, `.tooltip_p()`, `.p_adjust_name()`, `.mi_check_share()` | ggplot | `test-item_fit_plot.R` |
 | `resid_cor()` | `resid_cor.R` | `.resid_type()`, `.resid_cor_table()`, `.resid_cor_p_values()` | tibble | `test-resid_cor.R` |
 | `modification_indices()` | `modification_indices.R` | `.mi_epc_se()`, `.mi_power()`, `.mi_decision()`, `.score_not_chisq()`, `.warn_score_not_chisq()`, `.p_adjust_by_group()`, `.mi_check_*()` | tibble | `test-modification_indices.R` |
@@ -216,10 +231,13 @@ Shared internal helpers:
   `.n_local_workers()` (number of local workers),
   `.is_sequential_plan()`, `.inner_plan()` (see Parallelism).
 - `.p_adjust_by_group()` (`p_adjust_by_group.R`): `stats::p.adjust()` within each group,
-  for `resid_cor()`, `modification_indices()` and `item_fit()`.
+  for `resid_cor()`, `modification_indices()`, `item_fit()` and `person_fit()`.
 - `.pv_check_model()`, `.pv_group_params()` and `.pv_group_draws()`
   (`plausible_values_helpers.R`): checks, parameters and sampler of `plausible_values()`, also
-  used by `item_fit()`.
+  used by `item_fit()`; `person_fit()` uses the first two.
+- `.item_fit_check_model()`, `.item_fit_data()`, `.item_fit_params()`, `.item_fit_simulate()`,
+  `.item_fit_refit_spec()`, `.item_fit_check_refit()` and `.item_fit_try()` (`item_fit_helpers.R`) serve
+  `item_fit()` and `person_fit()`. The argument `fun` names the function in the messages.
 - `plot_helpers.R`, for `hopper_plot()`, `modification_plot()` and `constraint_plot()`, in part also for
   `plot_cfa_mi()` (`.sign_colours`, `.plot_significant()`, `.plot_points_caption()`): `.plot_ranked()`
   (points ordered by size, with scales, legends, zero on the y axis and panels), `.plot_ranked_line()`,
@@ -322,7 +340,8 @@ CIs, ...) or `"by_item"` (each item's block together).
 
 The columns of `resid_cor()`, `resid_reference()`, `modification_indices()` and `constraint_tests()`
 are in snake_case without dots. `item_fit()` has the anchor columns `.gid` and `.group`, then `item`, `n`, `n_bins`,
-`rmsd`, `q1`, `p_value` and `p_adjusted`. `parameter_estimates()` keeps names in the style of lavaan (`ci.lower`, `ci.upper`,
+`rmsd`, `q1`, `p_value` and `p_adjusted`. `person_fit()` has `.rid`, `.gid` and `.group`, then `n_items`, `d2`, `df`,
+`p_value`, `p_adjusted` and, with `refit = TRUE`, `removed`. `parameter_estimates()` keeps names in the style of lavaan (`ci.lower`, `ci.upper`,
 `pvalue`).
 
 ## Return structures and attributes
@@ -398,6 +417,12 @@ are in snake_case without dots. `item_fit()` has the anchor columns `.gid` and `
   and bin) and `simulated` (array `n_sim` x `n_bins` x units; `NA` for empty bins). The units are the rows of
   the table, named by `.item_fit_unit()`, e.g. `"1:x4"`. Selecting rows with `[` or `dplyr::filter()` keeps
   both attributes unchanged, so readers must match by `.gid` and `item`, never by position.
+
+- `person_fit()` returns a plain tibble in the order of the rows of the data (`.rid`), also with several
+  groups, unlike `factor_scores()`, which has one group after another. The attribute
+  `lavdiag_person_fit_meta` is a list with `reference` (`"chi-square"`, `"conditional"`, `"marginal"`),
+  `n_sim` (`NA` for chi-square), `p_adjust`, `seed` (the argument) and `rounds` (tibble `round`, `removed`,
+  `changed`, one row for every time the model was fitted again).
 
 ## Ordinal indicators
 
@@ -809,6 +834,42 @@ replicates), 152 for 12 such items (240 replicates, one measurement), and 13 and
 9 continuous items (N = 301, 180 replicates). They were measured with one replicate fewer, the default
 before it was changed on the same day. With ordinal items about 60% of the time goes into the Gibbs
 sampler and 30% into the refits.
+
+## Fit of single persons (`person_fit()`)
+
+The method and its evidence: `dev/simulations/person-fit/README.md` (references, missing answers, fitting again)
+and `dev/simulations/person-fit-function/README.md` (the finished function, accuracy of the distance);
+decisions: `dev/decisions.md`, entries 70 to 84. The distance is in `person_fit_distance.R`, everything else in
+`person_fit_helpers.R`. What `item_fit()` and `person_fit()` share is in `item_fit_helpers.R`.
+
+- **Distance.** `d2 = eps' M eps` with `M = B B'` (`.person_fit_root()`), so that a loading matrix without full rank and
+  persons without any item of a factor need no special case; the number of columns of `B` is `df`. Columns
+  of Lambda without a loading (second-order factors) are left out. Continuous indicators only: closed form over
+  the answered items (`.person_fit_closed()`). Otherwise the expected value given the answers, over all items.
+- **Integration.** Correlated errors become further factors (`.person_fit_split_errors()`), so that the items are
+  independent given `z`, the factors and these. The mean over `z` is an importance sample with 32 nodes (4 per
+  dimension if that is more), placed at the mode of every person and scaled by the curvature there
+  (`.person_fit_mode()`). The nodes and the number of Newton steps are fixed: a distance is a function of the
+  answers and the estimates only, so that observed and simulated persons are treated alike and an error of
+  the integration does not bias the p-values.
+- **Tables.** Log-likelihood, mean and variance of the error of an ordinal item are looked up in a table over the
+  linear predictor (`.person_fit_item()`); outside its range they are computed exactly
+  (`.person_fit_category()`). Missing answers are a category without limits.
+- **Ties.** Observed and simulated persons go through `.person_fit_distance()` in one matrix, and every
+  pattern of answers is computed once, so that the same answers have the same distance to the last bit.
+  Differences below `.person_fit_tolerance` count as ties.
+- **`"conditional"`.** `.person_fit_standardize()` predicts observed and simulated persons in one call, because
+  `mgcv::predict.bam()` rounds the scores to a grid that depends on all rows. If the scores explain more than 90%
+  of the variance, there is nobody to compare a person with, and the function stops.
+- **Random numbers.** Only the simulation uses them, in the main process, with one seed for all simulations of a
+  call. All rounds of fitting again therefore see the same random numbers, and the result does not depend on
+  the workers.
+- **Fitting again.** `.person_fit_repeat()` tests with at most 20,000 simulated persons per group; the final
+  estimates are tested once more with `n_sim`.
+- **Persons without a degree of freedom** (`.person_fit_answered_df()`) get `NA`, also if this is a whole group. If it holds
+  for everybody, the function stops.
+- **Sampling weights** pass without `refit`. Without a mean structure lavaan then uses weighted means, which
+  `.pv_group_params()` does not know (`.person_fit_params()`).
 
 ## Version of lavaan
 
@@ -1636,6 +1697,7 @@ columns in snake_case without dots (`dev/decisions.md`, entry 62).
 | `.prepare_ordinal()` | `future.apply::future_lapply()` over (group x latent) tasks | `.set_future_plan(plan, workers, cluster)` in `prepare()` |
 | `item_data()` | `furrr::future_map()` over (draw x group x item) GAM fits | `.set_future_plan(plan, workers, cluster)` |
 | `item_fit()` | `furrr::future_map()` over the simulated datasets | `.set_future_plan(plan, workers, cluster)` |
+| `person_fit()` | `furrr::future_map()` over chunks of answer patterns, and over the groups for the mgcv models; not for models with continuous indicators only | `.set_future_plan(plan, workers, cluster)`, with `plan = "auto"` only as many workers as `.person_fit_workers()` says |
 
 `factor_scores()` does not use `future`. `.fs_parallel(workers, has_ord,
 n_patterns)` returns the mode and the number of workers:
@@ -1665,7 +1727,7 @@ policy, issue #16):
   `_R_CHECK_LIMIT_CORES_`, job schedulers and cgroups (1 on CRAN). An explicit
   `workers` above `parallelly::availableCores()` is capped with a warning.
   `parallel::detectCores()` is never used. One worker means a sequential plan.
-- For `plan = "cluster"`, `item_data()`, `item_fit()` and `prepare()` validate an existing
+- For `plan = "cluster"`, `item_data()`, `item_fit()`, `person_fit()` and `prepare()` validate an existing
   cluster before computing scores. `.set_future_plan()` checks it again
   before calling `future::plan()`. Numeric counts and character host names
   would let the backend create new workers outside the local limit. The
@@ -1690,7 +1752,7 @@ policy, issue #16):
   simulate predictions replace `.fs_predict()` in lavDiag. The bindings in
   parallel and lavaan stay unchanged.
 
-The worker functions of `item_data()`, `item_fit()` and `.prepare_ordinal()` call lavDiag's
+The worker functions of `item_data()`, `item_fit()`, `person_fit()` and `.prepare_ordinal()` call lavDiag's
 internal helpers, so workers must load lavDiag itself: they get the installed
 version, not code loaded with `devtools::load_all()` (see
 `dev/development.md`). The workers of `factor_scores()` run lavaan's code

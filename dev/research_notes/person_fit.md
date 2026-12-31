@@ -1,9 +1,9 @@
-# Person fit: what the literature says for a planned function
+# Person fit: what the literature says for `person_fit()`
 
-Notes for a function that tests how well the responses of single persons fit a lavaan model. The function does not
-exist yet. What is decided about it is in `dev/decisions.md`, entries 70 to 77, and what is open is listed there under
-"Open questions". Single articles: `dev/sources.md`, sections F1 to F3. "The study" is our simulation study
-`dev/simulations/person-fit/`; its results are in its `README.md`.
+Notes for the function `person_fit()`, which tests how well the responses of single persons fit a lavaan model. They
+were written before the function. What is decided about it is in `dev/decisions.md`, entries 70 to 84, and what is open is
+listed there under "Open questions". Single articles: `dev/sources.md`, sections F1 to F3. "The study" is our simulation
+study `dev/simulations/person-fit/`; its results are in its `README.md`.
 
 **How far this is checked.** 63 articles were read in full in December 2026, 62 of them by subagents. The
 formulas and passages marked (checked) and a sample of the reported numbers were compared with the PDFs a
@@ -259,7 +259,7 @@ the usual expansion has 6 (inference). Magis et al. (2012) have a wrong sign in 
 2003, p. 287; Emons, 2008; Tendeiro & Meijer, 2014, pp. 250-252), but these comparisons do not cover a residual distance,
 continuous items or several factors. Two of them were not made at equal levels: Karabatsos reports only areas under ROC
 curves, and in Tendeiro & Meijer $l_z^*$ had about 2% false positives against 5 to 6% for the others. They do not depend on
-the fitted model, which is what the planned function is about (inference).
+the fitted model, which is what `person_fit()` is about (inference).
 
 **Targeted tests.** A score test asks whether the trait is the same in two sets of items (Glas & Dagohoy, 2007, Eqs. 5-10,
 pp. 162-164; Klauer & Rettig, 1990, Eq. 1, pp. 197-198). It has one degree of freedom per additional set. It needs a
@@ -288,7 +288,8 @@ missing data. New in lavDiag would be: lavaan fits, ordinal and mixed items, a s
 
 ## Consequences for the function and its help page
 
-1. Take $d_r^2$ from lavaan with `method = "ML"`; no own statistic is needed, except for persons without any item of a factor.
+1. The statistic is $d_r^2$, as in lavaan with `method = "ML"`. lavDiag computes it itself, because lavaan needs minutes for
+   the simulated persons and is wrong in some cases (`dev/decisions.md`, entry 80).
 2. The plot of $d_r$ against $d_f$ (Yuan & Hayashi, 2010, p. 339) can use `type = "lv"` directly.
 3. For continuous items chi-square with $p - q$ degrees of freedom; for ordinal and mixed items a simulated reference
    in which every simulated person is scored again: by default the one with standardized distances, on request all

@@ -26,6 +26,7 @@ of the index are its entries.
 | Band of `item_fit_plot()` | Which band should the plot of `item_fit()` show by default, and how often does it disagree with the test? About 40% of the items of a correct model have a point outside a pointwise band, 5% outside a simultaneous one, which agrees with Q1 for about 95% of these items. | `item-fit-plot-band/` (with its own `README.md`) | 64 |
 | Residuals of models with a covariate | Are the standard errors of the residuals of lavaan right with `conditional.x = TRUE` and with `FALSE`? Yes for both, also for a covariate with two values. | `conditional-x-residuals/` (with its own `README.md`) | 63, 65 |
 | Person fit | Which reference gives p-values for the fit of single persons, how much power does the test have, and what do missing answers, careless persons in the sample and wrong assumptions change? With ordinal or mixed items, simulated persons whose distances are standardized at the same factor scores keep the level in 25 of 26 designs with known and in all 30 cells with estimated parameters, chi-square in none. Careless persons make the test too cautious; fitting again without the flagged ones undoes most of this. | `person-fit/` (with its own `README.md`) | 70-77 |
+| The finished `person_fit()` | Does the function give the rates of the study on person fit for the same data, and does it keep the level in models that this study did not cover? How exact and fast is its distance? The rates agree within .002. The default keeps the level in all 15 cells, also with cross-loadings, correlated errors, second-order factors, two groups, and mixed items with missing answers; the comparison with all simulated persons fails for items with two categories. | `person-fit-function/` (with its own `README.md`) | 79-84 |
 
 ## Share of re-scored cases
 
@@ -354,6 +355,24 @@ short:
   model in groups between -2 and 2 SD of the factor, and .001 to .039 beyond. Response styles are flagged, too, but not
   all: persons who prefer the end categories often, persons who avoid them never, and agreement and identical answers to
   all items only if some items are worded negatively. Persons who mostly tick the middle category are hardly ever flagged.
+
+## The finished `person_fit()`
+
+`person-fit-function/README.md` describes the cells, the rule, which was fixed beforehand, and the results. In short:
+
+- **Question:** the study "Person fit" ran with its own code. Does the finished function give the same rates, and does it keep the
+  level in the models that it accepts beyond that study?
+- **Design:** 19 cells with 100 datasets of 1000 persons, computed with `person_fit()` and its default of 100,000 simulated persons.
+- **Level** (`person-fit-function/results/level.csv`): the default flags .049 to .051 of the persons who follow the model, and .043
+  to .062 in the groups of factor values between -2 and 2 SD, in all 15 cells. Persons who are unusual on several factors at
+  once are treated alike, too (.048 to .055). The comparison with all simulated persons flags
+  .008 to .072 in these groups; it fails in the two cells with two categories.
+- **Careless persons** (`person-fit-function/results/power.csv`): with 10% random answers and 15% of the answers missing, one fit
+  finds .77 of the careless persons and fitting again .87.
+- **Accuracy** (`person-fit-function/distance_checks.log`): the error of the distance is .001 to .006 of its SD, except in two
+  difficult models with two categories (.06). lavaan has .014 to .030 with its default and takes about 100 to 170 times as long.
+- **Ordinal items analyzed as continuous** (`person-fit-function/categories.csv`): chi-square treats persons unequally with 5 to 20
+  categories alike.
 
 ## Adding a study
 

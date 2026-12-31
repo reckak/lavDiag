@@ -60,6 +60,28 @@
   items with the same response scale. The result of `item_fit()` keeps the mean residuals in the
   attribute `lavdiag_item_fit_bins`.
 
+### Fit of single persons: `person_fit()`
+
+* New function `person_fit()`. It tests for every person whether the answers fit the model. The
+  distance (`d2`, the squared residual-based Mahalanobis distance) is large if the answers of a person
+  contradict each other according to the model, for example because of careless answers, not if the
+  person has extreme factor values.
+* With continuous indicators the p-values come from the chi-square distribution. With ordinal and mixed
+  indicators a person is compared with persons simulated from the model: by default with those with similar
+  factor scores (`reference = "conditional"`), so that persons are treated equally whatever their
+  scores, or with all of them (`reference = "marginal"`), which finds more careless persons if the items
+  have few or skewed categories, but is not equally strict at all scores (with a warning if all items
+  have two categories).
+* `refit = TRUE` fits the model again without the persons with p-values up to 0.01 and tests all persons
+  with the new estimates, until the flags settle. Careless persons distort the estimates and so hide
+  themselves: with 30% of them, one fit found about half and fitting again more than 80% in simulations. The
+  column `removed` shows without whom the model was fitted.
+* The p-values are not corrected for the number of persons by default, because a correction would cost
+  most of the power; `p_adjust` changes this. A flag gives no reason and is no ground for removing a
+  person. See the help page.
+* The function warns if the model treats items with at most 10 different values as continuous, because the
+  chi-square distribution does not fit if they are ordinal.
+
 ### Modification indices with p-values and power: `modification_indices()`
 
 * New function `modification_indices()`. It returns the modification indices and expected
