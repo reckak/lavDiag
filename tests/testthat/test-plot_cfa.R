@@ -126,10 +126,10 @@ test_that("the default tree has items in model order below the middle of their f
   expect_equal(n["speed", "x"], mean(n[c("x7", "x8", "x9"), "x"]))
   # Circles of one size for all factors, whatever their label; it gets smaller if it is wide
   size <- n[["widthConstraint.minimum"]]
-  expect_identical(size, ifelse(n$latent, .factor_diameter - 10, NA))
+  expect_identical(size, ifelse(n$latent, 78, NA))
   expect_identical(n$font.size[n$latent], rep(40L, 3))
-  expect_identical(.factor_font(c("g", "F1", "\u010dtn")), rep(40L, 3))
-  expect_true(all(.factor_font(c("WWW", "MMM")) < 30))
+  expect_identical(.label_font(c("g", "F1", "\u010dtn")), rep(40L, 3))
+  expect_true(all(.label_font(c("WWW", "MMM")) < 30))
 })
 
 test_that("the tree has rows for higher-order factors and observed predictors", {
@@ -917,4 +917,151 @@ test_that("loops point to the free side", {
   # A loop next to residual nodes of other factors
   e <- pc_edges(pc_plot("second", layout = "tree", variances = "nodes"))
   expect_equal(sin(e["g ~~ g", "selfReference.angle"]), 1)
+})
+
+# ---- node_labels and node_style ------------------------------------------------------------------
+
+test_that("node_labels replaces the names in the diagram and nothing else", {
+  fit <- pc_fit("cfa")
+  before <- pc_nodes(pc_plot("cfa"))
+  own <- c(visual = "Visual\nability", x1 = "Cubes", x2 = "A label that is longer than others")
+  n <- pc_nodes(pc_plot("cfa", node_labels = own))
+  # Not abbreviated; short labels of boxes are padded on both sides, as the default ones are
+  expect_identical(n["visual", "label"], "Visual\nability")
+  expect_identical(n["x1", "label"], "  Cubes  ")
+  expect_identical(n["x2", "label"], own[["x2"]])
+  others <- setdiff(n$id, names(own))
+  expect_identical(n[others, "label"], before[others, "label"])
+  expect_identical(n$title, before$title)
+  # The text fits into the circle: at most as wide as its chord, measured in units of the font
+  expect_lt(n["visual", "font.size"], 40)
+  expect_equal(n["visual", "width"], 88)
+  # The long label has room, the row stays symmetric
+  expect_gt(n["x3", "x"] - n["x2", "x"], 250)
+  expect_equal(mean(range(n[pc_items, "x"])), 0)
+  expect_identical(pc_edges(pc_plot("cfa", node_labels = own))$label, pc_edges(pc_plot("cfa"))$label)
+
+  skip_on_cran()
+  expect_identical(pc_nodes(plot_cfa(fit, node_labels = as.list(own))), n)
+  n <- pc_nodes(plot_cfa(fit, node_labels = toupper))
+  expect_identical(trimws(n$label), toupper(n$id))
+  expect_warning(w <- plot_cfa(fit, node_labels = c(zz = "a", x1 = "Cubes")), "ignored: zz")
+  expect_identical(pc_nodes(w)["x1", "label"], "  Cubes  ")
+})
+
+test_that("node_style sets shape, size, font and colors of each kind of nodes", {
+  w <- pc_plot("cfa", variances = "nodes", intercepts = TRUE, node_style = list(
+    latent    = list(shape = "ellipse", width = 140, height = 70, fill = "steelblue4"),
+    observed  = list(width = 60, font_color = "red", border_width = 0),
+    residual  = list(shape = "box", height = 50, font_size = 20),
+    intercept = list(width = 46, border = "#FF000080")
+  ))
+  n <- pc_nodes(w)
+  kind <- ifelse(n$latent, "latent", ifelse(is.na(n$attached_to), "observed",
+                                            ifelse(n$shape == "triangle", "intercept", "residual")))
+  one <- function(column, of) unique(n[[column]][kind == of])
+  expect_identical(one("shape", "latent"), "ellipse")
+  expect_equal(c(one("width", "latent"), one("height", "latent")), c(140, 70))
+  expect_identical(one("color.background", "latent"), "#36648B")
+  # The font of the names fits into the given width; the height stays the usual one
+  expect_identical(one("shape", "observed"), "box")
+  expect_equal(c(one("width", "observed"), one("height", "observed")), c(60, 40))
+  expect_lt(max(one("font.size", "observed")), 30)
+  expect_identical(one("font.color", "observed"), "#FF0000")
+  expect_equal(one("borderWidth", "observed"), 0)
+  # The width of a box of a residual depends on its value
+  expect_identical(one("shape", "residual"), "box")
+  expect_equal(c(one("width", "residual"), one("height", "residual")), c(NA, 50))
+  expect_equal(one("font.size", "residual"), 20)
+  # vis.js draws a triangle 2.3 times as wide as its size
+  expect_equal(one("size", "intercept"), 20)
+  expect_identical(one("color.border", "intercept"), "#FF0000")
+  # What is not given stays
+  expect_identical(one("color.border", "observed"), "black")
+  expect_identical(one("borderWidth", "latent"), NA_real_)
+
+  skip_on_cran()
+  # Default sizes of the other shapes, one size for circles, and loops that fit to flat nodes
+  look <- function(...) .node_looks("latent", "abc", .check_node_style(list(latent = list(...)))$latent)
+  expect_equal(unlist(look(shape = "box")[c("width", "height")]), c(width = 100, height = 60))
+  expect_equal(unlist(look(height = 50)[c("width", "height")]), c(width = 50, height = 50))
+  loop <- pc_edges(plot_cfa(pc_fit("small"), variances = "loops",
+                            node_style = list(observed = list(shape = "ellipse", height = 20))))
+  expect_equal(loop["c1 ~~ c1", "selfReference.size"], 14)
+  expect_equal(loop["F2 ~~ F2", "selfReference.size"], 28)
+  # Two lines need a smaller font than one; the corners of the text are inside the ellipse
+  font <- .label_font(c("Visual", "Visual\nability"), "ellipse", 120, 60)
+  expect_gt(font[1], font[2])
+  expect_lt((font[2] * 0.5 * .line_widths("ability")[[1]] / 60)^2 + (font[2] * 0.9 / 30)^2, 1)
+})
+
+test_that("without changes, node_labels and node_style leave the diagram as it is", {
+  none <- plot_cfa(pc_fit("small"), node_labels = character(),
+                   node_style = list(latent = list(), observed = list(width = NULL)))
+  expect_equal(none, plot_cfa(pc_fit("small")))
+  expect_identical(none[[1]]$x$OnceEvents$beforeDrawing, .js_resize(), ignore_attr = TRUE)
+})
+
+test_that("large nodes get more distance in the tree and on the circle", {
+  skip_on_cran()
+  overlap <- function(n) {
+    size <- function(given, latent, item) dplyr::coalesce(given, ifelse(n$latent, latent, item))
+    half <- function(w) outer(w, w, "+") / 2
+    # Residuals and intercepts have at least 36 units
+    own <- is.na(n$attached_to)
+    w <- ifelse(own, size(n$width, 88, 100), dplyr::coalesce(n$width, 36))
+    h <- ifelse(own, size(n$height, 88, 40), dplyr::coalesce(n$height, 36))
+    both <- abs(outer(n$x, n$x, "-")) < half(w) & abs(outer(n$y, n$y, "-")) < half(h)
+    sum(both[upper.tri(both)])
+  }
+  large <- list(latent = list(shape = "box", width = 250, height = 200),
+                observed = list(shape = "ellipse", width = 220, height = 130),
+                residual = list(width = 80))
+  for (args in list(list(), list(direction = "right"), list(layout = "circle"))) {
+    draw <- function(...) pc_nodes(do.call(pc_plot, c(list("cfa", ...), args)))
+    n <- draw(variances = "nodes", intercepts = TRUE, node_style = large)
+    expect_identical(overlap(n), 0L)
+    # The size of the text and colors move nothing
+    same <- draw(node_style = list(latent = list(fill = "gray"), observed = list(font_size = 20)))
+    expect_equal(same[c("x", "y")], draw()[c("x", "y")])
+  }
+  # The rows are further apart by the additional half heights
+  gap <- function(n) n["x1", "y"] - n["visual", "y"]
+  flat <- list(latent = list(shape = "box", height = 108), observed = list(height = 100))
+  expect_equal(gap(pc_nodes(pc_plot("cfa", node_style = flat))) - gap(pc_nodes(pc_plot("cfa"))), 10 + 30)
+  # Arcs beside wide boxes are higher; other layouts and given coordinates keep the places
+  bend <- function(...) pc_edges(pc_plot("cfa", direction = "right", ...))["x1 ~~ x3", "smooth.roundness"]
+  expect_gt(bend(node_style = list(observed = list(width = 200))), bend())
+  xy <- pc_nodes(pc_plot("cfa"))[c("id", "x", "y")]
+  for (layout in list("auto", xy)) {
+    expect_identical(pc_nodes(pc_plot("cfa", layout = layout, node_style = large))[c("x", "y")],
+                     pc_nodes(pc_plot("cfa", layout = layout))[c("x", "y")])
+  }
+})
+
+test_that("wrong node_labels and node_style are errors", {
+  fit <- pc_fit("small")
+  for (bad in list(c(c1 = NA_character_), c(c1 = 1), list(c1 = c("a", "b")), TRUE)) {
+    expect_error(plot_cfa(fit, node_labels = bad), "`node_labels` must be")
+  }
+  expect_error(plot_cfa(fit, node_labels = c("a", "b")), "must have names")
+  expect_error(plot_cfa(fit, node_labels = c(c1 = "a", c1 = "b")), "more than one label for: c1")
+  for (bad in list(function(x) x[1], nchar, function(x) NA_character_[seq_along(x)])) {
+    expect_error(plot_cfa(fit, node_labels = bad), "must return one text")
+  }
+
+  style <- function(kind, ...) plot_cfa(fit, node_style = stats::setNames(list(list(...)), kind))
+  expect_error(plot_cfa(fit, node_style = "box"), "`node_style` must be a list .*\"latent\"")
+  expect_error(style("factors", width = 5), "Not allowed: \"factors\"")
+  expect_error(style("latent", colour = "red"), "\"fill\".*Not allowed: \"colour\"")
+  expect_error(style("latent", 5), "node_style$latent", fixed = TRUE)
+  expect_error(style("intercept", shape = "box"), "names \"width\", \"border_width\".*\"shape\"")
+  expect_error(style("latent", shape = "star"), "one of \"circle\"")
+  expect_error(style("latent", width = 100, height = 50), "Use `shape = \"ellipse\"`")
+  for (bad in list(0, -1, NA_real_, "20", c(1, 2), Inf)) {
+    expect_error(style("observed", width = bad), "node_style$observed$width` must be one", fixed = TRUE)
+  }
+  expect_error(style("observed", border_width = -1), "0 or larger")
+  expect_error(style("residual", fill = "reddd"), "reddd")
+  expect_error(style("residual", fill = 2), "must be one color")
 })

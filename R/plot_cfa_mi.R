@@ -138,8 +138,8 @@
 #'   constraints the argument has no effect.
 #' @param ... Arguments of [plot_cfa()], with their names: `standardized`, `include_r2`, `layout`,
 #'   `direction`, `curvature`, `variances`, `covariances`, `intercepts`, `groups`, `colors`, `export`,
-#'   `scale_lines`, `stars`, `star_levels`, `ci` and `value_size`. They have the same defaults and the
-#'   same meaning as there. `scale_lines`, `stars` and `ci` (also with operators, e.g. `ci = "=~"`) apply only
+#'   `scale_lines`, `stars`, `star_levels`, `ci`, `value_size`, `node_labels` and `node_style`. They have the
+#'   same defaults and the same meaning as there. `scale_lines`, `stars` and `ci` (also with operators, e.g. `ci = "=~"`) apply only
 #'   to the lines of the model, `value_size` to the values of all lines in every view. `curvature` also applies to the
 #'   covariances among the added lines. `covariances = FALSE` leaves out only those of the model; use
 #'   `op` to choose the added lines.

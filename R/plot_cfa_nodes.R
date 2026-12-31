@@ -59,16 +59,18 @@
     // Outlines of the selected nodes
     net.on('afterDrawing', function(ctx) {
       if (!marked || net.lavDiagSaving) return;
-      var scale = net.getScale(), out = 4 / scale;
+      var scale = net.getScale();
       ctx.save();
       ctx.setLineDash([]);
       ctx.strokeStyle = '#2B7CE9';
       ctx.lineWidth = 2 / scale;
       selection.getSelectedNodes().forEach(function(node) {
-        var w = node.shape.width / 2 + out, h = node.shape.height / 2 + out;
+        // Clear of a wide border, half of which is outside the shape
+        var out = (4 + Math.max(0, node.options.borderWidth - 1.5) / 2) / scale,
+            w = node.shape.width / 2 + out, h = node.shape.height / 2 + out;
         ctx.beginPath();
-        if (node.options.shape === 'circle') {
-          ctx.arc(node.x, node.y, node.shape.radius + out, 0, 2 * Math.PI);
+        if (node.options.shape === 'circle' || node.options.shape === 'ellipse') {
+          ctx.ellipse(node.x, node.y, w, h, 0, 0, 2 * Math.PI);
         } else {
           ctx.rect(node.x - w, node.y - h, 2 * w, 2 * h);
         }

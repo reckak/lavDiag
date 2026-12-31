@@ -53,8 +53,8 @@ constraints the argument has no effect.}
 
 \item{...}{Arguments of \code{\link[=plot_cfa]{plot_cfa()}}, with their names: \code{standardized}, \code{include_r2}, \code{layout},
 \code{direction}, \code{curvature}, \code{variances}, \code{covariances}, \code{intercepts}, \code{groups}, \code{colors}, \code{export},
-\code{scale_lines}, \code{stars}, \code{star_levels}, \code{ci} and \code{value_size}. They have the same defaults and the
-same meaning as there. \code{scale_lines}, \code{stars} and \code{ci} (also with operators, e.g. \code{ci = "=~"}) apply only
+\code{scale_lines}, \code{stars}, \code{star_levels}, \code{ci}, \code{value_size}, \code{node_labels} and \code{node_style}. They have the
+same defaults and the same meaning as there. \code{scale_lines}, \code{stars} and \code{ci} (also with operators, e.g. \code{ci = "=~"}) apply only
 to the lines of the model, \code{value_size} to the values of all lines in every view. \code{curvature} also applies to the
 covariances among the added lines. \code{covariances = FALSE} leaves out only those of the model; use
 \code{op} to choose the added lines.}

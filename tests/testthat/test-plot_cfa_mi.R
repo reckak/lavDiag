@@ -237,6 +237,29 @@ test_that("covariances connect the residuals of their variables", {
   expect_true(all(is.na(owner[c(e$from, e$to)[rep(e$op == "=~", 2)]])))
 })
 
+test_that("with node_style, the lines end at the same nodes and pass beside wide boxes", {
+  skip_on_cran()
+  draw <- function(...) pm_plot("equal", op = c("=~", "~~"), variances = "nodes", ...)[[1]]
+  boxes <- draw(node_style = list(residual = list(shape = "box", width = 60)))
+  ends  <- c("from", "to", "op", "mi_label")
+  expect_identical(pm_edges(boxes)[ends], pm_edges(draw())[ends])
+  expect_match(pm_data(boxes)$constraints$caption, "Numbers in boxes")
+  expect_match(pm_data(draw())$constraints$caption, "Numbers in circles")
+
+  # An arc reaches half the height of its control point: as far from the border as beside the usual
+  # boxes, which count as 100 units wide
+  reach <- function(...) {
+    w <- pm_plot("cfa", direction = "right", ...)[[1]]
+    e <- pm_edges(w)
+    n <- as.data.frame(w$x$nodes)
+    e <- e[e$op == "~~" & e$from %in% n$id[!n$latent], ]
+    y <- function(id) n$y[match(id, n$id)]
+    .bend_height(e$smooth.roundness) * abs(y(e$to) - y(e$from)) / 2
+  }
+  wide <- reach(node_style = list(observed = list(width = 300)))
+  expect_equal(wide - reach(), rep(100, length(wide)), tolerance = 1e-3)
+})
+
 test_that("without a chi-square distribution there are no tests", {
   skip_on_cran()
   fit <- .fit_hs_cont(estimator = "ULS", se = "none", test = "none", meanstructure = TRUE)

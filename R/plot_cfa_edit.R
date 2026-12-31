@@ -38,6 +38,9 @@
 #' first, then the nodes, then the arrowheads, which would cover the values of very short lines. Here
 #' the value follows the arrowheads of its edge, unless it would cover a node.
 #'
+#' vis.js also misses the ends of some loops, depending on angle and size of the node. `.loop_angle()` avoids
+#' this for nodes of the usual sizes; `correctLoop()` corrects what is left.
+#'
 #' Curvature and skew have no limits. A strong curve (`net.lavDiagIsStrong()`) can start backwards and cross
 #' its own variable, or be many times longer than the straight line. The search of vis.js for its border and
 #' the direction of its arrowhead are then wrong, and `correctArrow()` repeats them. All other curves are
@@ -127,8 +130,12 @@
       type.lavDiagTips = {};
       type.getArrowData = function(ctx, position) {
         var out = arrow.apply(type, arguments);
-        if (position !== 'middle' && net.lavDiagIsStrong(net.lavDiagSmooth(edge))) {
-          correctArrow(edge, position, out);
+        if (position !== 'middle') {
+          if (isLoop(edge)) {
+            correctLoop(edge, position, out);
+          } else if (net.lavDiagIsStrong(net.lavDiagSmooth(edge))) {
+            correctArrow(edge, position, out);
+          }
         }
         type.lavDiagTips[position] = out.point;
         return out;
@@ -151,10 +158,35 @@
       base = leave(type, tip, other, function(q) { return Math.hypot(q.x - p.x, q.y - p.y) < arrow.length; });
       if (base === null) return;
       base = type.getPoint(base);
-      arrow.point = p;
       arrow.angle = Math.atan2(p.y - base.y, p.x - base.x);
+      setTip(arrow, p);
+    }
+    function setTip(arrow, p) {
+      arrow.point = p;
       arrow.core = {x: p.x - 0.9 * arrow.length * Math.cos(arrow.angle),
                     y: p.y - 0.9 * arrow.length * Math.sin(arrow.angle)};
+    }
+    // Where a loop meets the border of its variable, seen from its outer end: 'from' is the end that is
+    // reached counterclockwise. The direction of the arrowhead there is that of vis.js
+    function correctLoop(edge, position, arrow) {
+      var circle = edge.edgeType._getCircleData(), sign = position === 'from' ? 1 : -1,
+          angle = edge.options.selfReference.angle, step = Math.PI / 90, i = 1, low, high;
+      function at(turn) {
+        return {x: circle[0] + circle[2] * Math.cos(angle + sign * turn),
+                y: circle[1] - circle[2] * Math.sin(angle + sign * turn)};
+      }
+      while (i < 180 && !isInside(edge.from, at(i * step))) i++;
+      if (i === 180) return;
+      low = (i - 1) * step;
+      high = i * step;
+      for (i = 0; i < 12; i++) {
+        var middle = (low + high) / 2;
+        if (isInside(edge.from, at(middle))) high = middle; else low = middle;
+      }
+      var p = at(low);
+      if (Math.hypot(p.x - arrow.point.x, p.y - arrow.point.y) < 2) return;
+      arrow.angle = (position === 'from' ? 1.6 : 0.4) * Math.PI - angle - sign * low;
+      setTip(arrow, p);
     }
     // First position in getPoint(), on the way from `start` to `end`, where a condition is not true any more
     function leave(type, start, end, isTrue) {
@@ -249,14 +281,16 @@
       var size = edge.labelModule.getSize(),
           dx = Math.max(Math.abs(p.x - node.x) - size.width / 2 - space, 0),
           dy = Math.max(Math.abs(p.y - node.y) - size.height / 2 - space, 0);
-      if (node.options.shape === 'circle') return Math.hypot(dx, dy) < node.shape.radius;
-      return dx < node.shape.width / 2 && dy < node.shape.height / 2;
+      dx /= node.shape.width / 2;
+      dy /= node.shape.height / 2;
+      if (/^(circle|ellipse)$/.test(node.options.shape)) return Math.hypot(dx, dy) < 1;
+      return dx < 1 && dy < 1;
     }
     function isOnNode(edge, p) {
       return net.body.nodeIndices.some(function(id) { return covers(edge, p, net.body.nodes[id], 0); });
     }
-    // The value of a loop is at its outer end. One with an interval or a large font moves further out, where
-    // neither the variable nor the arrowheads hide it
+    // The value of a loop is at its outer end. One with an interval, a large font or a small loop moves further
+    // out, where neither the variable nor the arrowheads hide it
     function drawLoopValue(edge, drawLabel, values) {
       var angle = edge.options.selfReference.angle, pointOnCircle = edge._pointOnCircle;
       edge._pointOnCircle = function() {
@@ -290,7 +324,8 @@
         edge.lavDiagLabelAt = item.label_at || 0.5;
         edge.drawLabel = function() {
           if (isLoop(edge)) {
-            if (edge.labelModule.lineCount > 1 || edge.options.font.size > 14) {
+            if (edge.labelModule.lineCount > 1 || edge.options.font.size > 14 ||
+                edge.options.selfReference.size < 28) {
               return drawLoopValue(edge, drawLabel, arguments);
             }
             return drawLabel.apply(edge, arguments);

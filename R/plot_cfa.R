@@ -84,8 +84,8 @@
 #' diagram in a web browser.
 #'
 #' *R code* shows the current layout as R code. Copy it to your
-#' script and draw the diagram with `layout = my_layout`. Keep the other arguments of the call. The
-#' code is a list with these elements, all of them optional:
+#' script and draw the diagram with `layout = my_layout`. Keep the other arguments of the call, also
+#' `node_labels` and `node_style`, which are not part of the code. The code is a list with these elements, all of them optional:
 #' * `type`: the layout to start from, `"tree"`, `"circle"`, `"auto"`, or `"table"` if `nodes`
 #'   contains all variables. Without it, the default layout is used.
 #' * `nodes`: a data frame with `id`, `x` and `y`. Besides the variables, `id` can be a residual, e.g.
@@ -106,6 +106,43 @@
 #'
 #' The list can be written or changed by hand, and used for a similar model: names that the model
 #' does not have are ignored with a warning.
+#'
+#' @section Look of the variables:
+#' `node_labels` replaces the abbreviated names in the diagram. These labels are never abbreviated, and
+#' `"\n"` starts a new line. They are plain text, not HTML. The tooltips, the text below the diagram, the R code
+#' of the layout and all warnings keep the names of the model. A function gets the names of all variables, latent
+#' and observed, and returns their labels, e.g. `toupper`.
+#'
+#' `node_style` is a list with the elements `latent`, `observed`, `residual` (with `variances = "nodes"`)
+#' and `intercept` (with `intercepts = TRUE`). Each of them is a list with any of these elements; all others keep
+#' the usual look:
+#' * `shape`: `"circle"`, `"ellipse"` or `"box"`. Latent variables and residuals are circles, observed variables
+#'   are boxes. Intercepts are always triangles.
+#' * `width`, `height`: the drawn size without the border, in the units of the diagram. The lines of the grid
+#'   are 25 units apart. A circle has one size, given by either of them. Triangles have only a `width`.
+#' * `font_size`, `font_color`: not for intercepts, which have no text.
+#' * `border_width`: by default 1.5. Like all borders, it has the same width on the screen at every zoom. 0 draws no
+#'   border.
+#' * `fill`, `border`: colors, by default white and black. All colors can be colors of R or hexadecimal codes;
+#'   transparency is ignored.
+#'
+#' Default sizes (width x height):
+#'
+#' | | circle | ellipse | box | largest font |
+#' |:--|:--|:--|:--|:--|
+#' | `latent` | 88 | 120 x 70 | 100 x 60 | 40 |
+#' | `observed` | 70 | 120 x 60 | grows with the text | 30 |
+#' | `residual` | grows with the text | 60 x 36 | grows with the text | 16 |
+#'
+#' Triangles are 37 units wide. If only one of `width` and `height` is given, the other one keeps its default. A
+#' box of an observed variable with a given width has at least the usual height of 40.
+#'
+#' In nodes with a fixed size, the font is as large as the text allows, up to the largest font in the table. With
+#' `font_size`, it has exactly this size, also if the text then sticks out of the node. Long labels of latent
+#' variables therefore need a line break or a larger node to be readable.
+#'
+#' The layouts `"tree"` and `"circle"` give large nodes more distance, so that they do not overlap. The layout
+#' `"auto"` and given coordinates keep the places of the variables, so large nodes can overlap there.
 #'
 #' @section Size of the estimates:
 #' The width and the opacity of loadings, weights, regressions and covariances grow with the square of
@@ -228,6 +265,14 @@
 #' @param value_size Font size of the values on lines, loops and arrows of intercepts, a positive number.
 #'   Default `14`; the names of observed variables have the size 30. It grows and shrinks with the
 #'   diagram. The numbers in the circles of residual variances do not change.
+#' @param node_labels Own labels of the variables: `NULL` (default, abbreviated names), a named character vector
+#'   or list, e.g. `c(visual = "Visual ability", x1 = "Cubes")`, or a function that turns the names into labels,
+#'   e.g. `toupper`. Variables that are not named keep the default; unknown names are ignored with a warning. See
+#'   *Look of the variables*.
+#' @param node_style Shape, size, font and colors of the variables, residuals and intercepts: `NULL` (default) or
+#'   a list with any of the elements `latent`, `observed`, `residual` and `intercept`, each a list with any of
+#'   `shape`, `width`, `height`, `font_size`, `font_color`, `border_width`, `fill` and `border`. See *Look of the
+#'   variables*.
 #'
 #' @return
 #' A list of \pkg{visNetwork} \code{htmlwidget}s:
@@ -281,6 +326,15 @@
 #' )
 #' plot_cfa(fit, layout = my_layout)
 #'
+#' # Own labels; "\n" starts a new line
+#' plot_cfa(fit, node_labels = c(visual = "Visual\nability", x1 = "Cubes", x2 = "Paper\nfolding"))
+#'
+#' # Names in capital letters, factors as colored ellipses, smaller boxes with a wide border
+#' plot_cfa(fit, node_labels = toupper, node_style = list(
+#'   latent   = list(shape = "ellipse", width = 140, height = 70, fill = "lightsteelblue"),
+#'   observed = list(font_size = 20, border_width = 3)
+#' ))
+#'
 #' # Complete path diagram with residual variances and intercepts
 #' fit <- lavaan::cfa(
 #'   HS.model,
@@ -316,18 +370,21 @@ plot_cfa <- function(fit,
                      star_levels = c(0.05, 0.01, 0.001),
                      ci = FALSE,
                      level = 0.95,
-                     value_size = 14) {
+                     value_size = 14,
+                     node_labels = NULL,
+                     node_style = NULL) {
   .plot_cfa(fit, standardized = standardized, include_r2 = include_r2, layout = layout,
             direction = direction, curvature = curvature, variances = variances,
             covariances = covariances, intercepts = intercepts, groups = groups,
             colors = colors, export = export, scale_lines = scale_lines, stars = stars,
             star_levels = star_levels, ci = ci, level = level, value_size = value_size,
+            node_labels = node_labels, node_style = node_style,
             layout_given = !missing(layout), direction_given = !missing(direction))
 }
 
 #' Diagrams of plot_cfa() and plot_cfa_mi()
 #'
-#' @param fit,standardized,include_r2,layout,direction,curvature,variances,covariances,intercepts,groups,colors,export,scale_lines,stars,star_levels,ci,level,value_size
+#' @param fit,standardized,include_r2,layout,direction,curvature,variances,covariances,intercepts,groups,colors,export,scale_lines,stars,star_levels,ci,level,value_size,node_labels,node_style
 #'   Arguments of [plot_cfa()], with the same defaults: `plot_cfa_mi()` passes on only those that
 #'   the user gives.
 #' @param layout_given,direction_given Did the user give these arguments?
@@ -354,6 +411,8 @@ plot_cfa <- function(fit,
                       ci = FALSE,
                       level = 0.95,
                       value_size = 14,
+                      node_labels = NULL,
+                      node_style = NULL,
                       layout_given = !missing(layout),
                       direction_given = !missing(direction),
                       mi = NULL) {
@@ -410,9 +469,11 @@ plot_cfa <- function(fit,
   ci <- .check_ops(ci, "ci")
   .mi_check_share(level, "level")
   .check_value_size(value_size)
+  node_style <- .check_node_style(node_style)
 
   # -- Model info --------------------------------------------------------------
   info <- model_info(fit)
+  own_labels <- .check_node_labels(node_labels, c(info$latent_variables, info$observed_variables))
 
   if (is.data.frame(layout)) {
     layout <- .check_layout_table(layout, c(info$latent_variables, info$observed_variables))
@@ -465,29 +526,35 @@ plot_cfa <- function(fit,
     if (!is.null(r2)) r2$group <- 1L
   }
 
-  # -- Node labels -------------------------------------------------------------
-  node_labels <- c(info$latent_variables, info$observed_variables)
+  # -- Labels, shapes and sizes of the variables -------------------------------
+  variables <- c(info$latent_variables, info$observed_variables)
+  looks <- .variable_looks(info$latent_variables, info$observed_variables, own_labels, node_style)
+  # Without changes, the data of the diagram stay what they were
+  has_style <- length(own_labels) > 0L || length(node_style) > 0L
 
   nodes <- tidyr::expand_grid(
     group = seq_len(info$n_groups),
-    id    = node_labels
+    id    = variables
   ) |>
     dplyr::arrange(.data$group, .data$id) |>
-    dplyr::mutate(
-      latent = .data$id %in% info$latent_variables,
-      label  = purrr::map2_chr(.data$id, .data$latent, .generate_node_labels),
-      shape  = dplyr::if_else(.data$latent, "circle", "box"),
-      `font.size` = dplyr::if_else(.data$latent, .factor_font(.data$label), 30L),
-      # Circles of one size: vis.js adds 5 units on each side. Without a maximum, it does not
-      # break the label into lines.
-      `widthConstraint.minimum` = dplyr::if_else(.data$latent, .factor_diameter - 10, NA),
-      `color.background` = "white",
-      `color.border`     = "black"
-    )
+    dplyr::mutate(latent = .data$id %in% info$latent_variables)
+  row <- match(nodes$id, looks$id)
+  nodes$label <- looks$label[row]
+  nodes$shape <- looks$shape[row]
+  nodes$font.size <- looks$font[row]
+  if (has_style) {
+    nodes <- .add_style(nodes, ifelse(nodes$latent, "latent", "observed"), looks[row, ], node_style)
+  } else {
+    # Circles of one size: vis.js adds 5 units on each side. Without a maximum, it does not
+    # break the label into lines.
+    nodes$widthConstraint.minimum <- ifelse(nodes$latent, looks$width[row] - 10, NA_real_)
+    nodes$color.background <- "white"
+    nodes$color.border     <- "black"
+  }
 
   # Variables that the model of a group does not contain are not drawn there
   if (!isTRUE(info$is_single_group)) {
-    nodes <- dplyr::semi_join(nodes, .group_variables(fit, node_labels), by = c("group", "id"))
+    nodes <- dplyr::semi_join(nodes, .group_variables(fit, variables), by = c("group", "id"))
   }
 
   # -- (Residual) variances ----------------------------------------------------
@@ -615,13 +682,15 @@ plot_cfa <- function(fit,
     edges     = .union_edges(edges),
     layout    = layout,
     direction = direction,
-    parts     = parts
+    parts     = parts,
+    looks     = looks,
+    sizes     = .part_sizes(node_style, .fnum(parts$est[parts$part == "residual"]))
   )
   nodes <- dplyr::left_join(nodes, coords[c("id", "x", "y")], by = "id")
 
-  curve <- function(edges, start = NULL, end = NULL) {
+  curve <- function(edges, start = NULL, end = NULL, beyond = NULL) {
     .set_curvature(edges, coords, info$latent_variables, curvature,
-                   tree = identical(layout, "tree"), start = start, end = end)
+                   tree = identical(layout, "tree"), start = start, end = end, beyond = beyond)
   }
   edges <- curve(edges)
 
@@ -630,7 +699,8 @@ plot_cfa <- function(fit,
 
   if (nrow(parts) > 0L) {
     full  <- .add_parts(nodes, edges, parts, coords, info$latent_variables, curve,
-                        wide = .has_wide_parts(parts, extras), value_size = value_size)
+                        wide = .has_wide_parts(parts, extras), value_size = value_size,
+                        style = node_style)
     nodes <- full$nodes
     edges <- full$edges
   }

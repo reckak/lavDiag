@@ -22,7 +22,9 @@ plot_cfa(
   star_levels = c(0.05, 0.01, 0.001),
   ci = FALSE,
   level = 0.95,
-  value_size = 14
+  value_size = 14,
+  node_labels = NULL,
+  node_style = NULL
 )
 }
 \arguments{
@@ -88,6 +90,16 @@ operators as in \code{stars}, e.g. \code{"=~"} for the loadings only.}
 \item{value_size}{Font size of the values on lines, loops and arrows of intercepts, a positive number.
 Default \code{14}; the names of observed variables have the size 30. It grows and shrinks with the
 diagram. The numbers in the circles of residual variances do not change.}
+
+\item{node_labels}{Own labels of the variables: \code{NULL} (default, abbreviated names), a named character vector
+or list, e.g. \code{c(visual = "Visual ability", x1 = "Cubes")}, or a function that turns the names into labels,
+e.g. \code{toupper}. Variables that are not named keep the default; unknown names are ignored with a warning. See
+\emph{Look of the variables}.}
+
+\item{node_style}{Shape, size, font and colors of the variables, residuals and intercepts: \code{NULL} (default) or
+a list with any of the elements \code{latent}, \code{observed}, \code{residual} and \code{intercept}, each a list with any of
+\code{shape}, \code{width}, \code{height}, \code{font_size}, \code{font_color}, \code{border_width}, \code{fill} and \code{border}. See \emph{Look of the
+variables}.}
 }
 \value{
 A list of \pkg{visNetwork} \code{htmlwidget}s:
@@ -190,8 +202,8 @@ it is set in Arial or a similar font. If the viewer of your editor does not save
 diagram in a web browser.
 
 \emph{R code} shows the current layout as R code. Copy it to your
-script and draw the diagram with \code{layout = my_layout}. Keep the other arguments of the call. The
-code is a list with these elements, all of them optional:
+script and draw the diagram with \code{layout = my_layout}. Keep the other arguments of the call, also
+\code{node_labels} and \code{node_style}, which are not part of the code. The code is a list with these elements, all of them optional:
 \itemize{
 \item \code{type}: the layout to start from, \code{"tree"}, \code{"circle"}, \code{"auto"}, or \code{"table"} if \code{nodes}
 contains all variables. Without it, the default layout is used.
@@ -216,6 +228,47 @@ above it.
 
 The list can be written or changed by hand, and used for a similar model: names that the model
 does not have are ignored with a warning.
+}
+
+\section{Look of the variables}{
+
+\code{node_labels} replaces the abbreviated names in the diagram. These labels are never abbreviated, and
+\code{"\\n"} starts a new line. They are plain text, not HTML. The tooltips, the text below the diagram, the R code
+of the layout and all warnings keep the names of the model. A function gets the names of all variables, latent
+and observed, and returns their labels, e.g. \code{toupper}.
+
+\code{node_style} is a list with the elements \code{latent}, \code{observed}, \code{residual} (with \code{variances = "nodes"})
+and \code{intercept} (with \code{intercepts = TRUE}). Each of them is a list with any of these elements; all others keep
+the usual look:
+\itemize{
+\item \code{shape}: \code{"circle"}, \code{"ellipse"} or \code{"box"}. Latent variables and residuals are circles, observed variables
+are boxes. Intercepts are always triangles.
+\item \code{width}, \code{height}: the drawn size without the border, in the units of the diagram. The lines of the grid
+are 25 units apart. A circle has one size, given by either of them. Triangles have only a \code{width}.
+\item \code{font_size}, \code{font_color}: not for intercepts, which have no text.
+\item \code{border_width}: by default 1.5. Like all borders, it has the same width on the screen at every zoom. 0 draws no
+border.
+\item \code{fill}, \code{border}: colors, by default white and black. All colors can be colors of R or hexadecimal codes;
+transparency is ignored.
+}
+
+Default sizes (width x height):\tabular{lllll}{
+    \tab circle \tab ellipse \tab box \tab largest font \cr
+   \code{latent} \tab 88 \tab 120 x 70 \tab 100 x 60 \tab 40 \cr
+   \code{observed} \tab 70 \tab 120 x 60 \tab grows with the text \tab 30 \cr
+   \code{residual} \tab grows with the text \tab 60 x 36 \tab grows with the text \tab 16 \cr
+}
+
+
+Triangles are 37 units wide. If only one of \code{width} and \code{height} is given, the other one keeps its default. A
+box of an observed variable with a given width has at least the usual height of 40.
+
+In nodes with a fixed size, the font is as large as the text allows, up to the largest font in the table. With
+\code{font_size}, it has exactly this size, also if the text then sticks out of the node. Long labels of latent
+variables therefore need a line break or a larger node to be readable.
+
+The layouts \code{"tree"} and \code{"circle"} give large nodes more distance, so that they do not overlap. The layout
+\code{"auto"} and given coordinates keep the places of the variables, so large nodes can overlap there.
 }
 
 \section{Size of the estimates}{
@@ -345,6 +398,15 @@ my_layout <- list(
                      curvature = c(0.5, NA), label = c(NA, 0.7))
 )
 plot_cfa(fit, layout = my_layout)
+
+# Own labels; "\n" starts a new line
+plot_cfa(fit, node_labels = c(visual = "Visual\nability", x1 = "Cubes", x2 = "Paper\nfolding"))
+
+# Names in capital letters, factors as colored ellipses, smaller boxes with a wide border
+plot_cfa(fit, node_labels = toupper, node_style = list(
+  latent   = list(shape = "ellipse", width = 140, height = 70, fill = "lightsteelblue"),
+  observed = list(font_size = 20, border_width = 3)
+))
 
 # Complete path diagram with residual variances and intercepts
 fit <- lavaan::cfa(

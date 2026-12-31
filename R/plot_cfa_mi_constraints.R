@@ -117,7 +117,10 @@
   edges$ct_significant <- significant[row]
   list(edges = edges, data = list(
     tests   = any(drawn) && !all(is.na(significant)),
-    caption = .mi_constraints_caption(constraints, drawn, residuals = "residual" %in% edges$op)
+    caption = .mi_constraints_caption(
+      constraints, drawn,
+      residuals = setdiff(nodes$shape[!is.na(attached)], "triangle")
+    )
   ))
 }
 
@@ -142,7 +145,7 @@
 
 #' Text below the diagram for the view of the equality constraints
 #' @inheritParams .mi_constraints_not_drawn
-#' @param residuals Does the diagram have nodes with residual variances?
+#' @param residuals Shape of the nodes with residual variances, empty if there are none.
 #' @return HTML, see `.mi_caption_html()`.
 #' @keywords internal
 #' @noRd
@@ -161,7 +164,10 @@
                          if (test$converted) ", converted to 1 df (same p-value)"),
       if ("Yes" %in% significant) ". Value: expected minus common, in the units of the variables",
       ". Gray lines: all other parameters",
-      if (residuals) ". Numbers in circles: estimates of the model"
+      if (length(residuals) > 0L) {
+        paste0(". Numbers in ", c(circle = "circles", ellipse = "ellipses", box = "boxes")[[residuals[1]]],
+               ": estimates of the model")
+      }
     )
   } else {
     paste0("No line of this diagram belongs to a tested set of equal parameters", only)
