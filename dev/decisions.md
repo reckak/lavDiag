@@ -1683,7 +1683,7 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
   installed, and other browsers and the viewer of RStudio were not tried.
 - **Decided by:** the maintainer: the layer with a switch, pale lines with a button that hides them, both
   statistics, and an own function. The details: the implementer.
-- **See also:** entry 69 adds a view of the equality constraints. Entry 79: the significance level is now the
+- **See also:** entry 69 adds a view of the equality constraints. Entry 85: the significance level is now the
   argument `alpha`, by default `1 - level`.
 
 ### 78. `plot_cfa()`: `scale_lines`, stars and intervals on the lines, `value_size`, curves without limits
@@ -1745,7 +1745,7 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
 - **Decided by:** the maintainer (2026-12-31: the arguments, their defaults, among them `value_size` and the operators in `stars` and `ci` after a
   first look at the result, and curves without limits); the
   implementer (details).
-- **See also:** entry 79: `plot_cfa_mi()` has `alpha` for the significance level, so `level` can be the confidence
+- **See also:** entry 85: `plot_cfa_mi()` has `alpha` for the significance level, so `level` can be the confidence
   level alone.
 
 ## Modification indices
@@ -1795,7 +1795,7 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
 - **Decided by:** the maintainer: power and decision are included, `NA` with a warning for ULS and
   DWLS, and the plan with the interface and the defaults. The treatment of variances: the
   implementer.
-- **See also:** entry 79: the significance level is now the argument `alpha`, by default `1 - level`.
+- **See also:** entry 85: the significance level is now the argument `alpha`, by default `1 - level`.
 
 ### 41. All columns of `modification_indices()` are in snake_case
 
@@ -1861,7 +1861,7 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
   y axis and the argument for short names. The details above: the implementer.
 - **Later change:** `hopper_plot()` got zero on the y axis, filled and open points and the argument for
   short names as well (entry 43).
-- **See also:** entry 79: the significance level is now the argument `alpha`, by default `1 - level`.
+- **See also:** entry 85: the significance level is now the argument `alpha`, by default `1 - level`.
 
 ### 50. `modification_plot()` keeps Holm's correction; no reference band for the indices
 
@@ -2052,7 +2052,7 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
   used, run once during the implementation, not in the repository).
 - **Decided by:** the maintainer (2026-12-30: the function, both plots, the conversion to 1 df); the implementer
   (rest).
-- **See also:** entry 79: the significance level is now the argument `alpha`, by default `1 - level`.
+- **See also:** entry 85: the significance level is now the argument `alpha`, by default `1 - level`.
 
 ### 69. `plot_cfa_mi()`: tests of equality constraints as a view of the diagram
 
@@ -2105,7 +2105,7 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
 - **Decided by:** the maintainer (2026-12-30: a view in `plot_cfa_mi()` with the switch, the colors, the width); the
   implementer (rest).
 
-### 79. `alpha` beside `level` in the functions for modification indices and equality constraints
+### 85. `alpha` beside `level` in the functions for modification indices and equality constraints
 
 - **Date:** 2026-12-31.
 - **Decision:** `modification_indices()`, `modification_plot()`, `constraint_plot()` and `plot_cfa_mi()` get the

@@ -943,7 +943,7 @@ decreasing index.
 - **Decision.** Table 6 with the uncorrected `p_value` at `alpha`, because the power belongs to
   that test: `"m"`, `"nm"`, `"epc:m"`, `"epc:nm"`, `"i"`.
 - **`level` and `alpha`.** `level` is used only for the limits of the EPC, `alpha` (default `1 - level`) only for
-  power and decision (`dev/decisions.md`, entry 79). `modification_plot()`, `constraint_plot()` and
+  power and decision (`dev/decisions.md`, entry 85). `modification_plot()`, `constraint_plot()` and
   `plot_cfa_mi()` have both arguments too.
 - **No chi-square distribution.** For ULS and DWLS fits without `mi.scaled`, T is `NA`, and so is
   everything derived from it, with one warning. The rows are then ordered by `mi`.
