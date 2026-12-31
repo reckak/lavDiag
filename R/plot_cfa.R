@@ -78,8 +78,26 @@
 #' together, or on very short lines, only the ends of the selected line can be dragged. A double click restores a line.
 #' On a touch screen, tap a line to select it before you drag it.
 #'
-#' As with moved variables, these changes are only in the displayed diagram, and a new call of
+#' The color, width and value of a line can be changed too, see *Changing the look of single elements*.
+#'
+#' As with moved variables, all changes with the mouse are only in the displayed diagram, and a new call of
 #' `plot_cfa()` starts again, unless you save them.
+#'
+#' @section Changing the look of single elements:
+#' A click on a variable, a residual, an intercept or a line shows the button *Edit* beside it. It opens the panel
+#' *Override global settings*, whose fields change this element at once. An empty field stands for the setting of all
+#' elements of the kind, which it shows in gray; *Reset* empties all of them.
+#' * Variables: label, shape, width, height, font, border and fill, as in *Look of the variables*. Residuals and
+#'   intercepts have the same fields, as far as `node_style` allows them. Select several nodes with Shift to change
+#'   them together, except for the label.
+#' * Lines, loops and the arrows of residuals and intercepts: color, width, opacity (0 to 1), and the font size of the
+#'   value, which can also be hidden. The number itself is the estimate and cannot be changed.
+#'
+#' If the size of a variable changes, the font adapts, unless you set its size, and its residual, intercept and loop
+#' follow the border. Other variables stay where they are. A double click on a line restores its look too. The changes
+#' hold for all groups of `groups = "tabs"`.
+#'
+#' Escape closes the panel. In the fields for numbers, the arrow keys change the value.
 #'
 #' @section Buttons, and saving an edited diagram:
 #' *Center* centers the diagram and zooms so that everything that is shown just fits into the window, also after
@@ -112,7 +130,11 @@
 #' * `type`: the layout to start from, `"tree"`, `"circle"`, `"auto"`, or `"table"` if `nodes`
 #'   contains all variables. Without it, the default layout is used.
 #' * `nodes`: a data frame with `id`, `x` and `y`. Besides the variables, `id` can be a residual, e.g.
-#'   `"x1 ~~ x1"`, or an intercept, e.g. `"x1 ~1"`. Without a row, these follow their variable.
+#'   `"x1 ~~ x1"`, or an intercept, e.g. `"x1 ~1"`. Without a row, or with `NA` as `x` and `y`, a variable stays at its
+#'   default place, and a residual or an intercept follows its variable. Further columns change the look of single
+#'   nodes: `label`, and `shape`, `width`, `height`, `font_size`, `font_color`, `border_width`, `fill` and `border` with
+#'   the meaning that they have in `node_style`. If you give any of them, `x` and `y` can be left out. `NA` stands
+#'   for the global setting.
 #' * `edges`: a data frame with `edge`, the parameter in the syntax of lavaan (`"f =~ x1"`,
 #'   `"y ~ x"`, `"x1 ~~ x2"`), and any of these columns, where `NA` stands for the default:
 #'     * `curvature`, 0 for a straight line. Seen from the start of the line, positive values bend it to
@@ -133,9 +155,11 @@
 #'       the variable that is named first in a covariance. If a covariance ends at a residual, the angle is that at
 #'       the circle of the residual. For variances and intercepts, both columns are ignored with a warning. The
 #'       curvature is measured between these places.
+#'     * `color`, `width`, `opacity` (0 to 1) and `font_size` of the value. `value = FALSE` hides the value.
 #'
 #' The list can be written or changed by hand, and used for a similar model: names that the model
-#' does not have are ignored with a warning.
+#' does not have are ignored with a warning. The same holds for columns that a residual or an intercept cannot have, such as
+#' the label of a residual.
 #'
 #' @section Look of the variables:
 #' `node_labels` replaces the abbreviated names in the diagram. These labels are never abbreviated, and
@@ -155,6 +179,10 @@
 #'   border.
 #' * `fill`, `border`: colors, by default white and black. All colors can be colors of R or hexadecimal codes;
 #'   transparency is ignored.
+#'
+#' What was changed for a single element, by hand or in a list given as `layout`, comes before `node_labels`,
+#' `node_style`, `colors`, `scale_lines` and `value_size`, and these before the usual look. The tree and the circle make
+#' room for large nodes only if `node_style` or `node_labels` makes them large.
 #'
 #' Default sizes (width x height):
 #'
@@ -360,6 +388,14 @@
 #' )
 #' plot_cfa(fit, layout = my_layout)
 #'
+#' # Another look for one factor and one line, as saved after a click on them and on "Edit"
+#' my_layout <- list(
+#'   nodes = data.frame(id = "visual", label = "Visual\nability", shape = "ellipse", width = 150,
+#'                      fill = "lightsteelblue"),
+#'   edges = data.frame(edge = "visual =~ x2", color = "firebrick", width = 6, opacity = 1)
+#' )
+#' plot_cfa(fit, layout = my_layout)
+#'
 #' # Own labels; "\n" starts a new line
 #' plot_cfa(fit, node_labels = c(visual = "Visual\nability", x1 = "Cubes", x2 = "Paper\nfolding"))
 #'
@@ -474,7 +510,7 @@ plot_cfa <- function(fit,
     layout_given <- !is.null(layout)
     if (is.null(layout)) layout <- "tree"
     if (layout == "table") {
-      layout <- stats::setNames(given$nodes, c("id", "x", "y"))
+      layout <- stats::setNames(given$nodes[c("name", "x", "y")], c("id", "x", "y"))
       # Without the residuals and intercepts
       layout <- layout[!grepl("~", layout$id, fixed = TRUE), ]
     }
@@ -542,6 +578,7 @@ plot_cfa <- function(fit,
 
   if (!is.null(given)) {
     given <- .match_layout(given, c(info$latent_variables, info$observed_variables), pe, mi$table)
+    .check_override_circles(given$overrides, info$latent_variables, node_style)
   }
 
   # -- R2 (compute from raw PE regardless of chosen display type) --------------
@@ -754,7 +791,10 @@ plot_cfa <- function(fit,
               tree = identical(layout, "tree"), group_labels = info$group_labels)
   }
   if (side_ends && !is.null(mi_edges)) mi_edges <- .add_side_ends(mi_edges, coords)
-  if (!is.null(given)) nodes <- .move_nodes(nodes, given)
+  if (!is.null(given)) {
+    nodes <- .move_nodes(nodes, given,
+                         .override_shifts(nodes, given$overrides, looks, names(own_labels), node_style))
+  }
   edits <- if (!is.null(given)) .edits_data(given$edits, info$latent_variables)
 
   # Black is the color of the network (.vis_network())
@@ -810,19 +850,21 @@ plot_cfa <- function(fit,
     dplyr::ungroup()
 
   # -- Build and return all panels --------------------------------------------
+  overrides <- .override_data(given$overrides, nodes, names(own_labels), node_style)
   if (groups == "tabs" && !isTRUE(info$is_single_group)) {
     widgets <- list(.vis_tabs(
       nested$nodes, nested$edges,
       titles = nested$main, labels = info$group_labels[nested$group], edits = edits
     ))
   } else {
-    widgets <- purrr::pmap(nested[c("nodes","edges","main")], .vis_network, edits = edits)
+    widgets <- purrr::pmap(nested[c("nodes","edges","main")], .vis_network, edits = edits,
+                           has_looks = length(overrides$looks) > 0L)
   }
-  if (!is.null(mi)) {
-    widgets <- lapply(widgets, htmlwidgets::onRender, .js_mi(), data = mi$data)
-  } else if (!is.null(caption)) {
+  if (is.null(mi) && !is.null(caption)) {
     widgets <- lapply(widgets, htmlwidgets::onRender, .js_caption(), data = list(caption = caption))
   }
+  widgets <- lapply(widgets, htmlwidgets::onRender, .js_override(), data = overrides)
+  if (!is.null(mi)) widgets <- lapply(widgets, htmlwidgets::onRender, .js_mi(), data = mi$data)
   widgets <- lapply(widgets, function(widget) {
     widget |>
       htmlwidgets::onRender(.js_svg()) |>

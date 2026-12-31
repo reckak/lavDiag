@@ -323,7 +323,7 @@ test_that("the caption explains the lines and names what is significant but not 
 
 test_that("a layout can contain lines of the indices", {
   edges <- data.frame(edge = c("x7 ~~ x1", "x7~~x1 [MI]", "visual =~ x9", "speed ~ visual"),
-                      curvature = c(0.1, 0.2, 0.3, 0.4))
+                      curvature = c(0.1, 0.2, 0.3, 0.4), color = c(NA, "red", "blue", NA))
   w <- plot_cfa_mi(pm_fit("sem"), layout = list(type = "tree", edges = edges))[[1]]
   edits <- w$jsHooks$render[[2]]$data$edits
   # x1 ~~ x7 is in the model with the value 0: without the mark, it is the line of the model. A
@@ -331,6 +331,7 @@ test_that("a layout can contain lines of the indices", {
   expect_identical(vapply(edits, function(e) paste(e$from, e$op, e$to, e$layer), ""),
                    c("x1 ~~ x7 ", "x1 ~~ x7 mi", "visual =~ x9 mi", "visual ~ speed "))
   expect_equal(vapply(edits, `[[`, 0, "curvature"), c(-0.1, -0.2, 0.3, 0.4))
+  expect_identical(lapply(edits, `[[`, "color"), list(NULL, "#FF0000", "#0000FF", NULL))
   # The code of the buttons gets the names that need the mark
   both <- c(w$jsHooks$render[[length(w$jsHooks$render)]]$data$both)
   expect_setequal(both, c("x1 ~~ x7", "x2 ~ ageyr", "speed =~ x7", "speed =~ x8"))
@@ -431,7 +432,7 @@ test_that("sets in one group and of different size: names, conversion, and varia
   expect_match(e["x1 ~~ x1", "ct_title"], "Held equal: x1 ~~ x1, x2 ~~ x2, x3 ~~ x3<br>", fixed = TRUE)
   expect_match(e["x1 ~~ x1", "ct_title"], sprintf("\u03c7\u00b2\u00a0=\u00a0%.2f, <i>df</i>\u00a0=\u00a02", tab$x2[row["c"]]), fixed = TRUE)
   expect_match(e["x1 ~~ x1", "ct_title"], sprintf("1-<i>df</i>\u00a0\u03c7\u00b2\u00a0=\u00a0%.2f", df1[row["c"]]), fixed = TRUE)
-  expect_match(pm_data(w)$constraints$caption, "score statistic, converted to 1 df (same p-value)", fixed = TRUE)
+  expect_match(pm_data(w)$constraints$caption, "score statistic, converted to 1 df (same <i>p</i>-value)", fixed = TRUE)
   expect_no_match(pm_data(pm_plot("equal")[[1]])$constraints$caption, "converted")
 })
 

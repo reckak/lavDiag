@@ -1483,7 +1483,7 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
 
 ### 53. `plot_cfa()`: lines, values and loops can be dragged
 
-- **See also:** entry 88 (the ends of the lines can be dragged too).
+- **See also:** entries 88 (the ends of the lines can be dragged too) and 95 (color, width and value of lines).
 - **Date:** 2026-12-29.
 - **Decision:** without a new argument, in every diagram:
   - dragging a value moves it along its line; dragging a line changes its curvature; dragging a loop
@@ -1532,7 +1532,8 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
 ### 55. `plot_cfa()`: `export`, and a list as `layout`
 
 - **Superseded in part by 78** (`curvature` in `edges` has no limits), **by 88** (`edges` has the further columns
-  `from_angle` and `to_angle`) **and by 93** (the default is `export = TRUE`); the rest is still valid.
+  `from_angle` and `to_angle`), **by 93** (the default is `export = TRUE`) **and by 95** (columns for the look of single
+  elements; `x` and `y` can be missing); the rest is still valid.
 - **Date:** 2026-12-29.
 - **Decision:**
   - A new last argument `export = FALSE`. `TRUE` adds the button "R code", which shows the current
@@ -1806,7 +1807,7 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
   its R code was the same within 1 unit. The scripts are not in the repository. Other browsers and the viewer of RStudio were not tried.
 - **Decided by:** the maintainer (2026-12-31: the arguments, their names, elements and defaults); the implementer
   (details).
-- **See also:** entries 46b, 50b and 58b for the layouts, the usual circles and the grid.
+- **See also:** entries 46b, 50b and 58b for the layouts, the usual circles and the grid, and 95 for single nodes.
 
 ### 88. `plot_cfa()`: loadings end at the sides of boxes, and the ends of all lines can be dragged
 
@@ -1960,6 +1961,70 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
   values move apart, dashed faded lines without scaling, solid covariances, the grid for lines, that arcs leave
   boxes at one side, the stops of ends and values); the implementer (details).
 - **See also:** entries 55, 56, 58b, 60 and 69.
+
+### 95. `plot_cfa()`, `plot_cfa_mi()`: the look of single elements is changed in a panel and saved in `layout`
+
+- **Date:** 2026-12-31.
+- **Decision:**
+  - A click on an element selects it and shows a small button *Edit* beside it. The button opens the panel *Override
+    global settings*, which changes only what is selected, at once.
+  - Variables: label, shape, width, height, font size and color, border width and color, fill. A change applies to all
+    variables selected with Shift, except the label. Residuals and intercepts have the elements that `node_style`
+    allows for them.
+  - Lines of both kinds, loops, and arrows of residuals and intercepts: color, width, opacity, font size of the value,
+    and whether the value is shown.
+  - Neither the number on a line nor the one in a residual can be edited, so that the diagram never shows another
+    estimate than the model.
+  - *Reset* brings back the global look. A double click on a line restores everything about it, now also its look.
+  - The changes stay when the group, the controls or the view change. They are in the SVG and in the R code: `nodes`
+    in the list for `layout` has the optional columns `label`, `shape`, `width`, `height`, `font_size`, `font_color`,
+    `border_width`, `fill` and `border`, and `edges` has `color`, `width`, `opacity`, `font_size` and `value`. `NA` is
+    the global setting. `label` in `edges` is still the position of the value. Older lists keep working.
+  - Changes by hand come first, then the arguments, then the usual look. In *Constraints* and *Faded*, lines of the
+    model keep the color, width and opacity of the view. A hidden value stays hidden there, and its font size applies.
+- **Why:** `node_labels` and `node_style` change all nodes of a kind, and lines had only global settings. Highlighting
+  one factor or one path was not possible.
+- **Alternatives:** none recorded for the interface.
+- **Consequences:** a click on a line or a node now shows a button. Nothing else changes until something is changed.
+  Every widget contains the code of the panel and the table of the widths of characters.
+- **Details of the implementation**, chosen by the implementer:
+  - The button is outside the element and its handles. The panel is in the corner of the drawing area where it covers
+    the least of the element, not beside it, because it would then move with every selection. It stays open and
+    follows further clicks; a click on an empty place, *Close* or Escape closes it. It and the panel of the R code
+    close each other, because the code would not follow the changes.
+  - After a click on a node, all others are pale. This ends when the panel opens, since the true colors must be
+    visible, and the selected nodes get the blue outline of the selection with Shift.
+  - An empty field is the global setting and shows the current value in gray; several nodes with different values show
+    "different". Wrong texts are marked and change nothing. Colors have a color picker and a text field, because not
+    every viewer is known to open the picker; names of colors in CSS are turned into hexadecimal codes.
+  - *Reset* of a line leaves its curvature, ends and place of the value: it belongs to the panel, which does not have
+    them.
+  - If the size changes, the gap to the residual and the intercept stays, in the same direction, and other variables
+    stay. The alternative, a new search for the best places, would move elements that the user did not touch.
+  - Sizes from `node_style` hold for a node with another shape by hand. A circle has one size, in the panel (`Size`)
+    and in the list, where two different values are an error as in `node_style`.
+  - `x` and `y` in `nodes` can be missing: a color needs no place. The R code does so for residuals and intercepts at
+    their default places, which then still follow their variable.
+  - The label of a residual, and label, shape, height and font of an intercept are ignored with one warning.
+  - `"x1 ~~ x1"` in `edges` is a loop or the arrow of a residual, so the two always have the same look.
+  - In a tree to the right or left, a line ends at the side of a box only while the node is a box. A node that becomes
+    a box by hand keeps the usual end, because the side also changes the default arcs, which would move without being
+    touched.
+  - The elements are drawn on a canvas and have no focus, so selecting one needs a mouse or a touch. The button and
+    the panel work with the keyboard and have names for screen readers.
+- **Evidence:** `test-plot_cfa.R` and `test-plot_cfa_mi.R` check how the columns are read, the errors and warnings,
+  and the places of residuals and intercepts beside a node with another size. Without changes, the data of 322 calls
+  of both functions were identical to those before, except for the new `onRender()` call, and in twelve diagrams the
+  first drawing (pixel by pixel), the SVG and the R code were the same. Real mouse and keyboard input in headless
+  Chrome: every field for variables of all shapes, residuals, intercepts, loadings, regressions, covariances, loops
+  and arrows changed only its element (and what is attached to it), and *Reset* restored the drawing; wrong texts were
+  marked and changed nothing. Shift, dragging, bending, ends, values, grid, double click, tabs, two diagrams on one page, touch
+  and a window of 420 pixels worked with the button and the panel. In 101 combinations of the controls, groups and
+  changes, all lines and nodes had the expected color, width and value. Eleven changed diagrams of both functions,
+  drawn from their R code, had the same positions, sizes, colors, SVG and code. The scripts are not in the repository.
+  Other browsers, real touch screens, screen readers and the viewer of RStudio were not tried.
+- **Decided by:** the maintainer (2026-12-31: the points under "Decision"); the implementer (details).
+- **See also:** entries 53, 55, 86 and 93.
 
 ## Modification indices
 
@@ -3068,6 +3133,44 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
   probable ones is then outside, although it says nothing about the person.
 - **Evidence:** `dev/simulations/person-fit-function/plot_range.log`.
 - **Decided by:** the maintainer.
+
+### 94. `person_fit_plot()`: interactive version, with a tooltip for every row or tile
+
+- **Date:** 2026-12-31.
+- **Decision:** both types have an interactive version with the arguments `interactive` and `labels`, made by ggiraph as in the
+  other plots (entries 58 and 59). The tooltip shows
+  - in `"detail"` for ordinal items: the probability of every category, the observed one in bold, and the range of 95%;
+  - in `"detail"` for continuous items: the observed and the expected answer, and the probabilities of a lower and of a
+    higher answer, *P*(lower) and *P*(higher), the smaller one in bold;
+  - in `"overview"`: the observed and the expected answer, the *SD*, and the difference in the units of the item and in SDs.
+
+  Without an answer it says "No answer" and shows what the model expects. It appears anywhere in the row of the item or on
+  the tile, which gets a dark frame. With a data frame in `labels`, the value labels of haven name the categories; the
+  labels of factors are known without it.
+- **Why:** the plot has no room for the wording of the items, and the probabilities behind the colors and curves cannot be
+  read from it.
+- **Alternatives:**
+  - plotly. Rejected as in entry 58: it leaves out the caption, and the plot would have to be written twice;
+  - "Answer" instead of "Observed", and one line in words for each of the two probabilities. The maintainer preferred the
+    shorter text;
+  - a tooltip at the point of the answer only, as in the other plots. Rejected: a missing answer has no point.
+- **Details of the implementation**, chosen by the implementer:
+  - Probabilities are percentages with one decimal, or "< 0.1%" and "> 99.9%". The numbers of a continuous item have the
+    decimals that they have in the tiles, and more if the SD would have fewer than two digits. The difference is
+    computed before rounding, so its last digit can differ from that of the rounded numbers.
+  - A label of a category is in parentheses behind the name that the x axis shows, and left out if both are the same.
+  - With curves, the row of an item begins below its line, so that the point is completely in it. The tip of a very high
+    curve is then in the row of the item above.
+  - The widget grows with the number of items and persons. In a low window it keeps a width of at least 75 pixels
+    per inch, and the page scrolls, because otherwise a questionnaire with 30 items would not be legible.
+  - `labels` with value labels only gives no warning if the model has ordinal items.
+- **Consequences:** the pattern for the italic *p* is the same in all plots now. This adds the *p* above the panels of
+  `item_fit_plot()` and that of "*p*-value" in the captions of `item_fit_plot()`, `constraint_plot()` and `plot_cfa_mi()`.
+- **Evidence:** `test-person_fit_plot.R` compares the tooltips of the finished widget with `lavaan::lavPredictY()`, the
+  normal distribution and the drawn probabilities, and their places with those of the points and tiles. In a browser, the
+  tooltips were tried on rows, tiles and numbers, in low and narrow windows and with 30 items.
+- **Decided by:** the maintainer: the content and the wording of the tooltips and the labels of the categories. The
+  details: the implementer.
 
 ## Comparison of models
 

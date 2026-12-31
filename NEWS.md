@@ -89,6 +89,11 @@
   column per item, colored by the deviation from the expected answer; `show_observed`, `show_expected` and
   `bold_observed` choose the numbers in it. For the plot, the result of `person_fit()` keeps **the answers of all
   persons** and the estimates in the attribute `lavdiag_person_fit_model`.
+* `person_fit_plot(interactive = TRUE)` returns an HTML widget with tooltips (needs the package ggiraph). They show
+  the probability of every category with the observed one in bold or, for continuous items, the observed and the
+  expected answer and the probabilities of a lower and a higher one. In the overview they show the difference
+  between the observed and the expected answer, in the units of the item and in standard deviations. `labels` adds
+  the labels of the items and, from data imported with haven, those of the categories.
 
 ### Modification indices with p-values and power: `modification_indices()`
 
@@ -239,6 +244,14 @@
 * The start and the end of a line can be dragged along the border of the variable, with stops in the middle of each
   side and at the corners of a box, and every 45 degrees on circles and ellipses. The places stay when the variable, the group or the view changes, and they are part of the SVG file and of the R
   code: `edges` in a list for `layout` has the optional columns `from_angle` and `to_angle`.
+* The look of single elements can be changed by hand, also in `plot_cfa_mi()`. A click on a variable, a residual, an
+  intercept or a line shows the button *Edit*, which opens the panel *Override global settings*. It changes the label,
+  shape, size, font, border and fill of nodes, several of them together if you like, and the color, width and
+  opacity of lines. The value of a line can be hidden or get another font size, but it stays the estimate of the model.
+  * These changes come before `node_labels`, `node_style` and the other arguments, and stay when the group or the
+    view changes. They are part of the SVG file and of the R code.
+  * `nodes` and `edges` in a list for `layout` have new optional columns for them, e.g.
+    `list(nodes = data.frame(id = "x1", fill = "gold"))`. `nodes` then needs no coordinates.
 * In trees to the right or left, the arrows of the loadings end in the middle of the side of the boxes. Before, they
   pointed to the center, so the outer ones ended at the upper or lower side of wide boxes. This also holds for the
   added loadings of `plot_cfa_mi()`, and for layouts that were saved as R code from such a tree before.

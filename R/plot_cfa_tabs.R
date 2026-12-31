@@ -79,9 +79,7 @@
     function show(index) {
       if (index === active) return;
       active = index;
-      // Ends the highlighting of a clicked node, which visNetwork keeps in the data
-      graph.myclick({nodes: []});
-      net.unselectAll();
+      net.lavDiagCalm();
       net.body.emitter.emit('hidePopup');
       net.lavDiagDrag = null;
 
@@ -89,15 +87,11 @@
           group = groups[index], place = {};
       nodes.getIds().forEach(function(id) { place[id] = {x: at[id].x, y: at[id].y}; });
       edges.clear();
-      // With the state of the controls of .js_mi()
-      function shown(item, change) { return change ? change(item) : item; }
-      nodes.update(nodes.getIds().map(function(id) {
-        return Object.assign({}, shown(group.nodes[id] || {id: id}, net.lavDiagShownNode), place[id],
-                             {hidden: !group.nodes[id]});
+      // With what was changed by hand and the state of the controls of .js_mi()
+      net.lavDiagSetNodes(nodes.getIds().map(function(id) {
+        return Object.assign({}, net.lavDiagNode(group.nodes[id] || {id: id}), place[id], {hidden: !group.nodes[id]});
       }));
-      edges.add(group.edges.map(function(edge) {
-        return shown(net.lavDiagEdited(edge), net.lavDiagShown);
-      }));
+      edges.add(group.edges.map(net.lavDiagLine));
       Object.keys(place).forEach(function(id) {
         at[id].x = place[id].x;
         at[id].y = place[id].y;

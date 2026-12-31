@@ -163,7 +163,7 @@
       "Equal parameters: value expected if their set were free, ", .mi_sign_html("Positive", "higher"),
       " or ", .mi_sign_html("Negative", "lower"), " than the common estimate", only,
       if (tested) paste0(". Width: ", .ct_statistic(test, refit = FALSE),
-                         if (test$converted) ", converted to 1 df (same p-value)"),
+                         if (test$converted) ", converted to 1 df (same <i>p</i>-value)"),
       if (tested) ". Value: expected minus common, in the units of the variables",
       ". Gray dashed lines: all other parameters",
       if (length(residuals) > 0L) {

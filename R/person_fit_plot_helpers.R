@@ -200,7 +200,7 @@
 #' @keywords internal
 .person_fit_plot_detail <- function(cells, rows, p_adjust, probability, levels) {
   both   <- length(unique(cells$ordinal)) == 2L
-  n_col  <- if (both) 2 * ceiling(sqrt(nrow(rows) / 2)) else ggplot2::wrap_dims(nrow(rows))[2L]
+  n_col  <- .person_fit_plot_columns(nrow(rows), both)
   labels <- paste("Person", .person_fit_plot_label(rows, p_adjust, "\n", if (n_col > 2) "\n" else ", "))
   # Rows from top to bottom; the items of a panel are next to each other
   items <- unique(cells$item[order(!cells$ordinal)])
@@ -222,6 +222,9 @@
   text   <- function(at) {
     if (any(at == 0, na.rm = TRUE)) ifelse(is.na(at), NA, format(at, trim = TRUE)) else categories[at]
   }
+  # Free y scales, too: the highest curve can reach the row above it, whose item is in the other panel. The limits
+  # include the expansion
+  rows_shown <- function(limits) seq(ceiling(limits[1L]), floor(limits[2L] - 0.25))
   shown <- !is.na(cells$x)
   hidden <- c("ordinal", "category", "item_mean", "item_sd", "dist", "from", "to")
   ggplot2::ggplot(cells[setdiff(names(cells), hidden)]) +
@@ -242,7 +245,7 @@
     ggplot2::scale_shape_manual(values = c(`TRUE` = 19, `FALSE` = 21), guide = "none") +
     ggplot2::scale_x_continuous(breaks = breaks, labels = text, expand = ggplot2::expansion(add = 0.1),
                                 guide = .person_fit_plot_guide(categories %||% "", n_col)) +
-    ggplot2::scale_y_continuous(breaks = seq_along(items), labels = rev(items),
+    ggplot2::scale_y_continuous(breaks = rows_shown, labels = function(at) rev(items)[at],
                                 expand = ggplot2::expansion(add = 0.25)) +
     (if (both) {
       # The same label above both panels of a person
@@ -255,6 +258,16 @@
       if (nrow(ordinal)) "category", if (nrow(continuous)) "SDs from the mean of the item"
     ), collapse = ", or "), ")"), y = NULL) +
     .person_fit_plot_theme()
+}
+
+#' Number of panels side by side
+#' @param n Number of persons.
+#' @param both Are there ordinal and continuous items, so that a person has two panels?
+#' @return Single number.
+#' @noRd
+#' @keywords internal
+.person_fit_plot_columns <- function(n, both) {
+  if (both) 2 * ceiling(sqrt(n / 2)) else ggplot2::wrap_dims(n)[2L]
 }
 
 #' Labels of the categories on the x axis
@@ -465,13 +478,28 @@
 #' @noRd
 #' @keywords internal
 .person_fit_plot_numbers <- function(cells) {
-  number <- function(x, digits) {
-    ifelse(is.na(x), NA, sprintf("%.*f", as.integer(digits), round(x, digits) + 0))         # + 0: no "-0"
-  }
+  digits <- .person_fit_plot_digits(cells)
+  list(answer   = .person_fit_plot_number(cells$answer, ifelse(cells$ordinal, 0, digits)),
+       expected = .person_fit_plot_number(cells$expected, ifelse(cells$ordinal, 1, digits)))
+}
+
+#' Decimals that give the largest number of a continuous item three significant digits
+#' @inheritParams .person_fit_plot_numbers
+#' @return Numeric vector, one element per row of `cells`.
+#' @noRd
+#' @keywords internal
+.person_fit_plot_digits <- function(cells) {
   largest <- stats::ave(pmax(abs(cells$answer), abs(cells$expected), na.rm = TRUE), cells$item, FUN = max)
-  digits  <- pmin(pmax(2 - floor(log10(largest)), 0), 6)
-  list(answer   = number(cells$answer, ifelse(cells$ordinal, 0, digits)),
-       expected = number(cells$expected, ifelse(cells$ordinal, 1, digits)))
+  pmin(pmax(2 - floor(log10(largest)), 0), 6)
+}
+
+#' Format numbers, each with its own number of decimals
+#' @param x,digits Numeric vectors.
+#' @return Character vector; `NA` stays.
+#' @noRd
+#' @keywords internal
+.person_fit_plot_number <- function(x, digits) {
+  ifelse(is.na(x), NA, sprintf("%.*f", as.integer(digits), round(x, digits) + 0))         # + 0: no "-0"
 }
 
 #' Dark or light text, whichever has the higher contrast with the color behind it

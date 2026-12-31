@@ -99,6 +99,7 @@ fitted lavaan model (fit)
 |           +-- .person_fit_plot_cells()    one row per person and item: answer, expected answer, SD, range
 |           |     +-- .person_fit_expected()  p(y_j | y_-j) (person_fit_expected.R)
 |           +-- .person_fit_plot_detail(), .person_fit_plot_overview(), .person_fit_plot_caption()
+|           +-- plot_interactive.R          interactive = TRUE: tooltips, .person_fit_hover(), widget
 |
 +-- resid_cor(fit) ............................. lavaan::lavResiduals() as a tidy table
 |     |                                          (.resid_cor_table()), without its summary;
@@ -210,8 +211,8 @@ Two patterns recur everywhere:
 | `item_plot()` | `item_plot.R` | | ggplot | `test-item_plot.R` |
 | `item_fit()` | `item_fit.R` | `item_fit_helpers.R`, `plausible_values_helpers.R`, `.ordinal_predict()`, `.set_future_plan()`, `.p_adjust_by_group()` | tibble; attributes `lavdiag_item_fit_meta`, `lavdiag_item_fit_bins` | `test-item_fit.R` |
 | `person_fit()` | `person_fit.R` | `person_fit_distance.R`, `person_fit_helpers.R`, `item_fit_helpers.R` (checks, data, parameters, simulation, refit), `.set_future_plan()`, `.p_adjust_by_group()` | tibble; attributes `lavdiag_person_fit_meta`, `lavdiag_person_fit_model` | `test-person_fit.R` |
-| `person_fit_plot()` | `person_fit_plot.R` | `person_fit_plot_helpers.R`, `person_fit_expected.R`, `person_fit_distance.R` (model, nodes, mode), `.plot_add_caption()`, `.fnum()`, `.tooltip_p()`, `.p_adjust_name()`, `.mi_check_share()`, `.check_flag()` | ggplot | `test-person_fit_plot.R` |
-| `item_fit_plot()` | `item_fit_plot.R` | `item_fit_plot_helpers.R`, `.item_fit_curve()`, `.item_fit_unit()`, `.global_envelope()`, `.plot_add_caption()`, `.fnum()`, `.tooltip_p()`, `.p_adjust_name()`, `.mi_check_share()` | ggplot | `test-item_fit_plot.R` |
+| `person_fit_plot()` | `person_fit_plot.R` | `person_fit_plot_helpers.R`, `person_fit_expected.R`, `person_fit_distance.R` (model, nodes, mode), `plot_interactive.R`, `plot_caption.R`, `.fnum()`, `.p_adjust_name()`, `.mi_check_share()`, `.check_flag()` | ggplot, or `girafe` widget with `interactive = TRUE` | `test-person_fit_plot.R` |
+| `item_fit_plot()` | `item_fit_plot.R` | `item_fit_plot_helpers.R`, `.item_fit_curve()`, `.item_fit_unit()`, `.global_envelope()`, `plot_caption.R`, `.fnum()`, `.tooltip_p()`, `.p_adjust_name()`, `.mi_check_share()` | ggplot | `test-item_fit_plot.R` |
 | `resid_cor()` | `resid_cor.R` | `.resid_type()`, `.resid_cor_table()`, `.resid_cor_p_values()` | tibble | `test-resid_cor.R` |
 | `modification_indices()` | `modification_indices.R` | `.mi_epc_se()`, `.mi_power()`, `.mi_decision()`, `.score_not_chisq()`, `.warn_score_not_chisq()`, `.p_adjust_by_group()`, `.mi_check_*()` | tibble | `test-modification_indices.R` |
 | `constraint_tests()` | `constraint_tests.R` | `constraint_tests_helpers.R`, `.mi_check_op()`, `.score_not_chisq()`, `.warn_score_not_chisq()`; with `refit = TRUE` `.cf_try()`, `.cf_lrt()`, `.cf_test_name()` | tibble | `test-constraint_tests.R` |
@@ -223,7 +224,7 @@ Two patterns recur everywhere:
 | `resid_reference()` | `resid_reference.R` | `resid_reference_helpers.R` (`.hopper_reference()`), `.is_single_group()` | tibble | `test-resid_reference.R`, `test-resid_reference_helpers.R` |
 | `parameter_estimates()` | `parameter_estimates.R` | | data frame in the style of `lavaan::parameterEstimates()` | `test-parameter_estimates.R` |
 | `compare_fit()` | `compare_fit.R` | `compare_fit_helpers.R`, `.assert_lavaan_fit()`, `resid_cor()`, `.resid_cor_table()` | tibble | `test-compare_fit.R` |
-| `plot_cfa()` | `plot_cfa.R` | `parameter_estimates()`, `.fnum()`, `.ci()`, `.rescale()`, `compute_xy.R`, `plot_cfa_helpers.R`, `plot_cfa_attached.R`, `plot_cfa_edit.R`, `plot_cfa_ends.R`, `plot_cfa_nodes.R`, `plot_cfa_export.R`, `plot_cfa_svg.R`, `plot_cfa_tabs.R`, `.generate_node_labels()`, `.vis_network()` | list of visNetwork widgets, one per group, or one for all groups (`groups = "tabs"`) | `test-plot_cfa.R` |
+| `plot_cfa()` | `plot_cfa.R` | `parameter_estimates()`, `.fnum()`, `.ci()`, `.rescale()`, `compute_xy.R`, `plot_cfa_helpers.R`, `plot_cfa_attached.R`, `plot_cfa_edit.R`, `plot_cfa_ends.R`, `plot_cfa_nodes.R`, `plot_cfa_override.R`, `plot_cfa_export.R`, `plot_cfa_svg.R`, `plot_cfa_tabs.R`, `.generate_node_labels()`, `.vis_network()` | list of visNetwork widgets, one per group, or one for all groups (`groups = "tabs"`) | `test-plot_cfa.R` |
 | `plot_cfa_mi()` | `plot_cfa_mi.R` | `modification_indices()`, `.mi_check_rows()`, `.plot_cfa()`, `plot_cfa_mi_helpers.R`, `plot_cfa_mi_constraints.R`, `.ct_tests()`, `.ct_plot_test()`, `.ct_plot_epv()`, `.mi_tooltip()`, `.ct_tooltip()`, `.tooltip_glossary()`, `.plot_significant()`, `.plot_points_caption()` | as `plot_cfa()` | `test-plot_cfa_mi.R` |
 
 Shared internal helpers:
@@ -252,10 +253,10 @@ Shared internal helpers:
   `.plot_significant()` (which points are filled), `.plot_points_caption()`, and
   `.plot_short_names()` with `.short_names()` and `.use_short_names()` (`abbreviate`). See "Plots of
   ordered points" below. `.p_adjust_name()` (name of a correction) also serves the tooltips.
-- `plot_interactive.R`, for `hopper_plot()`, `modification_plot()`, `constraint_plot()` and `resid_qq()`: arguments
-  `interactive` and `labels`, text of the tooltips, layer of the points, widget. The only code that
-  calls ggiraph, which is in Suggests. See "Interactive plots" below.
-- `plot_caption.R`, for the same four functions, `item_fit_plot()` and `person_fit_plot()`: `.plot_add_caption()` and the
+- `plot_interactive.R`, for `hopper_plot()`, `modification_plot()`, `constraint_plot()`, `resid_qq()` and
+  `person_fit_plot()`: arguments `interactive` and `labels`, text of the tooltips, layer of the points or areas that
+  have them, widget. The only code that calls ggiraph, which is in Suggests. See "Interactive plots" below.
+- `plot_caption.R`, for the same five functions and `item_fit_plot()`: `.plot_add_caption()` and the
   theme element that draws italics and, in the interactive version, the explanation of the
   abbreviations. See "Text below the plots" below.
 - `%||%` (`null_coalescing.R`), `.is_single_group()`, `.fnum()`, `.ci()`,
@@ -891,7 +892,9 @@ decisions: `dev/decisions.md`, entries 70 to 77, 79 to 84, 87 and 89 to 92. The 
 - **One x axis for two kinds of panels.** A model with ordinal and continuous items has two panels per person with free x
   axes, but ggplot2 has one x scale. Its functions for breaks and labels tell the kinds apart: the numbers of the
   categories begin at 1, and the axis of the continuous items always contains 0. There is also only one scale for the
-  filling, so strips next to tiles use the colors of the probabilities (`.person_fit_plot_strips()`).
+  filling, so strips next to tiles use the colors of the probabilities (`.person_fit_plot_strips()`). On the y scale the
+  rows of the continuous items are below those of the ordinal ones. The highest curve almost reaches the next row, which
+  belongs to an ordinal item, so the function for the breaks takes the expansion off the limits.
 
 ## Version of lavaan
 
@@ -1087,9 +1090,10 @@ The colours show the sign by default; `constraint_plot()` passes another mapping
 
 ### Interactive plots
 
-`hopper_plot()`, `modification_plot()`, `constraint_plot()` and `resid_qq()` have the arguments `interactive` and `labels`
-(`dev/decisions.md`, entries 58 and 59). The code is in `plot_interactive.R`. The plot is the same ggplot in
-both versions; only the layer of the points, the text below the plot and the class of the result differ.
+`hopper_plot()`, `modification_plot()`, `constraint_plot()`, `resid_qq()` and `person_fit_plot()` have the arguments
+`interactive` and `labels` (`dev/decisions.md`, entries 58, 59 and 94). The code is in `plot_interactive.R`. The plot is the
+same ggplot in both versions; only the layer of the points (`person_fit_plot()`: one more layer), the text below the
+plot and the class of the result differ. What is different in `person_fit_plot()` follows after the list.
 
 1. `.plot_check_interactive()` runs with the checks of the arguments. It returns the labels
    (`.plot_item_labels()`: attribute `label` of the columns of a data frame, or a named character vector;
@@ -1124,10 +1128,30 @@ both versions; only the layer of the points, the text below the plot and the cla
    `htmlwidgets::onRender()`, keeps all of it visible. Its 55 pixels are the toolbar and the padding of
    the page, which the sizing policy sets to 10 pixels.
 
+The tooltips of `person_fit_plot()` belong to areas, not to points:
+
+- **Layer.** `.person_fit_hover()` adds one layer of invisible rectangles to the finished plot, one per person and
+  item. It must be the last one, because an element hides those below it from the mouse, also the numbers in the tiles.
+  Its filling is `#FFFFFF01`, drawn with the opacity 0; without a filling (`NA`, `"transparent"`, `alpha = 0`)
+  the mouse would ignore the rectangles. In `"overview"` they have the size of the tiles. In `"detail"` they are as
+  wide as the panel and one row high, so placed that the point of an answer is in the row of its item: centered on
+  tiles and strips, from 0.4 below to 0.6 above the line of bars, from 0.2 below to 0.8 above the line of curves. The
+  outer limits of a panel are infinite, because infinite values do not change a scale.
+- **Text.** `.person_fit_tooltip()` uses the rows of `.person_fit_plot_cells()`, from which the plot is drawn. The
+  explanation below the plot (`.person_fit_glossary()`) consists of sentences and depends on the kinds of items, not
+  on the symbols that occur.
+- **Names of the categories.** A category has the name that the x axis shows. A label that says something else follows in
+  parentheses: the value label in `labels` (`.plot_value_labels()`, attribute `labels` as haven stores it, often for
+  some codes only), or the level in the model if the axis shows numbers because the items have different levels.
+- **Size.** Rows and tiles have a fixed size in inches (`.person_fit_widget_size()`), so a plot with many items or
+  persons can be higher than the window. Reduced to the window it would not be legible, so `.plot_widget()` gets a
+  smallest width per inch (`min_ppi`), below which the height of the window does not reduce it, and the page scrolls.
+  The width in inches is read from the SVG, because while knitr runs only ggiraph knows it.
+
 ### Text below the plots
 
-`.plot_add_caption()` (`plot_caption.R`) adds the caption to these four plots, static and interactive, and
-to `item_fit_plot()` and `person_fit_plot()`, which are always static. `p$labels$caption` is an ordinary string. The theme element
+`.plot_add_caption()` (`plot_caption.R`) adds the caption to these five plots, static and interactive, and
+to `item_fit_plot()`, which is always static. `p$labels$caption` is an ordinary string. The theme element
 `plot.caption` (`.text_element()`) gets the additional class `lavdiag_text`, for which the package has a method of
 `ggplot2::element_grob()`. What is italic is a pattern in an attribute of the element.
 
@@ -1140,12 +1164,13 @@ to `item_fit_plot()` and `person_fit_plot()`, which are always static. `p$labels
   drawn as ordinary text.
 - **Static plots.** ggplot2 makes the grob; only its text is replaced by the parts of each line
   (`makeContent.lavdiag_text_parts()`). Position and height are therefore those of ggplot2. Nothing is
-  replaced if the pattern does not match or if the text is rotated. The pattern is `.caption_italic`, a p before a
-  relation sign; `person_fit_plot()` uses `.p_italic`, which also has the p of "p-value".
-- **Other texts.** `.plot_add_italics()` uses the same element for the *p* above the panels and in the row labels of
-  `person_fit_plot()` and for the *SD* in its titles. ggplot2 4.0 keeps our class if either the drawn element or its
-  parent has it, so both get it (`strip.text.x` and `strip.text`), and a change of one of them does not make the letters
-  upright. The parent of `legend.title` is `title`, which other texts share, so there a change does.
+  replaced if the pattern does not match or if the text is rotated. The pattern is `.caption_italic`: a p before a
+  relation sign or in "p-value".
+- **Other texts.** `.plot_add_italics()` uses the same element for the *p* above the panels of `item_fit_plot()` and
+  `person_fit_plot()`, and for the *p* in the row labels and the *SD* in the titles of the latter. ggplot2 4.0 keeps
+  our class if either the drawn element or its parent has it, so both get it (`strip.text.x` and `strip.text`), and a
+  change of one of them does not make the letters upright. The parent of `legend.title` is `title`, which other texts
+  share, so there a change does.
 - **Interactive plots.** The glossary is an attribute of the element. `.caption_columns()` wraps both
   columns for a width, with text sizes measured on the current device, and gives the caption the share
   of the width that makes the row lowest. A line break of the caption after a comma, inside of a
@@ -1578,7 +1603,8 @@ in the diagram" below.
      - `net.lavDiagEdits` keeps the edits by variables and operator, because the tabs replace the edges:
        `smooth`, `skew`, `label` (0 to 1 along the visible line), `angle` (radians),
        `from_angle` and `to_angle` (degrees). `net.lavDiagEdited()` applies them to the data of an edge, except
-       `label` and the last two, which are read while drawing.
+       `label` and the last two, which are read while drawing. The same objects have the changes of color, width
+       and value; see "Look of single elements" below.
      - The curves `curvedCW` and `curvedCCW` of vis.js lean to one end, because their control point is
        turned around the start of the line. `net.lavDiagVia()` puts it above the middle at the same
        height, moved along the line by `skew`. It replaces `_getViaCoordinates()` of the `edgeType` of
@@ -1610,12 +1636,13 @@ in the diagram" below.
      `type`; only then `.move_nodes()` moves the nodes, so that arcs and default places are those of
      the diagram that was edited. The edits of the edges go to `.js_edit_edges()` as data and are
      applied in the browser, so the edges in the widget keep their defaults and a double click
-     restores them.
+     restores them. The same holds for the looks of nodes (`.override_data()`).
    - The last `onRender()` calls are `.js_svg()`, `.js_center()` and, unless `export = FALSE`, `.js_export()`. Each
      needs what the one before it adds. `.js_export()` puts its buttons into the bar of `.js_center()`. It writes such
-     a list as R code from `net.lavDiagEdits` and the current positions: all variables, and attached nodes only if they
-     are not at their default place. The names are those of lavaan syntax; `.match_layout()` and
-     `code()` in `.js_export()` must agree on them and on the sign of the curvature.
+     a list as R code from `net.lavDiagEdits`, `net.lavDiagLooks` and the current positions: all variables, and attached
+     nodes only if they are not at their default place (`net.lavDiagHome`) or have a look of their own. The names are
+     those of lavaan syntax (`net.lavDiagName()`); `.match_layout()` and `code()` in `.js_export()` must agree on them
+     and on the sign of the curvature.
    - `.js_center()` (`plot_cfa_center.R`) adds the bar of buttons with the button *Center*. The bar is at the end of the
      row of the controls of `.js_mi()`, in one row with the tabs, or beside the heading, so it never covers the
      canvas. *Center* fits the view to `net.lavDiagExtent()`, the rectangle around the drawing of `.js_svg()`. It is the
@@ -1637,8 +1664,9 @@ in the diagram" below.
      update.
    - `.js_fit_arcs()` gets the edges of all groups through `net.lavDiagGroups` and fits the view to all
      of them.
-   - Before a change, `myclick()` of visNetwork ends the highlighting of a clicked node. The highlighting
-     keeps changed colors and labels in the data, which would otherwise mix with the new group.
+   - Before a change, `net.lavDiagCalm()` (`.js_edit_nodes()`) ends the highlighting of a clicked node with `myclick()` of
+     visNetwork. The highlighting keeps changed colors and labels in the data, which would otherwise mix with the new
+     group.
 
 ### Places of the values
 
@@ -1739,6 +1767,40 @@ assume that latent variables are circles or that nodes have a certain size.
 - **Which node is what.** Intercepts are the only triangles; every other node with `attached_to` is a residual,
   whatever its shape.
 
+### Look of single elements (*Override global settings*)
+
+`plot_cfa_override.R`, entry 95. The button *Edit* and the panel are in every diagram, also with `export = FALSE`.
+`.js_override()` is an `onRender()` call after `.js_tabs()` and `.js_caption()` and before `.js_mi()`.
+
+- **Where the changes are.** `net.lavDiagLooks` has those of nodes by their id, and `net.lavDiagEdits` those of lines
+  beside their form. The names are those of the columns in `.override_columns`. The data of the widget keep the global
+  look; `.override_data()` and `.edits_data()` pass the changes from a list, and the browser applies them like changes
+  with the panel. Without changes, the call has only what the browser needs to compute sizes: `.node_defaults`,
+  `.character_widths`, the names with own labels and the sizes from `node_style`.
+- **One way to the data.** `net.lavDiagNode()` and `net.lavDiagLine()` turn an item of the data into the one that is
+  shown: global look (`lavDiagBase`, `lavDiagPlain`), form (`net.lavDiagEdited()`), state of the controls
+  (`net.lavDiagShown()`, `net.lavDiagShownNode()`), changes by hand. They can be applied again to their result. The
+  tabs, the controls, the double click and the panel all use them, so use them for any new change of the data too.
+  `net.lavDiagHasOwnLook()` of `.js_mi()` says when a line keeps the color, width and opacity of the view.
+- **vis.js keeps options.** `net.lavDiagSetNodes()` and `net.lavDiagSetLines()` therefore write `null` for an option
+  of a node that goes, and remove an empty value from the options of its line. Another shape is a new object in
+  vis.js, so `.js_node_size()` runs again for the node.
+- **Sizes are computed twice.** `.js_node_looks()` has the formulas of `.override_style()`, `.node_looks()`,
+  `.label_font()` and `.border_distance()`, because the font and the places have to follow while the user types.
+  Change both. `.override_shifts()` in R and `follow()` in the browser move residuals and intercepts by the change of
+  the distance between middle and border, in their direction, with the same rounding.
+- **Loops** follow in vis.js. Only their radius depends on the size (`net.lavDiagLoopSize()`), as in `.add_parts()`.
+- **Ends at the sides** (`side_end`) hold only while the node is a box. A node that becomes a box keeps the usual
+  ends.
+- **Variances.** The loop (`~~`) and the arrow of the residual (`residual`) have two keys but are one parameter in the
+  R code, so `net.lavDiagRestyle()` changes both.
+- **Highlighting.** visNetwork greys all other nodes after a click and keeps their colors in the data. Every change
+  ends this first (`myclick()`). While the panel is open (`net.lavDiagIsEditing`), `net.lavDiagCalm()` leaves the
+  nodes selected, and they have the outline of `.js_edit_nodes()`. The SVG is drawn without a selection, because
+  vis.js draws selected nodes above the others.
+- **What is chosen** is not always what vis.js has selected: after a drag of another node, the highlighted one stays
+  chosen. The panel selects it again when it opens.
+
 ### Modification indices in the diagram (`plot_cfa_mi()`)
 
 `plot_cfa_mi()` calls `modification_indices()` once. `.mi_layer()` (`plot_cfa_mi_helpers.R`) turns the
@@ -1777,8 +1839,8 @@ Significance in both views uses `alpha`; `level` goes to `.mi_tooltip()` and `.p
   `net.lavDiagShownNode()` color and font of residuals and intercepts, which get pale when the model is faded or
   hidden. `.js_tabs()` applies both to a new group. The look from R is kept in the data of edges and nodes as
   `lavDiagModel`. The number of a residual becomes transparent and is not removed, because its circle has the size of
-  the text. vis.js ignores an empty label and keeps the old one, so `update()` removes it from the options of the edge
-  first. `.js_fit_arcs()` gets the lines of all states
+  the text. vis.js ignores an empty label and keeps the old one, so `net.lavDiagSetLines()` removes it from the options
+  of the edge first. `.js_fit_arcs()` gets the lines of all states
   through `net.lavDiagGroups`, so a refit in any view leaves room for all of them. Controls and caption
   make the graph lower, so the canvas is resized and the view fitted once more after all
   `onRender()` calls.

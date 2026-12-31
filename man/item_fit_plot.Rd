@@ -38,6 +38,8 @@ item, the group in multi-group models, the p-value of the test and, unless \code
 called with \code{p_adjust = "none"}, the corrected p-value. Filled points are outside the band.
 There is no band at a bin that is empty in a simulated dataset, which can happen with fewer
 cases than bins. A caption explains the plot; remove it with \code{+ ggplot2::labs(caption = NULL)}.
+The \emph{p} above the panels and in the caption is italic unless you add a complete theme such as
+\code{\link[ggplot2:theme_bw]{ggplot2::theme_bw()}} or, for the caption, change the theme element \code{plot.caption}.
 }
 \description{
 Shows where the responses to an item deviate from the item curve of the model. For every item

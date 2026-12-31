@@ -81,9 +81,9 @@ models, returning tidy `tibble` outputs ready for plotting or downstream analysi
     from the common estimate
 
 * 🔹 **Interactive plots**
-  `hopper_plot()`, `modification_plot()`, `constraint_plot()` and `resid_qq()` with
-  `interactive = TRUE` — HTML widgets with the names, labels and statistics of a point in a tooltip
-  (needs the package ggiraph).
+  `hopper_plot()`, `modification_plot()`, `constraint_plot()`, `resid_qq()` and `person_fit_plot()` with
+  `interactive = TRUE` — HTML widgets with names, labels and the statistics of a point, or the probabilities
+  of the answers of a person, in a tooltip (needs the package ggiraph).
 
 * 🔹 **Model summaries and estimates**
   `model_info()` and `parameter_estimates()` — consistent schema for metadata and estimates.

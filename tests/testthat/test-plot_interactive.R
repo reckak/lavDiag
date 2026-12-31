@@ -1,7 +1,7 @@
 # interactive = TRUE and `labels` of hopper_plot(), modification_plot(), constraint_plot() and
-# resid_qq(), and the text below the plots (plot_caption.R). The plots themselves are tested in the
-# files of the functions; here the tooltips are read from the finished widget and compared with
-# resid_cor(), modification_indices() and constraint_tests().
+# resid_qq(), and the text below the plots (plot_caption.R). person_fit_plot() is tested in its own
+# file. The plots themselves are tested in the files of the functions; here the tooltips are read from
+# the finished widget and compared with resid_cor(), modification_indices() and constraint_tests().
 
 # Fits that several tests need, each computed once
 pi_cache <- new.env()
@@ -447,7 +447,14 @@ test_that("the size of the widget follows the panels, or the chunk while knitr r
   # the width is limited by the height of the window times the ratio of the plot
   w <- .plot_widget(ggplot2::ggplot(), 4)
   expect_equal(w$x$ratio, 10 / 8.5)
-  expect_match(w$jsHooks$render[[1]]$code, "maxWidth.*100vh.*x[.]ratio")
+  expect_match(w$jsHooks$render[[1]]$code, "maxWidth.*max[(]200px.*100vh.*x[.]ratio")
+  # a high plot stays legible: 75 pixels per inch of its width, also of that of a chunk (default: 7 inches)
+  lowest <- function() {
+    w <- .plot_widget(ggplot2::ggplot(), size = c(10, 17), min_ppi = 75)
+    sub(".*max[(]([0-9]+)px.*", "\\1", w$jsHooks$render[[1]]$code)
+  }
+  expect_identical(lowest(), "750")
+  expect_identical(withr::with_options(list(knitr.in.progress = TRUE), lowest()), "525")
   local_mocked_bindings(girafe = function(...) list(...), .package = "ggiraph")
   size <- function() .plot_widget(ggplot2::ggplot(), 4)[c("width_svg", "height_svg")]
   withr::local_options(knitr.in.progress = NULL)
