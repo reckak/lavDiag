@@ -15,14 +15,15 @@
 #'   of .set_curvature() and .add_parts(), with values of two lines or of another size, which can
 #'   be wider than the variables, and with given sizes of the nodes.
 #' @param edits Edits of the edges from `.edits_data()`, or `NULL`.
+#' @param has_looks Was the look of nodes changed by hand (`.override_data()`)?
 #' @return htmlwidget (visNetwork)
 #' @noRd
 #' @keywords internal
 .vis_network <- function(nodes, edges, main,
                          fit_arcs = any(c("smooth.roundness", "selfReference.size", "font.size") %in%
-                                          names(edges)) || !is.null(edits) ||
+                                          names(edges)) || !is.null(edits) || has_looks ||
                            any(grepl("\n", edges$label, fixed = TRUE)) || "width" %in% names(nodes),
-                         edits = NULL) {
+                         edits = NULL, has_looks = FALSE) {
   has_xy <- all(c("x","y") %in% names(nodes)) &&
     all(is.finite(nodes$x)) && all(is.finite(nodes$y))
 

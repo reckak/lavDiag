@@ -25,7 +25,7 @@
 #'   node. The end of any other edge can be dragged from outside the node, or from very close to its border, and only
 #'   if no second line ends there.
 #' - Dragging a loop, or its value, moves it around the variable.
-#' - A double click restores the edge.
+#' - A double click restores the edge, also its color, width and value (`.js_override()`).
 #'
 #' While the grid is shown (`net.lavDiagGrid`, see `.js_edit_nodes()`), what is dragged snaps to it (`bendToGrid()`,
 #' `shareOnGrid()`, `angleAt()` of `.js_line_ends()`); the stops without a grid come first. Loops keep their steps.
@@ -66,7 +66,8 @@
 #' `net.lavDiagEdits` keeps the edits by variables and operator, not by the id of the edge, because
 #' the tabs of the groups replace the edges. The lines of the modification indices (`.js_mi()`) have
 #' keys of their own, because a fixed parameter can have a line of the model and one of its index.
-#' `net.lavDiagEdited()` applies the edits to the data of an edge. It needs `net.lavDiagEdgeAt()` and
+#' `net.lavDiagEdited()` applies the edits of its form to the data of an edge; `net.lavDiagLine()` of
+#' `.js_override()` also those of its color, width and value. It needs `net.lavDiagEdgeAt()` and
 #' `net.lavDiagNodeAt()` of `.js_edge_tooltips()`.
 #'
 #' The third argument in JavaScript has `angles`, the result of `.loop_angles()` or null without
@@ -103,22 +104,31 @@
       return JSON.stringify([owner(item.from), item.op, owner(item.to)]
         .concat(item.layer === 'mi' ? 'mi' : []));
     }
+    net.lavDiagKey = keyOf;
+    // Name of the parameter in lavaan syntax. Lines of `~` and `<~` start at the variable on its right side
+    net.lavDiagName = function(key) {
+      var ends = JSON.parse(key), from = ends[0], op = ends[1], to = ends[2];
+      return op === '~1' ? to + ' ~1' : op === 'residual' ? to + ' ~~ ' + to :
+        op === '~' || op === '<~' ? to + ' ' + op + ' ' + from : from + ' ' + op + ' ' + to;
+    };
     function edgeOf(key) {
       return key && net.body.edgeIndices.map(function(id) { return net.body.edges[id]; })
         .find(function(edge) { return edge.lavDiagKey === key && edge.connected; });
     }
 
     net.lavDiagEdited = function(item) {
-      var edit = edits[keyOf(item)], out = Object.assign({}, item);
-      if (!edit) return out;
+      var edit = edits[keyOf(item)] || {}, out = Object.assign({}, item, item.lavDiagOriginal),
+          size = item.from === item.to && net.lavDiagLoopSize ? net.lavDiagLoopSize(item.from) : null;
+      if (!edits[keyOf(item)] && size === null) return out;
       out.lavDiagOriginal = item.lavDiagOriginal ||
-        {smooth: item.smooth, selfReference: item.selfReference};
+        Object.assign({smooth: item.smooth}, item.selfReference && {selfReference: item.selfReference});
       if (edit.smooth) out.smooth = edit.smooth;
       if (edit.skew !== undefined && typeof out.smooth === 'object') {
         out.smooth = Object.assign({}, out.smooth, {skew: edit.skew});
       }
+      if (size !== null) out.selfReference = Object.assign({}, out.selfReference, {size: size});
       if (edit.angle !== undefined) {
-        out.selfReference = Object.assign({}, item.selfReference, {angle: edit.angle});
+        out.selfReference = Object.assign({}, out.selfReference, {angle: edit.angle});
       }
       return out;
     };
@@ -266,13 +276,9 @@
               roundness: Math.abs(bend)};
     }
     (start.edits || []).forEach(function(given) {
-      var edit = {};
+      var edit = Object.assign({}, given);
+      ['from', 'op', 'to', 'layer', 'curvature'].forEach(function(name) { delete edit[name]; });
       if (given.curvature !== undefined) edit.smooth = smoothOf(given.curvature);
-      if (given.skew !== undefined) edit.skew = given.skew;
-      if (given.label !== undefined) edit.label = given.label;
-      if (given.angle !== undefined) edit.angle = given.angle;
-      if (given.from_angle !== undefined) edit.from_angle = given.from_angle;
-      if (given.to_angle !== undefined) edit.to_angle = given.to_angle;
       edits[JSON.stringify([given.from, given.op, given.to].concat(given.layer || []))] = edit;
     });
     if (start.edits) data.edges.update(data.edges.get().map(net.lavDiagEdited));
@@ -287,9 +293,9 @@
       redraw();
     }
     function restore(edge) {
-      var original = data.edges.get(edge.id).lavDiagOriginal;
       delete edits[edge.lavDiagKey];
-      if (original) data.edges.update(Object.assign({id: edge.id}, original));
+      // Also its color, width and value
+      net.lavDiagRestyle(edge.lavDiagKey, null);
       useVia(edge);
       isStale = true;
       redraw();
@@ -673,6 +679,18 @@
         });
       });
     }
+
+    // The selected line, and what the button Edit (.js_override()) must not cover: handles, value, and the line itself
+    net.lavDiagSelectedLine = function() { return selected; };
+    net.lavDiagLineAt = function(key) {
+      var edge = edgeOf(key), handles = handlesOf(edge), value;
+      if (!edge) return null;
+      value = edge.labelModule.visible() ? edge.labelModule.getSize() : null;
+      return {
+        at: isLoop(edge) ? loopValueAt(edge) : handles[handles.length - 1], handles: handles, value: value,
+        points: isLoop(edge) ? [] : visibleOf(edge).points
+      };
+    };
 
     // Highlighting
     net.on('afterDrawing', function(ctx) {

@@ -19,7 +19,7 @@
 #' @keywords internal
 .js_svg <- function() {
   "function(el) {
-    var graph = document.getElementById('graph' + el.id), net = graph.chart;
+    var net = document.getElementById('graph' + el.id).chart;
 
     function escape(text) {
       return String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
@@ -229,11 +229,13 @@
     net.lavDiagExtent = function() { return measure(draw()); };
 
     net.lavDiagSVG = function(title) {
-      // Ends the highlighting of a clicked node, as in .js_tabs()
-      graph.myclick({nodes: []});
+      net.lavDiagCalm();
+      // vis.js draws selected nodes above all others. While they are edited, they stay selected
+      var selected = net.getSelectedNodes();
       net.unselectAll();
       var body = draw(), box = measure(body), margin = 12,
           width = Math.ceil(box.width + 2 * margin), height = Math.ceil(box.height + 2 * margin);
+      if (selected.length) net.selectNodes(selected, false);
       return start + ' width=\"' + width + '\" height=\"' + height + '\" viewBox=\"' +
         [box.x - margin, box.y - margin, width, height].map(number).join(' ') + '\">\\n' +
         '<title>' + escape(title) + '</title>\\n' + body + '\\n</svg>\\n';
