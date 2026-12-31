@@ -123,16 +123,19 @@ of the times.
 - Put every interactive plot (`ggiraph`) in `\donttest{}`. The first one on a new
   Windows machine waits two to three seconds, and this time counts for the example
   that draws it.
-- An example with 1.3 seconds of elapsed time can already be above the limit on the
-  Ubuntu runners of CI, because its CPU time can be four times as long (see below).
+- Aim for at most 1.3 seconds of elapsed time. Where R uses OpenBLAS with several threads,
+  the CPU time can be four times as long (see below). The log of CI does not show this,
+  because CI uses one thread.
 - To see the times of all examples, add `"_R_CHECK_EXAMPLE_TIMING_THRESHOLD_" = "0"` to
   `env` in the `rcmdcheck()` command above.
 
-The high CPU time on Ubuntu comes from OpenBLAS, the library for matrix algebra that R
-uses there. It works with one thread per core, which does not help for models of this
-size. lavDiag itself has no compiled code that could start threads, and its examples
-start no further processes. Measured on 2026-12-31 on runners with 4 cores, over all
-examples with and without `\donttest{}`:
+R on Ubuntu uses OpenBLAS for matrix algebra, by default with one thread per core. This
+does not help for models of this size and multiplies the CPU time, so CI sets
+`OPENBLAS_NUM_THREADS=1`. lavDiag itself has no compiled code that could start threads,
+and its examples start no further processes. If the CPU time of the examples in the log
+of CI is clearly above their elapsed time, look for a function that starts workers.
+Measured on 2026-12-31 on Ubuntu runners with 4 cores, over all examples with and
+without `\donttest{}`:
 
 - By default the CPU time was up to 4.0 times the elapsed time. With
   `OPENBLAS_NUM_THREADS=1` the two were equal (ratio 0.99 to 1.01), and the first pass was
@@ -166,8 +169,8 @@ one of the two paths only; CI covers the other one (the tests with
 ## Continuous integration
 
 - `.github/workflows/R-CMD-check.yaml` runs `R CMD check --as-cran` with
-  `MC_CORES=2` on every push to `main` and on every pull
-  request: Ubuntu
+  `MC_CORES=2` and `OPENBLAS_NUM_THREADS=1` (see "Time of the examples") on every push
+  to `main` and on every pull request: Ubuntu
   (R devel, release, oldrel-1) and Windows (release). It runs all
   tests, three test files at a time (`TESTTHAT_PARALLEL`, `TESTTHAT_CPUS`). A pull
   request should be green before it is merged.
