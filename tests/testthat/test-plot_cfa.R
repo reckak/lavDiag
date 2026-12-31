@@ -172,6 +172,28 @@ test_that("the four directions are the same tree, with arcs on the free side", {
   }
 })
 
+test_that("in trees to the right and left, loadings end at the sides of boxes", {
+  e <- pc_edges(pc_plot("cfa", layout = "tree", direction = "right"))
+  expect_identical(e$side_end, ifelse(e$op == "=~", TRUE, NA))
+  # Not in the other trees and layouts
+  expect_false("side_end" %in% names(pc_edges(pc_plot("cfa"))))
+  expect_false("side_end" %in% names(pc_edges(pc_plot("cfa", layout = "circle"))))
+
+  skip_on_cran()
+  # The shape counts, not the kind of the variable: factors of the first order as boxes, items as ellipses.
+  # Also with a list as `layout`
+  e <- pc_edges(plot_cfa(
+    pc_fit("second"), direction = "left", layout = list(nodes = data.frame(id = "x1", x = 0, y = 0)),
+    node_style = list(latent = list(shape = "box"), observed = list(shape = "ellipse"))
+  ))
+  expect_identical(e$side_end, ifelse(e$op == "=~" & e$from == "g", TRUE, NA))
+  # In R, the side faces the other end of the line too; above or below the box, there is none
+  at <- .side_points(data.frame(to = "a", side_end = c(TRUE, TRUE, TRUE, NA)),
+                     data.frame(x = c(-300, 300, 20, 300), y = 0), data.frame(x = rep(0, 4), y = 0),
+                     data.frame(id = "a", half_x = 50))
+  expect_equal(at$x, c(-50, 50, 0, 0))
+})
+
 test_that("curvature changes only the covariances of its component", {
   skip_on_cran()
   tree <- function(curvature) {
@@ -356,7 +378,9 @@ test_that("a list sets positions, curvatures, places of values and angles of loo
       curvature = c(0.5, NA, 0.4, NA, -0.2, -3, NA),
       skew = c(0.1, NA, -0.2, NA, NA, 1.5, NA),
       label = c(0.2, 0.3, NA, 0.7, NA, NA, NA),
-      angle = c(NA, NA, NA, NA, NA, NA, 90)
+      angle = c(NA, NA, NA, NA, NA, NA, 90),
+      from_angle = c(10, NA, 20, NA, NA, NA, NA),
+      to_angle = c(-90, NA, NA, 180, NA, NA, NA)
     )
   )
   w <- plot_cfa(pc_fit("sem"), layout = layout, variances = "nodes", intercepts = TRUE)
@@ -371,15 +395,16 @@ test_that("a list sets positions, curvatures, places of values and angles of loo
 
   edits <- pc_edits(w)
   # The curvature is positive to the left of the way from the start to the end
-  expect_equal(edits[["x1 ~~ x7"]][c("curvature", "skew", "label")],
-               list(curvature = -0.5, skew = -0.1, label = 0.8))
+  expect_equal(edits[["x1 ~~ x7"]][c("curvature", "skew", "label", "from_angle", "to_angle")],
+               list(curvature = -0.5, skew = -0.1, label = 0.8, from_angle = -90, to_angle = 10))
   cov <- lavaan::parameterEstimates(pc_fit("sem"))
   first <- cov$lhs[cov$op == "~~" & cov$lhs != cov$rhs & (cov$lhs == "ageyr" | cov$rhs == "ageyr")]
   expect_equal(edits[[grep("^(x2 ~~ ageyr|ageyr ~~ x2)$", names(edits))]]$label,
                if (first == "ageyr") 0.3 else 0.7)
   # From the predictor to the outcome
-  expect_equal(edits[["visual ~ speed"]][c("curvature", "skew")], list(curvature = 0.4, skew = -0.2))
-  expect_equal(edits[["visual =~ x2"]]$label, 0.7)
+  expect_equal(edits[["visual ~ speed"]][c("curvature", "skew", "from_angle")],
+               list(curvature = 0.4, skew = -0.2, from_angle = 20))
+  expect_equal(edits[["visual =~ x2"]][c("label", "to_angle")], list(label = 0.7, to_angle = 180))
   expect_equal(edits[["x1 ~1 x1"]]$curvature, -0.2)
   expect_equal(edits[["x1 residual x1"]][c("curvature", "skew")], list(curvature = -3, skew = 1.5))
   expect_equal(sin(edits[["visual ~~ visual"]]$angle), 1)
@@ -414,6 +439,10 @@ test_that("a list can be incomplete, and unknown names are left out with a warni
   expect_error(plot_cfa(fit, layout = edge(edge = "F2 =~ c1", bend = 1)), "Unknown: bend")
   expect_error(plot_cfa(fit, layout = edge(edge = "F2 =~ c1", curvature = Inf)), "finite numbers.")
   expect_error(plot_cfa(fit, layout = edge(edge = "F2 =~ c1", label = 2)), "from 0 to 1")
+  expect_error(plot_cfa(fit, layout = edge(edge = "F2 =~ c1", to_angle = Inf)), "to_angle .* finite numbers.")
+  expect_warning(w <- plot_cfa(fit, layout = edge(edge = c("c1 ~~ c1", "F2 =~ c1"), from_angle = 5)),
+                 "two variables; they are ignored for: c1 ~~ c1.", fixed = TRUE)
+  expect_named(pc_edits(w), "F2 =~ c1")
   expect_error(plot_cfa(fit, layout = edge(edge = "F2 =~ c1", label = "a")), "must contain numbers")
   expect_error(plot_cfa(fit, layout = edge(edge = c("F2 =~ c1", "F2=~c1"), label = 0.2)),
                "more than one row for: F2=~c1")

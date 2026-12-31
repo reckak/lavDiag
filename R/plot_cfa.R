@@ -35,6 +35,8 @@
 #'   predictors and the indicators of composites, have their own row beyond the factors. The
 #'   model must have latent variables; for a model without them, such as a path model, the default
 #'   is `"auto"`.
+#'   In a tree to the right or left, the arrows of the loadings end in the middle of the side of a box. Everywhere
+#'   else, lines point to the center of a variable and end where they meet its border.
 #' * `"circle"` puts the variables on a circle, each factor followed by its items and each
 #'   composite by its indicators.
 #' * `"auto"` places connected variables close to each other (`igraph::layout_nicely()`). The
@@ -60,10 +62,15 @@
 #' * The value of a line moves along the line.
 #' * The line itself changes its curvature. Close to a straight line, it becomes straight. Moved
 #'   along its direction, it leans to one of its ends; close to the middle, it becomes symmetric.
+#' * The start or the end of a line moves along the border of its variable, with a stop in the middle of each side.
+#'   This holds for all lines between two variables or their residuals, but not for the short arrows of residuals
+#'   and intercepts. The place stays the same if the variable is moved or gets another size. A straight line runs
+#'   behind the variable if its end is moved to the far side.
 #' * The loop of a variance moves around its variable, in steps of 5 degrees.
 #'
-#' A click selects a line. It then has a small circle on it that changes the curvature too, which
-#' helps with short lines that are mostly covered by their value. A double click restores a line.
+#' A click selects a line. It then has small circles at both ends, and one on the line that changes the curvature
+#' too, which helps with short lines that are mostly covered by their value. Where the ends of several lines are close
+#' together, or on very short lines, only the ends of the selected line can be dragged. A double click restores a line.
 #' On a touch screen, tap a line to select it before you drag it.
 #'
 #' As with moved variables, these changes are only in the displayed diagram, and a new call of
@@ -103,6 +110,13 @@
 #'       (end). The default 0.5 is its middle.
 #'     * `angle` of the loop of a variance (`"x1 ~~ x1"`) in degrees: 0 is right of the variable, 90
 #'       above it.
+#'     * `from_angle` and `to_angle`: the places where the line starts and ends on the borders of its variables, in
+#'       degrees like `angle`. 0, 90, 180 and 270 are the middles of the right, upper, left and lower side, and 45 is
+#'       the upper right corner of a box, whatever its width and height are. A line starts at the factor
+#'       (`"f =~ x1"`), at the predictor, which is on the right in `"y ~ x"`, at the indicator of a composite, and at
+#'       the variable that is named first in a covariance. If a covariance ends at a residual, the angle is that at
+#'       the circle of the residual. For variances and intercepts, both columns are ignored with a warning. The
+#'       curvature is measured between these places.
 #'
 #' The list can be written or changed by hand, and used for a similar model: names that the model
 #' does not have are ignored with a warning.
@@ -231,7 +245,8 @@
 #'   frame with the columns `id`, `x` and `y`, or a list from the button of `export`. If it is not
 #'   given and the model has no latent variables, `"auto"` is used. See *Layouts*.
 #' @param direction Direction from the factors to the items in the tree: `"down"` (default),
-#'   `"up"`, `"right"` or `"left"`. Ignored with a warning in the other layouts.
+#'   `"up"`, `"right"` or `"left"`. Ignored with a warning in the other layouts. In trees to the right or left, the
+#'   arrows of the loadings end in the middle of the sides of boxes.
 #' @param curvature Curvature of the covariances, 0 (straight line) or larger: `NULL` (default),
 #'   one number for all covariances, or a named vector with `factors` and/or `residuals`, e.g.
 #'   `c(factors = 0.5, residuals = 0.2)`. See *Curvature*.
@@ -322,7 +337,7 @@
 #' my_layout <- list(
 #'   type  = "tree",
 #'   edges = data.frame(edge = c("visual ~~ textual", "speed =~ x9"),
-#'                      curvature = c(0.5, NA), label = c(NA, 0.7))
+#'                      curvature = c(0.5, NA), label = c(NA, 0.7), to_angle = c(NA, 180))
 #' )
 #' plot_cfa(fit, layout = my_layout)
 #'
@@ -490,6 +505,8 @@ plot_cfa <- function(fit,
   if (direction_given && !identical(layout, "tree")) {
     rlang::warn("`direction` is ignored, because it applies only to `layout = \"tree\"`.")
   }
+
+  side_ends <- identical(layout, "tree") && direction %in% c("right", "left")
 
   # -- Meanstructure check (intercepts availability) ---------------------------
   meanstr <- tryCatch(lavaan::lavInspect(fit, "meanstructure"),
@@ -693,6 +710,7 @@ plot_cfa <- function(fit,
                    tree = identical(layout, "tree"), start = start, end = end, beyond = beyond)
   }
   edges <- curve(edges)
+  if (side_ends) edges <- .add_side_ends(edges, coords)
 
   # Dropped only here, so that the positions and widths do not depend on it
   if (!covariances) edges <- edges[!edges$op %in% "~~", ]
@@ -715,6 +733,7 @@ plot_cfa <- function(fit,
     .mi_edges(mi$lines, nodes, edges, coords, info$latent_variables, curvature,
               tree = identical(layout, "tree"), group_labels = info$group_labels)
   }
+  if (side_ends && !is.null(mi_edges)) mi_edges <- .add_side_ends(mi_edges, coords)
   if (!is.null(given)) nodes <- .move_nodes(nodes, given)
   edits <- if (!is.null(given)) .edits_data(given$edits, info$latent_variables)
 

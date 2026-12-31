@@ -1483,6 +1483,7 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
 
 ### 53. `plot_cfa()`: lines, values and loops can be dragged
 
+- **See also:** entry 88 (the ends of the lines can be dragged too).
 - **Date:** 2026-12-29.
 - **Decision:** without a new argument, in every diagram:
   - dragging a value moves it along its line; dragging a line changes its curvature; dragging a loop
@@ -1530,7 +1531,8 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
 
 ### 55. `plot_cfa()`: `export`, and a list as `layout`
 
-- **Superseded in part by 78** (`curvature` in `edges` has no limits; the rest is still valid).
+- **Superseded in part by 78** (`curvature` in `edges` has no limits) **and by 88** (`edges` has the further columns
+  `from_angle` and `to_angle`); the rest is still valid.
 - **Date:** 2026-12-29.
 - **Decision:**
   - A new last argument `export = FALSE`. `TRUE` adds the button "R code", which shows the current
@@ -1691,7 +1693,7 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
 - **Decided by:** the maintainer: the layer with a switch, pale lines with a button that hides them, both
   statistics, and an own function. The details: the implementer.
 - **See also:** entry 69 adds a view of the equality constraints. Entry 85: the significance level is now the
-  argument `alpha`, by default `1 - level`.
+  argument `alpha`, by default `1 - level`. Entry 88: ends of the lines.
 
 ### 78. `plot_cfa()`: `scale_lines`, stars and intervals on the lines, `value_size`, curves without limits
 
@@ -1799,6 +1801,54 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
 - **Decided by:** the maintainer (2026-12-31: the arguments, their names, elements and defaults); the implementer
   (details).
 - **See also:** entries 46b, 50b and 58b for the layouts, the usual circles and the grid.
+
+### 88. `plot_cfa()`: loadings end at the sides of boxes, and the ends of all lines can be dragged
+
+- **Date:** 2026-12-31.
+- **Decision:**
+  - In trees to the right or left, the arrows of loadings end in the middle of the left or right side of the boxes, also
+    those of the added loadings of `plot_cfa_mi()`. Trees down and up and all other layouts do not change.
+  - The start and the end of every line between two nodes can be dragged along the border of the node, with a stop in
+    the middle of the sides. A selected line has a handle at both ends, which comes first where several lines end. A
+    double click restores the default.
+  - The places are in the SVG file and in the R code, as the optional columns `from_angle` and `to_angle` of
+    `edges` in a list for `layout`: degrees like `angle`, 0 = right, 90 = up.
+  - Layouts that were saved as R code from a tree to the right or left get the new ends too.
+- **Why:** the arrows pointed to the centers of the boxes, so the outer ones ended at the upper or lower side of
+  wide boxes. No automatic rule suits every model, so the user can change each end.
+- **Alternatives:**
+  - side ends only for boxes that are wider than usual. Not chosen by the maintainer, who was
+    told that the usual trees to the side then change a little too;
+  - an element `side_ends` in the R code, without which a saved layout keeps the former ends. Rejected by the
+    maintainer: the package has hardly any users yet.
+- **Consequences:** diagrams with `direction = "right"` or `"left"` look different. The code contains only ends that the
+  user moved. A straight line runs behind its node if its end is moved to the far side; the arrowhead is then turned and
+  points to the border from outside.
+- **Details of the implementation**, chosen by the implementer:
+  - The angle is measured in the node scaled to a square or circle. 45 is then the corner of every box, and the place
+    stays in proportion if the size of the node changes.
+  - The shape counts, not the kind of the variable: factors drawn as boxes get the side ends too, observed variables
+    drawn as circles or ellipses do not. The side is the one that faces the factor, also after a variable was
+    moved. If the factor is above or below the box, no side faces it, and the line points to the center as before.
+  - The short arrows of residuals and intercepts and the loops have no movable ends. `from_angle` and `to_angle` for them
+    are ignored with a warning.
+  - The columns follow the line as it is drawn: `y ~ x` starts at `x`. In a covariance that is written in the other order
+    than in the model, they are swapped, as the sign of the curvature is.
+  - Curvature and skew are measured between the places where the line ends. When an end is moved for the first time,
+    they are converted, so that the curve hardly jumps; the code then contains a curvature too.
+  - Without a selection, an end can be dragged only if no other line ends within 9 pixels and the line is at least
+    40 pixels long, and hardly from inside the node, so that small boxes and short lines can still be moved and bent.
+- **Evidence:** `test-plot_cfa.R` and `test-plot_cfa_mi.R` check which lines get the ends, and how the columns are read.
+  Of the data from 322 calls of both functions, only those of trees to the right or left changed, and there only by the
+  new column. Real mouse input in headless Chrome: ends of loadings, regressions, covariances, residual covariances and
+  lines of the indices at boxes, circles and ellipses were dragged at scales from 0.22 to 0.9; bending, values, loops, moving nodes
+  and the selection with Shift still worked, also at boxes of 14 x 6 pixels. Eight edited diagrams drawn again from their R
+  code were the same within 1.1 units and gave the same code. The SVG files differed from the canvas by at most 0.07 of 255
+  on average. Two diagrams downwards were the same pixel by pixel as before. The scripts are not in the repository. Other
+  browsers and the viewer of RStudio were not tried.
+- **Decided by:** the maintainer (2026-12-31: the default for all boxes, dragging, saving, and that saved layouts change
+  too); the implementer (details).
+- **See also:** entries 53, 55 and 58b.
 
 ## Modification indices
 
