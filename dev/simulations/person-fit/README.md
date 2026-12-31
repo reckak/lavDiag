@@ -8,7 +8,8 @@ ones. The two references with replicates do so in 19 designs each and in 24 and 
 simulated persons in 12 and 18, and chi-square in none. The rules fixed before the run therefore propose `scaled` for
 ordinal and mixed items and chi-square for continuous ones, no correction over persons by default, and fitting again
 without the flagged persons as an option. The maintainer followed all proposals and lets the user choose `pop` as well
-(`dev/decisions.md`, entries 70 to 77).
+(`dev/decisions.md`, entries 70 to 77). The function is `person_fit()`, written after this study and checked in
+`../person-fit-function/`.
 
 The design rests on `design_checks.R`. It compares the distance of lavaan with an exact calculation, measures
 computing times, counts the cells, and computes a few rates that need no simulation. Its output,
@@ -1431,6 +1432,9 @@ The two additive models of `scaled` gave a warning in 4 of 22,651 analyses, thos
 - `chisq` flags .049 to .051 of the persons with continuous items, as it must.
 
 ## What the study will not show
+
+The study of the finished function, `../person-fit-function/`, covers some models of the first point, two groups, and the
+calculation of the package (last point).
 
 - **Models** with cross-loadings, correlated errors, second-order factors, covariates, or a factor for agreement in
   the fitted model. The last one is a remedy if some items are worded negatively (Maydeu-Olivares & Coffman, 2006,

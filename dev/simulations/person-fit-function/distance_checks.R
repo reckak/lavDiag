@@ -2,8 +2,8 @@
 # lavaan in comparison, and the smoothing over the scores (R/person_fit_helpers.R). Not the study of README.md: no
 # model is fitted here except to compare with lavaan, and the parameters are known.
 #   Rscript dev/simulations/person-fit-function/distance_checks.R > dev/simulations/person-fit-function/distance_checks.log
-# About 6 minutes. One section only, or one case of sections 1, 2 and 6, so that several can run at the same time:
-#   Rscript dev/simulations/person-fit-function/distance_checks.R <section 1 to 6> [<case, a name in `models` or `scales`>]
+# About 7 minutes. One section only, or one case of sections 1, 2 and 6, so that several can run at the same time:
+#   Rscript dev/simulations/person-fit-function/distance_checks.R <section 1 to 7> [<case, a name in `models` or `scales`>]
 # distance_checks.log is put together from such runs, up to four at the same time, so its times are those of a busy
 # computer. The settings that are fixed inside the package are changed in the namespace that load_all() makes.
 
@@ -325,5 +325,33 @@ if (wants("6")) {
       say("      %-16s flagged %.4f, RMS difference %.4f, other decision %.4f\n", what, mean(p <= 0.05), rms(p[near] - p0[near]),
           mean((p <= 0.05) != (p0 <= 0.05)))
     }
+  }
+}
+
+# Scales on which the scores leave nothing to compare ----------------------------------------
+
+if (wants("7")) {
+  cat("\n7. Share of the variance of the (transformed) distances that the scores explain, 100,000 simulated persons, known\n",
+      "   parameters, loadings from .5 to .8 per factor. Above .90 `conditional` stops with an error\n", sep = "")
+  three  <- stats::qnorm(1:2 / 3)
+  binary <- "2 categories, thresholds -.5, 0, .5"
+  scale  <- function(q, per, cuts, what, ...) {
+    list(par = simple(q, per, cuts, ...), what = sprintf("%d factor%s, %2d items, %s", q, if (q > 1L) "s" else "", q * per, what))
+  }
+  short <- c(
+    lapply(c(3L, 4L, 6L, 12L, 24L), scale, q = 1L, cuts = 0, what = binary),
+    lapply(c(6L, 12L, 24L), scale, q = 1L, cuts = 0, what = "2 categories, all thresholds 0", shift = 0),
+    lapply(c(3L, 4L, 6L), scale, q = 1L, cuts = three, what = "3 categories"),
+    lapply(c(3L, 4L, 6L), scale, q = 1L, cuts = five, what = "5 categories"),
+    lapply(c(0, 0.3), function(r) scale(2L, 2L, 0, paste0(binary, sprintf(", correlation %.1f", r)), r = r))
+  )
+  for (x in short) {
+    set.seed(1)
+    n_own <- 1000L                                       # needed by the function, without influence on the share
+    y <- persons(x$par, n_own + 100000L)
+    d <- distance(y, x$par)
+    z <- .person_fit_standardize(list(d2 = d$d2, scores = d$scores, df = d$df[1L], n_own = n_own,
+                                      gone = matrix(0, nrow(y), ncol(x$par$L))))
+    say("   %-73s df %2d | explained %.3f%s\n", x$what, d$df[1L], z$explained, if (is.null(z$z)) " | stops" else "")
   }
 }

@@ -1,0 +1,5 @@
+"cell","test","datasets","rounds","most_rounds","none","removed","changed","not_settled"
+"c05_one12_ord5_random30","conditional_refit",100,4.7,6,0,214.95,0.00702,0
+"c06_three12_ord5_random10","conditional_refit",100,2,2,0,76.76,0.00423,0
+"c07_three12_cont_random30","chisq_refit",100,4.55,7,0,153.93,0.00735,0
+"c18_one12_ord5_random10_mcar15","conditional_refit",100,2.01,3,0,76.63,0.00467,0

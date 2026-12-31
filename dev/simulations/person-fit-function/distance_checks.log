@@ -94,3 +94,22 @@ lavaan 0.7.4, mgcv 1.9.5 - R version 4.6.2 (2026-10-29 ucrt)
       k = 20           flagged 0.0479, RMS difference 0.0012, other decision 0.0003
       natural splines  flagged 0.0476, RMS difference 0.0034, other decision 0.0018
       new persons      flagged 0.0485, RMS difference 0.0033, other decision 0.0019
+
+7. Share of the variance of the (transformed) distances that the scores explain, 100,000 simulated persons, known
+   parameters, loadings from .5 to .8 per factor. Above .90 `conditional` stops with an error
+   1 factor,  3 items, 2 categories, thresholds -.5, 0, .5                   df  2 | explained 1.000 | stops
+   1 factor,  4 items, 2 categories, thresholds -.5, 0, .5                   df  3 | explained 0.882
+   1 factor,  6 items, 2 categories, thresholds -.5, 0, .5                   df  5 | explained 0.442
+   1 factor, 12 items, 2 categories, thresholds -.5, 0, .5                   df 11 | explained 0.342
+   1 factor, 24 items, 2 categories, thresholds -.5, 0, .5                   df 23 | explained 0.240
+   1 factor,  6 items, 2 categories, all thresholds 0                        df  5 | explained 1.000 | stops
+   1 factor, 12 items, 2 categories, all thresholds 0                        df 11 | explained 1.000 | stops
+   1 factor, 24 items, 2 categories, all thresholds 0                        df 23 | explained 1.000 | stops
+   1 factor,  3 items, 3 categories                                          df  2 | explained 0.340
+   1 factor,  4 items, 3 categories                                          df  3 | explained 0.124
+   1 factor,  6 items, 3 categories                                          df  5 | explained 0.100
+   1 factor,  3 items, 5 categories                                          df  2 | explained 0.041
+   1 factor,  4 items, 5 categories                                          df  3 | explained 0.009
+   1 factor,  6 items, 5 categories                                          df  5 | explained 0.007
+   2 factors,  4 items, 2 categories, thresholds -.5, 0, .5, correlation 0.0 df  2 | explained 1.000 | stops
+   2 factors,  4 items, 2 categories, thresholds -.5, 0, .5, correlation 0.3 df  2 | explained 1.000 | stops
