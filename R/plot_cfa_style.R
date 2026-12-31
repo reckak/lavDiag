@@ -205,7 +205,8 @@
 #' @param style Element of the list from `.check_node_style()`, or `NULL`.
 #' @param own Is the label one of `node_labels`?
 #' @return Tibble with `shape`, `width` and `height` (`NA` where the node grows with its label), `font`, and
-#'   `half_x` and `half_y`: half the width and height for the layouts, estimated where the node grows.
+#'   `half_x` and `half_y`: half the width and height for the layouts, estimated where the node grows. `drawn_x` is
+#'   half the width with which the browser will draw the node, also with an abbreviated label.
 #' @noRd
 #' @keywords internal
 .node_looks <- function(kind, label, style = NULL, own = rep(FALSE, length(label))) {
@@ -237,7 +238,8 @@
   tibble::tibble(
     shape = shape, width = rep_len(as.numeric(width), length(label)),
     height = rep_len(as.numeric(height), length(label)), font = font,
-    half_x = half(width, text_x, usual$half[1]), half_y = half(height, text_y, usual$half[2])
+    half_x = half(width, text_x, usual$half[1]), half_y = half(height, text_y, usual$half[2]),
+    drawn_x = dplyr::coalesce(rep_len(width / 2, length(label)), text_x / 2)
   )
 }
 

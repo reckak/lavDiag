@@ -143,9 +143,9 @@
     };
     // Points between which the line of an edge in the data is measured. .js_fit_arcs() needs them
     net.lavDiagEnds = function(item) {
-      var a = net.body.nodes[item.from], b = net.body.nodes[item.to], key = keyOf(item);
-      return {from: ends.point(key, item.side_end, 'from', a, b) || a,
-              to: ends.point(key, item.side_end, 'to', b, a) || b};
+      var a = net.body.nodes[item.from], b = net.body.nodes[item.to], smooth = item.smooth || {},
+          line = {key: keyOf(item), op: item.op, sideEnd: item.side_end, smooth: smooth.enabled ? smooth : {}};
+      return {from: ends.point(line, 'from', a, b) || a, to: ends.point(line, 'to', b, a) || b};
     };
     // Form of an edge as it is drawn. vis.js does not know `skew`
     net.lavDiagSmooth = function(edge) {
@@ -200,7 +200,7 @@
     function correctEnd(edge, position, arrow) {
       var type = edge.edgeType, p = type[position], end = position === 'from' ? 0 : 1, base = null;
       if (type.options.smooth.enabled) {
-        base = leave(type, end, 1 - end, function(q) { return Math.hypot(q.x - p.x, q.y - p.y) < arrow.length; });
+        base = leave(curveOf(type), end, 1 - end, function(q) { return Math.hypot(q.x - p.x, q.y - p.y) < arrow.length; });
       }
       if (base !== null) {
         base = type.getPoint(base);
@@ -238,6 +238,11 @@
       if (Math.hypot(p.x - arrow.point.x, p.y - arrow.point.y) < 2) return;
       arrow.angle = (position === 'from' ? 1.6 : 0.4) * Math.PI - angle - sign * low;
       setTip(arrow, p);
+    }
+    // getPoint() of an edge for many points of the same curve: vis.js computes the control point only once
+    function curveOf(type) {
+      var via = type.getViaNode();
+      return {getPoint: function(t) { return type.getPoint(t, via); }};
     }
     // First position in getPoint(), on the way from `start` to `end`, where a condition is not true any more
     function leave(type, start, end, isTrue) {
@@ -294,7 +299,7 @@
       return Math.hypot(dx, dy) < node.distanceToBorder(undefined, Math.atan2(dy, dx)) - (depth || 0);
     }
     function visibleOf(edge) {
-      var type = edge.edgeType, tips = type.lavDiagTips || {}, steps = 20, points = [], lengths = [0];
+      var type = curveOf(edge.edgeType), tips = edge.edgeType.lavDiagTips || {}, steps = 20, points = [], lengths = [0];
       function isHidden(node) { return function(p) { return isInside(node, p); }; }
       function borderAt(side, end) {
         var node = edge[side], hidden = end, shown = 0.5, behind;
@@ -450,9 +455,11 @@
       edge.lavDiagLabelAt = item.label_at || 0.5;
       // Not the short arrows of residuals and intercepts
       edge.lavDiagMovable = !isLoop(edge) && item.op !== 'residual' && item.op !== '~1';
-      edge.lavDiagSideEnd = item.side_end === true;
+      edge.lavDiagSideEnd = item.side_end;
+      edge.lavDiagOp = item.op;
       edge.drawLabel = function() {
         if (isLoop(edge)) return drawLoopValue(edge, drawLabel, arguments);
+        if (!edge.options.label) return drawLabel.apply(edge, arguments);
         var place = pointAt(visibleOf(edge), labelAt(edge));
         if (isOnNode(edge, place)) drawValue(arguments, place); else waiting = arguments;
       };
@@ -780,7 +787,8 @@
     // some steps
     function bendToGrid(edge, p) {
       var type = edge.edgeType, a = type.from, b = type.to, smooth = net.lavDiagSmooth(edge), isLeaning = !!smooth.skew,
-          t = isLeaning ? drag.at : 0.5, axis = Math.abs(b.x - a.x) >= Math.abs(b.y - a.y) ? 'y' : 'x', goal, form;
+          t = isLeaning ? drag.at : 0.5, axis = Math.abs(b.x - a.x) >= Math.abs(b.y - a.y) ? 'y' : 'x', goal, form,
+          sign = smooth.type === 'curvedCCW' ? -1 : 1;
       for (var i = 0; i < 5; i++) {
         ends.refresh(edge, undefined, true);
         type = edge.edgeType;
@@ -796,6 +804,11 @@
           // How far the middle moves in the direction of the axis if the height grows by 1
           var part = (axis === 'y' ? a.x - b.x : b.y - a.y) / form.size;
           form.side += (goal[axis] - q[axis]) / share / part;
+          // Not a line of the grid at or behind the sides of the boxes where the arc ends
+          if (ends.followsBend(edge) && form.side * sign * share < 5) {
+            goal[axis] += Math.sign(sign * part) * net.lavDiagGridStep;
+            continue;
+          }
         }
         change(edge, {smooth: smoothOf(bendFor(form.side / form.size)), skew: isLeaning ? round(form.along - 0.5) : 0});
       }
@@ -840,10 +853,32 @@
         change(edge, edit);
       } else {
         // Across the line: its curvature. Along the line: its skew, with a stop at the symmetric curve.
-        var goal = {x: point.x + drag.dx, y: point.y + drag.dy}, via = relative(edge, viaFor(edge, drag.at, goal)),
-            size = via.size, share = 2 * drag.at * (1 - drag.at), skew = via.along + drag.skew,
-            bend = Math.abs(via.side) * share < near ? 0 : bendFor(via.side / size);
-        if (bend === 0 || Math.abs(skew) * size * share < 2 * near) skew = 0;
+        var goal = {x: point.x + drag.dx, y: point.y + drag.dy}, share = 2 * drag.at * (1 - drag.at), bend, skew;
+        function follow() {
+          var via = relative(edge, viaFor(edge, drag.at, goal));
+          skew = via.along + drag.skew;
+          bend = Math.abs(via.side) * share < near ? 0 : bendFor(via.side / via.size);
+          if (bend === 0 || Math.abs(skew) * via.size * share < 2 * near) skew = 0;
+        }
+        // An arc that ends at the sides of boxes changes its ends with the direction in which it is bent. In
+        // each direction, it is measured between the ends that it has there. Between the two, it is straight
+        if (ends.followsBend(edge)) {
+          var now = net.lavDiagSmooth(edge), last = now.type === 'curvedCCW' ? -1 : 1,
+              isFound = [last, -last].some(function(sign) {
+                if (sign !== last || !now.roundness) change(edge, {smooth: smoothOf(sign * 0.1), skew: 0});
+                // The arrowheads, between which the line is drawn, move with it
+                for (var i = 0; i < 3; i++) {
+                  ends.refresh(edge, undefined, true);
+                  follow();
+                  if (bend * sign <= 0) return false;
+                  change(edge, {smooth: smoothOf(bend), skew: round(skew)});
+                }
+                return true;
+              });
+          if (!isFound) bend = skew = 0;
+        } else {
+          follow();
+        }
         change(edge, {smooth: smoothOf(bend), skew: round(skew)});
         drag.mark = null;
         if (hasGrid && bend !== 0) bendToGrid(edge, goal);

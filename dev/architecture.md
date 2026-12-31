@@ -1475,7 +1475,7 @@ in the diagram" below.
    structure). Columns: `id`, `x`, `y`, `level` (row of the tree, 0 = items; `NA` in the other
    layouts), `side_x`, `side_y`, the unit vector to the free side of the variable: away from the
    loadings in the tree, away from the center of the graph elsewhere, and `turned`; `latent`, `shape`,
-   `half_x`, `half_y`, `beyond` and `beyond_residual` are about the size of the nodes. Only `x` and `y` go to
+   `half_x`, `half_y`, `drawn_x`, `beyond` and `beyond_residual` are about the size of the nodes. Only `x` and `y` go to
    the widget. The y axis of vis.js points down.
    - `"auto"`: `.compute_xy()`, i.e. `igraph::layout_nicely()` with a fixed seed inside
      `withr::with_seed()`, which restores the random numbers of the user.
@@ -1483,7 +1483,8 @@ in the diagram" below.
      variables without a loading on top). Within a row, `.spread()` moves the variables as little as
      possible (least squares) from the middle of their indicators to the minimum distance. The tree
      is computed as positions along and across the rows; `direction` only maps them to x and y. In
-     `"right"` and `"left"` the boxes of a row are closer, unless arcs within the row need room.
+     `"right"` and `"left"` the boxes of a row are closer, unless arcs within the row or loops with an interval need
+     room.
      Composites (`<~`) are in the row of the first-order factors if they have no `=~`, at its end and
      with as much space as their indicators need in the top row. They have nothing below them, so
      their free side is that of the items (`turned`).
@@ -1492,7 +1493,8 @@ in the diagram" below.
    the column `smooth` of the edges by `smooth.enabled`, `smooth.type` and `smooth.roundness`, which
    vis.js reads per edge. Outside the tree and without `curvature` it returns the edges unchanged, so
    the widget keeps its earlier settings. An arc between a `turned` composite and a factor takes the
-   free side of the factor, so that it does not cross the loadings.
+   free side of the factor, so that it does not cross the loadings. In trees to the right or left, `.side_bends()` gives
+   the default curvature of arcs that end at the sides of boxes; see "Ends of the lines".
 4. `covariances = FALSE` drops the covariances only after step 3, so the positions, and the widths
    from `.rescale()`, do not depend on it. The column `color.color` (`colors`, by the sign of the
    estimate) is added after step 5, and only if one of the two colors is not black.
@@ -1505,6 +1507,9 @@ in the diagram" below.
    - `.place_parts()` searches the places within 90 degrees around the free side of the variable, away
      from edges, labels and other nodes, the same in all groups. It runs twice if there are
      covariances of residuals: they are obstacles too, but only once the residuals have their places.
+     Where arcs end at the side of a box (`arc_ends`, in `plot_cfa_mi()` also those of the indices, `.mi_arc_ends()`), the
+     loop is in the middle above or below the box, and other arrows keep 12 units from the middle of the side. This is
+     the only way in which the indices change something of the model.
    - Residual covariances get the ids of the residual nodes as ends. Their curvature is set again for
      the new ends; component and row are still those of the variables.
    - `.loop_angle()` avoids angles at which vis.js draws the arrowheads of a loop in the wrong place.
@@ -1656,13 +1661,23 @@ default.
 
 ### Ends of the lines
 
-`plot_cfa_ends.R`, entry 88. By default, vis.js draws a line to the center of a node and ends it at the border. An end
+`plot_cfa_ends.R`, entries 88 and 93. By default, vis.js draws a line to the center of a node and ends it at the border. An end
 can also have a fixed place, an angle in degrees in the node scaled to a square or circle.
 
-- **Default at the sides of boxes.** In trees to the right or left, `.add_side_ends()` gives the loadings of the model
-  and of the indices the column `side_end` if they end at a node of the shape `"box"`. Other layouts do not have the
-  column. The side, or none if the other node is above or below the box, is chosen in the browser at every drawing.
-  `.side_points()` has the same rule in R, so that `.place_parts()` keeps clear of the lines as they are drawn.
+- **Default at the sides of boxes.** In trees to the right or left, `.add_side_ends()` adds the column `side_end` to the
+  edges of the model and of the indices: `"to"` for loadings, and `"from"`, `"to"` or `"both"` for arcs (`~~`, `~`,
+  `<~`) within a column, depending on which ends are boxes. Residuals and other shapes have the usual end. Other layouts
+  do not have the column. The side is chosen in the browser at every drawing (`angleOf()`). For loadings it is the one
+  that faces the other node, or none if that is above or below the box. For arcs it is the one to which they bulge
+  (`arcSide()`); a straight one has none, and neither has one that does not come to this side from outside because the
+  nodes were moved apart. `.side_points()` has the same rule in R for the default places, so that `.place_parts()`
+  keeps clear of the lines as they are drawn.
+- **Height of these arcs.** `.side_bends()`: 14 units and 0.175 of the distance, more if a box between the ends (its
+  `drawn_x`) is wider or if the arc would come to one of its own boxes from inside. `curvature` replaces it.
+- **Bending such an arc.** Its curvature is measured between ends that depend on its direction. `move()` therefore tries
+  both directions, each with its own ends, and takes the one whose bend has the same direction. The zone between the two
+  sides is the stop at the straight line, so the ends never alternate. `bendToGrid()` leaves out lines of the grid that
+  are not outside the sides.
 - **Given places** are `from_angle` and `to_angle` in `net.lavDiagEdits`. They are not in the data of the edge. The keys
   name variables, so the angle also holds for the residual node at which a covariance ends. `edge.lavDiagMovable` is
   false for loops and for the arrows of residuals and intercepts; `.match_layout()` gives a warning for them.

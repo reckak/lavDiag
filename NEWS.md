@@ -241,6 +241,10 @@
 * In trees to the right or left, the arrows of the loadings end in the middle of the side of the boxes. Before, they
   pointed to the center, so the outer ones ended at the upper or lower side of wide boxes. This also holds for the
   added loadings of `plot_cfa_mi()`, and for layouts that were saved as R code from such a tree before.
+* In the same trees, covariances and regressions between boxes of one column, such as residual covariances, all start
+  and end in the middle of the free side. Before, they left close boxes at the upper and lower side. The arcs are
+  higher, longer ones more than shorter ones, and pass beside the boxes between their ends. An arc that is dragged to the
+  other side changes its ends too. Loops and intercepts of these boxes make room for the arcs.
 * Curves have no limits: the argument `curvature` takes any number from 0, `curvature` and `skew` of single
   lines in a list for `layout` any number, and a line can be dragged as far as you like.
 * New arguments `stars` and `ci`. `TRUE` adds stars for the significance and the confidence interval to

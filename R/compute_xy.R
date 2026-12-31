@@ -8,6 +8,7 @@
 #                   of the items, because the arrows of their indicators come from above
 #   latent, shape, half_x, half_y  is the variable latent, and shape and half the size of its node
 #                   (`.variable_looks()`)
+#   drawn_x         half the width of the node as it is drawn
 #   beyond          how much further than usual the largest node of the row reaches, on each side of
 #                   the row; 0 in the other layouts
 #   beyond_residual the same for the residuals
@@ -25,13 +26,14 @@
 #' @param looks Tibble with `id` and the columns of `.node_looks()`, one row per variable. The tree and
 #'   the circle make room for nodes that are larger than usual.
 #' @param sizes List from `.part_sizes()`.
+#' @param has_wide Do the values of loops have a second line with the confidence interval?
 #' @noRd
 #' @keywords internal
 .compute_layout <- function(observed, latent, edges, layout, direction = "down", parts = NULL, looks,
-                            sizes) {
-  looks <- looks[c("id", "latent", "shape", "half_x", "half_y")]
+                            sizes, has_wide = FALSE) {
+  looks <- looks[c("id", "latent", "shape", "half_x", "half_y", "drawn_x")]
   if (identical(layout, "tree")) {
-    return(.layout_tree(observed, latent, edges, direction, parts, looks, sizes))
+    return(.layout_tree(observed, latent, edges, direction, parts, looks, sizes, has_wide))
   }
   xy <- if (is.data.frame(layout)) {
     layout
@@ -120,7 +122,7 @@
 #' get more, but smaller ones not less.
 #' @noRd
 #' @keywords internal
-.layout_tree <- function(observed, latent, edges, direction, parts, looks, sizes) {
+.layout_tree <- function(observed, latent, edges, direction, parts, looks, sizes, has_wide = FALSE) {
   horizontal <- direction %in% c("down", "up")
   # Half the size of the nodes along the rows, and how much more than usual they need across the rows
   size <- function(half, along) half[[if (along == horizontal) 1L else 2L]]
@@ -154,6 +156,9 @@
     # Arcs within the row need room: between neighbors for the label, and otherwise so that
     # they pass beside the boxes between their ends (default roundness of .set_curvature())
     s <- 80 + 40 * min(2, max(0, steps, na.rm = TRUE))
+    # Loops can be above the boxes (.place_parts()). Values of two lines keep 18 units from the box (loopValueAt()
+    # of .js_edit_edges()) and must not reach the next one
+    if (has_wide && any(has("loop"))) s <- max(s, 28 + 18 + 4 + 2 * .node_defaults$observed$half[2])
     # A variance and an intercept next to each other
     if (any((has("residual") | has("loop")) & has("intercept"))) max(s, 150) else s
   }

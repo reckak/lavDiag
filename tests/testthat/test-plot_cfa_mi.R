@@ -94,11 +94,19 @@ test_that("the lines have the indices, signs and p-values of lavaan", {
   expect_identical(order, c("FALSE", "model", "TRUE"))
 })
 
-test_that("in a tree to the right, added loadings end at the sides of the boxes too", {
+test_that("in a tree to the right, added lines end at the sides of the boxes too", {
   skip_on_cran()
-  e <- pm_edges(pm_plot("cfa", direction = "right")[[1]], c("mi", "model"))
-  expect_identical(e$side_end, ifelse(e$op == "=~", TRUE, NA))
-  expect_true(all(c("mi", "model") %in% e$layer[e$side_end %in% TRUE]))
+  w <- pm_plot("cfa", direction = "right", variances = "loops")[[1]]
+  e <- pm_edges(w, c("mi", "model"))
+  e_loops <- e[e$from == e$to, ]
+  e <- e[e$from != e$to, ]
+  between_items <- e$op == "~~" & grepl("^x", e$from)
+  expect_identical(e$side_end, ifelse(e$op == "=~", "to", ifelse(between_items, "both", NA)))
+  expect_true(all(c("mi", "model") %in% e$layer[e$side_end %in% "to"]))
+  expect_true("mi" %in% e$layer[e$side_end %in% "both"])
+  # The loops of the items make room for the added arcs
+  items <- grepl("^x", e_loops$from)
+  expect_equal(abs(sin(e_loops$selfReference.angle)), as.numeric(items))
 })
 
 test_that("y = \"epc\" starts with the standardized change", {
@@ -258,8 +266,7 @@ test_that("with node_style, the lines end at the same nodes and pass beside wide
   expect_match(pm_data(boxes)$constraints$caption, "Numbers in boxes")
   expect_match(pm_data(draw())$constraints$caption, "Numbers in circles")
 
-  # An arc reaches half the height of its control point: as far from the border as beside the usual
-  # boxes, which count as 100 units wide
+  # An arc reaches half the height of its control point, measured from the sides of the boxes, whatever their width is
   reach <- function(...) {
     w <- pm_plot("cfa", direction = "right", ...)[[1]]
     e <- pm_edges(w)
@@ -269,7 +276,7 @@ test_that("with node_style, the lines end at the same nodes and pass beside wide
     .bend_height(e$smooth.roundness) * abs(y(e$to) - y(e$from)) / 2
   }
   wide <- reach(node_style = list(observed = list(width = 300)))
-  expect_equal(wide - reach(), rep(100, length(wide)), tolerance = 1e-3)
+  expect_equal(wide, reach())
 })
 
 test_that("without a chi-square distribution there are no tests", {

@@ -21,7 +21,8 @@
 #'   abbreviations.
 #'
 #' The widths of all groups are on one scale, separate from that of the model. The added lines change
-#' neither the places of the variables nor the lines of the model. Several lines between the same
+#' neither the places of the variables nor the lines of the model, except that in trees to the right or left, loops
+#' and intercepts make room for the added arcs. Several lines between the same
 #' two variables, such as `y ~ x`, `x ~ y` and `y ~~ x`, are bent apart.
 #'
 #' Fixed variances, intercepts, thresholds and response scales cannot be drawn as a line between two

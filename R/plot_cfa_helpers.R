@@ -219,6 +219,13 @@
   # y axis of vis.js, which points down
   cw <- (end$y - start$y) * side_x - (end$x - start$x) * side_y >= 0
 
+  # In a column, arcs start and end at the free sides of the boxes, not at their centers (.add_side_ends())
+  box <- function(row, at) row$shape %in% "box" & at$x == row$x & at$y == row$y
+  from_side <- usual & side_x != 0 & box(from, start)
+  to_side   <- usual & side_x != 0 & box(to, end)
+  i <- which(from_side | to_side)
+  roundness[i] <- .side_bends(edges[i, ], coords, start[i, ], end[i, ], from_side[i], to_side[i], sign(side_x)[i])
+
   arc <- !is.na(roundness)
   # Covariances without a value keep the setting of .vis_network() outside the tree
   as_before <- !tree & is_cov & !arc

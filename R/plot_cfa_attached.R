@@ -74,12 +74,14 @@
 #'   wide, so the value of an intercept is further out than that of a loop, not beside it.
 #' @param value_size Font size of the values. Values larger than 14 get more room.
 #' @param sizes List from `.part_sizes()`. Larger residuals and intercepts are further out.
+#' @param arc_ends Boxes at the middle of whose free side arcs end (trees to the right or left). Their loops are above or
+#'   below them, and the arrows of residuals and intercepts end beside the middle.
 #' @return Tibble with `id`, `part`, `x`, `y` and `angle` (radians, counterclockwise from the
 #'   right, as vis.js measures the angle of loops).
 #' @noRd
 #' @keywords internal
 .place_parts <- function(parts, coords, lines, fixed = NULL, wide = FALSE, value_size = 14,
-                         sizes = .part_sizes(list(), character())) {
+                         sizes = .part_sizes(list(), character()), arc_ends = character()) {
   kinds <- lapply(split(parts$part, factor(parts$id, levels = coords$id)), unique)
   coords <- as.list(coords)
   labels <- as.list(lines[lines$t == 0.5, c("x", "y")])
@@ -155,6 +157,10 @@
         max(0, radius[[part]] - d_lines) + 0.5 * max(0, 32 + higher - d_label) +
           2 * sum(pmax(0, radius[[part]] - c(d_nodes, d_parts)))
       }, numeric(1))
+      if (coords$id[k] %in% arc_ends) {
+        at_middle <- if (part == "loop") abs(degrees) < 90 else border * abs(sin(a)) < 12
+        cost[at_middle] <- cost[at_middle] + 1000
+      }
       list(x = x, y = y, cost = cost + 0.15 * abs(degrees))
     }
     add <- function(part, cand, i) {
@@ -268,6 +274,7 @@
 #' @param nodes,edges Nodes with coordinates, and edges after `.set_curvature()`.
 #' @param parts Tibble from `.diagram_parts()`.
 #' @param curve Function that sets the curvature of edges for given coordinates of their ends.
+#' @param arc_ends Variables at whose free side other lines will end (`.mi_arc_ends()`).
 #' @param style List from `.check_node_style()`.
 #' @inheritParams .place_parts
 #' @return List with `nodes` and `edges`. Attached nodes have the name of their variable in
@@ -275,7 +282,7 @@
 #' @noRd
 #' @keywords internal
 .add_parts <- function(nodes, edges, parts, coords, latent, curve, wide = FALSE,
-                       value_size = 14, style = list()) {
+                       value_size = 14, style = list(), arc_ends = character()) {
   parts$node  <- .part_ids(parts$part, parts$id, coords$id)
   parts$label <- .fnum(parts$est)
   sizes <- .part_sizes(style, parts$label[parts$part == "residual"])
@@ -292,22 +299,31 @@
   to     <- ifelse(is_cov, match(key(edges$group, edges$to), key(residual$group, residual$id)), NA)
   moved  <- !is.na(from) | !is.na(to)
 
+  # The default places at the sides of boxes, also those of the arcs
+  is_arc <- edges$op %in% c("~~", "~", "<~") & !moved
+  at     <- function(id, side) id[is_arc & edges[["side_end"]] %in% c(side, "both")]
+  arc_ends <- union(arc_ends, c(at(edges$from, "from"), at(edges$to, "to")))
+
   # Edges are obstacles, with several groups only once
   once   <- !edges$hidden & !duplicated(edges[c("from", "to", "op")])
   points <- function(rows) {
-    .edge_points(edges[rows, ], start[rows, ], .side_points(edges, start, end, coords)[rows, ])
+    at <- .side_points(edges, start, end, coords)
+    dplyr::bind_rows(.edge_points(edges[rows, ], at$start[rows, ], at$end[rows, ]),
+                     .arc_starts(coords[coords$id %in% arc_ends, ]))
   }
   places <- .place_parts(parts, coords, points(once & !moved), wide = wide, value_size = value_size,
-                         sizes = sizes)
+                         sizes = sizes, arc_ends = arc_ends)
   if (any(moved)) {
     residual <- dplyr::left_join(residual, places[places$part == "residual", ], by = "id")
     start[!is.na(from), ] <- residual[from[!is.na(from)], c("x", "y")]
     end[!is.na(to), ]     <- residual[to[!is.na(to)], c("x", "y")]
     edges  <- curve(edges, start, end, .beyond_ends(edges, coords, !is.na(from), !is.na(to)))
-    places <- .place_parts(parts, coords, points(once), fixed = places, wide = wide,
-                           value_size = value_size, sizes = sizes)
     edges$from <- dplyr::coalesce(residual$node[from], edges$from)
     edges$to   <- dplyr::coalesce(residual$node[to], edges$to)
+    # Residuals have no fixed ends
+    if ("side_end" %in% names(edges)) edges <- .add_side_ends(edges, coords)
+    places <- .place_parts(parts, coords, points(once), fixed = places, wide = wide,
+                           value_size = value_size, sizes = sizes, arc_ends = arc_ends)
   }
 
   parts <- dplyr::left_join(parts, places, by = c("id", "part"))
@@ -383,6 +399,17 @@
     nodes <- dplyr::bind_rows(nodes, new_nodes)
   }
   list(nodes = nodes, edges = dplyr::bind_rows(edges, new_edges))
+}
+
+#' Points on the first part of arcs that start at the free sides of boxes, in both directions
+#' @param coords Rows of the layout from `.compute_layout()`.
+#' @return Tibble like that of `.edge_points()`.
+#' @noRd
+#' @keywords internal
+.arc_starts <- function(coords) {
+  out <- expand.grid(k = seq_len(nrow(coords)), step = c(0, 8, 16, 24), up = c(-1, 1))
+  tibble::tibble(x = coords$x[out$k] + coords$side_x[out$k] * (coords$drawn_x[out$k] + out$step),
+                 y = coords$y[out$k] + out$up * out$step, t = 0)
 }
 
 #' How much further than usual do the nodes at the ends of arcs reach?

@@ -216,7 +216,9 @@
   bend <- .edge_bends(out, start, end)
   if (tree) {
     both  <- out$from %in% latent & out$to %in% latent
-    free  <- !given[ifelse(both, "factors", "residuals")] & out$from == start$id & out$to == end$id
+    # Arcs that end at the sides of boxes are high enough already (.side_bends())
+    box   <- coords$shape[match(out$from, coords$id)] %in% "box"
+    free  <- !given[ifelse(both, "factors", "residuals")] & out$from == start$id & out$to == end$id & !box
     beside <- bend != 0 & free & abs(start$x - end$x) < 1e-6
     beyond <- coords$beyond[match(out$from, coords$id)][beside]
     bend[beside] <- .mi_clear_boxes(bend[beside], abs(start$y - end$y)[beside], both[beside], beyond)
@@ -232,6 +234,25 @@
   out$smooth.type      <- ifelse(bend < 0, "curvedCCW", "curvedCW")
   out$smooth.roundness <- abs(bend)
   out
+}
+
+#' Boxes at whose free side arcs of the indices end
+#'
+#' The places of loops, residuals and intercepts depend on it. For trees to the right or left.
+#' @param lines Table from `.mi_layer()`.
+#' @param parts Tibble from `.diagram_parts()`. Covariances end at the residuals, where there are any.
+#' @param coords Layout from `.compute_layout()`.
+#' @return Names of variables.
+#' @keywords internal
+#' @noRd
+.mi_arc_ends <- function(lines, parts, coords) {
+  a <- match(lines$lhs, coords$id)
+  b <- match(lines$rhs, coords$id)
+  arcs <- lines$op %in% c("~~", "~", "<~") & coords$level[a] == coords$level[b]
+  residual <- parts$id[parts$part == "residual"]
+  ends <- c(lines$lhs[arcs], lines$rhs[arcs])
+  ends <- ends[!(rep(lines$op[arcs] == "~~", 2) & ends %in% residual)]
+  intersect(ends, coords$id[coords$shape == "box"])
 }
 
 #' Curvature of edges, positive for `curvedCW`

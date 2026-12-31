@@ -172,9 +172,10 @@ test_that("the four directions are the same tree, with arcs on the free side", {
   }
 })
 
-test_that("in trees to the right and left, loadings end at the sides of boxes", {
+test_that("in trees to the right and left, loadings and arcs end at the sides of boxes", {
   e <- pc_edges(pc_plot("cfa", layout = "tree", direction = "right"))
-  expect_identical(e$side_end, ifelse(e$op == "=~", TRUE, NA))
+  between_items <- e$op == "~~" & grepl("^x", e$from)
+  expect_identical(e$side_end, ifelse(e$op == "=~", "to", ifelse(between_items, "both", NA)))
   # Not in the other trees and layouts
   expect_false("side_end" %in% names(pc_edges(pc_plot("cfa"))))
   expect_false("side_end" %in% names(pc_edges(pc_plot("cfa", layout = "circle"))))
@@ -186,12 +187,82 @@ test_that("in trees to the right and left, loadings end at the sides of boxes", 
     pc_fit("second"), direction = "left", layout = list(nodes = data.frame(id = "x1", x = 0, y = 0)),
     node_style = list(latent = list(shape = "box"), observed = list(shape = "ellipse"))
   ))
-  expect_identical(e$side_end, ifelse(e$op == "=~" & e$from == "g", TRUE, NA))
-  # In R, the side faces the other end of the line too; above or below the box, there is none
-  at <- .side_points(data.frame(to = "a", side_end = c(TRUE, TRUE, TRUE, NA)),
-                     data.frame(x = c(-300, 300, 20, 300), y = 0), data.frame(x = rep(0, 4), y = 0),
-                     data.frame(id = "a", half_x = 50))
-  expect_equal(at$x, c(-50, 50, 0, 0))
+  expect_identical(e$side_end, ifelse(e$op == "=~" & e$from == "g", "to", NA))
+  # Covariances end at the residuals, where there are any
+  e <- pc_edges(pc_plot("cfa", direction = "left", variances = "nodes"))
+  expect_identical(e$side_end, ifelse(e$op == "=~", "to", NA))
+  e <- .add_side_ends(
+    data.frame(from = c("a", "a", "a", "residual:b", "a"), op = c("~", "~", "~~", "~~", "~~"),
+               to = c("b", "f", "c", "a", "a")),
+    data.frame(id = c("a", "b", "c", "f"), shape = c("box", "box", "ellipse", "box"), level = c(0, 0, 0, 1))
+  )
+  expect_identical(e$side_end, c("both", NA, "from", "to", NA))
+
+  # In R, a loading ends at the side that faces the other end; above or below the box, there is none. An arc ends
+  # at the side to which it bulges, a straight line at none
+  edges <- data.frame(from = "b", to = "a", op = rep(c("=~", "~~"), each = 4), smooth.enabled = TRUE,
+                      smooth.type = rep(c("curvedCW", "curvedCCW"), c(5, 3)), smooth.roundness = c(rep(0.4, 7), 0),
+                      side_end = c("to", "to", "to", NA, "both", "both", "from", "both"))
+  at <- .side_points(edges, data.frame(x = c(-300, 300, 20, 300, 0, 0, 0, 0), y = 0),
+                     data.frame(x = rep(0, 8), y = 100),
+                     data.frame(id = c("a", "b"), half_x = 50, drawn_x = c(40, 60)))
+  expect_equal(at$end$x, c(-50, 50, 0, 0, 40, -40, 0, 0))
+  expect_equal(at$start$x, c(-300, 300, 20, 300, 60, -60, -60, 0))
+})
+
+test_that("arcs at the sides of boxes pass beside the other boxes, and longer ones are higher", {
+  skip_on_cran()
+  widths <- c(40, 150, 40, 90, 40)
+  coords <- data.frame(id = letters[1:5], x = 0, y = 80 * (1:5), level = 0, shape = "box", half_x = 50,
+                       half_y = 20, drawn_x = widths)
+  pairs <- expand.grid(from = letters[1:5], to = letters[1:5], stringsAsFactors = FALSE)
+  pairs <- pairs[pairs$from < pairs$to, ]
+  for (side in c(1, -1)) {
+    a <- coords[match(pairs$from, coords$id), ]
+    b <- coords[match(pairs$to, coords$id), ]
+    yes <- rep(TRUE, nrow(pairs))
+    bend <- .side_bends(pairs, coords, a, b, yes, yes, rep(side, nrow(pairs)))
+    a$x <- side * a$drawn_x
+    b$x <- side * b$drawn_x
+    edges <- data.frame(smooth.enabled = TRUE, smooth.type = if (side > 0) "curvedCW" else "curvedCCW",
+                        smooth.roundness = bend)
+    p <- .edge_points(edges, a, b)
+    p$line <- rep(seq_len(nrow(pairs)), length.out = nrow(p))
+    for (k in 1:5) {
+      others <- !(pairs$from == letters[k] | pairs$to == letters[k])[p$line]
+      expect_false(any(others & side * p$x < widths[k] & abs(p$y - coords$y[k]) < 20))
+    }
+    # The arcs come to their own boxes from outside
+    expect_true(all(side * p$x[p$t == 0.025] > side * a$x))
+    expect_true(all(side * p$x[p$t == 0.975] > side * b$x))
+  }
+  coords$drawn_x <- 40
+  one <- data.frame(from = "a", to = letters[2:5])
+  yes <- rep(TRUE, 4)
+  height <- .bend_height(.side_bends(one, coords, coords[c(1, 1, 1, 1), ], coords[2:5, ], yes, yes, 1 + 0 * (1:4)))
+  expect_equal(height * 80 * (1:4) / 2, 14 + 0.175 * 80 * (1:4), tolerance = 1e-3)
+})
+
+test_that("loops and intercepts keep clear of the sides where arcs end", {
+  skip_on_cran()
+  w <- pc_plot("cfa", direction = "right", variances = "loops", intercepts = TRUE)
+  e <- pc_edges(w)
+  n <- pc_nodes(w)
+  items <- paste0("x", 1:9)
+  with_arc <- items %in% c("x1", "x3", "x6", "x9")
+  angle <- e[paste(items, "~~", items), "selfReference.angle"]
+  # In the middle above or below the box, otherwise closer to the free side
+  expect_equal(abs(sin(angle[with_arc])), rep(1, 4))
+  expect_true(all(cos(angle[!with_arc]) > 0.5))
+  slope <- function(id) {
+    triangle <- n[n$attached_to %in% id & n$shape == "triangle", ]
+    abs(triangle$y - n[id, "y"]) / (triangle$x - n[id, "x"])
+  }
+  # The arrow meets the border at least 12 units from the middle of the side
+  expect_true(all(50 * vapply(items[with_arc], slope, 1) >= 12))
+  # Values with an interval fit between two boxes
+  n <- pc_nodes(pc_plot("small", direction = "right", variances = "loops", ci = TRUE))
+  expect_gte(min(diff(sort(n$y[!n$latent]))), 90)
 })
 
 test_that("curvature changes only the covariances of its component", {
@@ -284,6 +355,8 @@ test_that("composites have their indicators next to them in every layout", {
   # Arcs run on the side without other arrows: below two composites, but above a factor
   expect_equal(pc_side(suppressWarnings(pc_plot("composites")), "a ~ b"), c(0, 1))
   expect_equal(pc_side(pc_plot("composite"), "f ~ g"), c(0, -1))
+  right <- suppressWarnings(pc_plot("composites", direction = "right", variances = "loops", ci = TRUE))
+  expect_equal(pc_side(right, "a ~ b"), c(1, 0))
 
   # Circle: composite, its indicators, factor, its items
   n <- pc_nodes(pc_plot("composite", layout = "circle"))
@@ -1060,9 +1133,7 @@ test_that("large nodes get more distance in the tree and on the circle", {
   gap <- function(n) n["x1", "y"] - n["visual", "y"]
   flat <- list(latent = list(shape = "box", height = 108), observed = list(height = 100))
   expect_equal(gap(pc_nodes(pc_plot("cfa", node_style = flat))) - gap(pc_nodes(pc_plot("cfa"))), 10 + 30)
-  # Arcs beside wide boxes are higher; other layouts and given coordinates keep the places
-  bend <- function(...) pc_edges(pc_plot("cfa", direction = "right", ...))["x1 ~~ x3", "smooth.roundness"]
-  expect_gt(bend(node_style = list(observed = list(width = 200))), bend())
+  # Other layouts and given coordinates keep the places
   xy <- pc_nodes(pc_plot("cfa"))[c("id", "x", "y")]
   for (layout in list("auto", xy)) {
     expect_identical(pc_nodes(pc_plot("cfa", layout = layout, node_style = large))[c("x", "y")],

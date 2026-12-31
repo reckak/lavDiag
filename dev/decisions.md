@@ -1812,7 +1812,8 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
 - **Date:** 2026-12-31.
 - **Decision:**
   - In trees to the right or left, the arrows of loadings end in the middle of the left or right side of the boxes, also
-    those of the added loadings of `plot_cfa_mi()`. Trees down and up and all other layouts do not change.
+    those of the added loadings of `plot_cfa_mi()`. Trees down and up and all other layouts do not change. (Superseded in
+    part by entry 93: arcs within a column have such ends too.)
   - The start and the end of every line between two nodes can be dragged along the border of the node, with a stop in
     the middle of the sides. A selected line has a handle at both ends, which comes first where several lines end. A
     double click restores the default.
@@ -1853,9 +1854,9 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
   browsers and the viewer of RStudio were not tried.
 - **Decided by:** the maintainer (2026-12-31: the default for all boxes, dragging, saving, and that saved layouts change
   too); the implementer (details).
-- **See also:** entries 53, 55 and 58b.
+- **See also:** entries 53, 55, 58b and 93.
 
-### 93. `plot_cfa_mi()`: controls; both functions: `export = TRUE`, *Center*, places of the values, covariances, grid
+### 93. `plot_cfa_mi()`: controls; both functions: `export = TRUE`, *Center*, places of the values, covariances, grid, ends of arcs
 
 - **Date:** 2026-12-31.
 - **Decision:**
@@ -1873,11 +1874,14 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
   - In both functions, values that overlap move apart along their lines. All others stay in the middle of their line (or
     at 0.7, entry 60), and so do those that the user placed.
   - While the grid is shown, lines, their ends and values snap to it as well as nodes.
+  - In trees to the right or left, arcs between boxes of the same column (covariances and regressions, of the model and
+    of the indices) start and end in the middle of the free side. This changes entry 88. Trees down and up do not change.
 - **Why:** the former switch could only show or hide the model, and the values of lines that are not significant were
   only in the tooltips. The buttons that save an edited diagram appeared only for users who knew the argument. `fit()` leaves room for all groups
   and views, estimates sizes and never enlarges, so a diagram edited by hand was not centered well. With values of all
   indices, many covered each other. Faded lines with different widths could be taken for added lines, and dashed
-  covariances for faded ones.
+  covariances for faded ones. Arcs pointed to the centers of the boxes, so those between close indicators left them at
+  the upper and lower side, others at the free side, and their arrowheads and values crowded the gaps.
 - **Alternatives:** the name *Fit* for the new button. Rejected: it could be confused with the fit of the model.
 - **Consequences:** every diagram of `plot_cfa()` has the buttons unless `export = FALSE`. All of them contain the code
   that writes SVG, because *Center* measures its drawing.
@@ -1905,6 +1909,16 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
     point snaps to the next crossing. Ends snap to the crossings of grid and border, values to those of grid and line. The
     stops without the grid (straight, symmetric, middle of a side or of the line) come first when they are close. A node
     without a line of the grid across it has free ends. Loops keep their steps. Switching the grid on moves nothing.
+  - Ends of arcs: the side is the one to which the arc bulges, also after the user has bent it to the other side. A straight
+    line points to the centers. Circles, ellipses and residuals keep the usual end, and so does a box that was moved so
+    far that the arc would come from behind it. A place given by the user stays.
+  - These arcs are 14 units and 0.175 of their length high, instead of 0.176 of the length measured from the centers. Neighbors
+    then have a visible arc with room for its value, and arcs of different length are apart. They are higher where a
+    box between their ends is wider. `curvature` still sets the curvature of covariances.
+  - Loops of boxes at which such arcs end are in the middle above or below the box, and arrows of intercepts end
+    beside the middle of the side. In `plot_cfa_mi()`, the added arcs count too, so loops and intercepts can have another
+    place than in `plot_cfa()`; the variables have the same. With intervals and loops, neighbors in a column are at
+    least 90 units apart, 10 more than before, in both functions.
   - The text below the diagram explains the value on the lines of the constraints whenever there are tests, not only
     if a drawn line is significant.
 - **Evidence:** the data of 322 calls of both functions with `export` given: nodes, titles and warnings were identical, the
@@ -1920,13 +1934,19 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
   moved. No moved value was partly behind a node; a first version, which preferred a node to a border that touches, had
   up to 9 of them. No arrowhead lay over a moved value either (up to 12 in that version), but in dense places some of
   these values cover arrowheads. In the densest diagram (intervals and all indices in a tree to the right), 13 pairs were still so
-  close that a border touches a neighbor. The search took up to 12 ms with 18 to 160 values, about 20 ms in the densest
+  close that a border touches a neighbor, and none since the arcs leave the boxes at one side. The search took up to 12 ms with 18 to 160 values, about 20 ms in the densest
   diagram (78 values) and about 65 ms with 595. With the grid, lines, ends and
   values were dragged in twelve diagrams (boxes, circles, ellipses, trees, circle, `"auto"`, tabs): all were within 1 unit
-  of it, and drawn again from their R code they were identical. The scripts are not in the repository. Other browsers and the viewer of RStudio were
+  of it, and drawn again from their R code they were identical. Ends of arcs: of 322 calls, only trees to the right or left
+  changed. In 23 such diagrams (all indices, residual covariances, loops, intercepts, wide, narrow and
+  different boxes, factors as boxes, regressions, groups, 30 items) and up to three views, all 5076 ends of arcs at boxes were in
+  the middle of the outer side, before none. No arc crossed another box (before: 1023 did) or ended in a loop (133), and values
+  covered 12 arrowheads instead of 368. Dragged across the column in seven cases, with and without the grid, each arc
+  changed its ends once on each side of the straight line. The scripts are not in the repository. Other browsers and the viewer of RStudio were
   not tried.
 - **Decided by:** the maintainer (the controls, the default of `export`, the button and its name; that overlapping
-  values move apart, dashed faded lines without scaling, solid covariances, the grid for lines); the implementer (details).
+  values move apart, dashed faded lines without scaling, solid covariances, the grid for lines, that arcs leave
+  boxes at one side); the implementer (details).
 - **See also:** entries 55, 56, 58b, 60 and 69.
 
 ## Modification indices

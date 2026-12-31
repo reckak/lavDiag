@@ -35,8 +35,10 @@
 #'   predictors and the indicators of composites, have their own row beyond the factors. The
 #'   model must have latent variables; for a model without them, such as a path model, the default
 #'   is `"auto"`.
-#'   In a tree to the right or left, the arrows of the loadings end in the middle of the side of a box. Everywhere
-#'   else, lines point to the center of a variable and end where they meet its border.
+#'   In a tree to the right or left, the arrows of the loadings end in the middle of the side of a box, and arcs
+#'   between boxes of the same column start and end in the middle of the free side. If such an arc is bent to the other
+#'   side, its ends move there too. Everywhere else, lines point to the center of a variable and end where they meet
+#'   its border.
 #' * `"circle"` puts the variables on a circle, each factor followed by its items and each
 #'   composite by its indicators.
 #' * `"auto"` places connected variables close to each other (`igraph::layout_nicely()`). The
@@ -205,7 +207,9 @@
 #'
 #' @section Curvature:
 #' In the tree, covariances and regressions between variables of the same row are arcs with the
-#' curvature 0.35, on the side of the row that is free of loadings. All other lines are straight.
+#' curvature 0.35, on the side of the row that is free of loadings. In trees to the right or left, arcs that end at the
+#' sides of boxes are a little higher, so that they pass beside wider boxes and their values have room. All other lines
+#' are straight.
 #' In the other layouts, covariances are slightly curved if `curvature` is `NULL`.
 #'
 #' `curvature` sets the arcs of the covariances: `factors` those between two latent variables,
@@ -259,7 +263,7 @@
 #'   given and the model has no latent variables, `"auto"` is used. See *Layouts*.
 #' @param direction Direction from the factors to the items in the tree: `"down"` (default),
 #'   `"up"`, `"right"` or `"left"`. Ignored with a warning in the other layouts. In trees to the right or left, the
-#'   arrows of the loadings end in the middle of the sides of boxes.
+#'   loadings and the arcs between boxes of the same column end in the middle of the sides of the boxes.
 #' @param curvature Curvature of the covariances, 0 (straight line) or larger: `NULL` (default),
 #'   one number for all covariances, or a named vector with `factors` and/or `residuals`, e.g.
 #'   `c(factors = 0.5, residuals = 0.2)`. See *Curvature*.
@@ -714,7 +718,8 @@ plot_cfa <- function(fit,
     direction = direction,
     parts     = parts,
     looks     = looks,
-    sizes     = .part_sizes(node_style, .fnum(parts$est[parts$part == "residual"]))
+    sizes     = .part_sizes(node_style, .fnum(parts$est[parts$part == "residual"])),
+    has_wide  = .has_wide_parts(parts, extras)
   )
   nodes <- dplyr::left_join(nodes, coords[c("id", "x", "y")], by = "id")
 
@@ -731,7 +736,8 @@ plot_cfa <- function(fit,
   if (nrow(parts) > 0L) {
     full  <- .add_parts(nodes, edges, parts, coords, info$latent_variables, curve,
                         wide = .has_wide_parts(parts, extras), value_size = value_size,
-                        style = node_style)
+                        style = node_style,
+                        arc_ends = if (side_ends && !is.null(mi$lines)) .mi_arc_ends(mi$lines, parts, coords))
     nodes <- full$nodes
     edges <- full$edges
   }
@@ -741,7 +747,7 @@ plot_cfa <- function(fit,
     edges$label <- .extend_values(edges, extras)
     caption <- .extras_caption(edges, extras, level)
   }
-  # From the default places, like the arcs of the model; they change nothing of the model
+  # From the default places, like the arcs of the model; only loops and intercepts depend on them
   mi_edges <- if (!is.null(mi$lines)) {
     .mi_edges(mi$lines, nodes, edges, coords, info$latent_variables, curvature,
               tree = identical(layout, "tree"), group_labels = info$group_labels)
