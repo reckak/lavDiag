@@ -31,6 +31,10 @@ jobs:
       GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
       R_KEEP_PKG_SOURCE: yes
       MC_CORES: 2
+      # One thread for matrix algebra. OpenBLAS on Ubuntu takes one per core, which is
+      # slower for models of this size and makes the CPU time of the examples look as if
+      # lavDiag used several cores.
+      OPENBLAS_NUM_THREADS: 1
       # Run the test files side by side. Set here and not in DESCRIPTION, so that
       # CRAN and local checks still run them one after another.
       TESTTHAT_PARALLEL: true
