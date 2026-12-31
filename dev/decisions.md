@@ -2661,6 +2661,7 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
 
 ### 84. `person_fit()` warns if `"marginal"` is used with items of two categories
 
+- **Superseded by 86** (the function measures the inequality and warns for other items as well).
 - **Date:** 2026-12-31.
 - **Decision:** with `reference = "marginal"` the function warns if all items of the model have two categories. The warning
   says that persons with average scores are flagged much more often than those with low or high ones, and names
@@ -2681,6 +2682,45 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
 - **Evidence:** `dev/simulations/person-fit-function/results/level.csv` (`c17`, `c19`) and `distance_checks.log`, section 8;
   `dev/simulations/person-fit/results_parts2to4/level.csv` (`pop`, `p2_*_none`).
 - **Decided by:** the maintainer; that all items must have two categories: the implementer.
+
+### 86. `person_fit()` measures how unequally `"marginal"` treats persons
+
+- **Date:** 2026-12-31.
+- **Decision:** with `reference = "marginal"` the function measures for the fitted model whether persons with different factor
+  scores are flagged equally often. If not, it warns and names the lowest and the highest share. This replaces the
+  warning for items of two categories (entry 84). The measure uses the simulated persons:
+  - The groups are the four between -2 and 2 SD of the main direction of the factor scores (their first principal component;
+    with one factor the score itself). With several factors there are three more, by the squared distance of the
+    scores from their mean, up to its 95% quantile.
+  - The limits are those of the studies: in every group .025 to .075 of the persons may have p <= .05. A limit counts as
+    exceeded only by more than two standard errors, so that a small `n_sim` does not lead to warnings by chance.
+  - If nobody among the simulated persons has p <= .05, which happens with three items of two categories, the warning says
+    this instead, and that the test needs a longer scale.
+- **Why:** `"marginal"` also fails for scales that entry 84 did not cover, with three or with five skewed categories. A rule
+  by the number of categories would need another limit for the skewness and could not judge scales with different kinds
+  of items. The simulated persons and their scores are there anyway, and users learn how large the difference is for their
+  own model.
+- **Consequences:** the warning is stricter than the rule of the studies, which has groups by the true factor values. It
+  also comes for items of three categories on several factors, for which the studies count the level as kept, but
+  close to the limit (`c02` and `c15`: .026 and .028 in the lowest group).
+- **When it warns:** of 72 scales with known parameters, for all 19 with two or three categories, for all 4 with strongly
+  skewed answers in five categories, for 5 of 9 with slightly skewed answers (all with one factor), and for none of the 28
+  with four to ten symmetric categories or with continuous items in turn. The other 12 scales mix items with two and with more
+  categories. Few simulated persons hardly ever lead to a false warning (never with 1000, at most 8% of the subsets with
+  5000), but with 1000 most scales that should get a warning do not get one. With estimated parameters (100 datasets of
+  1000 persons per cell) it warns in every dataset of the four cells with two or three categories and in none of six others. It
+  warns in 46 datasets of the cell with two groups: the answers of its second group are skewed, because the group has a higher
+  mean, and the lowest share is close to the limit (.018 to .022).
+- **Alternatives** (compared in trials that are not stored, except where a file is named):
+  - groups by the true factor values. Scales with three categories are then so close to the limit (12 items: .022,
+    `distance_checks.log`, section 8) that the warning would depend on chance, and the user does not see these values;
+  - groups by the scores of every single factor. They underrate differences that add up over the factors;
+  - five equally large groups, ordered by the distance that an additive model expects at the scores. They would also warn
+    for some scales with five symmetric categories;
+  - no warning beyond entry 84, only the help page.
+- **Evidence:** `dev/simulations/person-fit-function/`: `distance_checks.log`, section 9 (known parameters), and
+  `results/cells.csv` (estimated ones, `warned`).
+- **Decided by:** the maintainer (that the function measures and warns); the implementer (the measure).
 
 ## Comparison of models
 
@@ -2892,7 +2932,7 @@ numbers.
   `results_actions_crossload/summary.csv`); with the exact test in at most .18 (`crossload_exact.csv`).
   Another ordering variable has not been studied.
 
-The fit of single persons is tested by `person_fit()` (entries 70 to 84). The literature is summarized in
+The fit of single persons is tested by `person_fit()` (entries 70 to 77, 79 to 84 and 86). The literature is summarized in
 `dev/research_notes/person_fit.md`; the simulation studies are `dev/simulations/person-fit/` and
 `dev/simulations/person-fit-function/`. "Log" below is `design_checks.log`, and "part 4" is a part, of the first one. Open
 are:

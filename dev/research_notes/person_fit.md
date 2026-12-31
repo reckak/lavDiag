@@ -1,7 +1,7 @@
 # Person fit: what the literature says for `person_fit()`
 
 Notes for the function `person_fit()`, which tests how well the responses of single persons fit a lavaan model. They
-were written before the function. What is decided about it is in `dev/decisions.md`, entries 70 to 84, and what is open is
+were written before the function. What is decided about it is in `dev/decisions.md`, entries 70 to 77, 79 to 84 and 86, and what is open is
 listed there under "Open questions". Single articles: `dev/sources.md`, sections F1 to F3. "The study" is our simulation
 study `dev/simulations/person-fit/`; its results are in its `README.md`.
 
