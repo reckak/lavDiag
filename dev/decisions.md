@@ -2886,6 +2886,8 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
     (`show_observed`); the expected ones (`show_expected`) and bold type for the answers (`bold_observed`) are off by default.
   - The caption of `"detail"` says that the test judges all answers of a person together, because a flagged person may have no
     filled point.
+  - *p* and *SD* are italic in the labels of the persons, the titles of the x axis and the legend and the caption, as *p* is in
+    the captions of the other plots (entry 59).
 - **Why:** a flag does not tell the reason. On the scale of the answers, patterns can be seen that deviations alone do not
   show: the same answer everywhere, or answers on the wrong side for negatively worded items only.
 - **Alternatives** (drawn for `HolzingerSwineford1939` and for simulated answers to 20 items and shown to the maintainer):
