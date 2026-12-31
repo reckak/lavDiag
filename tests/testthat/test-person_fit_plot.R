@@ -338,8 +338,20 @@ test_that("overview: numbers, colors and captions", {
 
 test_that("both types are drawn for ordinal, continuous and mixed items", {
   skip_on_cran()
+  # Names on the y axis of every panel
+  names_y <- function(p) {
+    lapply(ggplot2::ggplot_build(p)$layout$panel_params, function(x) {
+      at <- x$y$get_breaks()
+      as.vector(x$y$get_labels())[!is.na(at) & at >= x$y.range[1] & at <= x$y.range[2]]
+    })
+  }
   for (nm in c("ord", "cont", "mixed")) {
-    for (how in c("auto", "color", "height")) expect_draws(pfp_plot(nm, probability = how, n = 1))
+    for (how in c("auto", "color", "height")) {
+      p <- pfp_plot(nm, probability = how, n = 1)
+      expect_draws(p)
+      # The panel of the curves has no name of an ordinal item
+      if (nm == "mixed") expect_identical(names_y(p), list(c("y2", "y1"), c("y5", "y4", "y3")))
+    }
     expect_draws(pfp_plot(nm, type = "overview", n = 2, show_expected = TRUE))
   }
   p <- pfp_plot("mixed", n = 3)

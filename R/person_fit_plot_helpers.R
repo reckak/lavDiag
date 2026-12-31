@@ -222,6 +222,9 @@
   text   <- function(at) {
     if (any(at == 0, na.rm = TRUE)) ifelse(is.na(at), NA, format(at, trim = TRUE)) else categories[at]
   }
+  # Free y scales, too: the highest curve can reach the row above it, whose item is in the other panel. The limits
+  # include the expansion
+  rows_shown <- function(limits) seq(ceiling(limits[1L]), floor(limits[2L] - 0.25))
   shown <- !is.na(cells$x)
   hidden <- c("ordinal", "category", "item_mean", "item_sd", "dist", "from", "to")
   ggplot2::ggplot(cells[setdiff(names(cells), hidden)]) +
@@ -242,7 +245,7 @@
     ggplot2::scale_shape_manual(values = c(`TRUE` = 19, `FALSE` = 21), guide = "none") +
     ggplot2::scale_x_continuous(breaks = breaks, labels = text, expand = ggplot2::expansion(add = 0.1),
                                 guide = .person_fit_plot_guide(categories %||% "", n_col)) +
-    ggplot2::scale_y_continuous(breaks = seq_along(items), labels = rev(items),
+    ggplot2::scale_y_continuous(breaks = rows_shown, labels = function(at) rev(items)[at],
                                 expand = ggplot2::expansion(add = 0.25)) +
     (if (both) {
       # The same label above both panels of a person
