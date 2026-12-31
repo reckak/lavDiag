@@ -157,18 +157,18 @@ person_fit_plot <- function(x, type = c("detail", "overview"), persons = NULL, n
   cells <- .person_fit_plot_cells(rows, items, model, type, level, range)
   if (type == "detail") {
     p <- .person_fit_plot_detail(cells, rows, p_adjust, probability, model$levels) |>
-      .plot_add_italics(c("strip.text", "strip.text.x"), .p_italic) |>
+      .plot_add_italics(c("strip.text", "strip.text.x"), .caption_italic) |>
       .plot_add_italics(c("axis.title", "axis.title.x"), .sd_italic)
   } else {
     p <- .person_fit_plot_overview(cells, .person_fit_plot_label(rows, p_adjust, ", "), show_observed,
                                    show_expected, bold_observed) |>
-      .plot_add_italics(c("axis.text", "axis.text.y"), .p_italic) |>
+      .plot_add_italics(c("axis.text", "axis.text.y"), .caption_italic) |>
       .plot_add_italics("legend.title", .sd_italic)
   }
   p <- .plot_add_caption(p, .person_fit_plot_caption(
     cells, type, level, range, probability, p_adjust, show_observed, show_expected, bold_observed,
     who = .person_fit_plot_who(x, persons, nrow(rows), sum(lengths(model$rid)))
-  ), italic = .p_italic)
+  ))
   if (!is.null(title)) p <- p + ggplot2::labs(title = title)
   p
 }

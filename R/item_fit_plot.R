@@ -76,6 +76,8 @@
 #'   called with `p_adjust = "none"`, the corrected p-value. Filled points are outside the band.
 #'   There is no band at a bin that is empty in a simulated dataset, which can happen with fewer
 #'   cases than bins. A caption explains the plot; remove it with `+ ggplot2::labs(caption = NULL)`.
+#'   The *p* above the panels and in the caption is italic unless you add a complete theme such as
+#'   [ggplot2::theme_bw()] or, for the caption, change the theme element `plot.caption`.
 #'
 #' @references
 #' Myllymäki, M., & Mrkvička, T. (2024). GET: Global envelopes in R. *Journal of
@@ -144,7 +146,8 @@ item_fit_plot <- function(x, items = NULL, band = c("simultaneous", "pointwise")
                   y = "Mean residual (observed minus expected)") +
     # Room between the labels of neighbouring x axes
     ggplot2::theme(panel.spacing.x = ggplot2::unit(12, "pt"))
-  p <- .plot_add_caption(p, .item_fit_plot_caption(band, level, meta$n_sim, meta$p_adjust))
+  p <- .plot_add_italics(p, c("strip.text", "strip.text.x"), .caption_italic) |>
+    .plot_add_caption(.item_fit_plot_caption(band, level, meta$n_sim, meta$p_adjust))
   if (!is.null(title)) p <- p + ggplot2::labs(title = title)
   p
 }
