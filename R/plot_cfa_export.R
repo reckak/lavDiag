@@ -229,7 +229,7 @@
 #' `plot_cfa_mi()` it also has `both`, the names of the lines of modification indices whose parameter
 #' is in the model too. They get the mark `[MI]` in the code, see `.match_layout()`.
 #'
-#' With the controls of `.js_mi()`, the buttons are at the end of their row and cover nothing.
+#' The buttons are in the bar of `.js_center()`, after *Center*.
 #'
 #' The text is selected and copied with the button "Copy". Where the browser does not allow a page
 #' to write to the clipboard, the user copies the selected text.
@@ -338,29 +338,28 @@
     }
 
     // Buttons and panel
-    function make(tag, style, text) {
+    function make(tag, style) {
       var out = document.createElement(tag);
       out.style.cssText = style;
-      if (text) out.textContent = text;
       return out;
     }
-    var look = 'font: 13px sans-serif; color: #333; background: #f2f2f2; border: 1px solid #999; ' +
-          'border-radius: 4px; padding: 4px 10px; cursor: pointer; ',
-        bar = make('div', 'position: absolute; top: 4px; right: 4px; z-index: 10; display: flex; ' +
-          'gap: 4px;'),
-        grid = make('button', look, 'Show grid: off'), save = make('button', look, 'SVG'),
-        open = make('button', look, 'R code'),
-        panel = make('div', 'display: none; position: absolute; top: 36px; right: 4px; z-index: 11; ' +
-          'box-sizing: border-box; width: min(680px, calc(100% - 8px)); ' +
-          'height: min(380px, calc(100% - 44px)); padding: 10px; background: #fff; ' +
+    function button(text) {
+      var out = document.createElement('button');
+      out.type = 'button';
+      out.className = 'lavdiag-button';
+      out.textContent = text;
+      return out;
+    }
+    var bar = el.querySelector('.lavdiag-buttons'),
+        grid = button('Show grid: off'), save = button('SVG'), open = button('R code'),
+        panel = make('div', 'display: none; position: absolute; right: 4px; z-index: 11; ' +
+          'box-sizing: border-box; width: min(680px, calc(100% - 8px)); padding: 10px; background: #fff; ' +
           'border: 1px solid #999; border-radius: 4px; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3); ' +
           'flex-direction: column; gap: 8px;'),
         text = make('textarea', 'flex: 1 1 0; min-height: 0; resize: none; white-space: pre; ' +
           'font: 12px monospace;'),
         row = make('div', 'display: flex; gap: 8px; align-items: center; font: 13px sans-serif;'),
-        copy = make('button', look, 'Copy'), close = make('button', look, 'Close'),
-        status = make('span', 'color: #333;');
-    grid.type = save.type = open.type = copy.type = close.type = 'button';
+        copy = button('Copy'), close = button('Close'), status = make('span', 'color: #333;');
     grid.title = 'Show a grid to which moved variables snap; it is not saved';
     save.title = 'Save the diagram as an SVG file';
     open.title = 'Show the current layout as R code';
@@ -373,45 +372,17 @@
     [copy, close, status].forEach(function(item) { row.appendChild(item); });
     panel.appendChild(text);
     panel.appendChild(row);
-    if (getComputedStyle(el).position === 'static') el.style.position = 'relative';
-    bar.appendChild(grid);
-    bar.appendChild(save);
-    bar.appendChild(open);
-    el.appendChild(bar);
+    [grid, save, open].forEach(function(item) { bar.appendChild(item); });
     el.appendChild(panel);
-    var tabs = el.querySelector('.lavdiag-tabs'), controls = el.querySelector('.lavdiag-mi');
-    if (controls) {
-      bar.style.position = 'static';
-      bar.style.marginLeft = 'auto';
-      controls.appendChild(bar);
-    } else if (tabs) {
-      tabs.style.paddingRight = '250px';
-    }
-
-    // In a narrow window, the heading moves to the left and is cut before the buttons
-    function placeHeading() {
-      var title = document.getElementById('title' + el.id), text = document.createRange(),
-          room = bar.offsetWidth + 12;
-      text.selectNodeContents(title);
-      var narrow = el.clientWidth < 2 * room + text.getBoundingClientRect().width;
-      title.style.textAlign = narrow ? 'left' : 'center';
-      title.style.marginRight = narrow ? room + 'px' : '';
-      title.style.overflow = narrow ? 'hidden' : '';
-      title.style.textOverflow = 'ellipsis';
-      title.style.whiteSpace = 'nowrap';
-    }
-    if (!tabs && !controls && window.ResizeObserver) new ResizeObserver(placeHeading).observe(el);
 
     function toggle(show) {
       panel.style.display = show ? 'flex' : 'none';
       open.setAttribute('aria-expanded', String(show));
       status.textContent = '';
       if (show) {
-        if (controls) {
-          var top = bar.offsetTop + bar.offsetHeight + 4;
-          panel.style.top = top + 'px';
-          panel.style.height = 'min(380px, calc(100% - ' + (top + 8) + 'px))';
-        }
+        var top = bar.offsetTop + bar.offsetHeight + 4;
+        panel.style.top = top + 'px';
+        panel.style.height = 'min(380px, calc(100% - ' + (top + 8) + 'px))';
         text.value = code();
         text.focus();
         text.select();

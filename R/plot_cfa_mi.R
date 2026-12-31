@@ -1,8 +1,8 @@
 #' Path diagram with modification indices and tests of equality constraints
 #'
 #' Draws the diagram of [plot_cfa()] and adds the modification indices of the model as further
-#' lines. Buttons above the diagram switch between the model, the indices and both. For a model with
-#' equal parameters, a further button shows the tests of these constraints on the lines of the model.
+#' lines. Controls above the diagram fade or hide the model, the indices and those that are not significant. For a
+#' model with equal parameters, they also show the tests of these constraints on the lines of the model.
 #' All numbers are those of [modification_indices()] and [constraint_tests()] for the same arguments.
 #'
 #' @section What the added lines show:
@@ -12,9 +12,9 @@
 #' * **Color:** the sign of the expected parameter change (EPC), blue-green for positive and red for
 #'   negative changes, as in [modification_plot()]. The colors of the lines of the model are set by
 #'   the argument `colors` of [plot_cfa()].
-#' * **Width and value**, with the button *MI*: the modification index, that is, how strong the evidence
+#' * **Width and value**, with the choice *MI*: the modification index, that is, how strong the evidence
 #'   is that the parameter differs from its fixed value. It is the scaled index if lavaan returns one.
-#' * **Width and value**, with the button *Std. EPC*: the expected change of the parameter,
+#' * **Width and value**, with the choice *Std. EPC*: the expected change of the parameter,
 #'   standardized by all variables (`sepc_all`). A parameter without this value has no line here.
 #' * **Tooltip:** the index, the p-values, the EPC with its standard error and confidence interval, the
 #'   standardized EPC, `delta`, the power and the decision. The text below the diagram explains the
@@ -31,7 +31,7 @@
 #' @section The view *Constraints*:
 #' Modification indices belong to fixed parameters. Parameters that the model holds equal, such as the
 #' loadings and intercepts of a multi-group model with `group.equal`, or parameters with the same label,
-#' have a line in the diagram already. This view adds no lines. It shows the tests of
+#' have a line in the diagram already. The choice *Constraints* adds no lines. It shows the tests of
 #' [constraint_tests()] on the lines of these parameters. Each test asks what would happen if one set of
 #' equal parameters were free and all other constraints stayed in place.
 #'
@@ -42,7 +42,7 @@
 #'   of all groups are on one scale. Sets of different size have tests with different degrees of freedom. The
 #'   width then shows the chi-square value with 1 degree of freedom that has the same p-value, as in
 #'   [constraint_plot()], and the text below the diagram says so.
-#' * **Value:** the expected value minus the common estimate, only on significant lines. It is in the units
+#' * **Value:** the expected value minus the common estimate. It is in the units
 #'   of the variables, also with `standardized`, so items with different scales cannot be compared.
 #' * **Tooltip:** the common estimate, the expected value, their difference, the statistic with its degrees
 #'   of freedom, and the p-values. If the set has different parameters or does not include all groups, the
@@ -54,14 +54,14 @@
 #' `variances = "loops"` or `"nodes"`. Thresholds and response scales have none. The text below the diagram
 #' names parameters that are significant but not drawn.
 #'
-#' The button is missing if the model has no equal parameters or if none of them can be tested.
+#' The choice is missing if the model has no equal parameters or if none of them can be tested.
 #' [constraint_tests()] does not support some models that can be drawn, for example models with
 #' inequality constraints. A warning then gives the reason.
 #'
 #' @section Significance:
 #' Lines that are significant after the correction for multiple testing (`p_adjusted` below
 #' `alpha`) are opaque and have their value on them. All others are pale, and their value is
-#' only in the tooltip.
+#' only in the tooltip, unless you choose *Show with values*.
 #'
 #' * **Modification indices:** the correction covers the whole table of [modification_indices()], also the
 #'   parameters that are not drawn. In multi-group models each group is corrected separately.
@@ -71,23 +71,29 @@
 #' For the estimators ULS and DWLS without robust standard errors or a scaled test, neither statistic has
 #' a chi-square distribution. [modification_indices()] and [constraint_tests()] then warn. All added lines
 #' and all lines of equal parameters look the same, except for the color, have no values on them, and there
-#' is no button for the ones that are not significant.
+#' is no control for the ones that are not significant.
 #'
 #' @section How to use the controls:
-#' * *Show*: *Model* shows the diagram of [plot_cfa()], *MI* only the added lines, *Model + MI* both, and
-#'   *Constraints* the tests of the equal parameters. If there is no index to draw, there are only
-#'   *Model* and *Constraints*.
-#' * *Width and value*: the modification index or the standardized EPC of the added lines.
-#' * *Nonsignificant: shown* hides the pale lines, *Nonsignificant: hidden* shows them again. In the view
-#'   *Constraints*, the gray lines of the other parameters stay.
+#' * *Model*: *Faded* makes the lines of the model pale and removes their values, *Hide* removes the lines too.
+#'   With both, the nodes of residuals and intercepts get pale and lose their values. They stay, because added lines
+#'   can end there.
+#' * *Added lines*: the modification indices (*MI*), the standardized EPC (*Std. EPC*), the tests of the equal
+#'   parameters (*Constraints*), or *None* for the diagram of [plot_cfa()]. The constraints are shown on the
+#'   lines of the model, so *Model* has no effect on them.
+#' * *Nonsignificant*: the added lines that are not significant are hidden (*Hide*), pale (*Show*), or pale with
+#'   their values (*Show with values*). With *Constraints*, the gray lines of the other parameters always stay.
 #'
-#' The buttons also work with the keyboard (Tab, then Enter or the space bar). They change neither the
+#' Choices that the model does not allow are missing. Without an index to draw, only *Constraints* and *None* are left,
+#' and there is no choice for the model.
+#'
+#' The controls also work with the keyboard (Tab, then the arrow keys). They change neither the
 #' places of the variables, the zoom, the shown group nor what was edited with the mouse. The added
 #' lines can be edited like those of the model.
 #'
-#' With `export = TRUE`, the button *SVG* saves what is shown, without the text below. The *R code*
-#' contains the edited lines of both kinds. If a parameter is in the model with a fixed value, it can
-#' have two lines: `"f =~ x2"` then names the line of the model and `"f =~ x2 [MI]"` that of the index.
+#' The buttons are those of [plot_cfa()]. *Center* fits the view to what is shown, without hidden lines. *SVG* saves
+#' what is shown, without the text below. The *R code* contains the edited lines of both kinds, but not the choices
+#' above the diagram. If a parameter is in the model with a fixed value, it can have two lines: `"f =~ x2"` then
+#' names the line of the model and `"f =~ x2 [MI]"` that of the index.
 #' The value of an added loading or regression is at 0.7 of the line by default, not at 0.5. A saved
 #' layout can be used in both functions; [plot_cfa()] ignores the added lines with a warning.
 #'
@@ -113,7 +119,7 @@
 #' @param fit A fitted `lavaan` object with one or several groups. Multilevel models, models with
 #'   composites and `blavaan` models are not supported.
 #' @param y What the added lines show at first: `"mi"` (default) for the modification index or `"epc"`
-#'   for the standardized EPC. The buttons in the diagram change it.
+#'   for the standardized EPC. The controls above the diagram change it.
 #' @param op Character vector of the operators to include, or `NULL` (default) for all: `"=~"` (loadings),
 #'   `"~~"` ((co)variances), `"~"` (regressions), `"~1"` (intercepts), `"|"` (thresholds) and `"~*~"`
 #'   (response scales). It applies to the modification indices and to the equality constraints. The
@@ -176,15 +182,15 @@
 #' # Covariances between the residuals, which are drawn as circles
 #' plot_cfa_mi(fit, op = "~~", variances = "nodes")
 #'
-#' # Two groups in one diagram, with buttons that save it
+#' # Two groups in one diagram
 #' fit_mg <- lavaan::cfa(
 #'   HS.model,
 #'   data = lavaan::HolzingerSwineford1939,
 #'   estimator = "MLR", group = "school"
 #' )
-#' plot_cfa_mi(fit_mg, groups = "tabs", export = TRUE)
+#' plot_cfa_mi(fit_mg, groups = "tabs")
 #'
-#' # Equal loadings and intercepts: the button "Constraints" shows which school differs, and where
+#' # Equal loadings and intercepts: the choice "Constraints" shows which school differs, and where
 #' fit_equal <- lavaan::cfa(
 #'   HS.model,
 #'   data = lavaan::HolzingerSwineford1939,

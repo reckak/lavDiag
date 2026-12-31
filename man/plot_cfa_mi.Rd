@@ -21,7 +21,7 @@ plot_cfa_mi(
 composites and \code{blavaan} models are not supported.}
 
 \item{y}{What the added lines show at first: \code{"mi"} (default) for the modification index or \code{"epc"}
-for the standardized EPC. The buttons in the diagram change it.}
+for the standardized EPC. The controls above the diagram change it.}
 
 \item{op}{Character vector of the operators to include, or \code{NULL} (default) for all: \code{"=~"} (loadings),
 \code{"~~"} ((co)variances), \code{"~"} (regressions), \code{"~1"} (intercepts), \code{"|"} (thresholds) and \code{"~*~"}
@@ -66,8 +66,8 @@ tests of equal parameters, for example a saturated one, is an error.
 }
 \description{
 Draws the diagram of \code{\link[=plot_cfa]{plot_cfa()}} and adds the modification indices of the model as further
-lines. Buttons above the diagram switch between the model, the indices and both. For a model with
-equal parameters, a further button shows the tests of these constraints on the lines of the model.
+lines. Controls above the diagram fade or hide the model, the indices and those that are not significant. For a
+model with equal parameters, they also show the tests of these constraints on the lines of the model.
 All numbers are those of \code{\link[=modification_indices]{modification_indices()}} and \code{\link[=constraint_tests]{constraint_tests()}} for the same arguments.
 }
 \section{What the added lines show}{
@@ -78,9 +78,9 @@ loading or a regression (one arrowhead) or a covariance (dashed, two arrowheads)
 \item \strong{Color:} the sign of the expected parameter change (EPC), blue-green for positive and red for
 negative changes, as in \code{\link[=modification_plot]{modification_plot()}}. The colors of the lines of the model are set by
 the argument \code{colors} of \code{\link[=plot_cfa]{plot_cfa()}}.
-\item \strong{Width and value}, with the button \emph{MI}: the modification index, that is, how strong the evidence
+\item \strong{Width and value}, with the choice \emph{MI}: the modification index, that is, how strong the evidence
 is that the parameter differs from its fixed value. It is the scaled index if lavaan returns one.
-\item \strong{Width and value}, with the button \emph{Std. EPC}: the expected change of the parameter,
+\item \strong{Width and value}, with the choice \emph{Std. EPC}: the expected change of the parameter,
 standardized by all variables (\code{sepc_all}). A parameter without this value has no line here.
 \item \strong{Tooltip:} the index, the p-values, the EPC with its standard error and confidence interval, the
 standardized EPC, \code{delta}, the power and the decision. The text below the diagram explains the
@@ -100,7 +100,7 @@ that is zero by construction, such as that of a covariance of exogenous covariat
 
 Modification indices belong to fixed parameters. Parameters that the model holds equal, such as the
 loadings and intercepts of a multi-group model with \code{group.equal}, or parameters with the same label,
-have a line in the diagram already. This view adds no lines. It shows the tests of
+have a line in the diagram already. The choice \emph{Constraints} adds no lines. It shows the tests of
 \code{\link[=constraint_tests]{constraint_tests()}} on the lines of these parameters. Each test asks what would happen if one set of
 equal parameters were free and all other constraints stayed in place.
 \itemize{
@@ -111,7 +111,7 @@ differs and in which direction. For a negative loading, a higher value is a weak
 of all groups are on one scale. Sets of different size have tests with different degrees of freedom. The
 width then shows the chi-square value with 1 degree of freedom that has the same p-value, as in
 \code{\link[=constraint_plot]{constraint_plot()}}, and the text below the diagram says so.
-\item \strong{Value:} the expected value minus the common estimate, only on significant lines. It is in the units
+\item \strong{Value:} the expected value minus the common estimate. It is in the units
 of the variables, also with \code{standardized}, so items with different scales cannot be compared.
 \item \strong{Tooltip:} the common estimate, the expected value, their difference, the statistic with its degrees
 of freedom, and the p-values. If the set has different parameters or does not include all groups, the
@@ -124,7 +124,7 @@ Intercepts and variances have a line only if they are drawn, with \code{intercep
 \code{variances = "loops"} or \code{"nodes"}. Thresholds and response scales have none. The text below the diagram
 names parameters that are significant but not drawn.
 
-The button is missing if the model has no equal parameters or if none of them can be tested.
+The choice is missing if the model has no equal parameters or if none of them can be tested.
 \code{\link[=constraint_tests]{constraint_tests()}} does not support some models that can be drawn, for example models with
 inequality constraints. A warning then gives the reason.
 }
@@ -133,7 +133,7 @@ inequality constraints. A warning then gives the reason.
 
 Lines that are significant after the correction for multiple testing (\code{p_adjusted} below
 \code{alpha}) are opaque and have their value on them. All others are pale, and their value is
-only in the tooltip.
+only in the tooltip, unless you choose \emph{Show with values}.
 \itemize{
 \item \strong{Modification indices:} the correction covers the whole table of \code{\link[=modification_indices]{modification_indices()}}, also the
 parameters that are not drawn. In multi-group models each group is corrected separately.
@@ -144,27 +144,33 @@ not drawn. There is one correction for all groups together, because the constrai
 For the estimators ULS and DWLS without robust standard errors or a scaled test, neither statistic has
 a chi-square distribution. \code{\link[=modification_indices]{modification_indices()}} and \code{\link[=constraint_tests]{constraint_tests()}} then warn. All added lines
 and all lines of equal parameters look the same, except for the color, have no values on them, and there
-is no button for the ones that are not significant.
+is no control for the ones that are not significant.
 }
 
 \section{How to use the controls}{
 
 \itemize{
-\item \emph{Show}: \emph{Model} shows the diagram of \code{\link[=plot_cfa]{plot_cfa()}}, \emph{MI} only the added lines, \emph{Model + MI} both, and
-\emph{Constraints} the tests of the equal parameters. If there is no index to draw, there are only
-\emph{Model} and \emph{Constraints}.
-\item \emph{Width and value}: the modification index or the standardized EPC of the added lines.
-\item \emph{Nonsignificant: shown} hides the pale lines, \emph{Nonsignificant: hidden} shows them again. In the view
-\emph{Constraints}, the gray lines of the other parameters stay.
+\item \emph{Model}: \emph{Faded} makes the lines of the model pale and removes their values, \emph{Hide} removes the lines too.
+With both, the nodes of residuals and intercepts get pale and lose their values. They stay, because added lines
+can end there.
+\item \emph{Added lines}: the modification indices (\emph{MI}), the standardized EPC (\emph{Std. EPC}), the tests of the equal
+parameters (\emph{Constraints}), or \emph{None} for the diagram of \code{\link[=plot_cfa]{plot_cfa()}}. The constraints are shown on the
+lines of the model, so \emph{Model} has no effect on them.
+\item \emph{Nonsignificant}: the added lines that are not significant are hidden (\emph{Hide}), pale (\emph{Show}), or pale with
+their values (\emph{Show with values}). With \emph{Constraints}, the gray lines of the other parameters always stay.
 }
 
-The buttons also work with the keyboard (Tab, then Enter or the space bar). They change neither the
+Choices that the model does not allow are missing. Without an index to draw, only \emph{Constraints} and \emph{None} are left,
+and there is no choice for the model.
+
+The controls also work with the keyboard (Tab, then the arrow keys). They change neither the
 places of the variables, the zoom, the shown group nor what was edited with the mouse. The added
 lines can be edited like those of the model.
 
-With \code{export = TRUE}, the button \emph{SVG} saves what is shown, without the text below. The \emph{R code}
-contains the edited lines of both kinds. If a parameter is in the model with a fixed value, it can
-have two lines: \code{"f =~ x2"} then names the line of the model and \code{"f =~ x2 [MI]"} that of the index.
+The buttons are those of \code{\link[=plot_cfa]{plot_cfa()}}. \emph{Center} fits the view to what is shown, without hidden lines. \emph{SVG} saves
+what is shown, without the text below. The \emph{R code} contains the edited lines of both kinds, but not the choices
+above the diagram. If a parameter is in the model with a fixed value, it can have two lines: \code{"f =~ x2"} then
+names the line of the model and \code{"f =~ x2 [MI]"} that of the index.
 The value of an added loading or regression is at 0.7 of the line by default, not at 0.5. A saved
 layout can be used in both functions; \code{\link[=plot_cfa]{plot_cfa()}} ignores the added lines with a warning.
 
@@ -215,15 +221,15 @@ plot_cfa_mi(fit, op = "=~")
 # Covariances between the residuals, which are drawn as circles
 plot_cfa_mi(fit, op = "~~", variances = "nodes")
 
-# Two groups in one diagram, with buttons that save it
+# Two groups in one diagram
 fit_mg <- lavaan::cfa(
   HS.model,
   data = lavaan::HolzingerSwineford1939,
   estimator = "MLR", group = "school"
 )
-plot_cfa_mi(fit_mg, groups = "tabs", export = TRUE)
+plot_cfa_mi(fit_mg, groups = "tabs")
 
-# Equal loadings and intercepts: the button "Constraints" shows which school differs, and where
+# Equal loadings and intercepts: the choice "Constraints" shows which school differs, and where
 fit_equal <- lavaan::cfa(
   HS.model,
   data = lavaan::HolzingerSwineford1939,

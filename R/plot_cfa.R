@@ -45,7 +45,7 @@
 #' * A data frame with the columns `id` (names of all variables of the model), `x` and `y` sets
 #'   the coordinates. The y axis points down: a larger `y` is further down. Other columns are
 #'   ignored.
-#' * A list sets positions and lines, starting from one of the other layouts. See *Saving an edited
+#' * A list sets positions and lines, starting from one of the other layouts. See *Buttons, and saving an edited
 #'   diagram*.
 #'
 #' Nodes can be moved with the mouse in every layout. A variable takes its residual and its
@@ -76,8 +76,12 @@
 #' As with moved variables, these changes are only in the displayed diagram, and a new call of
 #' `plot_cfa()` starts again, unless you save them.
 #'
-#' @section Saving an edited diagram:
-#' With `export = TRUE`, the diagram has three buttons.
+#' @section Buttons, and saving an edited diagram:
+#' *Center* centers the diagram and zooms so that everything that is shown just fits into the window, also after
+#' changes with the mouse. Small diagrams are enlarged to 150% at most. Only the view changes. The diagram then
+#' follows changes of the window size until you move or zoom it.
+#'
+#' The other three buttons are left out with `export = FALSE`.
 #'
 #' *Show grid* turns a grid behind the diagram on and off. While it is shown, a variable that is
 #' moved snaps to its lines, which are 25 units apart, every fourth one darker. Selected nodes
@@ -242,7 +246,7 @@
 #'   dependent variables in node tooltips (computed from raw estimates via
 #'   \code{\link[lavaan]{parameterEstimates}(rsquare = TRUE)}). Default \code{TRUE}.
 #' @param layout Positions of the variables: `"tree"` (default), `"circle"`, `"auto"`, a data
-#'   frame with the columns `id`, `x` and `y`, or a list from the button of `export`. If it is not
+#'   frame with the columns `id`, `x` and `y`, or a list from the button *R code*. If it is not
 #'   given and the model has no latent variables, `"auto"` is used. See *Layouts*.
 #' @param direction Direction from the factors to the items in the tree: `"down"` (default),
 #'   `"up"`, `"right"` or `"left"`. Ignored with a warning in the other layouts. In trees to the right or left, the
@@ -263,7 +267,8 @@
 #'   transparency is ignored, because it shows the size of the estimate. Default
 #'   `c("black", "black")`.
 #' @param export Logical; add buttons that show a grid and save the diagram, with all changes made
-#'   with the mouse, as an SVG file and its layout as R code? Default `FALSE`. See *Saving an edited diagram*.
+#'   with the mouse, as an SVG file and its layout as R code? Default `TRUE`. The button *Center* does not depend
+#'   on it. See *Buttons, and saving an edited diagram*.
 #' @param scale_lines How the lines show the size of the estimates: `"both"` (default, width and opacity),
 #'   `"width"`, `"opacity"` or `"none"`. One value for all lines, or a vector with the operators `"=~"`,
 #'   `"~"`, `"~~"` and `"<~"` as names, e.g. `c("=~" = "both", "~~" = "none")`; operators that are not
@@ -331,7 +336,7 @@
 #'
 #' # Move variables and lines with the mouse, then save the diagram with the button "SVG", or its
 #' # layout with the button "R code"
-#' plot_cfa(fit, export = TRUE)
+#' plot_cfa(fit)
 #'
 #' # The saved code, here shortened to what was changed
 #' my_layout <- list(
@@ -379,7 +384,7 @@ plot_cfa <- function(fit,
                      intercepts = FALSE,
                      groups = "separate",
                      colors = c("black", "black"),
-                     export = FALSE,
+                     export = TRUE,
                      scale_lines = "both",
                      stars = FALSE,
                      star_levels = c(0.05, 0.01, 0.001),
@@ -419,7 +424,7 @@ plot_cfa <- function(fit,
                       intercepts = FALSE,
                       groups = "separate",
                       colors = c("black", "black"),
-                      export = FALSE,
+                      export = TRUE,
                       scale_lines = "both",
                       stars = FALSE,
                       star_levels = c(0.05, 0.01, 0.001),
@@ -803,6 +808,11 @@ plot_cfa <- function(fit,
   } else if (!is.null(caption)) {
     widgets <- lapply(widgets, htmlwidgets::onRender, .js_caption(), data = list(caption = caption))
   }
+  widgets <- lapply(widgets, function(widget) {
+    widget |>
+      htmlwidgets::onRender(.js_svg()) |>
+      htmlwidgets::onRender(.js_center())
+  })
   if (export) {
     data <- list(
       type   = if (is.data.frame(layout)) "table" else layout,
@@ -813,9 +823,7 @@ plot_cfa <- function(fit,
     # With tabs, the browser knows which group is shown
     labels <- if (length(widgets) > 1L) as.character(info$group_labels[nested$group]) else ""
     widgets <- Map(function(widget, label) {
-      widget |>
-        htmlwidgets::onRender(.js_svg()) |>
-        htmlwidgets::onRender(.js_export(), data = c(data, label = label))
+      htmlwidgets::onRender(widget, .js_export(), data = c(data, label = label))
     }, widgets, labels, USE.NAMES = FALSE)
   }
   widgets

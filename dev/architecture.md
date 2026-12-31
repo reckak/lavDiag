@@ -1521,7 +1521,8 @@ in the diagram" below.
      fits the view to the nodes and would cut off arcs and loops outside them.
    - `.js_resize()` extends `fit()` too, for a change of the size: visNetwork calls `fit()` before vis.js
      knows the new size of its canvas, so vis.js moved the centered view once more. `fit()` now updates the
-     size first and keeps a view that the user has zoomed or moved. It is set before the first
+     size first and keeps a view that the user has zoomed or moved, or repeats the view of the button *Center*
+     (`net.lavDiagCenter()`). It is set before the first
      drawing, because `.js_fit_arcs()` uses its `net.lavDiagKeepView()`. The tests cannot check the effect;
      compare a resized diagram with one loaded at the same size in a browser, after the size has settled.
    - With attached nodes, `.js_drag_attached()` moves them together with their variable. The handlers
@@ -1580,12 +1581,18 @@ in the diagram" below.
      the diagram that was edited. The edits of the edges go to `.js_edit_edges()` as data and are
      applied in the browser, so the edges in the widget keep their defaults and a double click
      restores them.
-   - `export = TRUE` adds `.js_export()` as the last `onRender()` call. It writes such a list as R code
-     from `net.lavDiagEdits` and the current positions: all variables, and attached nodes only if they
+   - The last `onRender()` calls are `.js_svg()`, `.js_center()` and, unless `export = FALSE`, `.js_export()`. Each
+     needs what the one before it adds. `.js_export()` puts its buttons into the bar of `.js_center()`. It writes such
+     a list as R code from `net.lavDiagEdits` and the current positions: all variables, and attached nodes only if they
      are not at their default place. The names are those of lavaan syntax; `.match_layout()` and
      `code()` in `.js_export()` must agree on them and on the sign of the curvature.
-   - The call before it, `.js_svg()` (`plot_cfa_svg.R`), adds `net.lavDiagSVG()`, which returns the
-     diagram as SVG. It replaces `canvas.getContext()` for one call of `renderer._redraw()` by an
+   - `.js_center()` (`plot_cfa_center.R`) adds the bar of buttons with the button *Center*. The bar is at the end of the
+     row of the controls of `.js_mi()`, in one row with the tabs, or beside the heading, so it never covers the
+     canvas. *Center* fits the view to `net.lavDiagExtent()`, the rectangle around the drawing of `.js_svg()`. It is the
+     true size of what is shown (only the group and the lines that are visible), while `.js_fit_arcs()` estimates
+     the size of all groups and views. The first view after loading is still that of `.js_fit_arcs()`.
+   - `.js_svg()` (`plot_cfa_svg.R`) is in every diagram. It adds `net.lavDiagSVG()`, which returns the
+     diagram as SVG, and `net.lavDiagExtent()`. It replaces `canvas.getContext()` for one call of `renderer._redraw()` by an
      object that has the methods of a canvas context and writes SVG elements. The scale is 1 during
      this call, and `canvas.DOMtoCanvas()` is replaced too, because vis.js leaves out nodes outside
      the visible part. `net.lavDiagSaving` turns off the highlighting of `.js_edit_edges()`. A new
@@ -1677,7 +1684,8 @@ Significance in both views uses `alpha`; `level` goes to `.mi_tooltip()` and `.p
   depends on it. Edges are drawn in the order of the data: pale lines, the model, significant lines.
 - **Columns.** `layer` is `"model"`, `"mi"`, or `NA` for the hidden helper edges. The lines have
   `mi_width`, `epc_width`, `mi_label`, `epc_label` and `significant`; `width`, `label` and `hidden` are
-  those of the first view. Outside the tree, `smooth` of the model's edges is replaced by the three
+  those of the first view. `mi_weak_label` and `epc_weak_label` are the values of lines that are not significant, for
+  *Show with values*. Outside the tree, `smooth` of the model's edges is replaced by the three
   columns of `.set_curvature()` with the values that `.vis_network()` sets for all edges, because the
   lines need them.
 - **Ends and arcs.** Covariances end at the residual nodes, as in `.add_parts()`. `.set_curvature()` sets
@@ -1689,12 +1697,18 @@ Significance in both views uses `alpha`; `level` goes to `.mi_tooltip()` and `.p
   (`.edge_bends()`).
 - **Values** of loadings and regressions are at 0.7 of the line (`label_at`, read by
   `.js_edit_edges()`): the values of the model's loadings are all at half the height of the tree.
-- **Controls.** `.js_mi()` is an `onRender()` call after `.js_tabs()` and before `.js_svg()`. Its function
-  `net.lavDiagShown()` derives `hidden`, `width` and `label` of an edge from the state of the buttons;
-  `.js_tabs()` applies it to the edges of a new group. `.js_fit_arcs()` gets the lines of all states
-  through `net.lavDiagGroups`, so a refit in any view leaves room for all of them. Buttons and caption
+- **Controls** (`plot_cfa_controls.R`, entry 93). `.js_mi()` is an `onRender()` call after `.js_tabs()` and before
+  `.js_svg()`; it contains `.js_mi_controls()`, which makes the radio buttons. The state has three parts: `model`
+  (`"hide"`, `"fade"`, `"show"`), `added` (`"mi"`, `"epc"`, `"equal"`, `"none"`) and `weak` (`"hide"`, `"show"`,
+  `"values"`). `net.lavDiagShown()` derives `hidden`, `width`, `label` and color of an edge from it, and
+  `net.lavDiagShownNode()` color and font of residuals and intercepts, which get pale when the model is faded or
+  hidden. `.js_tabs()` applies both to a new group. The look from R is kept in the data of edges and nodes as
+  `lavDiagModel`. The number of a residual becomes transparent and is not removed, because its circle has the size of
+  the text. vis.js ignores an empty label and keeps the old one, so `update()` removes it from the options of the edge
+  first. `.js_fit_arcs()` gets the lines of all states
+  through `net.lavDiagGroups`, so a refit in any view leaves room for all of them. Controls and caption
   make the graph lower, so the canvas is resized and the view fitted once more after all
-  `onRender()` calls. `.js_export()` puts its buttons at the end of the row of the controls.
+  `onRender()` calls.
 - **Edits.** The keys of `net.lavDiagEdits` have a fourth part `"mi"` for these lines. In the R code a line
   has the plain name of its parameter; only if the parameter is in the model too, it gets the mark
   `[MI]`. `.match_layout()` looks for a name in the model first, then among the indices.
@@ -1710,15 +1724,14 @@ Significance in both views uses `alpha`; `level` goes to `.mi_tooltip()` and `.p
   is an error only without constraints.
 - `.mi_add_constraints()` runs in `.plot_cfa()` after `.mi_add_edges()`, when it is known what is drawn. It matches
   edges and parameters by group, operator and variables; a residual or an intercept stands for its variable
-  (`attached_to`). The edges of the model get the columns `ct_width`, `ct_label`, `ct_color`, `ct_opacity`,
+  (`attached_to`). The edges of the model get the columns `ct_width`, `ct_label`, `ct_weak_label`, `ct_color`, `ct_opacity`,
   `ct_title` and `ct_significant`, `NA` for all that do not belong to a tested set. The scale of the widths and the
   caption depend on what is drawn.
 - **Data for the browser.** `data$constraints` has `index` (is there a line of an index?), `tests` and `caption`.
   It is missing without this view, and `.js_mi()` then does what it did before.
-- **Look of the lines.** `net.lavDiagShown()` also sets width, value, tooltip and color of the lines of the model.
-  Their own look is kept in the data of the edge as `lavDiagModel`. vis.js ignores an empty label and keeps the
-  old one, so `update()` removes it from the options of the edge first.
-  The button *Nonsignificant* hides the lines with `ct_significant` = `false`, as it does for the indices.
+- **Look of the lines.** `net.lavDiagShown()` also sets width, value, tooltip and color of the lines of the model,
+  whatever the choice *Model* is; its radio buttons are disabled in this view and keep their value.
+  *Nonsignificant: Hide* hides the lines with `ct_significant` = `false`, as it does for the indices.
 - **Heading.** "Raw estimates" or "Standardized (...)" would be wrong for differences, so the heading
   changes. `.js_mi()` changes the titles in the objects that `.js_tabs()` reads, which needs no change in
   `.js_tabs()`. Its regular expression has to fit the titles in `.plot_cfa()`.

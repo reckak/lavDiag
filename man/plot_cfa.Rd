@@ -16,7 +16,7 @@ plot_cfa(
   intercepts = FALSE,
   groups = "separate",
   colors = c("black", "black"),
-  export = FALSE,
+  export = TRUE,
   scale_lines = "both",
   stars = FALSE,
   star_levels = c(0.05, 0.01, 0.001),
@@ -39,7 +39,7 @@ dependent variables in node tooltips (computed from raw estimates via
 \code{\link[lavaan]{parameterEstimates}(rsquare = TRUE)}). Default \code{TRUE}.}
 
 \item{layout}{Positions of the variables: \code{"tree"} (default), \code{"circle"}, \code{"auto"}, a data
-frame with the columns \code{id}, \code{x} and \code{y}, or a list from the button of \code{export}. If it is not
+frame with the columns \code{id}, \code{x} and \code{y}, or a list from the button \emph{R code}. If it is not
 given and the model has no latent variables, \code{"auto"} is used. See \emph{Layouts}.}
 
 \item{direction}{Direction from the factors to the items in the tree: \code{"down"} (default),
@@ -68,7 +68,8 @@ transparency is ignored, because it shows the size of the estimate. Default
 \code{c("black", "black")}.}
 
 \item{export}{Logical; add buttons that show a grid and save the diagram, with all changes made
-with the mouse, as an SVG file and its layout as R code? Default \code{FALSE}. See \emph{Saving an edited diagram}.}
+with the mouse, as an SVG file and its layout as R code? Default \code{TRUE}. The button \emph{Center} does not depend
+on it. See \emph{Buttons, and saving an edited diagram}.}
 
 \item{scale_lines}{How the lines show the size of the estimates: \code{"both"} (default, width and opacity),
 \code{"width"}, \code{"opacity"} or \code{"none"}. One value for all lines, or a vector with the operators \code{"=~"},
@@ -157,7 +158,7 @@ random start of the algorithm is fixed, so repeated calls give the same picture;
 \item A data frame with the columns \code{id} (names of all variables of the model), \code{x} and \code{y} sets
 the coordinates. The y axis points down: a larger \code{y} is further down. Other columns are
 ignored.
-\item A list sets positions and lines, starting from one of the other layouts. See \emph{Saving an edited
+\item A list sets positions and lines, starting from one of the other layouts. See \emph{Buttons, and saving an edited
 diagram}.
 }
 
@@ -194,9 +195,13 @@ As with moved variables, these changes are only in the displayed diagram, and a 
 \code{plot_cfa()} starts again, unless you save them.
 }
 
-\section{Saving an edited diagram}{
+\section{Buttons, and saving an edited diagram}{
 
-With \code{export = TRUE}, the diagram has three buttons.
+\emph{Center} centers the diagram and zooms so that everything that is shown just fits into the window, also after
+changes with the mouse. Small diagrams are enlarged to 150\% at most. Only the view changes. The diagram then
+follows changes of the window size until you move or zoom it.
+
+The other three buttons are left out with \code{export = FALSE}.
 
 \emph{Show grid} turns a grid behind the diagram on and off. While it is shown, a variable that is
 moved snaps to its lines, which are 25 units apart, every fourth one darker. Selected nodes
@@ -404,7 +409,7 @@ plot_cfa(fit, standardized = "std.all", stars = TRUE, ci = TRUE, level = 0.9, va
 
 # Move variables and lines with the mouse, then save the diagram with the button "SVG", or its
 # layout with the button "R code"
-plot_cfa(fit, export = TRUE)
+plot_cfa(fit)
 
 # The saved code, here shortened to what was changed
 my_layout <- list(

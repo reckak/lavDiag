@@ -89,14 +89,14 @@
           group = groups[index], place = {};
       nodes.getIds().forEach(function(id) { place[id] = {x: at[id].x, y: at[id].y}; });
       edges.clear();
+      // With the state of the controls of .js_mi()
+      function shown(item, change) { return change ? change(item) : item; }
       nodes.update(nodes.getIds().map(function(id) {
-        return Object.assign({}, group.nodes[id] || {id: id}, place[id],
+        return Object.assign({}, shown(group.nodes[id] || {id: id}, net.lavDiagShownNode), place[id],
                              {hidden: !group.nodes[id]});
       }));
       edges.add(group.edges.map(function(edge) {
-        edge = net.lavDiagEdited(edge);
-        // With the state of the controls of .js_mi()
-        return net.lavDiagShown ? net.lavDiagShown(edge) : edge;
+        return shown(net.lavDiagEdited(edge), net.lavDiagShown);
       }));
       Object.keys(place).forEach(function(id) {
         at[id].x = place[id].x;

@@ -122,12 +122,14 @@
 * New function `plot_cfa_mi()`. It draws the diagram of `plot_cfa()` and adds the modification
   indices of the model as further lines, with the numbers of `modification_indices()`. The color
   shows the sign of the expected parameter change, the width its index or its standardized size.
-* Buttons above the diagram switch between the model, the indices and both, and between the index and
-  the standardized expected change. Positions, zoom and changes made with the mouse stay.
+* Three controls above the diagram choose what is shown. Positions, zoom and changes made with the mouse stay.
+  * *Model*: the lines of the model are shown, faded without their values, or hidden.
+  * *Added lines*: the index, the standardized expected change, the equality constraints, or none.
+  * *Nonsignificant*: these lines are hidden, shown, or shown with their values.
 * Indices that are significant after the correction for multiple testing are opaque and have their
-  value on the line. The others are pale, and a button hides them. Tooltips show the p-values, the
+  value on the line. The others are pale. Tooltips show the p-values, the
   change with its confidence interval, the power and the decision.
-* For models with equality constraints, the button *Constraints* shows the results of `constraint_tests()` on
+* For models with equality constraints, the choice *Constraints* shows the results of `constraint_tests()` on
   the lines of the equal parameters. The color shows whether the value in this group is expected to be higher or
   lower than the common estimate if the set were free, the width the test statistic, and the value on
   significant lines the expected difference. `constraints = FALSE` skips these tests.
@@ -137,7 +139,7 @@
   on the lines. `alpha` is the significance level of the indices and of the tests of equal parameters
   (default `1 - level`), so a stricter one does not widen these intervals.
 * It accepts all arguments of `plot_cfa()`, whose interface and results do not change. A layout that was
-  saved with `export = TRUE` works in both functions.
+  saved with the button *R code* works in both functions.
 
 ### Comparison of models: `compare_fit()`
 
@@ -250,8 +252,11 @@
   size of the estimates, for all lines or by operator, e.g. `c("=~" = "both", "~~" = "none")`.
 * The help page said that the width and opacity of the lines show the standardized estimates. They show the
   displayed ones, so with `standardized = "none"` they depend on the units of the variables.
-* New argument `export`. `TRUE` adds three buttons for editing the diagram and saving it with all
-  changes made with the mouse:
+* New button *Center* in both functions. It centers the diagram and zooms so that everything that is shown just
+  fits into the window, also after changes with the mouse. The diagram then follows changes of the window size until
+  you move or zoom it.
+* New argument `export`. `TRUE`, the default, adds three buttons for editing the diagram and saving it with all
+  changes made with the mouse (`FALSE` was the default in earlier development versions):
   * *Show grid* turns a grid on and off to which moved variables snap. The grid is not saved.
   * *SVG* saves it as a vector graphic, which visNetwork cannot do.
   * *R code* shows its layout as R code. `layout` accepts the list in this code, so an edited diagram

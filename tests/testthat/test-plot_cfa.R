@@ -448,28 +448,30 @@ test_that("a list can be incomplete, and unknown names are left out with a warni
                "more than one row for: F2=~c1")
 })
 
-test_that("export adds the buttons to every diagram", {
+test_that("every diagram has the button Center and, unless export = FALSE, those that save it", {
   skip_on_cran()
-  hook <- function(w) w$jsHooks$render[[length(w$jsHooks$render)]]
-  expect_false(identical(c(hook(pc_plot("small")[[1]])$code), .js_export()))
+  hook  <- function(w) w$jsHooks$render[[length(w$jsHooks$render)]]
+  # The last ones: each needs what the one before it adds
+  codes <- function(w, n) vapply(utils::tail(w$jsHooks$render, n), function(h) c(h$code), "")
+  without <- plot_cfa(pc_fit("small"), export = FALSE)[[1]]
+  expect_identical(codes(without, 2), c(.js_svg(), .js_center()))
+  expect_identical(without$x, pc_plot("small")[[1]]$x)
   # What the code of the buttons needs from R: the layout, places that are not the default, and the
   # group for the name of the file (with tabs, the browser knows it)
   layout <- list(type = "circle", nodes = data.frame(id = c("x1 ~1", "x2 ~~ x2"), x = 1, y = 2))
   for (groups in c("separate", "tabs")) {
     widgets <- plot_cfa(pc_fit("groups"), layout = layout, groups = groups, variances = "nodes",
-                        intercepts = TRUE, export = TRUE)
+                        intercepts = TRUE)
     expect_identical(vapply(widgets, function(w) hook(w)$data$label, ""),
                      if (groups == "tabs") "" else lavaan::lavInspect(pc_fit("groups"), "group.label"))
     for (w in widgets) {
-      expect_identical(c(hook(w)$code), .js_export())
-      # It needs the function of this code, which must run before it
-      expect_identical(c(w$jsHooks$render[[length(w$jsHooks$render) - 1L]]$code), .js_svg())
+      expect_identical(codes(w, 3), c(.js_svg(), .js_center(), .js_export()))
       expect_identical(hook(w)$data$type, "circle")
       expect_identical(c(hook(w)$data$placed), c("x1 ~1", "x2 ~~ x2"))
     }
   }
   xy <- pc_nodes(pc_plot("small"))[c("id", "x", "y")]
-  expect_identical(hook(plot_cfa(pc_fit("small"), layout = xy, export = TRUE)[[1]])$data$type, "table")
+  expect_identical(hook(plot_cfa(pc_fit("small"), layout = xy)[[1]])$data$type, "table")
 })
 
 test_that("invalid arguments are errors", {
@@ -864,7 +866,7 @@ test_that("stars and intervals can be limited to some operators", {
   # A kind that the diagram does not have changes nothing, without a warning
   expect_no_warning(w <- parts(stars = "<~", ci = "<~"))
   expect_identical(w[[1]]$x, parts()[[1]]$x)
-  expect_length(w[[1]]$jsHooks$render, 3)
+  expect_length(w[[1]]$jsHooks$render, length(parts()[[1]]$jsHooks$render))
   # Stars are explained also if there are none
   w <- parts(stars = "~", star_levels = 1e-8)
   expect_false(any(grepl("*", pc_edges(w)$label, fixed = TRUE)))
@@ -883,7 +885,7 @@ test_that("each group has its own stars and intervals, separately and in tabs", 
   skip_on_cran()
   ref <- lavaan::parameterEstimates(pc_fit("groups"))
   sep <- pc_plot("groups", ci = TRUE, stars = TRUE)
-  tabs <- pc_plot("groups", ci = TRUE, stars = TRUE, groups = "tabs", export = TRUE)
+  tabs <- pc_plot("groups", ci = TRUE, stars = TRUE, groups = "tabs")
   for (g in 1:2) {
     e <- pc_edges(sep[g])
     expect_identical(e$label, unname(pc_values(ref[ref$group == g, ])[rownames(e)]))

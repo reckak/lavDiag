@@ -1531,8 +1531,8 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
 
 ### 55. `plot_cfa()`: `export`, and a list as `layout`
 
-- **Superseded in part by 78** (`curvature` in `edges` has no limits) **and by 88** (`edges` has the further columns
-  `from_angle` and `to_angle`); the rest is still valid.
+- **Superseded in part by 78** (`curvature` in `edges` has no limits), **by 88** (`edges` has the further columns
+  `from_angle` and `to_angle`) **and by 93** (the default is `export = TRUE`); the rest is still valid.
 - **Date:** 2026-12-29.
 - **Decision:**
   - A new last argument `export = FALSE`. `TRUE` adds the button "R code", which shows the current
@@ -1566,6 +1566,7 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
 
 ### 56. `plot_cfa()`: button that saves the diagram as SVG
 
+- **Superseded in part by 93** (the button is there by default); the rest is still valid.
 - **Date:** 2026-12-29.
 - **Decision:** `export = TRUE` also adds the button "SVG". It saves the complete diagram as it is shown,
   without the heading; with tabs, the shown group.
@@ -1613,6 +1614,7 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
 
 ### 58b. `plot_cfa()`: values at the middle of the visible line, frame, Shift for several nodes, grid
 
+- **Superseded in part by 93** (the button for the grid is there by default); the rest is still valid.
 - **Date:** 2026-12-29.
 - **Decision:**
   - The value of a line is at the middle of what can be seen of it, from border to border including the
@@ -1646,6 +1648,8 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
 
 ### 60. `plot_cfa_mi()`: modification indices as a layer of the path diagram
 
+- **Superseded in part by 93** (other controls: the model can also be faded, and values of lines that are not
+  significant can be shown); the rest is still valid.
 - **Date:** 2026-12-29.
 - **Decision:** a new exported function `plot_cfa_mi(fit, y, op, p_adjust, level, delta, ...)`:
   - the modification indices are lines over the diagram of `plot_cfa()`, with a switch between *Model*,
@@ -1849,6 +1853,49 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
 - **Decided by:** the maintainer (2026-12-31: the default for all boxes, dragging, saving, and that saved layouts change
   too); the implementer (details).
 - **See also:** entries 53, 55 and 58b.
+
+### 93. `plot_cfa_mi()`: controls for the model, the added lines and the nonsignificant ones; `export = TRUE`; *Center*
+
+- **Date:** 2026-12-31.
+- **Decision:**
+  - Three groups of radio buttons replace the buttons of `plot_cfa_mi()`: *Model* (*Hide*, *Faded*, *Show*), *Added
+    lines* (*MI*, *Std. EPC*, *Constraints*, *None*) and *Nonsignificant* (*Hide*, *Show*, *Show with values*). The
+    diagram starts as before, and `y` still chooses the first statistic.
+  - *Faded* makes the lines of the model pale and removes their values. With *Faded* and *Hide*, residuals and
+    intercepts get pale and lose their values, but stay, because added lines end there.
+  - *Constraints* uses the lines of the model, so *Model* is disabled there and keeps its value.
+  - `export = TRUE` is the default of both functions. `FALSE` leaves out the buttons for the grid, SVG and R code.
+  - A new button *Center*, also with `export = FALSE`, centers what is shown and fits it to the window.
+- **Why:** the former switch could only show or hide the model, and the values of lines that are not significant were
+  only in the tooltips. The buttons that save an edited diagram appeared only for users who knew the argument. `fit()` leaves room for all groups
+  and views, estimates sizes and never enlarges, so a diagram edited by hand was not centered well.
+- **Alternatives:** the name *Fit* for the new button. Rejected: it could be confused with the fit of the model.
+- **Consequences:** every diagram of `plot_cfa()` has the buttons unless `export = FALSE`. All of them contain the code
+  that writes SVG, because *Center* measures its drawing.
+- **Details of the implementation**, chosen by the implementer:
+  - The three groups are in one row that wraps in narrow windows, followed by the buttons. With tabs and without these
+    controls, the buttons are beside the tabs or the heading, or above them if there is not enough room.
+  - Faded lines have at most the opacity 0.25 (lines of indices that are not significant: 0.2) and keep their width and
+    color. Pale nodes keep a quarter of the contrast of their colors and stay opaque.
+  - Without an index to draw, the control *Model* is missing: there are no added lines for which it could make room.
+  - The state of the controls is not in the R code.
+  - *Center* leaves a margin of 16 pixels and enlarges to 150% at most, where names and values are large
+    already. It counts only the shown group and the lines that are not hidden. It then follows changes of the window size
+    until the view is moved or zoomed. The first view after loading does not change.
+  - The text below the diagram explains the value on the lines of the constraints whenever there are tests, not only
+    if a drawn line is significant.
+- **Evidence:** the data of 322 calls of both functions with `export` given: nodes, titles and warnings were identical, the
+  edges of `plot_cfa_mi()` had only the new columns for *Show with values*, and five texts below the diagram the
+  explanation above. `test-plot_cfa_mi.R` compares the new values with lavaan and `constraint_tests()`. Real mouse and
+  keyboard input in headless Chrome: 168 combinations of the controls in seven diagrams had the expected lines, values
+  and colors and left positions and view alone, also after a click on a node, an edit and a change of the group. *Center*
+  was measured in nine diagrams (trees in all directions, circle, tabs, large and tiny ones), after panning, zooming,
+  moving a node far away, bending a line strongly and at five window sizes: nothing was cut off, and opposite margins
+  differed by at most 6 pixels. The scripts are not in the repository. Other browsers and the viewer of RStudio were
+  not tried.
+- **Decided by:** the maintainer (the controls, the default of `export`, the button and its name); the implementer
+  (details).
+- **See also:** entries 55, 56, 58b, 60 and 69.
 
 ## Modification indices
 
@@ -2158,6 +2205,8 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
 
 ### 69. `plot_cfa_mi()`: tests of equality constraints as a view of the diagram
 
+- **Superseded in part by 93** (*Constraints* is a choice of the control *Added lines*, and the values of lines that are
+  not significant can be shown); the rest is still valid.
 - **Date:** 2026-12-30.
 - **Decision:** the switch of `plot_cfa_mi()` gets a fourth view, *Constraints*, for models with equal
   parameters. It adds no lines but recolors those of the model: the color shows whether the value in the group is

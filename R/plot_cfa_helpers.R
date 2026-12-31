@@ -250,13 +250,15 @@
 #' A view that the user has zoomed or moved is kept: the zoom and the point in the middle stay. A call of
 #' `fit()` with options, for example by `visNetwork::visFit()` in Shiny, still sets the view.
 #' `net.lavDiagKeepView()` does both and tells whether the view was kept; `.js_fit_arcs()` needs it too.
+#' `net.lavDiagCenter()` is for the button *Center*. It sets the view with a given function, now and at every change
+#' of the size, until the user moves or zooms the view.
 #' The function is an event handler before the first drawing (`this` is the network), so it runs before
 #' `.js_fit_arcs()`.
 #' @noRd
 #' @keywords internal
 .js_resize <- function() {
   "function() {
-    var net = this, fit = net.fit, own = false, start;
+    var net = this, fit = net.fit, own = false, center = null, start;
     net.on('zoom', function() { own = true; });
     // Dragging a variable leaves the view as it is
     net.on('dragStart', function() { start = net.getViewPosition(); });
@@ -265,14 +267,23 @@
       if (start && Math.hypot(end.x - start.x, end.y - start.y) * net.getScale() > 1) own = true;
     });
     net.lavDiagKeepView = function(options) {
-      var canvas = net.canvas.frame.canvas, scale = net.getScale();
-      if (options) own = !!options.nodes;
-      if (!canvas.clientWidth || !canvas.clientHeight) return own;
+      var frame = net.canvas.frame, scale = net.getScale();
+      if (options) {
+        own = !!options.nodes;
+        center = null;
+      }
+      // In a hidden pane there is nothing to fit to
+      if (!frame.clientWidth || !frame.clientHeight) return own || !!center;
       // Keeps the point in the middle, but changes the zoom
       net.canvas.setSize();
-      if (options || !own) return false;
-      net.moveTo({position: net.getViewPosition(), scale: scale});
+      if (options || !own && !center) return false;
+      if (own) net.moveTo({position: net.getViewPosition(), scale: scale}); else center();
       return true;
+    };
+    net.lavDiagCenter = function(setView) {
+      own = false;
+      center = setView;
+      net.fit();
     };
     net.fit = function(options) {
       if (!net.lavDiagKeepView(options)) fit.apply(net, arguments);

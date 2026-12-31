@@ -1,5 +1,5 @@
 # plot_cfa_mi(): lines of the modification indices and view of the constraints, read from the data of
-# the widget. What the buttons do needs a browser; here only the data that they use are checked.
+# the widget. What the controls do needs a browser; here only the data that they use are checked.
 
 # Fits and diagrams that several tests need, each computed once
 pm_cache <- new.env()
@@ -81,7 +81,11 @@ test_that("the lines have the indices, signs and p-values of lavaan", {
   expect_identical(e$dashes, ref$op == "~~")
   # The values of the other statistic, which the browser needs
   expect_equal(e$epc_width, .rescale(abs(ref$sepc.all), c(1, 5)))
-  expect_identical(e$epc_label, ifelse(yes, sub("-", "\u2013", sprintf("%.2f", ref$sepc.all)), NA))
+  epc <- sub("-", "\u2013", sub("-0.00", "0.00", sprintf("%.2f", ref$sepc.all), fixed = TRUE))
+  expect_identical(e$epc_label, ifelse(yes, epc, NA))
+  # The values of the other lines, which it shows only on request
+  expect_identical(e$mi_weak_label, ifelse(yes, NA, sprintf("%.2f", ref$index)))
+  expect_identical(e$epc_weak_label, ifelse(yes, NA, epc))
   expect_match(e["visual =~ x9", "title"], sprintf("<b>visual =~ x9</b><br>MI\u00a0=\u00a0%.2f", ref["visual =~ x9", "mi"]), fixed = TRUE)
   # Pale lines are below those of the model, significant ones above
   order <- rle(ifelse(is.na(pm_plot("cfa")[[1]]$x$edges$significant), "model",
@@ -108,7 +112,7 @@ test_that("y = \"epc\" starts with the standardized change", {
   ref <- pm_lavaan(pm_fit("variance"))[rownames(e), ]
   expect_true(anyNA(ref$sepc.all))
   expect_identical(e$hidden, is.na(ref$sepc.all))
-  expect_false(any(c(e$label, e$epc_label) %in% "NA"))
+  expect_false(any(c(e$label, e$epc_label, e$epc_weak_label) %in% "NA"))
 })
 
 test_that("each group has its own indices, on one scale, in separate diagrams and in tabs", {
@@ -273,7 +277,7 @@ test_that("without a chi-square distribution there are no tests", {
   expect_warning(w <- plot_cfa_mi(fit), "chi-square")
   e <- pm_edges(w[[1]])
   expect_identical(unique(e$color.opacity), 0.5)
-  expect_true(all(is.na(e$label)) && all(is.na(e$significant)))
+  expect_true(all(is.na(e[c("label", "mi_weak_label", "epc_weak_label", "significant")])))
   expect_false(pm_data(w[[1]])$tests)
   expect_match(pm_data(w[[1]])$caption, "No tests")
 })
@@ -312,7 +316,7 @@ test_that("the caption explains the lines and names what is significant but not 
 test_that("a layout can contain lines of the indices", {
   edges <- data.frame(edge = c("x7 ~~ x1", "x7~~x1 [MI]", "visual =~ x9", "speed ~ visual"),
                       curvature = c(0.1, 0.2, 0.3, 0.4))
-  w <- plot_cfa_mi(pm_fit("sem"), layout = list(type = "tree", edges = edges), export = TRUE)[[1]]
+  w <- plot_cfa_mi(pm_fit("sem"), layout = list(type = "tree", edges = edges))[[1]]
   edits <- w$jsHooks$render[[2]]$data$edits
   # x1 ~~ x7 is in the model with the value 0: without the mark, it is the line of the model. A
   # covariance in the other order bends to the other side.
@@ -381,6 +385,7 @@ test_that("the constraints have the values, signs and tests of constraint_tests(
     expect_equal(e$ct_width, 1 + 4 * r$x2 / max(ref$x2))
     value <- sub("-", "\u2013", sprintf("%+#.3g", r$diff))
     expect_identical(e$ct_label, ifelse(yes, value, NA))
+    expect_identical(e$ct_weak_label, ifelse(yes, NA, value))
     expect_match(e["intercept:x3 ~1 x3", "ct_title"], fixed = TRUE, sprintf(
       "<b>x3 ~1</b><br>Group: %s<br>common\u00a0=\u00a0%.2f, expected\u00a0=\u00a0%.2f, diff.\u00a0=\u00a0%s",
       data[[g]]$label, with(r[r$edge == "intercept:x3 ~1 x3", ], expected - diff),
@@ -432,6 +437,8 @@ test_that("the caption names what is significant but not drawn", {
     tab$lhs[yes], " ~1 (\u03c7\u00b2 = ", sprintf("%.2f", tab$x2[yes]), ")", collapse = "; "
   )), fixed = TRUE)
   expect_match(text, "Pale lines: <i>p</i> >= 0.05 after the Holm correction for 15 tests.", fixed = TRUE)
+  # Without a significant line too: its value can be shown
+  expect_match(text, "Value: expected minus common", fixed = TRUE)
   expect_no_match(pm_data(pm_plot("equal", intercepts = TRUE, groups = "tabs")[[1]])$constraints$caption, "not drawn")
 
   # Thresholds never have a line. One of x2 differs between the schools.
@@ -496,7 +503,7 @@ test_that("constraints without a chi-square distribution have no tests", {
   e <- pm_edges(w, "model")[c("f =~ x2", "f =~ x3"), ]
   expect_identical(e$ct_opacity, c(0.5, 0.5))
   expect_identical(e$ct_width, c(2.5, 2.5))
-  expect_true(all(is.na(e$ct_label)) && all(is.na(e$ct_significant)))
+  expect_true(all(is.na(e[c("ct_label", "ct_weak_label", "ct_significant")])))
   expect_false(pm_data(w)$constraints$tests)
   expect_match(pm_data(w)$constraints$caption, "No tests: the score statistic", fixed = TRUE)
 })

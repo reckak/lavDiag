@@ -1,8 +1,9 @@
 # plot_cfa_mi(): the tests of equality constraints as a view of the diagram.
 #
 # Equal parameters have a line in the diagram already, so the view adds none. The lines of the model get
-# columns that `.js_mi()` uses in this view: `ct_width`, `ct_label`, `ct_color`, `ct_opacity`, `ct_title`
-# and `ct_significant`. They are missing for all lines that do not belong to a tested set.
+# columns that `.js_mi()` uses in this view: `ct_width`, `ct_label`, `ct_weak_label` (the value of a line that
+# is not significant), `ct_color`, `ct_opacity`, `ct_title` and `ct_significant`. They are missing for all
+# lines that do not belong to a tested set.
 
 #' Tests of the equality constraints for the diagram
 #'
@@ -107,10 +108,11 @@
   lines$opacity <- ifelse(is.na(significant), 0.5, ifelse(significant, 1, 0.35))
   lines$color   <- unname(.sign_colours[ifelse(lines$height < 0, "Negative", "Positive")])
   lines$value   <- paste0(ifelse(lines$height > 0, "+", ""), .tooltip_signif(lines$height))
-  lines$value[!significant %in% TRUE] <- NA
+  shown <- function(which) ifelse(significant %in% which, lines$value, NA_character_)
 
   edges$ct_width       <- lines$width[row]
-  edges$ct_label       <- lines$value[row]
+  edges$ct_label       <- shown(TRUE)[row]
+  edges$ct_weak_label  <- shown(FALSE)[row]
   edges$ct_color       <- lines$color[row]
   edges$ct_opacity     <- lines$opacity[row]
   edges$ct_title       <- lines$title[row]
@@ -162,7 +164,7 @@
       " or ", .mi_sign_html("Negative", "lower"), " than the common estimate", only,
       if (tested) paste0(". Width: ", .ct_statistic(test, refit = FALSE),
                          if (test$converted) ", converted to 1 df (same p-value)"),
-      if ("Yes" %in% significant) ". Value: expected minus common, in the units of the variables",
+      if (tested) ". Value: expected minus common, in the units of the variables",
       ". Gray lines: all other parameters",
       if (length(residuals) > 0L) {
         paste0(". Numbers in ", c(circle = "circles", ellipse = "ellipses", box = "boxes")[[residuals[1]]],
