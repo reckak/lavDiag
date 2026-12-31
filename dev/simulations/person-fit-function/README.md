@@ -5,7 +5,7 @@ Developer material, not part of the built package (`dev/` is in `.Rbuildignore`)
 **Status:** run on 2026-12-31. For the same data `person_fit()` gives the rates of the earlier study. Its default reference
 `"conditional"` keeps the level in all 15 cells without deviating persons, also with cross-loadings, correlated errors, second-order
 factors, a bifactor model, two groups, and mixed items with missing answers. `"marginal"` fails in the two cells with items of two
-categories; the function warns there. No model has to be rejected. The decisions are entries 79 to 84, 87 and 92 of
+categories; the function warns there. No model has to be rejected. The decisions are entries 79 to 84, 87, 92 and 95 of
 `dev/decisions.md`.
 
 ## Questions
@@ -19,6 +19,8 @@ distance in another way and accepts more models. Open were:
 3. How exact and how fast is its distance, how much do the p-values depend on the smoothing over the scores, and what do
    parallel workers save? (`distance_checks.R`, `timing.R`)
 4. Up to how many categories is chi-square wrong for ordinal items that are analyzed as continuous? (`categories.R`)
+5. How many of the persons who follow the model have extreme factor scores in `person_fit_plot(type = "scatter")`, also if answers
+   are missing? (`extreme_scores.R`)
 
 **Rule**, fixed with the plan of the function before the run and the same as in the earlier study: the level is kept if
 .04 to .06 of the persons who follow the model are flagged at p <= .05, and .025 to .075 in every inner group. These are
@@ -177,6 +179,30 @@ overall with 5 categories and .12 with 20, and .23 and .31 of those between 1 an
 symmetric answers the overall rate is right (.046 to .047), but .020 to .029 are flagged between 1 and 2 SD and at most .005 beyond.
 Only three categories with 87% of the answers in the middle one are different: .40 and .57 of the persons beyond 2 SD are flagged.
 
+### Extreme factor scores in the scatter plot
+
+`extreme_scores.log`. The horizontal axis of `person_fit_plot(type = "scatter")` is a p-value for the distance of a person's factor
+scores from the mean. It should be at most .05 for 5% of the persons who follow the model.
+
+- **Two definitions, known parameters** (section 1). With complete answers they give the same decision at .05 for all but 0 to 1.6%
+  of the persons. With missing answers only the first one treats persons alike, because scores from fewer answers lie closer to the mean.
+  Share with p <= .05 by number of missing answers: lowest and highest value over seven scales (5, 3 or 2 categories, skewed or mixed
+  items; one, three or five factors). The standard error of a value is .002 to .015, because some groups have only 200 persons:
+
+  | Covariance matrix of the scores | 10% missing: none | one | two or more | 30% missing: none | one | two or more |
+  |---|---|---|---|---|---|---|
+  | of persons with the same answered items (`person_fit()`) | .050 to .061 | .046 to .054 | .033 to .078 | .038 to .057 | .052 to .073 | .044 to .062 |
+  | of all simulated persons | .055 to .078 | .046 to .059 | .005 to .053 | .055 to .144 | .058 to .114 | .017 to .098 |
+
+- **Nine items with two categories** on one factor, the eighth scale, have few different scores. With complete answers nobody is extreme,
+  because the lowest and the highest score are not rare enough. With 10% of the answers missing it is .035 of the persons, .053 without and .008 to
+  .029 with one to three missing answers.
+- **`person_fit()` with estimated parameters** (section 2: 19 cells, 20 datasets of 1000 persons each): .047 to .050 of the persons have
+  p <= .05 and .009 to .011 have p <= .01, with continuous, ordinal and mixed items, in both groups of `c14` and with 15 or 30% of
+  the answers missing. The two cells with 12 items of two categories on one factor have fewer (`c17` .034, `c19` .037, and nobody with p <= .01).
+  Both p-values are at most .05 for .0011 to .0032 of the persons (.0025 with two independent tests), and for nobody in these two
+  cells.
+
 ### Checks of the results
 
 - All rates of `level.csv` and `power.csv` were calculated again from the chunks with separate code: same numbers.
@@ -208,6 +234,7 @@ SIM_OUT=results_local Rscript dev/simulations/person-fit-function/summarise.R
 Rscript dev/simulations/person-fit-function/distance_checks.R > dev/simulations/person-fit-function/distance_checks.log
 Rscript dev/simulations/person-fit-function/categories.R
 Rscript dev/simulations/person-fit-function/plot_range.R > dev/simulations/person-fit-function/plot_range.log
+Rscript dev/simulations/person-fit-function/extreme_scores.R > dev/simulations/person-fit-function/extreme_scores.log
 Rscript dev/simulations/person-fit-function/timing.R <library with lavDiag> > dev/simulations/person-fit-function/timing.log
 ```
 
@@ -231,6 +258,7 @@ gh workflow run item-fit-study.yaml --ref <branch> -f study=person-fit-function 
 | `distance_checks.R`, `distance_checks.log` | accuracy and speed of the distance, lavaan in comparison, smoothing, share of the variance explained by the scores, `"marginal"` if only some items have two categories, what the function measures about it |
 | `categories.R`, `categories.csv` | chi-square for ordinal items with 3 to 20 categories |
 | `plot_range.R`, `plot_range.log` | share of the answers outside the range of `person_fit_plot()`, with three definitions of the range for ordinal items |
+| `extreme_scores.R`, `extreme_scores.log` | share of the persons with extreme factor scores in the scatter plot of `person_fit_plot()`, two definitions |
 | `timing.R`, `timing.log` | seconds of the whole function with one and four processes |
 
 The files with the results of single datasets (`results/chunks/*.rds`) are not tracked (`dev/decisions.md`, entry 24).
