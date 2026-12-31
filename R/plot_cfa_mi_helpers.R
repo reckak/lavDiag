@@ -1,9 +1,9 @@
 # plot_cfa_mi(): the modification indices as additional lines of the diagram of plot_cfa().
 #
 # The lines are edges with the column `layer` = "mi". Everything that depends on the shown statistic
-# is in the edges twice (`mi_width`, `epc_width`, `mi_label`, `epc_label`), so that the browser can
-# switch without R. The lines of the model have `layer` = "model"; hidden helper edges have none.
-# The view of the equality constraints is in plot_cfa_mi_constraints.R.
+# is in the edges twice (`mi_width`, `epc_width`, `mi_label`, `epc_label`, and `mi_weak_label`,
+# `epc_weak_label` for the values of lines that are not significant), so that the browser can switch without R. The lines of the model have `layer` = "model"; hidden helper edges have none.
+# The view of the equality constraints is in plot_cfa_mi_constraints.R, the controls in plot_cfa_controls.R.
 
 # Values ---------------------------------------------------------------------------------------
 
@@ -50,6 +50,7 @@
   shown   <- tab[drawn, ]
   tooltip <- .mi_tooltip(shown, p_adjust, level, labels = NULL, multi_group = "group" %in% names(tab))
   yes     <- significant[drawn] %in% "Yes"
+  no      <- significant[drawn] %in% "No"
   width   <- function(x) if (any(is.finite(x))) .rescale(x, c(1, 5)) else rep(NA_real_, length(x))
   lines <- tibble::tibble(
     shown[c("lhs", "op", "rhs", intersect("group", names(tab)))],
@@ -59,6 +60,9 @@
     epc_width   = width(abs(shown$sepc_all)),
     mi_label    = ifelse(yes, .fnum(index[drawn]), NA_character_),
     epc_label   = ifelse(yes, .fnum(shown$sepc_all), NA_character_),
+    # Shown only on request
+    mi_weak_label  = ifelse(no, .fnum(index[drawn]), NA_character_),
+    epc_weak_label = ifelse(no, .fnum(shown$sepc_all), NA_character_),
     `color.color`   = unname(.sign_colours[ifelse(shown$epc < 0, "Negative", "Positive")]),
     # Without tests, no line is more certain than another one
     `color.opacity` = ifelse(is.na(significant[drawn]), 0.5, ifelse(yes, 1, 0.2))
@@ -181,7 +185,6 @@
     to     = ifelse(against, lines$lhs, lines$rhs),
     group  = if ("group" %in% names(lines)) match(lines$group, group_labels) else 1L,
     arrows = ifelse(is_cov, "to;from", "to"),
-    dashes = is_cov,
     length = ifelse(lines$op == "=~", 150L, 50L),
     layer  = "mi",
     # The values of the loadings of the model are all at half the height, where they would be covered
@@ -197,7 +200,7 @@
   owner <- ifelse(is.na(attached) | nodes$shape == "triangle", NA, key(nodes$group, attached))
   at <- function(id) {
     residual <- match(key(out$group, id), owner)
-    dplyr::coalesce(ifelse(out$dashes, residual, NA), match(key(out$group, id), own))
+    dplyr::coalesce(ifelse(is_cov, residual, NA), match(key(out$group, id), own))
   }
   from <- at(out$from)
   to   <- at(out$to)
@@ -213,7 +216,9 @@
   bend <- .edge_bends(out, start, end)
   if (tree) {
     both  <- out$from %in% latent & out$to %in% latent
-    free  <- !given[ifelse(both, "factors", "residuals")] & out$from == start$id & out$to == end$id
+    # Arcs that end at the sides of boxes are high enough already (.side_bends())
+    box   <- coords$shape[match(out$from, coords$id)] %in% "box"
+    free  <- !given[ifelse(both, "factors", "residuals")] & out$from == start$id & out$to == end$id & !box
     beside <- bend != 0 & free & abs(start$x - end$x) < 1e-6
     beyond <- coords$beyond[match(out$from, coords$id)][beside]
     bend[beside] <- .mi_clear_boxes(bend[beside], abs(start$y - end$y)[beside], both[beside], beyond)
@@ -229,6 +234,25 @@
   out$smooth.type      <- ifelse(bend < 0, "curvedCCW", "curvedCW")
   out$smooth.roundness <- abs(bend)
   out
+}
+
+#' Boxes at whose free side arcs of the indices end
+#'
+#' The places of loops, residuals and intercepts depend on it. For trees to the right or left.
+#' @param lines Table from `.mi_layer()`.
+#' @param parts Tibble from `.diagram_parts()`. Covariances end at the residuals, where there are any.
+#' @param coords Layout from `.compute_layout()`.
+#' @return Names of variables.
+#' @keywords internal
+#' @noRd
+.mi_arc_ends <- function(lines, parts, coords) {
+  a <- match(lines$lhs, coords$id)
+  b <- match(lines$rhs, coords$id)
+  arcs <- lines$op %in% c("~~", "~", "<~") & coords$level[a] == coords$level[b]
+  residual <- parts$id[parts$part == "residual"]
+  ends <- c(lines$lhs[arcs], lines$rhs[arcs])
+  ends <- ends[!(rep(lines$op[arcs] == "~~", 2) & ends %in% residual)]
+  intersect(ends, coords$id[coords$shape == "box"])
 }
 
 #' Curvature of edges, positive for `curvedCW`
@@ -371,224 +395,4 @@
   name  <- paste(lines$lhs, lines$op, lines$rhs)
   known <- c(paste(pe$lhs, pe$op, pe$rhs), paste(pe$rhs, pe$op, pe$lhs)[pe$op == "~~"])
   unique(name[name %in% known])
-}
-
-# Browser --------------------------------------------------------------------------------------
-
-#' JavaScript for the controls and the caption of plot_cfa_mi()
-#'
-#' The controls have a row of their own above the diagram, below the tabs of the groups, and the
-#' caption one below it, so they cover nothing. The third argument in JavaScript is `data` of
-#' `.mi_layer()`.
-#'
-#' `net.lavDiagShown()` gives the data of an edge what follows from the state of the controls: whether
-#' it is hidden, and for a line of an index its width and value. `.js_tabs()` calls it for the edges
-#' of another group. Nothing else of an edge changes, so positions, zoom and edits with the mouse stay.
-#' `.js_fit_arcs()` gets the lines of all states through `net.lavDiagGroups`, so that nothing is cut
-#' off after a change. vis.js ignores hidden edges when it looks for what is under the pointer. It
-#' keeps a value once it is set, so a line must have a value with both statistics or with none, and
-#' `update()` removes the old value where the new one is empty.
-#'
-#' The view of the equality constraints exists if `data` has `constraints` (`.mi_add_constraints()`).
-#' It changes width, value, tooltip and color of the lines of the model, which are kept in the
-#' data of the edge as `lavDiagModel`. The heading above the diagram names the kind of the estimates, so it
-#' changes too, through the titles of the groups that `.js_tabs()` shows. The texts of both kinds of views
-#' lie on top of each other and only one is visible. The height of the diagram, and with it the zoom,
-#' is then the same in all views.
-#' @noRd
-#' @keywords internal
-.js_mi <- function() {
-  "function(el, x, data) {
-    var graph = document.getElementById('graph' + el.id),
-        main = document.getElementById('maindiv' + el.id), net = graph.chart,
-        equal = data.constraints, hasIndex = !equal || equal.index,
-        state = {view: hasIndex ? 'both' : 'equal', y: data.y, weak: true};
-
-    // Look of a line of the model with and without the results of the equality constraints
-    function modelLine(edge) {
-      var own = edge.lavDiagModel || {width: edge.width, label: edge.label || '', title: edge.title,
-                                      color: edge.color},
-          out = {lavDiagModel: own};
-      if (state.view !== 'equal') return Object.assign(out, own);
-      if (typeof edge.ct_width === 'number') {
-        return Object.assign(out, {width: edge.ct_width, label: edge.ct_label || '', title: edge.ct_title,
-                                   color: {color: edge.ct_color, opacity: edge.ct_opacity}});
-      }
-      return Object.assign(out, {width: 1, label: '', title: own.title,
-                                 color: {color: '#DADADA', opacity: 1}});
-    }
-    net.lavDiagShown = function(edge) {
-      var out = Object.assign({}, edge), width = edge[state.y + '_width'];
-      if (edge.layer === 'model') {
-        out.hidden = state.view === 'mi' ||
-          state.view === 'equal' && !state.weak && edge.ct_significant === false;
-        if (equal) Object.assign(out, modelLine(edge));
-      } else if (edge.layer === 'mi') {
-        out.hidden = state.view === 'model' || state.view === 'equal' || typeof width !== 'number' ||
-          !state.weak && edge.significant === false;
-        if (typeof width === 'number') out.width = width;
-        if (edge[state.y + '_label']) out.label = edge[state.y + '_label'];
-      }
-      return out;
-    };
-    // A residual or intercept gets the tooltip of its line, which is the same in the other views.
-    // visNetwork has filled its box with the title of the node before this runs.
-    if (equal) net.on('showPopup', function(id) {
-      var node = net.body.data.nodes.get(id), line = node && node.attached_to &&
-            net.body.data.edges.get().find(function(edge) {
-              return edge.layer === 'model' && edge.from === node.id && edge.to === node.attached_to;
-            });
-      if (line) Array.from(graph.children).forEach(function(child) {
-        if (child.style.position === 'fixed') child.innerHTML = line.title;
-      });
-    });
-
-    // The objects that .js_tabs() reads, or one for a single diagram
-    var heading = document.getElementById('title' + el.id),
-        titled = net.lavDiagGroups || [{title: heading.textContent}];
-    titled.forEach(function(group) {
-      group.own = group.title;
-      group.equal = group.title.replace(/^(Raw estimates|Standardized \\(std\\.(all|lv)\\))/,
-                                        'Expected minus common estimate');
-    });
-    function setTitle() {
-      var shown = titled.find(function(group) { return group.title === heading.textContent; });
-      titled.forEach(function(group) {
-        group.title = state.view === 'equal' ? group.equal : group.own;
-      });
-      heading.textContent = shown.title;
-    }
-    net.lavDiagGroups = (net.lavDiagGroups || [{edges: net.body.data.edges.get()}]).map(function(group) {
-      return {edges: group.edges.map(function(edge) {
-        return Object.assign({}, edge, {hidden: !edge.layer});
-      })};
-    });
-    function update() {
-      var edges = net.body.data.edges;
-      // Ends the highlighting of a clicked node, as in .js_tabs()
-      graph.myclick({nodes: []});
-      net.unselectAll();
-      net.body.emitter.emit('hidePopup');
-      var shown = edges.get().map(net.lavDiagShown);
-      // vis.js would keep the old value
-      shown.forEach(function(edge) {
-        if (edge.label === '') net.body.edges[edge.id].options.label = undefined;
-      });
-      edges.update(shown);
-      if (equal) setTitle();
-      mark();
-    }
-
-    // Controls
-    var row = document.createElement('div'), style = document.createElement('style'),
-        caption = document.createElement('div'), choices = [];
-    row.className = 'lavdiag-mi';
-    style.textContent = '.lavdiag-mi {display: flex; flex-wrap: wrap; flex: none; gap: 4px 14px; ' +
-      'align-items: center; margin: 2px 4px 6px 2px; font: 13px sans-serif; color: #333;} ' +
-      '.lavdiag-mi [role=group] {display: flex; align-items: center;} ' +
-      '.lavdiag-mi [role=group] span {margin-right: 6px;} ' +
-      '.lavdiag-mi [role=group] button {font: 13px sans-serif; color: #333; background: #f2f2f2; ' +
-      'border: 1px solid #999; padding: 4px 10px; margin: 0 0 0 -1px; cursor: pointer;} ' +
-      '.lavdiag-mi [role=group] button:first-of-type {border-radius: 4px 0 0 4px; margin: 0;} ' +
-      '.lavdiag-mi [role=group] button:last-of-type {border-radius: 0 4px 4px 0;} ' +
-      '.lavdiag-mi [role=group] button:only-of-type {border-radius: 4px;} ' +
-      '.lavdiag-mi [role=group] button[aria-pressed=true] {color: #000; background: #fff; ' +
-      'box-shadow: inset 0 -3px 0 #2b7ce9;} ' +
-      '.lavdiag-mi [role=group] button:disabled {color: #999; cursor: default; box-shadow: none;} ' +
-      '.lavdiag-mi button:focus-visible {outline: 3px solid #2b7ce9; outline-offset: 1px; z-index: 1;}';
-    function group(name) {
-      var out = document.createElement('div');
-      out.setAttribute('role', 'group');
-      out.setAttribute('aria-label', name);
-      row.appendChild(out);
-      return out;
-    }
-    function button(parent, text, title, click) {
-      var out = document.createElement('button');
-      out.type = 'button';
-      out.textContent = text;
-      out.title = title;
-      out.addEventListener('click', click);
-      parent.appendChild(out);
-      return out;
-    }
-    // Buttons of which one is pressed
-    function choice(name, key, values) {
-      var parent = group(name), label = document.createElement('span');
-      label.textContent = name + ':';
-      parent.appendChild(label);
-      values.forEach(function(value) {
-        choices.push({key: key, value: value[0], button: button(parent, value[1], value[2], function() {
-          if (state[key] === value[0]) return;
-          state[key] = value[0];
-          update();
-        })});
-      });
-    }
-    choice('Show', 'view', [['model', 'Model', 'Only the lines of the model']].concat(hasIndex ? [
-      ['both', 'Model + MI', 'The model and the modification indices'],
-      ['mi', 'MI', 'Only the modification indices']
-    ] : [], equal ? [
-      ['equal', 'Constraints', 'Expected values of equal parameters minus their common estimate']
-    ] : []));
-    if (hasIndex) choice('Width and value', 'y', [
-      ['mi', 'MI', 'Modification index'],
-      ['epc', 'Std. EPC', 'Standardized expected parameter change']
-    ]);
-    var weak = (data.tests || equal && equal.tests) && button(group('Significance'), '', '', function() {
-      state.weak = !state.weak;
-      update();
-    });
-    function mark() {
-      choices.forEach(function(item) {
-        item.button.setAttribute('aria-pressed', String(state[item.key] === item.value));
-        if (item.key === 'y') item.button.disabled = state.view === 'model' || state.view === 'equal';
-      });
-      Array.from(caption.children).forEach(function(part) {
-        if (part.dataset.view) {
-          part.style.visibility = (part.dataset.view === 'equal') === (state.view === 'equal') ?
-            'visible' : 'hidden';
-        }
-      });
-      if (!weak) return;
-      weak.textContent = 'Nonsignificant: ' + (state.weak ? 'shown' : 'hidden');
-      weak.title = (state.weak ? 'Hide' : 'Show') + ' the ' +
-        (state.view === 'equal' ? 'constraints' : 'indices') + ' that are not significant';
-      weak.disabled = state.view === 'model' || !(state.view === 'equal' ? equal.tests : data.tests);
-    }
-
-    caption.className = 'lavdiag-caption';
-    caption.style.cssText = 'flex: none; max-height: 35%; overflow: auto; margin: 6px 4px 2px 4px; ' +
-      'font: 12px/1.35 sans-serif; color: #333;';
-    // Names are escaped in R
-    if (equal) {
-      caption.style.display = 'grid';
-      [['index', data.caption], ['equal', equal.caption]].forEach(function(text) {
-        var part = document.createElement('div');
-        part.dataset.view = text[0];
-        part.style.gridArea = '1 / 1';
-        part.innerHTML = text[1];
-        caption.appendChild(part);
-      });
-    } else {
-      caption.innerHTML = data.caption;
-    }
-    if (state.view === 'equal') update(); else mark();
-
-    // The graph gets the height that is left, as in .js_tabs()
-    el.insertBefore(row, main);
-    el.insertBefore(style, row);
-    el.insertBefore(caption, main.nextSibling);
-    el.style.display = 'flex';
-    el.style.flexDirection = 'column';
-    main.style.flex = '1 1 0';
-    main.style.minHeight = '0';
-    main.style.height = 'auto';
-    // vis.js notices the new height only later and would keep the view of the old one. The buttons of
-    // .js_export() can add a line to the row of the controls, so this waits for them.
-    setTimeout(function() {
-      net.canvas.setSize();
-      net.fit();
-    }, 0);
-  }"
 }

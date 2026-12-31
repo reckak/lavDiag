@@ -1531,8 +1531,8 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
 
 ### 55. `plot_cfa()`: `export`, and a list as `layout`
 
-- **Superseded in part by 78** (`curvature` in `edges` has no limits) **and by 88** (`edges` has the further columns
-  `from_angle` and `to_angle`); the rest is still valid.
+- **Superseded in part by 78** (`curvature` in `edges` has no limits), **by 88** (`edges` has the further columns
+  `from_angle` and `to_angle`) **and by 93** (the default is `export = TRUE`); the rest is still valid.
 - **Date:** 2026-12-29.
 - **Decision:**
   - A new last argument `export = FALSE`. `TRUE` adds the button "R code", which shows the current
@@ -1566,6 +1566,7 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
 
 ### 56. `plot_cfa()`: button that saves the diagram as SVG
 
+- **Superseded in part by 93** (the button is there by default); the rest is still valid.
 - **Date:** 2026-12-29.
 - **Decision:** `export = TRUE` also adds the button "SVG". It saves the complete diagram as it is shown,
   without the heading; with tabs, the shown group.
@@ -1613,6 +1614,9 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
 
 ### 58b. `plot_cfa()`: values at the middle of the visible line, frame, Shift for several nodes, grid
 
+- **Superseded in part by 93** (the button for the grid is there by default; lines, their ends and values snap to the grid
+  too, not only nodes; values that overlap are not in the middle of their line; a dragged value has five stops, and beside a
+  node it is drawn above it); the rest is still valid.
 - **Date:** 2026-12-29.
 - **Decision:**
   - The value of a line is at the middle of what can be seen of it, from border to border including the
@@ -1646,6 +1650,8 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
 
 ### 60. `plot_cfa_mi()`: modification indices as a layer of the path diagram
 
+- **Superseded in part by 93** (other controls: the model can also be faded, and values of lines that are not
+  significant can be shown; values that overlap leave their default place); the rest is still valid.
 - **Date:** 2026-12-29.
 - **Decision:** a new exported function `plot_cfa_mi(fit, y, op, p_adjust, level, delta, ...)`:
   - the modification indices are lines over the diagram of `plot_cfa()`, with a switch between *Model*,
@@ -1807,7 +1813,8 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
 - **Date:** 2026-12-31.
 - **Decision:**
   - In trees to the right or left, the arrows of loadings end in the middle of the left or right side of the boxes, also
-    those of the added loadings of `plot_cfa_mi()`. Trees down and up and all other layouts do not change.
+    those of the added loadings of `plot_cfa_mi()`. Trees down and up and all other layouts do not change. (Superseded in
+    part by entry 93: arcs within a column have such ends too, and dragged ends have eight stops, not four.)
   - The start and the end of every line between two nodes can be dragged along the border of the node, with a stop in
     the middle of the sides. A selected line has a handle at both ends, which comes first where several lines end. A
     double click restores the default.
@@ -1848,7 +1855,111 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
   browsers and the viewer of RStudio were not tried.
 - **Decided by:** the maintainer (2026-12-31: the default for all boxes, dragging, saving, and that saved layouts change
   too); the implementer (details).
-- **See also:** entries 53, 55 and 58b.
+- **See also:** entries 53, 55, 58b and 93.
+
+### 93. `plot_cfa_mi()`: controls; both functions: `export = TRUE`, *Center*, places of the values, covariances, grid, ends of arcs
+
+- **Date:** 2026-12-31.
+- **Decision:**
+  - Three groups of radio buttons replace the buttons of `plot_cfa_mi()`: *Model* (*Hide*, *Faded*, *Show*), *Added
+    lines* (*MI*, *Std. EPC*, *Constraints*, *None*) and *Nonsignificant* (*Hide*, *Show*, *Show with values*). The
+    diagram starts as before, and `y` still chooses the first statistic.
+  - *Faded* makes the lines of the model pale and removes their values. They are dashed and have one width and one
+    opacity, no longer scaled by the size of the estimate. In *Constraints*, the gray lines of the other parameters are
+    dashed too. With *Faded* and *Hide*, residuals and
+    intercepts get pale and lose their values, but stay, because added lines end there.
+  - *Constraints* uses the lines of the model, so *Model* is disabled there and keeps its value.
+  - `export = TRUE` is the default of both functions. `FALSE` leaves out the buttons for the grid, SVG and R code.
+  - A new button *Center*, also with `export = FALSE`, centers what is shown and fits it to the window.
+  - Covariances are solid in both functions. Dashed always means a line of the model without results.
+  - In both functions, values that overlap move apart along their lines. All others stay in the middle of their line (or
+    at 0.7, entry 60), and so do those that the user placed.
+  - While the grid is shown, lines, their ends and values snap to it as well as nodes.
+  - A dragged end of a line has stops every 45 degrees, in boxes in the middles of the sides and at the corners. This
+    changes entry 88, which had only the four middles. A dragged value has stops at 0.1, 0.25, 0.5, 0.75 and 0.9 of the
+    visible line, not only in the middle.
+  - In trees to the right or left, arcs between boxes of the same column (covariances and regressions, of the model and
+    of the indices) start and end in the middle of the free side. This changes entry 88. Trees down and up do not change.
+- **Why:** the former switch could only show or hide the model, and the values of lines that are not significant were
+  only in the tooltips. The buttons that save an edited diagram appeared only for users who knew the argument. `fit()` leaves room for all groups
+  and views, estimates sizes and never enlarges, so a diagram edited by hand was not centered well. With values of all
+  indices, many covered each other. Faded lines with different widths could be taken for added lines, and dashed
+  covariances for faded ones. Arcs pointed to the centers of the boxes, so those between close indicators left them at
+  the upper and lower side, others at the free side, and their arrowheads and values crowded the gaps.
+- **Alternatives:** the name *Fit* for the new button. Rejected: it could be confused with the fit of the model.
+- **Consequences:** every diagram of `plot_cfa()` has the buttons unless `export = FALSE`. All of them contain the code
+  that writes SVG, because *Center* measures its drawing.
+- **Details of the implementation**, chosen by the implementer:
+  - The three groups are in one row that wraps in narrow windows, followed by the buttons. With tabs and without these
+    controls, the buttons are beside the tabs or the heading, or above them if there is not enough room.
+  - Faded lines have the width 1.5, the opacity 0.35 and their own color (`colors`), so the sign can still be seen. The
+    gray lines beside the constraints have the width 1 and are a little darker than before, because dashes look paler.
+    Pale nodes keep a quarter of the contrast of their colors and stay opaque.
+  - Without an index to draw, the control *Model* is missing: there are no added lines for which it could make room.
+  - The state of the controls is not in the R code.
+  - *Center* leaves a margin of 16 pixels and enlarges to 150% at most, where names and values are large
+    already. It counts only the shown group and the lines that are not hidden. It then follows changes of the window size
+    until the view is moved or zoomed. The first view after loading does not change.
+  - Values count as overlapping if the white border around one reaches the text of the other, since it hides digits.
+    The most important one takes its place first: placed by the user, significant results, the model, not significant.
+    Then each takes the closest place from 15% to 85% of its line where no text is hidden, neither by a value nor by a
+    node, no border touches a text and there is no arrowhead. Without one, it accepts in this order: an
+    arrowhead, above which it is then drawn, 5% to 95% of the line, a border that touches, and last the place with the least hidden text. Before
+    that, up to two values that are not more important move out of its way. Loops keep their place, and so do values
+    that overlap no other one, also on a node.
+  - The places are computed after changes, not while something is dragged. They are not in the R code, but the same when
+    the layout is drawn from it.
+  - Grid: the middle of a symmetric curve snaps across its direction to the next line; of a leaning curve, the dragged
+    point snaps to the next crossing. Ends snap to the crossings of grid and border, values to those of grid and line. The
+    stops without the grid (straight, symmetric, those of ends and values) come first when they are close. A node
+    without a line of the grid across it has free ends. Loops keep their steps. Switching the grid on moves nothing.
+  - Stops of ends and values attract from 6 and 5 pixels on the screen, but at most from a quarter of the way to the next
+    stop, so that places between them can be reached on small nodes and short lines. A value that the user places
+    beside a node is drawn above the node and the arrowheads, so it stays readable; before, it was behind the node
+    (entry 58b). On a selected line it can be dragged even where it lies under the handle of an end. An arrowhead at a corner that
+    would lie on its node points along the diagonal.
+  - Ends of arcs: the side is the one to which the arc bulges, also after the user has bent it to the other side. A straight
+    line points to the centers. Circles, ellipses and residuals keep the usual end, and so does a box that was moved so
+    far that the arc would come from behind it. A place given by the user stays.
+  - These arcs are 14 units and 0.175 of their length high, instead of 0.176 of the length measured from the centers. Neighbors
+    then have a visible arc with room for its value, and arcs of different length are apart. They are higher where a
+    box between their ends is wider. `curvature` still sets the curvature of covariances.
+  - Loops of boxes at which such arcs end are in the middle above or below the box, and arrows of intercepts end
+    beside the middle of the side. In `plot_cfa_mi()`, the added arcs count too, so loops and intercepts can have another
+    place than in `plot_cfa()`; the variables have the same. With intervals and loops, neighbors in a column are at
+    least 90 units apart, 10 more than before, in both functions.
+  - The text below the diagram explains the value on the lines of the constraints whenever there are tests, not only
+    if a drawn line is significant.
+- **Evidence:** the data of 322 calls of both functions with `export` given: nodes, titles and warnings were identical, the
+  edges of `plot_cfa_mi()` had only the new columns for *Show with values*, and five texts below the diagram the
+  explanation above. `test-plot_cfa_mi.R` compares the new values with lavaan and `constraint_tests()`. After
+  the second part, only the missing column `dashes` and the word "dashed" in the texts had changed in these calls. Real
+  mouse and keyboard input in headless Chrome: 168 combinations of the controls in seven diagrams had the expected lines, values
+  and colors and left positions and view alone, also after a click on a node, an edit and a change of the group. *Center*
+  was measured in nine diagrams (trees in all directions, circle, tabs, large and tiny ones), after panning, zooming,
+  moving a node far away, bending a line strongly and at five window sizes: nothing was cut off, and opposite margins
+  differed by at most 6 pixels. Overlapping pairs of values, counted by their rectangles in 21 diagrams and up to 5 views:
+  up to 78 before (30 items, all standardized EPCs of the loadings) and none after; only values that had overlapped had
+  moved. No moved value was partly behind a node; a first version, which preferred a node to a border that touches, had
+  up to 9 of them. No arrowhead lay over a moved value either (up to 12 in that version), but in dense places some of
+  these values cover arrowheads. In the densest diagram (intervals and all indices in a tree to the right), 13 pairs were still so
+  close that a border touches a neighbor, and none since the arcs leave the boxes at one side. The search took up to 12 ms with 18 to 160 values, about 20 ms in the densest
+  diagram (78 values) and about 65 ms with 595. With the grid, lines, ends and
+  values were dragged in twelve diagrams (boxes, circles, ellipses, trees, circle, `"auto"`, tabs): all were within 1 unit
+  of it, and drawn again from their R code they were identical. Ends of arcs: of 322 calls, only trees to the right or left
+  changed. In 23 such diagrams (all indices, residual covariances, loops, intercepts, wide, narrow and
+  different boxes, factors as boxes, regressions, groups, 30 items) and up to three views, all 5076 ends of arcs at boxes were in
+  the middle of the outer side, before none. No arc crossed another box (before: 1023 did) or ended in a loop (133), and values
+  covered 12 arrowheads instead of 368. Dragged across the column in seven cases, with and without the grid, each arc
+  changed its ends once on each side of the straight line. Stops of ends: all eight and the places between them were
+  reached at boxes of three sizes, circles and ellipses, at the scales 1 and 0.3, except for some that were less than 5
+  pixels apart on the screen; no arrowhead at one of them, or at a corner given in the layout, lay on its node. The five stops of values and the places
+  between them were reached on straight and curved lines from 44 to 1002 pixels. The scripts are not in the repository. Other browsers and the viewer of RStudio were
+  not tried.
+- **Decided by:** the maintainer (the controls, the default of `export`, the button and its name; that overlapping
+  values move apart, dashed faded lines without scaling, solid covariances, the grid for lines, that arcs leave
+  boxes at one side, the stops of ends and values); the implementer (details).
+- **See also:** entries 55, 56, 58b, 60 and 69.
 
 ## Modification indices
 
@@ -2158,6 +2269,8 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
 
 ### 69. `plot_cfa_mi()`: tests of equality constraints as a view of the diagram
 
+- **Superseded in part by 93** (*Constraints* is a choice of the control *Added lines*, and the values of lines that are
+  not significant can be shown); the rest is still valid.
 - **Date:** 2026-12-30.
 - **Decision:** the switch of `plot_cfa_mi()` gets a fourth view, *Constraints*, for models with equal
   parameters. It adds no lines but recolors those of the model: the color shows whether the value in the group is

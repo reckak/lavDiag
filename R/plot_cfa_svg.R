@@ -5,13 +5,16 @@
 #' therefore the diagram as it is shown, with all changes made with the mouse, but complete and at
 #' the scale 1, whatever the zoom and the visible part. Highlighting is left out.
 #'
+#' `net.lavDiagExtent()` measures the same drawing for the button *Center* (`.js_center()`), so it knows the true
+#' size of everything that is shown. Every widget therefore has this code, also without the button *SVG*.
+#'
 #' The object has the methods that vis.js 9.1.0 uses for the shapes, lines and labels of
 #' `plot_cfa()`. It has no gradients, images and shadows, which these diagrams do not contain.
 #' - The coordinates are transformed here, so the elements need no transformations, except rotated
 #'   text.
 #' - Colors with transparency become a color and an opacity, and the vertical position of text is
 #'   that of the baseline, because not all programs read `rgba()` and `dominant-baseline`.
-#' - Text stays text. Its width is measured with the fonts of the browser.
+#' - Text stays text. Its width is measured with the fonts of the browser. Transparent text (`.js_mi()`) is left out.
 #' @noRd
 #' @keywords internal
 .js_svg <- function() {
@@ -158,7 +161,7 @@
       function write(text, x, y, attributes) {
         var shown = String(text).trim(), font = /^(.*?)([\\d.]+)px\\s+(.+)$/.exec(ctx.font),
             width = function(part) { return ctx.measureText(part).width; };
-        if (!shown || !font) return;
+        if (!shown || !font || attributes['fill-opacity'] === 0) return;
         // SVG drops spaces at the ends; the text starts at its left end in every program
         x += width(String(text).replace(/\\s+$/, '')) - width(shown);
         if (ctx.textAlign === 'center') x -= width(text) / 2;
@@ -189,12 +192,11 @@
       };
     }
 
-    net.lavDiagSVG = function(title) {
+    // The diagram as SVG elements, and the rectangle around them
+    var start = '<svg xmlns=\"http://www.w3.org/2000/svg\"';
+    function draw() {
       var view = net.body.view, scale = view.scale, translation = view.translation,
           recorder = new Recorder();
-      // Ends the highlighting of a clicked node, as in .js_tabs()
-      graph.myclick({nodes: []});
-      net.unselectAll();
       net.lavDiagSaving = true;
       view.scale = 1;
       view.translation = {x: 0, y: 0};
@@ -213,16 +215,25 @@
         net.lavDiagSaving = false;
         net.redraw();
       }
-
-      // The browser measures the drawing for the size of the picture
-      var start = '<svg xmlns=\"http://www.w3.org/2000/svg\"', body = recorder.elements().join('\\n'),
-          test = document.createElement('div'), margin = 12;
+      return recorder.elements().join('\\n');
+    }
+    function measure(body) {
+      var test = document.createElement('div');
       test.style.cssText = 'position: absolute; visibility: hidden; width: 0; height: 0; overflow: hidden;';
       test.innerHTML = start + '><g>' + body + '</g></svg>';
       el.appendChild(test);
       var box = test.querySelector('g').getBBox();
       el.removeChild(test);
-      var width = Math.ceil(box.width + 2 * margin), height = Math.ceil(box.height + 2 * margin);
+      return box;
+    }
+    net.lavDiagExtent = function() { return measure(draw()); };
+
+    net.lavDiagSVG = function(title) {
+      // Ends the highlighting of a clicked node, as in .js_tabs()
+      graph.myclick({nodes: []});
+      net.unselectAll();
+      var body = draw(), box = measure(body), margin = 12,
+          width = Math.ceil(box.width + 2 * margin), height = Math.ceil(box.height + 2 * margin);
       return start + ' width=\"' + width + '\" height=\"' + height + '\" viewBox=\"' +
         [box.x - margin, box.y - margin, width, height].map(number).join(' ') + '\">\\n' +
         '<title>' + escape(title) + '</title>\\n' + body + '\\n</svg>\\n';

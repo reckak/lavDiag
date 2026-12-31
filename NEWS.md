@@ -129,12 +129,14 @@
 * New function `plot_cfa_mi()`. It draws the diagram of `plot_cfa()` and adds the modification
   indices of the model as further lines, with the numbers of `modification_indices()`. The color
   shows the sign of the expected parameter change, the width its index or its standardized size.
-* Buttons above the diagram switch between the model, the indices and both, and between the index and
-  the standardized expected change. Positions, zoom and changes made with the mouse stay.
+* Three controls above the diagram choose what is shown. Positions, zoom and changes made with the mouse stay.
+  * *Model*: the lines of the model are shown, faded, or hidden. Faded lines are dashed, have one width and no values.
+  * *Added lines*: the index, the standardized expected change, the equality constraints, or none.
+  * *Nonsignificant*: these lines are hidden, shown, or shown with their values.
 * Indices that are significant after the correction for multiple testing are opaque and have their
-  value on the line. The others are pale, and a button hides them. Tooltips show the p-values, the
+  value on the line. The others are pale. Tooltips show the p-values, the
   change with its confidence interval, the power and the decision.
-* For models with equality constraints, the button *Constraints* shows the results of `constraint_tests()` on
+* For models with equality constraints, the choice *Constraints* shows the results of `constraint_tests()` on
   the lines of the equal parameters. The color shows whether the value in this group is expected to be higher or
   lower than the common estimate if the set were free, the width the test statistic, and the value on
   significant lines the expected difference. `constraints = FALSE` skips these tests.
@@ -144,7 +146,7 @@
   on the lines. `alpha` is the significance level of the indices and of the tests of equal parameters
   (default `1 - level`), so a stricter one does not widen these intervals.
 * It accepts all arguments of `plot_cfa()`, whose interface and results do not change. A layout that was
-  saved with `export = TRUE` works in both functions.
+  saved with the button *R code* works in both functions.
 
 ### Comparison of models: `compare_fit()`
 
@@ -226,16 +228,24 @@
   you hold Shift.
 * The values of loadings and regressions are at the middle of the visible line. They were closer to
   its start, which was most apparent on short lines, where a variable could even cover them.
+* Values that would overlap move apart along their lines, to the closest free place. All others stay where they were.
+* Covariances are solid lines with two arrowheads, no longer dashed. Dashed lines are only in `plot_cfa_mi()`, for
+  lines of the model that do not show results.
 * A thin frame shows where the drawing area ends.
-* Lines can be edited with the mouse too: drag a value to move it along its line, a line to change its
+* Lines can be edited with the mouse too: drag a value to move it along its line (with stops at 0.1, 0.25, 0.5, 0.75 and
+  0.9), a line to change its
   curvature or to let it lean to one of its ends, and the loop of a variance to move it around the variable. A double click restores the
   line. The diagram looks the same as before until something is dragged.
-* The start and the end of a line can be dragged along the border of the variable, with a stop in the middle of each
-  side. The places stay when the variable, the group or the view changes, and they are part of the SVG file and of the R
+* The start and the end of a line can be dragged along the border of the variable, with stops in the middle of each
+  side and at the corners of a box, and every 45 degrees on circles and ellipses. The places stay when the variable, the group or the view changes, and they are part of the SVG file and of the R
   code: `edges` in a list for `layout` has the optional columns `from_angle` and `to_angle`.
 * In trees to the right or left, the arrows of the loadings end in the middle of the side of the boxes. Before, they
   pointed to the center, so the outer ones ended at the upper or lower side of wide boxes. This also holds for the
   added loadings of `plot_cfa_mi()`, and for layouts that were saved as R code from such a tree before.
+* In the same trees, covariances and regressions between boxes of one column, such as residual covariances, all start
+  and end in the middle of the free side. Before, they left close boxes at the upper and lower side. The arcs are
+  higher, longer ones more than shorter ones, and pass beside the boxes between their ends. An arc that is dragged to the
+  other side changes its ends too. Loops and intercepts of these boxes make room for the arcs.
 * Curves have no limits: the argument `curvature` takes any number from 0, `curvature` and `skew` of single
   lines in a list for `layout` any number, and a line can be dragged as far as you like.
 * New arguments `stars` and `ci`. `TRUE` adds stars for the significance and the confidence interval to
@@ -257,9 +267,13 @@
   size of the estimates, for all lines or by operator, e.g. `c("=~" = "both", "~~" = "none")`.
 * The help page said that the width and opacity of the lines show the standardized estimates. They show the
   displayed ones, so with `standardized = "none"` they depend on the units of the variables.
-* New argument `export`. `TRUE` adds three buttons for editing the diagram and saving it with all
-  changes made with the mouse:
-  * *Show grid* turns a grid on and off to which moved variables snap. The grid is not saved.
+* New button *Center* in both functions. It centers the diagram and zooms so that everything that is shown just
+  fits into the window, also after changes with the mouse. The diagram then follows changes of the window size until
+  you move or zoom it.
+* New argument `export`. `TRUE`, the default, adds three buttons for editing the diagram and saving it with all
+  changes made with the mouse (`FALSE` was the default in earlier development versions):
+  * *Show grid* turns a grid on and off to which variables, curves, the ends of lines and values snap when they are
+    moved. The grid is not saved.
   * *SVG* saves it as a vector graphic, which visNetwork cannot do.
   * *R code* shows its layout as R code. `layout` accepts the list in this code, so an edited diagram
     can be reproduced in a script. The list can also be written by hand, e.g. to change the curvature

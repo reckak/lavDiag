@@ -96,7 +96,7 @@ models, returning tidy `tibble` outputs ready for plotting or downstream analysi
 
   * `plot_cfa()` — clean diagrams using `visNetwork`
   * `plot_cfa_mi()` — the same diagram with the modification indices as additional lines, the tests of
-    equality constraints on the lines of the equal parameters, and buttons that switch between them
+    equality constraints on the lines of the equal parameters, and controls that fade or hide each of them
 
 ---
 

@@ -16,7 +16,7 @@
 #' The diagram visualizes all latent and observed variables and connects them
 #' according to the fitted model. Arrows point from factors to their indicators,
 #' from the indicators of a composite (formative factor, \code{<~}) to the composite,
-#' and from predictors to outcomes. Edge thickness and opacity show the size of the
+#' and from predictors to outcomes; covariances have two arrowheads. Edge thickness and opacity show the size of the
 #' displayed estimate, see *Size of the estimates*. Tooltips on edges display parameter estimates,
 #' confidence intervals, and significance tests. Tooltips on nodes summarize
 #' residual variances, intercepts, thresholds (if categorical), and optionally
@@ -35,8 +35,10 @@
 #'   predictors and the indicators of composites, have their own row beyond the factors. The
 #'   model must have latent variables; for a model without them, such as a path model, the default
 #'   is `"auto"`.
-#'   In a tree to the right or left, the arrows of the loadings end in the middle of the side of a box. Everywhere
-#'   else, lines point to the center of a variable and end where they meet its border.
+#'   In a tree to the right or left, the arrows of the loadings end in the middle of the side of a box, and arcs
+#'   between boxes of the same column start and end in the middle of the free side. If such an arc is bent to the other
+#'   side, its ends move there too. Everywhere else, lines point to the center of a variable and end where they meet
+#'   its border.
 #' * `"circle"` puts the variables on a circle, each factor followed by its items and each
 #'   composite by its indicators.
 #' * `"auto"` places connected variables close to each other (`igraph::layout_nicely()`). The
@@ -45,7 +47,7 @@
 #' * A data frame with the columns `id` (names of all variables of the model), `x` and `y` sets
 #'   the coordinates. The y axis points down: a larger `y` is further down. Other columns are
 #'   ignored.
-#' * A list sets positions and lines, starting from one of the other layouts. See *Saving an edited
+#' * A list sets positions and lines, starting from one of the other layouts. See *Buttons, and saving an edited
 #'   diagram*.
 #'
 #' Nodes can be moved with the mouse in every layout. A variable takes its residual and its
@@ -59,13 +61,16 @@
 #'
 #' @section Editing the lines with the mouse:
 #' What can be dragged is highlighted under the pointer:
-#' * The value of a line moves along the line.
+#' * The value of a line moves along the line, with stops at 0.1, 0.25, 0.5, 0.75 and 0.9 of its visible part. Values
+#'   that would overlap have moved apart already, to the closest free place on their lines; the others stay in the
+#'   middle. They do so again after each change, but never move one that you have placed yourself.
 #' * The line itself changes its curvature. Close to a straight line, it becomes straight. Moved
 #'   along its direction, it leans to one of its ends; close to the middle, it becomes symmetric.
-#' * The start or the end of a line moves along the border of its variable, with a stop in the middle of each side.
-#'   This holds for all lines between two variables or their residuals, but not for the short arrows of residuals
-#'   and intercepts. The place stays the same if the variable is moved or gets another size. A straight line runs
-#'   behind the variable if its end is moved to the far side.
+#' * The start or the end of a line moves along the border of its variable, with stops in the middle of each
+#'   side and at the corners of a box, and every 45 degrees on circles and ellipses. This holds for all lines between
+#'   two variables or their residuals, but not for the short arrows of residuals and intercepts. The place
+#'   stays the same if the variable is moved or gets another size. A straight line runs behind the variable if its end is
+#'   moved to the far side.
 #' * The loop of a variance moves around its variable, in steps of 5 degrees.
 #'
 #' A click selects a line. It then has small circles at both ends, and one on the line that changes the curvature
@@ -76,12 +81,23 @@
 #' As with moved variables, these changes are only in the displayed diagram, and a new call of
 #' `plot_cfa()` starts again, unless you save them.
 #'
-#' @section Saving an edited diagram:
-#' With `export = TRUE`, the diagram has three buttons.
+#' @section Buttons, and saving an edited diagram:
+#' *Center* centers the diagram and zooms so that everything that is shown just fits into the window, also after
+#' changes with the mouse. Small diagrams are enlarged to 150% at most. Only the view changes. The diagram then
+#' follows changes of the window size until you move or zoom it.
 #'
-#' *Show grid* turns a grid behind the diagram on and off. While it is shown, a variable that is
-#' moved snaps to its lines, which are 25 units apart, every fourth one darker. Selected nodes
-#' keep their distances when they are moved together. The grid is not saved.
+#' The other three buttons are left out with `export = FALSE`.
+#'
+#' *Show grid* turns a grid behind the diagram on and off. Its lines are 25 units apart, every fourth one darker.
+#' While it is shown, what you move snaps to it, and everything else stays:
+#' * Variables snap to the lines of the grid. Selected nodes keep their distances when they are moved together.
+#' * The middle of a symmetric curve snaps to the next line of the grid, so several arcs can get the same height. If the
+#'   curve leans to one end, the point that you drag snaps to the next crossing of two lines.
+#' * The ends of lines snap to the places where the grid crosses the border of the variable, and values to those where
+#'   it crosses their line. The stops without the grid (for ends, values, and straight and symmetric lines) come
+#'   first when they are close. Loops keep their steps of 5 degrees.
+#'
+#' The grid is not saved, but the places are.
 #'
 #' *SVG* saves the diagram as a vector graphic, e.g. for an article. The file contains the complete
 #' diagram as it is shown, with all changes made with the mouse, at any zoom, but without the heading
@@ -183,16 +199,18 @@
 #' Fixed parameters have neither stars nor an interval. The circles of residual variances
 #' (`variances = "nodes"`) have no room for them; their tooltips show the interval and the p-value.
 #' Intervals need space, so `layout = "tree"` suits them better than `"auto"`, and arrows of intercepts can
-#' be longer than without them. Values that overlap can be moved with the mouse.
+#' be longer than without them. Values that still overlap can be moved with the mouse.
 #'
 #' If the values are too small to read, for example in a small window, use a larger `value_size`. The
-#' variables keep their distances, so large values can overlap. With intervals, this happens between
+#' variables keep their distances, so there is not always room for large values. With intervals, this happens between
 #' neighboring loadings of the tree as soon as the values are larger than the default; `direction = "right"`
 #' has room for them. The numbers in the circles of residual variances keep their size.
 #'
 #' @section Curvature:
 #' In the tree, covariances and regressions between variables of the same row are arcs with the
-#' curvature 0.35, on the side of the row that is free of loadings. All other lines are straight.
+#' curvature 0.35, on the side of the row that is free of loadings. In trees to the right or left, arcs that end at the
+#' sides of boxes are a little higher, so that they pass beside wider boxes and their values have room. All other lines
+#' are straight.
 #' In the other layouts, covariances are slightly curved if `curvature` is `NULL`.
 #'
 #' `curvature` sets the arcs of the covariances: `factors` those between two latent variables,
@@ -242,11 +260,11 @@
 #'   dependent variables in node tooltips (computed from raw estimates via
 #'   \code{\link[lavaan]{parameterEstimates}(rsquare = TRUE)}). Default \code{TRUE}.
 #' @param layout Positions of the variables: `"tree"` (default), `"circle"`, `"auto"`, a data
-#'   frame with the columns `id`, `x` and `y`, or a list from the button of `export`. If it is not
+#'   frame with the columns `id`, `x` and `y`, or a list from the button *R code*. If it is not
 #'   given and the model has no latent variables, `"auto"` is used. See *Layouts*.
 #' @param direction Direction from the factors to the items in the tree: `"down"` (default),
 #'   `"up"`, `"right"` or `"left"`. Ignored with a warning in the other layouts. In trees to the right or left, the
-#'   arrows of the loadings end in the middle of the sides of boxes.
+#'   loadings and the arcs between boxes of the same column end in the middle of the sides of the boxes.
 #' @param curvature Curvature of the covariances, 0 (straight line) or larger: `NULL` (default),
 #'   one number for all covariances, or a named vector with `factors` and/or `residuals`, e.g.
 #'   `c(factors = 0.5, residuals = 0.2)`. See *Curvature*.
@@ -263,7 +281,8 @@
 #'   transparency is ignored, because it shows the size of the estimate. Default
 #'   `c("black", "black")`.
 #' @param export Logical; add buttons that show a grid and save the diagram, with all changes made
-#'   with the mouse, as an SVG file and its layout as R code? Default `FALSE`. See *Saving an edited diagram*.
+#'   with the mouse, as an SVG file and its layout as R code? Default `TRUE`. The button *Center* does not depend
+#'   on it. See *Buttons, and saving an edited diagram*.
 #' @param scale_lines How the lines show the size of the estimates: `"both"` (default, width and opacity),
 #'   `"width"`, `"opacity"` or `"none"`. One value for all lines, or a vector with the operators `"=~"`,
 #'   `"~"`, `"~~"` and `"<~"` as names, e.g. `c("=~" = "both", "~~" = "none")`; operators that are not
@@ -331,7 +350,7 @@
 #'
 #' # Move variables and lines with the mouse, then save the diagram with the button "SVG", or its
 #' # layout with the button "R code"
-#' plot_cfa(fit, export = TRUE)
+#' plot_cfa(fit)
 #'
 #' # The saved code, here shortened to what was changed
 #' my_layout <- list(
@@ -379,7 +398,7 @@ plot_cfa <- function(fit,
                      intercepts = FALSE,
                      groups = "separate",
                      colors = c("black", "black"),
-                     export = FALSE,
+                     export = TRUE,
                      scale_lines = "both",
                      stars = FALSE,
                      star_levels = c(0.05, 0.01, 0.001),
@@ -419,7 +438,7 @@ plot_cfa <- function(fit,
                       intercepts = FALSE,
                       groups = "separate",
                       colors = c("black", "black"),
-                      export = FALSE,
+                      export = TRUE,
                       scale_lines = "both",
                       stars = FALSE,
                       star_levels = c(0.05, 0.01, 0.001),
@@ -654,7 +673,6 @@ plot_cfa <- function(fit,
       smooth = dplyr::if_else(.data$op == "~~", TRUE, FALSE),
       width  = .rescale(.data$est^2, endpoints = c(1, 5)),
       `color.opacity` = .rescale(.data$width, endpoints = c(0.2, 1)),
-      dashes = dplyr::if_else(.data$op == "~~", TRUE, FALSE),
       label  = {
         z <- round(.data$est, 2)
         fmt <- format(z, nsmall = 2, trim = TRUE)
@@ -701,7 +719,8 @@ plot_cfa <- function(fit,
     direction = direction,
     parts     = parts,
     looks     = looks,
-    sizes     = .part_sizes(node_style, .fnum(parts$est[parts$part == "residual"]))
+    sizes     = .part_sizes(node_style, .fnum(parts$est[parts$part == "residual"])),
+    has_wide  = .has_wide_parts(parts, extras)
   )
   nodes <- dplyr::left_join(nodes, coords[c("id", "x", "y")], by = "id")
 
@@ -718,7 +737,8 @@ plot_cfa <- function(fit,
   if (nrow(parts) > 0L) {
     full  <- .add_parts(nodes, edges, parts, coords, info$latent_variables, curve,
                         wide = .has_wide_parts(parts, extras), value_size = value_size,
-                        style = node_style)
+                        style = node_style,
+                        arc_ends = if (side_ends && !is.null(mi$lines)) .mi_arc_ends(mi$lines, parts, coords))
     nodes <- full$nodes
     edges <- full$edges
   }
@@ -728,7 +748,7 @@ plot_cfa <- function(fit,
     edges$label <- .extend_values(edges, extras)
     caption <- .extras_caption(edges, extras, level)
   }
-  # From the default places, like the arcs of the model; they change nothing of the model
+  # From the default places, like the arcs of the model; only loops and intercepts depend on them
   mi_edges <- if (!is.null(mi$lines)) {
     .mi_edges(mi$lines, nodes, edges, coords, info$latent_variables, curvature,
               tree = identical(layout, "tree"), group_labels = info$group_labels)
@@ -803,6 +823,11 @@ plot_cfa <- function(fit,
   } else if (!is.null(caption)) {
     widgets <- lapply(widgets, htmlwidgets::onRender, .js_caption(), data = list(caption = caption))
   }
+  widgets <- lapply(widgets, function(widget) {
+    widget |>
+      htmlwidgets::onRender(.js_svg()) |>
+      htmlwidgets::onRender(.js_center())
+  })
   if (export) {
     data <- list(
       type   = if (is.data.frame(layout)) "table" else layout,
@@ -813,9 +838,7 @@ plot_cfa <- function(fit,
     # With tabs, the browser knows which group is shown
     labels <- if (length(widgets) > 1L) as.character(info$group_labels[nested$group]) else ""
     widgets <- Map(function(widget, label) {
-      widget |>
-        htmlwidgets::onRender(.js_svg()) |>
-        htmlwidgets::onRender(.js_export(), data = c(data, label = label))
+      htmlwidgets::onRender(widget, .js_export(), data = c(data, label = label))
     }, widgets, labels, USE.NAMES = FALSE)
   }
   widgets

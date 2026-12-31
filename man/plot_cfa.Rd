@@ -16,7 +16,7 @@ plot_cfa(
   intercepts = FALSE,
   groups = "separate",
   colors = c("black", "black"),
-  export = FALSE,
+  export = TRUE,
   scale_lines = "both",
   stars = FALSE,
   star_levels = c(0.05, 0.01, 0.001),
@@ -39,12 +39,12 @@ dependent variables in node tooltips (computed from raw estimates via
 \code{\link[lavaan]{parameterEstimates}(rsquare = TRUE)}). Default \code{TRUE}.}
 
 \item{layout}{Positions of the variables: \code{"tree"} (default), \code{"circle"}, \code{"auto"}, a data
-frame with the columns \code{id}, \code{x} and \code{y}, or a list from the button of \code{export}. If it is not
+frame with the columns \code{id}, \code{x} and \code{y}, or a list from the button \emph{R code}. If it is not
 given and the model has no latent variables, \code{"auto"} is used. See \emph{Layouts}.}
 
 \item{direction}{Direction from the factors to the items in the tree: \code{"down"} (default),
 \code{"up"}, \code{"right"} or \code{"left"}. Ignored with a warning in the other layouts. In trees to the right or left, the
-arrows of the loadings end in the middle of the sides of boxes.}
+loadings and the arcs between boxes of the same column end in the middle of the sides of the boxes.}
 
 \item{curvature}{Curvature of the covariances, 0 (straight line) or larger: \code{NULL} (default),
 one number for all covariances, or a named vector with \code{factors} and/or \code{residuals}, e.g.
@@ -68,7 +68,8 @@ transparency is ignored, because it shows the size of the estimate. Default
 \code{c("black", "black")}.}
 
 \item{export}{Logical; add buttons that show a grid and save the diagram, with all changes made
-with the mouse, as an SVG file and its layout as R code? Default \code{FALSE}. See \emph{Saving an edited diagram}.}
+with the mouse, as an SVG file and its layout as R code? Default \code{TRUE}. The button \emph{Center} does not depend
+on it. See \emph{Buttons, and saving an edited diagram}.}
 
 \item{scale_lines}{How the lines show the size of the estimates: \code{"both"} (default, width and opacity),
 \code{"width"}, \code{"opacity"} or \code{"none"}. One value for all lines, or a vector with the operators \code{"=~"},
@@ -126,7 +127,7 @@ returned.
 The diagram visualizes all latent and observed variables and connects them
 according to the fitted model. Arrows point from factors to their indicators,
 from the indicators of a composite (formative factor, \code{<~}) to the composite,
-and from predictors to outcomes. Edge thickness and opacity show the size of the
+and from predictors to outcomes; covariances have two arrowheads. Edge thickness and opacity show the size of the
 displayed estimate, see \emph{Size of the estimates}. Tooltips on edges display parameter estimates,
 confidence intervals, and significance tests. Tooltips on nodes summarize
 residual variances, intercepts, thresholds (if categorical), and optionally
@@ -147,8 +148,10 @@ to it as the other factors allow. Observed variables that measure no factor, suc
 predictors and the indicators of composites, have their own row beyond the factors. The
 model must have latent variables; for a model without them, such as a path model, the default
 is \code{"auto"}.
-In a tree to the right or left, the arrows of the loadings end in the middle of the side of a box. Everywhere
-else, lines point to the center of a variable and end where they meet its border.
+In a tree to the right or left, the arrows of the loadings end in the middle of the side of a box, and arcs
+between boxes of the same column start and end in the middle of the free side. If such an arc is bent to the other
+side, its ends move there too. Everywhere else, lines point to the center of a variable and end where they meet
+its border.
 \item \code{"circle"} puts the variables on a circle, each factor followed by its items and each
 composite by its indicators.
 \item \code{"auto"} places connected variables close to each other (\code{igraph::layout_nicely()}). The
@@ -157,7 +160,7 @@ random start of the algorithm is fixed, so repeated calls give the same picture;
 \item A data frame with the columns \code{id} (names of all variables of the model), \code{x} and \code{y} sets
 the coordinates. The y axis points down: a larger \code{y} is further down. Other columns are
 ignored.
-\item A list sets positions and lines, starting from one of the other layouts. See \emph{Saving an edited
+\item A list sets positions and lines, starting from one of the other layouts. See \emph{Buttons, and saving an edited
 diagram}.
 }
 
@@ -175,13 +178,16 @@ Shift ends the selection.
 
 What can be dragged is highlighted under the pointer:
 \itemize{
-\item The value of a line moves along the line.
+\item The value of a line moves along the line, with stops at 0.1, 0.25, 0.5, 0.75 and 0.9 of its visible part. Values
+that would overlap have moved apart already, to the closest free place on their lines; the others stay in the
+middle. They do so again after each change, but never move one that you have placed yourself.
 \item The line itself changes its curvature. Close to a straight line, it becomes straight. Moved
 along its direction, it leans to one of its ends; close to the middle, it becomes symmetric.
-\item The start or the end of a line moves along the border of its variable, with a stop in the middle of each side.
-This holds for all lines between two variables or their residuals, but not for the short arrows of residuals
-and intercepts. The place stays the same if the variable is moved or gets another size. A straight line runs
-behind the variable if its end is moved to the far side.
+\item The start or the end of a line moves along the border of its variable, with stops in the middle of each
+side and at the corners of a box, and every 45 degrees on circles and ellipses. This holds for all lines between
+two variables or their residuals, but not for the short arrows of residuals and intercepts. The place
+stays the same if the variable is moved or gets another size. A straight line runs behind the variable if its end is
+moved to the far side.
 \item The loop of a variance moves around its variable, in steps of 5 degrees.
 }
 
@@ -194,13 +200,26 @@ As with moved variables, these changes are only in the displayed diagram, and a 
 \code{plot_cfa()} starts again, unless you save them.
 }
 
-\section{Saving an edited diagram}{
+\section{Buttons, and saving an edited diagram}{
 
-With \code{export = TRUE}, the diagram has three buttons.
+\emph{Center} centers the diagram and zooms so that everything that is shown just fits into the window, also after
+changes with the mouse. Small diagrams are enlarged to 150\% at most. Only the view changes. The diagram then
+follows changes of the window size until you move or zoom it.
 
-\emph{Show grid} turns a grid behind the diagram on and off. While it is shown, a variable that is
-moved snaps to its lines, which are 25 units apart, every fourth one darker. Selected nodes
-keep their distances when they are moved together. The grid is not saved.
+The other three buttons are left out with \code{export = FALSE}.
+
+\emph{Show grid} turns a grid behind the diagram on and off. Its lines are 25 units apart, every fourth one darker.
+While it is shown, what you move snaps to it, and everything else stays:
+\itemize{
+\item Variables snap to the lines of the grid. Selected nodes keep their distances when they are moved together.
+\item The middle of a symmetric curve snaps to the next line of the grid, so several arcs can get the same height. If the
+curve leans to one end, the point that you drag snaps to the next crossing of two lines.
+\item The ends of lines snap to the places where the grid crosses the border of the variable, and values to those where
+it crosses their line. The stops without the grid (for ends, values, and straight and symmetric lines) come
+first when they are close. Loops keep their steps of 5 degrees.
+}
+
+The grid is not saved, but the places are.
 
 \emph{SVG} saves the diagram as a vector graphic, e.g. for an article. The file contains the complete
 diagram as it is shown, with all changes made with the mouse, at any zoom, but without the heading
@@ -314,10 +333,10 @@ diagram then names the kinds that have them. The tooltips do not depend on this 
 Fixed parameters have neither stars nor an interval. The circles of residual variances
 (\code{variances = "nodes"}) have no room for them; their tooltips show the interval and the p-value.
 Intervals need space, so \code{layout = "tree"} suits them better than \code{"auto"}, and arrows of intercepts can
-be longer than without them. Values that overlap can be moved with the mouse.
+be longer than without them. Values that still overlap can be moved with the mouse.
 
 If the values are too small to read, for example in a small window, use a larger \code{value_size}. The
-variables keep their distances, so large values can overlap. With intervals, this happens between
+variables keep their distances, so there is not always room for large values. With intervals, this happens between
 neighboring loadings of the tree as soon as the values are larger than the default; \code{direction = "right"}
 has room for them. The numbers in the circles of residual variances keep their size.
 }
@@ -325,7 +344,9 @@ has room for them. The numbers in the circles of residual variances keep their s
 \section{Curvature}{
 
 In the tree, covariances and regressions between variables of the same row are arcs with the
-curvature 0.35, on the side of the row that is free of loadings. All other lines are straight.
+curvature 0.35, on the side of the row that is free of loadings. In trees to the right or left, arcs that end at the
+sides of boxes are a little higher, so that they pass beside wider boxes and their values have room. All other lines
+are straight.
 In the other layouts, covariances are slightly curved if \code{curvature} is \code{NULL}.
 
 \code{curvature} sets the arcs of the covariances: \code{factors} those between two latent variables,
@@ -404,7 +425,7 @@ plot_cfa(fit, standardized = "std.all", stars = TRUE, ci = TRUE, level = 0.9, va
 
 # Move variables and lines with the mouse, then save the diagram with the button "SVG", or its
 # layout with the button "R code"
-plot_cfa(fit, export = TRUE)
+plot_cfa(fit)
 
 # The saved code, here shortened to what was changed
 my_layout <- list(
