@@ -1,7 +1,7 @@
 # Item fit: what the literature says for `item_fit()`
 
 Which statistic finds an item that does not follow a fitted lavaan model, with which reference, and which one suits which
-situation? The answer rests on 52 works (31 core, 21 context) and on our own simulation studies. Files and citations of the works
+situation? The answer rests on 55 works (31 core, 24 context) and on our own simulation studies. Files and citations of the works
 are in `dev/sources.md`, section D4, the decisions about `item_fit()` in `dev/decisions.md`, entries 44 to 46 and 64 and "Open
 questions". "Our study" is [`item-fit-statistics`](../simulations/item-fit-statistics/README.md); the other own studies are named.
 
@@ -23,7 +23,8 @@ states.
    the datasets and the present test in .34, at the same level.
 2. **The p-value has to come from datasets that are simulated from the fitted model and fitted again.** This reference kept the
    level of every statistic it was used with. Without the second fit most tests are far too strict. References without simulation
-   exist, but only for maximum likelihood and for items with categories.
+   exist, but only for maximum likelihood and for items with categories. A shortcut that saves the second fit is known in theory
+   (Robins et al., 2000), but nobody has tried it for items.
 3. **One test, one size and one plot are enough.** The best candidates are close to each other and rest on the same residuals, so
    a second test would mostly repeat the first and tempt users to pick the result they like.
 4. **Two things break every test in short scales:** a factor that is not normal, and other items that misfit. A flag is relative
@@ -47,11 +48,11 @@ designs of our study, in the order present test / `chi_post` / `max20`, at the e
 | **More than 12 items** | The advantage over `S-X2` grows. `Wald` keeps its level without simulation from 10 binary items on | The default; `Wald` could later save computing time for ML and binary items | L+ |
 | **Two categories** | Most works. Misfit at the ends (guessing, an upper limit) is hardly visible. Our study, answers 80 to 20%: .03 / .31 / .47 | The default | L+, O |
 | **Three or more categories** | `S-X2` keeps its level with 5 to 10 items if sparse cells are merged (at most .08), but not with 20 items of 5 categories and N = 500 (up to .20; Kang & Chen, 2011) | The default; the simulated reference takes care of sparse cells | L+, O |
-| **Continuous items** | No work tests a single item. One curved item leaves the chi-square of the whole model untouched (Bauer, 2005). Our study: .39 / .55 / .59 | The default, and always the plot | O, i |
+| **Continuous items** | No work tests the line of a single item. One curved item leaves the chi-square of the whole model untouched (Bauer, 2005), and curved items are not rare: in a questionnaire 5 of 10 items left the line visibly (Ferrando, 2004). Our study: .39 / .55 / .59 | The default, and always the plot | L, O, i |
 | **Several factors** | `S-X2` with the sum over all factors rejects too often, up to .21 in scales like ours and .72 elsewhere. Our study of the present test with three factors keeps the level | Judge an item on the posterior distribution of its own factor, taken from the whole model. Not studied with the new statistics | L+, O, i |
 | **Several groups** | One work, on size only. The present test keeps its level with two groups and equal loadings; a misfit in one group is then flagged in the other as well | Test the configural model first | O |
 | **Missing data** | Sum scores fail: `S-X2` rejects .11 and .16 of good items with 10 and 20% missing, 10 items (Zhang & Wang, 2022). `Wald` keeps its level with half of the answers missing at random (Kondratek, 2022). The present test keeps it too, except with ordinal items, data missing at random and N = 1,000 (.08) | Use the answers that are there, and put the same gaps into the simulated datasets | L, O |
-| **Factor not normal** | Good items are rejected, more with larger N and fewer items: `S-X2` .21 to .71 with 10 items (Monroe, 2021); our study with skewness 1: .19 / .36 / .33 | Warn. If many items are flagged in the same way, suspect the factor first | L+, O |
+| **Factor not normal** | Good items are rejected, more with larger N and fewer items: `S-X2` .21 to .71 with 10 items and skewness 1.6 (Monroe, 2021); our study with skewness 1: .19 / .36 / .33 | Warn. If many items are flagged in the same way, suspect the factor first | L+, O |
 | **Several items misfit** | Good items are flagged, bad ones are missed. The misfitting item has the smallest p-value in .71 to .75 of our datasets | Handle the worst item, fit the model again, test again | L+, O, i |
 | **ML or WLSMV** | All references without simulation need the likelihood | The simulated reference works for both | O, i |
 
@@ -61,11 +62,12 @@ long educational tests the consequences were small (see "Size of the misfit and 
 
 ## Shortlist
 
-Four roles need an answer. The first is the open choice; for the others the evidence points one way.
+Five roles need an answer. The test is the open choice; for the others the evidence points one way.
 
 | Role | Proposal | Why |
 |---|---|---|
 | Test | one of the three candidates below | |
+| Reference | datasets simulated from the model and fitted again, as now | The only one that kept the level of every statistic. It makes the test slow: 25 to 407 seconds per dataset with 6 and 12 ordinal items (`dev/decisions.md`, "Open questions"). A shortcut is worth a study, see "Reference distribution" |
 | Size | `RMSD` from the posterior distribution, shown next to its value under the model | No common limit holds: the value of an item that fits depends on N and on the number of items. The simulated datasets give the comparison for free (inference) |
 | Plot | curve of the item with a simultaneous band from the same simulated datasets | It is the only form in which plot and test can agree |
 | Warning | a check whether the factor looks normal, from the same simulated datasets | The largest threat to all candidates. New, needs a study |
@@ -251,6 +253,25 @@ strict: good items are rejected in .011 on average with the `RMSD` (Sueiro & Aba
 this property (Sinharay, 2006: .03 to .05, and less power than `S-X2` in 20 of 28 conditions). Köhler et al. (2020) have .061 to
 .065 and do not say whether they fitted the model again.
 
+**Why the second fit is needed.** Robins et al. (2000) give the theory. If the mean of a statistic depends on the parameters of
+the model, the parameters estimated from the same data take a part Ω out of its variance σ², and datasets simulated with fixed
+parameters do not know of it. At a nominal level of .05 the true level is then 1 − Φ(1.645 / τ) with τ² = (σ² − Ω) / σ² (Theorem
+1, p. 1146; Corollary 1, p. 1147). Drawing the parameters from their posterior distribution does not help, it makes the test even
+stricter: τ² = (σ² − Ω) / (σ² + Ω). If the mean does not depend on the parameters, the p-value is right in large samples. A
+residual whose parameters are estimated again in every simulated dataset is of this kind (p. 1150).
+
+**How the second fit could be saved.** Robins et al. (2000, p. 1150) name two shortcuts: one Newton step from the original
+estimates in every simulated dataset, or to subtract from every residual its projection on the scores of the parameters, after
+which the simulated datasets need no new estimates at all. Both are right in large samples for a normally distributed statistic;
+for chi-square limits the extension is called immediate (p. 1145), and there is no simulation. Two works on item fit use the
+projection for their standard errors, with mixed results: with the normal distribution as reference, single points of the curve
+are rejected in .10 to .17 at N = 500 (Haberman et al., 2013), while the `Wald` test has a level of .050 to .080 with 20 and 40
+items and N from 200 on (Liao et al., 2025).
+
+For `item_fit()` the projection could be combined with simulated datasets instead of the normal distribution. It should work with
+WLSMV as well, because a projected residual does not react to the error of any consistent estimate (inference from Theorem 3, pp.
+1151–1152). Nobody has tried this, least of all for short scales.
+
 **Without simulation.** `Wald`, `tails`, `IM`, `S-R2` and `LI` keep their level (.037 to .080) because their covariance matrix or
 df allow for the estimated parameters. All of them are derived for maximum likelihood and for items with categories. For WLSMV and
 for continuous items they would have to be derived again (inference).
@@ -275,8 +296,9 @@ evidence is his simulation. Resolved by reading the source.
 **What happens.** If the factor is skewed and the model assumes a normal one, good items are rejected, more with larger N and
 fewer items:
 
-- `S-X2`: .21, .43 and .71 with 10 items at N = 500, 1,000 and 2,000; with 40 items .07, .09 and .14 (Monroe, 2021). In tests of
-  30 and 60 items of mixed types it is above .10 in 42 of 48 conditions (Liang et al., 2014).
+- `S-X2`: .21, .43 and .71 with 10 items at N = 500, 1,000 and 2,000; with 40 items .07, .09 and .14 (Monroe, 2021; the skewed
+  mixture of Woods & Thissen, 2006, p. 288, with skewness 1.57 and kurtosis 6.5). In tests of 30 and 60 items of mixed types it is
+  above .10 in 42 of 48 conditions (Liang et al., 2014).
 - `X2*`: .156 with skewness .75, 12 items and N = 1,000, even with known item parameters (Stone, 2003).
 - Our study, skewness 1: present test .19, `chi_post` .36, `cvm_post` .35, `max20` .33. The worst design has 4 continuous items
   and N = 1,000: now .59, the new ones .73 to .81.
@@ -284,15 +306,17 @@ fewer items:
 A flat factor does little harm (`S-X2` at most .078; Monroe, 2021), and neither do errors with heavy tails or skewness in our
 study, except for some statistics with 4 items and N = 1,000.
 
-**Can the factor be checked?** Two tests exist for binary and ordinal items under ML. That of Monroe (2021) finds his skewed
+**Can the factor be checked?** Three tests exist for binary or ordinal items under ML. That of Monroe (2021) finds his skewed
 factor in .996 to 1.000 of the datasets, already with 10 items and N = 500. But it also reacts to wrong item curves (.298 to
 1.000), so it does not say what is wrong. That of Li & Cai (2018) finds another mixture with 12 items and N = 500 in only .13 to
-.21, so a result that is not significant proves nothing.
+.21, so a result that is not significant proves nothing. That of Woods & Thissen (2006, p. 290) compares a normal factor with one
+estimated by splines; it finds the skewed factor of Monroe always, but rejects .095 of the normal ones (25 items, N = 1,000).
 
-**Can it be repaired?** Estimated distributions of the factor exist for item response models (Davidian curves, empirical
-histograms, mixtures; Smits et al., 2020; Wall et al., 2012). No work combines them with a test of items, and lavaan estimates no
-such distribution. The parameters themselves suffer little from a skewness of .5 or .75 (bias at most .04), but much from many
-persons without any symptom (slopes too high by .54 to 2.32; Smits et al., 2020).
+**Can it be repaired?** Estimated distributions of the factor exist for item response models (splines, Davidian curves, empirical
+histograms, mixtures; Woods & Thissen, 2006; Smits et al., 2020; Wall et al., 2012). No work combines them with a test of items,
+and lavaan estimates no such distribution. The parameters themselves suffer little from a skewness of .5 or .75 (bias at most
+.04), but much from many persons without any symptom (slopes too high by .54 to 2.32; Smits et al., 2020). With skewness 1.57 the
+slopes of binary items are too low by .14 to .24 and the thresholds of easy items by .32 (Woods & Thissen, 2006, Table 2).
 
 - In our study the adjusted statistic `S2a` flags .05 to .06 of good items with skewness 1 and .10 with skewness 2. With 99
   datasets it has .09 less power than `S2`, and it flags .19 of the good items if two others misfit.
@@ -301,8 +325,9 @@ persons without any symptom (slopes too high by .54 to 2.32; Smits et al., 2020)
   (inference).
 
 **Factor or items?** In a factor model a skewed factor cannot be told from the same curvature in all items (Molenaar et al., 2010;
-Smits et al., 2016). If all items of a factor deviate in the same way, the factor is the likely cause; if one item deviates, or
-some bend up and others down, it is not (Molenaar et al., 2010, p. 311).
+Smits et al., 2016). Woods & Thissen (2006, p. 281) say the same of binary items. If all items of a factor deviate in the same
+way, the factor is the likely cause; if one item deviates, or some bend up and others down, it is not (Molenaar et al., 2010, p.
+311).
 
 **Contradictions**
 
@@ -382,10 +407,20 @@ values of Su et al. (2021) have another cause: the authors blame score groups th
 - Why such a test is needed: with one quadratic item among five linear ones the chi-square of the model cannot react at all,
   because the linear model reproduces all means and covariances. Two curved items show up only as a residual covariance, and
   groups with different means seem to have different loadings (Bauer, 2005).
+- How common curved items are: Ferrando (2004) smoothed 10 items of a neuroticism questionnaire (answers on a line of 110 mm, N =
+  456) against a score from 49 binary items. Five items stay close to the line. The other five differ from it by .051 to .078 on a
+  scale from 0 to 1 (root of the mean squared distance). Some curves bend at the ends like an S, one is flat at the top, two have
+  humps. These are the forms of our study (inference).
 - Tests of the whole model: a likelihood ratio test for curvature in all items at once (5 items, N = 300 to 500: power .36 to .57
   for small and .96 to 1.00 for medium effects; Molenaar et al., 2010), and a chi-square test of a nonlinear model (Yalcin &
   Amemiya, 2001; its level was not studied).
-- A plot: the item against a prediction from the other items, with a smooth line (Bauer, 2005). It has no band.
+- A plot: the item against a prediction from the other items, with a smooth line (Bauer, 2005), without a band, or the smoothed
+  curve with a pointwise 90% band (Ferrando, 2004).
+- The other form of misfit, a residual variance that changes with the factor: Hessen & Dolan (2009) test it for all items at once
+  with a likelihood ratio test (5 to 15 items, N = 300 to 500: level .045 to .061). If the variance of one item grows five times
+  between −2 and +2 on the factor, the test finds it in .77 to .98 of the datasets, if it doubles in .22 to .44. The chi-square of
+  the model sees nothing of it (.04 to .08). A test of single items is proposed (p. 70), but not studied. `item_fit()` compares
+  means, so it does not test this (inference).
 
 Only our study gives numbers for a test of single items. With continuous items all candidates keep their level with 99 refitted
 datasets (.044 to .056 for `chi_post` and `cvm_post`) and have .55 to .59 of power against .39 now.
@@ -431,12 +466,15 @@ This is what a simulation has to fill in before a statistic is chosen for good.
 3. **Thresholds and loadings that differ between the items of a scale.** All own studies of ordinal items used equal thresholds,
    which hides a part of the problem with a skewed factor.
 4. **A skewed factor:** does a warning from the simulated datasets find it, and how often is it a false alarm caused by wrong
-   curves? Do the adjusted statistics keep their level with unequal thresholds?
+   curves? Do the adjusted statistics keep their level with unequal thresholds? With the mixture of Woods & Thissen (2006, p. 288)
+   the results could be compared with those of Monroe (2021).
 5. **Several misfitting items** and the advice to handle one at a time.
 6. **Missing data and groups** with the new statistics.
 7. **The number of simulated datasets:** 99 against 199 or 499, above all for `max20`, whose standard errors come from the same
    datasets.
 8. **Models with continuous and ordinal items together.**
+9. **A faster reference:** the two shortcuts of Robins et al. (2000) against the second fit, with ML and WLSMV.
+10. **A residual variance that changes with the factor** (continuous items). No test of a single item has been studied.
 
 ## The numbers of the works
 
@@ -651,7 +689,7 @@ Number of works that studied a statistic of the family (columns) in the situatio
 
 ## Works and their relevance
 
-The grades are explained in [README.md](README.md); files and citations are in `dev/sources.md`, section D4. Every core and context work has its breakdown at the end of this document.
+The grades are explained in [README.md](README.md); files and citations are in `dev/sources.md`, section D4. Every core and context work has its breakdown at the end of this document. Robins et al. (2000), used for the reference distribution, belongs to section E2 of the map and is described there.
 
 ### Core (31)
 
@@ -689,7 +727,7 @@ The grades are explained in [README.md](README.md); files and citations are in `
 | [Sinharay (2006)](#sinharay-2006) | Bayesian item fit analysis for unidimensional item response theory models | Reference without refitting |
 | [Monroe (2021)](#monroe-2021) | Testing latent variable distribution fit in IRT using posterior residuals | Factor that is not normal |
 
-### Context (21)
+### Context (24)
 
 | Work | Title | What we need from it |
 |---|---|---|
@@ -707,10 +745,13 @@ The grades are explained in [README.md](README.md); files and citations are in `
 | [Li & Cai (2018)](#li--cai-2018) | Summed score likelihood–based indices for testing latent variable distribution fit in item response theory | A test of the distribution of the factor |
 | [Smits, Öğreden, Garnier-Villarreal, Terwee & Chalmers (2020)](#smits-öğreden-garnier-villarreal-terwee--chalmers-2020) | A study of alternative approaches to non-normal latent trait distributions in item response theory models used for health outcome measurement | Estimating the distribution of the factor; ordinal items |
 | [Wall, Guo & Amemiya (2012)](#wall-guo--amemiya-2012) | Mixture factor analysis for approximating a nonnormally distributed continuous latent factor with continuous and dichotomous observed variables | Estimating the distribution of the factor; continuous and binary items |
+| [Woods & Thissen (2006)](#woods--thissen-2006) | Item response theory with estimation of the latent population distribution using spline-based densities | A skewed factor for simulations, and what the assumption of a normal one does to binary items |
 | [Molenaar, Dolan & Verhelst (2010)](#molenaar-dolan--verhelst-2010) | Testing and modelling non-normality within the one-factor model | Skewed factor against curved items |
 | [Smits, Timmerman & Stegeman (2016)](#smits-timmerman--stegeman-2016) | Modelling non-normal data: The relationship between the skew-normal factor model and the quadratic factor model | Skewed factor against curved items |
 | [Bauer (2005)](#bauer-2005) | The role of nonlinear factor-to-indicator relationships in tests of measurement equivalence | Curved continuous items |
+| [Ferrando (2004)](#ferrando-2004) | Kernel-smoothing estimation of item characteristic functions for continuous personality items: An empirical comparison with the linear and the continuous-response models | Curves of single continuous items in real data |
 | [Yalcin & Amemiya (2001)](#yalcin--amemiya-2001) | Nonlinear factor analysis as a statistical method | Curved continuous items |
+| [Hessen & Dolan (2009)](#hessen--dolan-2009) | Heteroscedastic one-factor models and marginal maximum likelihood estimation | Residual variance that changes with the factor, the other misfit of a continuous item |
 | [Sinharay & Haberman (2014)](#sinharay--haberman-2014) | How often is the misfit of item response theory models practically significant | Consequences of misfit |
 | [Fährmann et al. (2022)](#fährmann-et-al-2022) | Practical significance of item misfit and its manifestations in constructs assessed in large-scale studies | Consequences of misfit; short questionnaires |
 | [Sinharay & Monroe (2025)](#sinharay--monroe-2025) | Assessment of fit of item response theory models: A critical review of the status quo and some future directions | The newest review of the field |
@@ -1825,6 +1866,30 @@ The form of a breakdown is described in [README.md](README.md). The works stand 
   - (inference) Linear loadings of continuous items stay unbiased, but that does not show that an item test which uses the factor distribution keeps its level.
 - **Checked:** 2027-01-01, the rows of Table 2 that are quoted.
 
+#### Woods & Thissen (2006)
+
+- **Title:** Item response theory with estimation of the latent population distribution using spline-based densities.
+- **What we need:** the distributions, and what a wrongly assumed normal factor does to a 2PL.
+  - Distributions (p. 288), each a mixture of two normals, printed with mean 0 and SD 1. Skewed: μ = −0.253, 2.192; σ = 0.609, 1.045; proportions .897, .103; printed skew 1.57, kurtosis 6.52 (3 = normal). Platykurtic: μ = −0.695, 0.695; σ = 0.718, 0.720; proportions .5, .5; skew 0, kurtosis 2.53.
+  - Own calculation with σ as SD: skewed mean −0.0012, SD 0.9987, skew 1.567, kurtosis 6.531; platykurtic SD 1.0000, skew 0.003, kurtosis 2.533. σ as variance does not reproduce the moments. Rescaling of the draws is not described.
+  - Density (Eqs. 5–8, p. 285): g ∝ exp(∫ B-spline); equally spaced breaks 2–6, order (degree + 1) up to 6; coefficients m = degree + 1 + breaks − 2. Order 2 with 2 breaks is the normal curve. A diffuse normal prior centred on the normal curve, SD 75 to 500, keeps estimation from failing (pp. 286–287). Mean 0 and SD 1 by standardizing the expected counts in each E step (p. 287).
+  - Choice among curves: likelihood ratio test against the normal curve, or BIC (p. 288). "RMSE-best" and "KS-best" use the true density.
+  - Test of the shape: normality rejected by LR / BIC in 9.5% / 1.2% (normal), 56.7% / 12.5% (platykurtic), 100% / 100% (skewed) of replications; nominal .05 (Table 1, p. 290). n = 1,000, 25 items.
+  - Normal model, skewed factor (Table 2, p. 293): bias of a −.24, −.19, −.14 for large, medium, small a (LR-best .02, .01, .00); bias of b −.32 for b ≤ −1, .05 central, .02 for b ≥ 1 (LR-best −.00, .00, .03). RMSE for b ≤ −1: .38 against .15. BIC-best is worse than normal for a (bias .27, .21, .16).
+  - EAP scores, skewed (Table 3, p. 294), normal against LR-best: bias −.39 against −.09 (θ ≥ 1), .05 against −.01 (central), −.01 against .23 (θ ≤ −1); RMSE .72/.60, .33/.27, .36/.39.
+  - Platykurtic: item estimates virtually the same from all models (p. 291); bias of the normal model for a .02–.05, for b .00 (Table 2).
+  - Wrong curve or wrong distribution: a normal density with non-logistic curves and a non-normal density with logistic curves can fit equally well; which to estimate depends on purpose (p. 281, stated without proof).
+- **Design:** 10 or 25 binary items, n = 500 or 1,000, three shapes, 1,000 replications; a ~ N(1.7, SD .3), b ~ N(0, 1) cut at ±2, drawn anew each time (pp. 288–289); only n = 1,000, k = 25 printed, others called similar. Thresholds are the b of the 2PL; no graded items.
+- **Limits:**
+  - No minimum number of items or persons; recovery tends to improve with both (p. 291). No standard errors; one dimension only (p. 298); choosing a curve is hard (pp. 297–298). Thresholds of graded items not studied (p. 297).
+  - LR-selected curves reject a true normal density too often (9.5%).
+  - Example (13 items, n = 5,913; pp. 294–295): the LR-best curve has skew −0.63, the BIC-best 1.04.
+  - Errors: Table 3 gives n = 1,036,000 for RC_LR, above the 1,000 × 1,000 scores; the left numbers of Figure 3 are twice the differences of log likelihoods that the caption names.
+- **For lavDiag:**
+  - (inference) The skewed mixture can be used as printed in our simulation (skew about 1.57, stronger than our skewness 1).
+  - (inference) Skew biases slopes and low thresholds under ML with a normal factor, so curves can look wrong in all items although the curves are logistic. This says nothing about the level of an item test.
+- **Checked:** 2027-01-01, Tables 1 to 3, the constants of the mixtures (p. 288, moments recomputed) and the text of pp. 285–298.
+
 ### Several items with misfit
 
 #### Orlando & Thissen (2003)
@@ -2070,6 +2135,30 @@ The form of a breakdown is described in [README.md](README.md). The works stand 
   - (inference) A plot of the item against a prediction from the other items is a check of `item_fit_plot()` that does not use the item's own score.
 - **Checked:** 2027-01-01, the text of pp. 309–313.
 
+#### Ferrando (2004)
+
+- **Title:** Kernel-smoothing estimation of item characteristic functions for continuous personality items: An empirical comparison with the linear and the continuous-response models.
+- **What we need:** curves of single continuous items without a parametric form, against the linear model. Real data only.
+  - Curve: Nadaraya–Watson regression of the response (rescaled to 0–1) on the factor (Eq. 1, p. 98), with the error-in-variables kernel of Fan and Truong (1993) (Eqs. 4–5, p. 98). Normal kernel and normal error give a normal kernel with variance c² = 1 − σ²ε/h² (Eq. 9, p. 100), so h must exceed σε.
+  - Factor: the ML estimate from 49 separate binary items (2PL, item parameters taken as known; pp. 99, 103). Error variance: its average over −2 to +2, σ²ε = .116 (p. 103). The information must be about constant, so that the error is independent of the factor (p. 99).
+  - Bandwidth: chosen by eye, the smallest that gives smooth curves; h = .45 after trials from .35 (pp. 100, 104). No automatic choice is known to the author for this case (p. 100).
+  - Linear model: regression on the same estimate, slope times (1 + σ²ε) (Eqs. 11–12, p. 101). Continuous-response model: the same on the logit of the response (Eqs. 13–18, pp. 101–102).
+  - Comparison: by eye, with pointwise 90% intervals around the kernel curve (Härdle, 1990; pp. 102, 104), and RISE, the root of the squared difference weighted by the density of the factor (Eq. 19, p. 102). No test, no simultaneous band, no stated limit for "fits".
+  - RISE (Table 2, p. 106): linear .029 to .078 (mean .050), continuous-response .020 to .051 (mean .035, smaller for all 10 items). Five items (2, 5, 6, 8, 10) exceed .05 against the linear curve; for the other five the line lies within the band almost everywhere (p. 106).
+  - Form: all curves are seen as sigmoid, and items 1, 2, 5 and 8 as better described by a sigmoid; 3, 4, 6, 7, 9 and 10 by a line (p. 106). Item 6 flattens above 0.5; items 8 and 9 have humps that the author does not interpret (p. 106). The largest pointwise deviation is not printed.
+  - Ends: intervals are wider there because there are fewer persons; precise enough from −2 to +2 (p. 104). Lines of items 2, 5 and 8 fall below 0 at θ = −2 (own calculation from Table 1, p. 104: −.10, −.16, −.08).
+  - Skewed item distributions: not reported or discussed. Short tests: only that h, and so the smoothing, depends on the number of items that estimate the factor (p. 100).
+- **Design:** 456 students who also answered the 49 binary items (these: N = 1,162); 10 Neuroticism items selected from the 49, answered on a 110 mm line (pp. 102–103). Reliability not reported. Slopes of the line .09 to .19 (Table 1, p. 104).
+- **Limits:**
+  - One data set, true curves unknown, no simulation. The author calls the results specific to the data (p. 108).
+  - The 10 continuous items are among the 49 that give the score (p. 102), yet errors and continuous responses are assumed independent (p. 99). The overlap is not discussed.
+  - Text against text (p. 106): items 6 and 10 are "well described" by a line although their RISE is above .05; item 1 (.040) is counted as sigmoid.
+  - How responses of exactly 0 or 1 enter the logit is not said.
+- **For lavDiag:**
+  - (inference) Not usable as a test as it stands. It would need a reference for RISE or for a largest deviation from data simulated from the fitted linear model and fitted again, an automatic bandwidth, and a replacement for the external score (own scores carry an error that depends on the item).
+  - (inference) RISE of .03 to .08 on a 0–1 scale gives an idea of what a mild bend at floor or ceiling looks like in personality items; it is no limit.
+- **Checked:** 2027-01-01, every number of Table 2 and the text of pp. 96–108.
+
 #### Molenaar, Dolan & Verhelst (2010)
 
 - **Title:** Testing and modelling non-normality within the one-factor model.
@@ -2121,6 +2210,30 @@ The form of a breakdown is described in [README.md](README.md). The works stand 
 - **For lavDiag:**
   - (inference) Nothing here gives a statistic for one item. It supports curved items as an alternative model and plots as the first check.
 - **Checked:** 2027-01-01, the statements on tests and on the simulation (pp. 277–289).
+
+#### Hessen & Dolan (2009)
+
+- **Title:** Heteroscedastic one-factor models and marginal maximum likelihood estimation.
+- **What we need:** a likelihood ratio test of constant residual variance for continuous items, one factor.
+  - Model: y_i given η is normal with mean ν_i + λ_i η and variance exp(β_i0 + β_i1 η + … + β_ir η^r) (Eqs. 1–3, pp. 59–60); local independence; r = 1 is the "minimal" model (Eq. 8, p. 61). Marginal ML with a standard normal factor (Eq. 10, p. 61), Gauss–Hermite quadrature, own programs or Mx (pp. 59, 62).
+  - Test: H0, all β except β_i0 are zero in all items; H1, at least one is not (Eqs. 19–21, p. 63). df = p·r, here p = 5, 10, 15.
+  - One item: not part of the method that was simulated. The discussion proposes to free one variable at a time, 1 df each, with a correction for multiple tests, and expects more power than from the omnibus test (p. 70). No results for it. Any nested pair of variance functions can be tested (p. 70).
+  - Factor: normality is assumed in every version shown (pp. 61, 63). A skewed factor and curved item regressions are neither simulated nor discussed.
+  - Level (Table 2, p. 66): .045 to .061 in 9 conditions with the omnibus test.
+  - Power, one heteroscedastic item (Table 2, p. 66), β11 = .1 / .2 / .3 / .4: .087–.128, .218–.443, .424–.837, .768–.983.
+  - Power, all items (Table 3, p. 67), β = .1 / .2: .392–.984 and .948–1.000.
+  - The usual chi-square of the linear model rejects .040–.080 with one such item (p. 66) and .057–.124 and .075–.361 with all (Table 3).
+- **Design:** 5, 10, 15 items (five parameter sets, repeated); loadings 0.65 to 1.35, β_i0 −0.3 to 0.3 (Table 1, p. 64); true item reliabilities .363 to .574 under H0, mean .484 (p. 64). N = 300, 400, 500; factor N(0, 1); β11 = 0 to .4 in item 1 (study 1), .1 or .2 in all items (study 2); 1,000 replications; 40 nodes (p. 65). β = .4 means a variance ratio of 4.95 between η = +2 and −2 (own calculation). Example: 4 subtests, X² = 6.91, df = 4, p = .141 (p. 69).
+- **Limits:**
+  - Data are generated from the alternative model itself, with a normal factor. No check of which items a one-item test would flag.
+  - Text against Table 2 (p. 66): power is said to be at least .50 for β = .3 and at least .80 for β = .4 in all conditions; it is .424 (5 items, N = 300) for .3 and .799 and .768 (10 and 15 items, N = 300) for .4.
+  - Text against Table 3 (p. 67): the usual chi-square is said to exceed .20 only with 15 items and β = .2; it is .208 with 10 items and N = 400.
+  - Power falls with N in places: .616 to .517 (5 items, β = .1, N = 400 to 500; Table 3), which the authors note but do not explain.
+  - Example (p. 68): 170 pairs of twins, one person per pair, but a final sample of 85.
+- **For lavDiag:**
+  - (inference) This tests the spread around the line, not the line. It is no item-fit test of the regression, but it shows what the usual chi-square misses.
+  - (inference) A 1-df version per item would need numerical ML outside lavaan and would not serve WLSMV or ordinal items. With a skewed factor or a curved item its level is unknown; see Molenaar et al. (2010).
+- **Checked:** 2027-01-01, every number of Tables 2 and 3 and the text of pp. 58–70.
 
 ### Size of the misfit and its consequences
 

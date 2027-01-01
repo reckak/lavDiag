@@ -88,17 +88,18 @@ section; the quick lookup below names it under every topic.
 | Power-informed misspecification detection (MI + EPC) & local item dependence (LID: $X^2$, $G^2$, $Q_3$) | Saris, Satorra & van der Veld (2009, `modification_indices()`, `modification_plot()`), Chen & Thissen (1997), Yen (1984), Liu & Maydeu-Olivares (2013, 2014), Maydeu-Olivares & Liu (2015), Maydeu-Olivares & Joe (2006, M2 of item pairs, also with limited-information estimates), Falk & Monroe (2018, score tests of cross-loadings if other items are misspecified) |
 | Null reference for the largest or ordered residual correlations: `resid_reference()`, `hopper_plot()` | Christensen et al. (2017), Guo & Tang (2021), Chen et al. (2013), Hills (1969), Debelak & Koller (2020), Byukusenge (2022, Sec. 3.5), Byukusenge et al. (2022), Ludlow (1986), Levy et al. (2009, per pair, Bayesian), Spector et al. (2024, estimated residuals are dependent) |
 | Practical size of local misfit (.10 and .15 reference values, limits of fixed cut-offs): `hopper_plot(cutoff = )`, `resid_cor()` | Shi et al. (2018), Kline (2024), McNeish (2025), McNeish & Wolf (2023), Nason & DeMars (2025), Meyer (2025) |
-| Simulated reference without refitting, cumulative and generalized residuals: `resid_reference()`, `item_plot()` | Sánchez et al. (2009), Lin et al. (2002), Holst (2015), Haberman & Sinharay (2013), Sung et al. (2025), Stute et al. (1998, wild bootstrap of a residual process), Kojadinovic & Yan (2012, multiplier bootstrap against refitting) |
+| Simulated reference without refitting, cumulative and generalized residuals: `resid_reference()`, `item_plot()` | Sánchez et al. (2009), Lin et al. (2002), Holst (2015), Haberman & Sinharay (2013), Sung et al. (2025), Stute et al. (1998, wild bootstrap of a residual process), Kojadinovic & Yan (2012, multiplier bootstrap against refitting), Robins et al. (2000, why fixed parameters reject too rarely, and two corrections) |
 | Fit of single items: overview | Sinharay & Monroe (2025) |
 | Fit of single items: chi-square statistics on estimated scores, statistics from posterior expectations or plausible values, RMSD, smoothed curves, Wald tests, their references and power: `item_fit()` | Yen (1981, Q1), Stone & Hansen (2000), Stone (2000, 2003), Stone & Zhang (2003), LaHuis et al. (2011, ordinal items), Chon et al. (2010, binary and ordinal items), Chalmers & Ng (2017, plausible values), Köhler et al. (2020, RMSD; 2021), Robitzsch (2022, RMSD), Kim et al. (2026, RMSD), Buchholz & Hartig (2019, RMSD of 5 ordinal items), Liang et al. (2014), Kondratek (2022), Liao et al. (2025), Haberman et al. (2013), Sueiro & Abad (2009, ordinal items; 2011, against kernel smoothing), Wells & Bolt (2008, kernel smoothing), von Davier & Bezirhan (2023, RMSD of outlying items) |
 | Fit of single items: score (LM) tests, smooth tests, information matrix test, S-X², posterior predictive checks: `item_fit()` | Glas (1999), Glas & Suárez Falcón (2003), Louis (1982), Rayner et al. (2009, smooth tests), Ranger & Kuhn (2012, few degrees of freedom, 5 items), Ranger & Much (2020, Hausman test), Orlando & Thissen (2000, 2003), Han et al. (2023), Kang & Chen (2008, 2011, ordinal items), Ranger & Brauer (2022, ordinal items), Sinharay (2006, posterior predictive) |
 | Fit of single items: items that fit flagged next to items with misfit, stepwise removal, several factors, missing data: `item_fit()` | Several items: Glas & Suárez Falcón (2003), Ranger & Kuhn (2012), Köhler et al. (2020), Sinharay (2006), Su et al. (2021), Orlando & Thissen (2003, does the worst item come first?), Johansson (2025, Rasch models). Several factors: Zhang & Stone (2008), Li & Rupp (2011, bifactor), Zhang et al. (2018, second-order factor), Su et al. (2021, ordinal items). Missing data: Zhang & Wang (2022), Lee & Jung (2026), Kondratek (2022) |
 | Statistics without bins: processes of cumulated residuals, kernel tests of predicted category probabilities: ideas for `item_fit()` | Stute et al. (1998), Lin et al. (2002), Holst (2015), Widmann et al. (2019) |
-| Non-normal factor: what it does to tests of single items, tests of its distribution, skewed factor against curved items: `item_fit()` | Stone (2003), Liang et al. (2014), Monroe (2021), Li & Cai (2018), Smits et al. (2016), Molenaar et al. (2010), Kang & Chen (2011, uniform factor). Models that estimate the distribution: Smits et al. (2020), Wall et al. (2012) |
+| Non-normal factor: what it does to tests of single items, tests of its distribution, skewed factor against curved items: `item_fit()` | Stone (2003), Liang et al. (2014), Monroe (2021), Li & Cai (2018), Smits et al. (2016), Molenaar et al. (2010), Kang & Chen (2011, uniform factor). Models that estimate the distribution: Woods & Thissen (2006, also a skewed factor for simulations), Smits et al. (2020), Wall et al. (2012) |
 | Practical significance of misfit | Sinharay & Haberman (2014), Fährmann et al. (2022), Sinharay & Monroe (2025) |
-| Curved relations: what a linear model and its global test do not show, how a curve can be told from a skewed factor: `item_fit()`, `item_plot()` | Bauer (2005, items), Yalcin & Amemiya (2001, nonlinear factor analysis), Pek et al. (2009, latent variables), Molenaar et al. (2010), Smits et al. (2016) |
+| Curved relations: what a linear model and its global test do not show, how a curve can be told from a skewed factor: `item_fit()`, `item_plot()` | Bauer (2005, items), Ferrando (2004, smoothed curves of continuous items), Yalcin & Amemiya (2001, nonlinear factor analysis), Pek et al. (2009, latent variables), Molenaar et al. (2010), Smits et al. (2016) |
+| Residual variance of a continuous item that changes with the factor | Hessen & Dolan (2009), Molenaar et al. (2010) |
 | Rank-by-rank simulated reference for ordered statistics (parallel analysis): `resid_reference()`, `hopper_plot()` | Horn (1965), Buja & Eyuboglu (1992) |
-| Person-level residuals of observed variables and latent disturbances: `augment()` | Bollen & Arminger (1991), Sánchez et al. (2009), Ferrando (2010, item residuals of one person) |
+| Person-level residuals of observed variables and latent disturbances: `augment()` | Bollen & Arminger (1991), Sánchez et al. (2009), Ferrando (2010, item residuals of one person), Liu & Zhang (2018, ordinal outcomes) |
 | Person fit, residual-based Mahalanobis distance (definition, chi-square reference, one or several factors, ordinal items as in `lavPredict(mdist = TRUE)`): planned person-fit function | Yuan & Hayashi (2010), Yuan & Zhong (2008), Mansolf & Reise (2018), Block et al. (2025, with lavaan), Yuan, Fung & Reise (2004), Ferrando (2007, 2009, 2010), Ferrando et al. (2016), Schuster & Lübbe (2020), Yuan & Zhang (2012, R package `semdiag`) |
 | Outliers, good and bad leverage cases, masking, robust estimation, distance plots | Yuan & Zhong (2008), Yuan & Hayashi (2010), Rousseeuw & van Zomeren (1990), Yuan & Bentler (2000), Reise et al. (2016) |
 | Person fit, standardized log-likelihood $l_z$ and its corrections for estimated scores and short tests | Snijders (2001), Magis et al. (2012, tutorial), Sinharay (2016a, 2018), Gorney (2024), Gorney, Sinharay & Eckerly (2024), Reise & Widaman (1999), Sinharay (2016c, `lzstarMix`) |
@@ -116,7 +117,7 @@ section; the quick lookup below names it under every topic.
 | Maximum-type tests, multiplier bootstrap, multiplicity control: `resid_reference()`, `hopper_plot()` | Guo & Tang (2021), Maydeu-Olivares & Liu (2015, pairwise z with Bonferroni/BH), Hothorn et al. (2008), Chernozhukov et al. (2013), Fan et al. (2018), Heiny et al. (2021), Leung & Drton (2018), Smith & Cribbie (2013) |
 | Visual LVM diagnostics (`hopper_plot()` origin, trail plots, disturbance-dependence, measurement & crosshair plots): `hopper_plot()`, `modification_plot()`, `item_plot()`, `plausible_values()` | Fife et al. (2023, `flexplavaan`), Buja et al. (2009, inference from plots) |
 | Simultaneous Q–Q confidence bands, global envelope tests (`rank`, `erl`, `cont`, `area`, `qdir`, `st`), combined & composite-hypothesis envelopes: `resid_qq()`, `item_plot()` | Myllymäki & Mrkvička (2024, `GET`), Myllymäki et al. (2017), Aldor-Noiman et al. (2013), Warton (2023), Weine et al. (2023, `qqconf`), Buja & Rolke (n.d.), Atkinson (1981, min-max envelope), Moral et al. (2017, pointwise, `hnp`) |
-| Bootstrap hypothesis testing guidelines ($H_0$-consistent resampling, pivotal/Studentized statistics) | Hall & Wilson (1991) |
+| Bootstrap hypothesis testing guidelines ($H_0$-consistent resampling, pivotal/Studentized statistics), p-values with estimated parameters | Hall & Wilson (1991), Robins et al. (2000) |
 | Number of simulated datasets when several items are tested, decisions that depend on the seed: `item_fit()`, `person_fit()` | Gandy & Hahn (2016) |
 
 ---
@@ -1053,6 +1054,24 @@ Folder: `sources/case_and_generalized_residuals/`
   - Limits: asymptotic normality needs few parameters relative to N and a condition on d(x) (p. 1437); no simulation study of Type I error or power was seen in this article.
 - **Key sections / equations / pages:** Sec. 2, Theorems 1–3 (pp. 1436–1437); Sec. 3.3 (pp. 1439–1440; Eqs. 44–51); Sec. 3.4 (Eqs. 52–55, p. 1440); Sec. 4 (pp. 1440–1442); Sec. 5 (p. 1442); proofs (pp. 1442–1443).
 
+### [x] Liu & Zhang (2018) — Surrogate residuals for ordinal outcomes
+- **File:** `sources/case_and_generalized_residuals/liu_2018_surrogate_residuals_ordinal.pdf`
+- **Citation:** Liu, D., & Zhang, H. (2018). Residuals and diagnostics for ordinal regression models: A surrogate approach. *Journal of the American Statistical Association*, 113(522), 845–854. https://doi.org/10.1080/01621459.2017.1292915
+- **Type & length:** Methodological article with examples and a data analysis, no simulation study; 11 PDF pages (JSTOR cover, then pp. 845–854). Most figures, the proofs and the details of testing are in a supplement that is not in the PDF.
+- **Used in:** nothing yet; an idea for residual plots of ordinal items (`augment()`, `item_plot()`).
+- **What to find here:**
+  - Model: cumulative link regression on observed predictors, e.g. ordered probit, with a latent response Z cut by thresholds (Eq. 3, p. 848).
+  - Surrogate S: a random draw from the distribution of Z between the two thresholds of the observed category. Residual R = S minus its expected value under the model (Eq. 4, p. 848).
+  - If the model is right, R does not depend on the predictors and follows the distribution of the error, N(0, 1) for probit (Theorems 2–3, pp. 848–849). With consistent estimates this holds in large samples (Remark 2, p. 849).
+  - Against the residual of Li and Shepherd, Pr(Y < y) − Pr(Y > y): that one has mean 0, but is discrete and changes its spread and distribution with the predictors, so its plots show patterns even if the model is right (Fig. 1, p. 846; p. 850). It is the mean of R over the draws, up to a transformation (Proposition 2, p. 850).
+  - What plots of R show, each in one simulated dataset: a missing quadratic term, a wrong link, a variance that changes with the predictor, effects that differ between the thresholds, an omitted group (Examples 2–6, pp. 849–851).
+  - The draw adds noise. In large samples it is called negligible; otherwise several draws are compared with the reference distribution (Sec. 5, p. 851).
+  - For any discrete model: a uniform draw between F(y − 1) and F(y) gives residuals that are uniform if the model is right (Theorem 4, p. 852).
+  - The authors prefer residual plots to a test, which gives only a p-value (pp. 847, 853). No level or power is reported.
+  - Warning: the estimates can absorb a wrong link, so that the plots look right (pp. 853–854).
+  - A latent predictor is not treated. With a factor score in its place the results do not hold as they stand (inference).
+- **Key sections / equations / pages:** idea (Sec. 2, pp. 847–848); definition and properties (Secs. 3.1–3.2, Eqs. 3–7, pp. 848–849); comparison (Sec. 3.4, pp. 849–850); examples (Secs. 3.3 and 4, pp. 849–851); several draws (Sec. 5, p. 851); general models (Sec. 7, pp. 852–853).
+
 ### [x] Sung, Han & Liu (2025) — Generalized residuals for common factor model fit
 - **File:** `sources/case_and_generalized_residuals/sung_2025_generalized_residuals_factor_models.pdf`
 - **Citation:** Sung, Y., Han, Y., & Liu, Y. (2025). A new fit assessment framework for common factor models using generalized residuals. *Psychometrika*, 90(4), 1419–1444. https://doi.org/10.1017/psy.2025.10037. *PDF is the published open-access version (CC BY); it prints "Psychometrika (2025), 90, 1419–1444".*
@@ -1086,7 +1105,7 @@ Folder: `sources/case_and_generalized_residuals/`
 Folder: `sources/item_fit/`
 
 What the works say together is in `dev/research_notes/item_fit.md`; our own comparison of statistics is in `dev/simulations/item-fit-statistics/`.
-The first line of every entry grades the work for `item_fit()`: 31 works are core, 21 context and 8 not relevant (meaning of the
+The first line of every entry grades the work for `item_fit()`: 31 works are core, 24 context and 8 not relevant (meaning of the
 grades: `dev/research_notes/README.md`). The works that are not relevant stand apart at the end of the section.
 
 In this order: chi-square statistics on estimated scores, statistics from posterior expectations and plausible values, the RMSD
@@ -1454,6 +1473,14 @@ reviews.
 - **Used in:** `item_fit()`: a factor model whose factor is a mixture of normal distributions, a candidate for a reference with an estimated distribution.
 - **Breakdown:** [item_fit.md](research_notes/item_fit.md#wall-guo--amemiya-2012)
 
+### [x] Woods & Thissen (2006) — Latent distribution estimated with splines
+- **Relevance:** context: a skewed factor for simulations, and what the assumption of a normal one does to binary items.
+- **File:** `sources/item_fit/woods_2006_spline_based_latent_densities.pdf`
+- **Citation:** Woods, C. M., & Thissen, D. (2006). Item response theory with estimation of the latent population distribution using spline-based densities. *Psychometrika*, 71(2), 281–301. https://doi.org/10.1007/s11336-004-1175-8
+- **Type & length:** Methodological article with a simulation study and a data example; 22 PDF pages (pp. 281–301 and a notice page).
+- **Used in:** `item_fit()`: the constants of the skewed factor that Monroe (2021) uses, for our own simulations.
+- **Breakdown:** [item_fit.md](research_notes/item_fit.md#woods--thissen-2006)
+
 ### [x] Molenaar, Dolan & Verhelst (2010) — Non-normality within the one-factor model
 - **Relevance:** context: skewed factor against curved items.
 - **File:** `sources/item_fit/molenaar_2010_non_normality_one_factor_model.pdf`
@@ -1478,6 +1505,14 @@ reviews.
 - **Used in:** `item_fit()`, `item_plot()`: one curved continuous item is invisible to the linear model within a group, and looks like an item that is not invariant between groups with different factor means.
 - **Breakdown:** [item_fit.md](research_notes/item_fit.md#bauer-2005)
 
+### [x] Ferrando (2004) — Smoothed curves of continuous items
+- **Relevance:** context: curves of single continuous items in real data.
+- **File:** `sources/item_fit/ferrando_2004_kernel_smoothing_continuous_items.pdf`
+- **Citation:** Ferrando, P. J. (2004). Kernel-smoothing estimation of item characteristic functions for continuous personality items: An empirical comparison with the linear and the continuous-response models. *Applied Psychological Measurement*, 28(2), 95–109. https://doi.org/10.1177/0146621603260916
+- **Type & length:** Methodological article with one real dataset; 15 PDF pages (pp. 95–109).
+- **Used in:** `item_fit()`, `item_plot()`: how often and in which form continuous items leave their line.
+- **Breakdown:** [item_fit.md](research_notes/item_fit.md#ferrando-2004)
+
 ### [x] Yalcin & Amemiya (2001) — Nonlinear factor analysis
 - **Relevance:** context: curved continuous items.
 - **File:** `sources/item_fit/yalcin_2001_nonlinear_factor_analysis.pdf`
@@ -1485,6 +1520,14 @@ reviews.
 - **Type & length:** Methodological article with a simulation study and an example; 21 PDF pages (JSTOR cover, then pp. 275–294).
 - **Used in:** `item_fit()`: models and tests of fit for continuous items with curved relations to the factor.
 - **Breakdown:** [item_fit.md](research_notes/item_fit.md#yalcin--amemiya-2001)
+
+### [x] Hessen & Dolan (2009) — Residual variance that depends on the factor
+- **Relevance:** context: the other way in which a continuous item can misfit.
+- **File:** `sources/item_fit/hessen_2009_heteroscedastic_one_factor_models.pdf`
+- **Citation:** Hessen, D. J., & Dolan, C. V. (2009). Heteroscedastic one-factor models and marginal maximum likelihood estimation. *British Journal of Mathematical and Statistical Psychology*, 62(1), 57–77. https://doi.org/10.1348/000711007X248884
+- **Type & length:** Methodological article with two simulation studies and a data example; 21 PDF pages (pp. 57–77).
+- **Used in:** nothing yet; `item_fit()` compares means and does not look at the residual variance.
+- **Breakdown:** [item_fit.md](research_notes/item_fit.md#hessen--dolan-2009)
 
 ### [x] Sinharay & Haberman (2014) — Practical significance of misfit
 - **Relevance:** context: consequences of misfit.
@@ -1786,6 +1829,24 @@ Folder: `sources/simulated_reference_max_tests/`
   - Replication type must be chosen: same θ, new θ from the prior, or new θ from fixed hyperparameters (Fig. 1a–c, p. 739; pp. 754–755).
   - Limits: no simulation of Type I error; the paper calls the frequentist properties generally reasonable and refers to Meng (1994) (p. 754); nothing on person fit.
 - **Key sections / equations / pages:** Eqs. 2–5, pp. 737–738; Eqs. 6–7, p. 740; $D_{min}$, $D_{avg}$, p. 741; Eqs. 8–9, p. 742; linear-model result, p. 743; §4, pp. 754–758.
+
+### [x] Robins, van der Vaart & Ventura (2000) — P-values of a model with estimated parameters
+- **File:** `sources/simulated_reference_max_tests/robins_2000_p_values_composite_null_models.pdf`
+- **Citation:** Robins, J. M., van der Vaart, A., & Ventura, V. (2000). Asymptotic distribution of P values in composite null models. *Journal of the American Statistical Association*, 95(452), 1143–1156. https://doi.org/10.1080/01621459.2000.10474310 (the PDF, a JSTOR copy, prints only the stable URL)
+- **Type & length:** Theoretical article with three worked examples, no simulation; 15 PDF pages (JSTOR cover, then pp. 1143–1156). The discussion that follows it in the journal is not in the PDF.
+- **Used in:** `item_fit()`: why the model is fitted again to every simulated dataset, and two ways that could save this. The question is the same for every test with a simulated reference.
+- **What to find here:**
+  - Setting: a statistic t(X) that is normally distributed in large samples, with mean ν(θ) and variance σ²(θ)/n (Eq. 3a, p. 1146). The p-value is the probability of a larger t under a reference density (Eq. 1, p. 1143). "Conservative" means that it rejects too rarely (p. 1144).
+  - Seven reference densities (Table 1, p. 1144), among them: plug-in (data simulated at the estimate, the parametric bootstrap), posterior predictive (parameters drawn from the posterior), discrepancy (statistic t(X, θ) that depends on the drawn parameters), conditional predictive and partial posterior predictive (the information in t is not used twice).
+  - Main result (Theorem 1, p. 1146): let Ω = ν̇′ i⁻¹ ν̇, with ν̇ the derivative of the mean and i the information (Eq. 4). Then τ² = (σ² − Ω)/σ² for the plug-in and (σ² − Ω)/(σ² + Ω) for the posterior predictive p-value, and 1 for the conditional and partial posterior predictive one. The true level is 1 − Φ(z/τ) (Corollary 1, p. 1147).
+  - So the p-value is right in large samples if the mean of t does not depend on θ. Otherwise plug-in and posterior predictive p-values reject too rarely, the latter more (Remark 2, p. 1146, where the print has the symbol of the partial posterior predictive one by mistake). The reason: the same data serve to estimate θ and to judge the fit (p. 1145).
+  - Discrepancies share the limit of the posterior predictive p-value, even if their mean is 0 for every θ (Theorem 2, p. 1147; p. 1145).
+  - Size of the effect: shown in figures only (Figs. 1–4, pp. 1147–1149). Example A, correlation .5 of the tested with a fitted predictor: level .029 for the plug-in and .017 for the posterior predictive p-value instead of .05 (own calculation from Corollary 1). The power of such a test can fall below its nominal level (pp. 1145, 1147).
+  - First correction: take t(X) − ν(θ̂) with θ̂ estimated again in every simulated dataset. One Newton step from the original estimate is enough; for the posterior a normal approximation (p. 1150).
+  - Second correction, without new estimates: a normal reference for the standardized statistic, or the discrepancy minus its projection on the score of θ, t(X, θ) − ν̇′ i⁻¹ S(θ)/n. If t is the score of an added parameter, this is the efficient score test (Eq. 8, p. 1150).
+  - Third correction: adjust the p-value itself, by a double bootstrap or by 1 − Φ(z/τ), where z is the normal quantile that belongs to the p-value (Sec. 4.2, pp. 1150–1151).
+  - Conditions: independent observations, a fixed number of parameters, a smooth mean, estimates whose error shrinks with 1/√n (Eqs. 12–14, p. 1151). Only large samples; the extension to chi-square and folded normal limits is called immediate (p. 1145), small samples are left open (p. 1151).
+- **Key sections / equations / pages:** candidates (Table 1, p. 1144); centring (Sec. 1.4, p. 1145); Theorem 1 and remarks (p. 1146); Corollary 1 and Theorem 2 (p. 1147); examples (pp. 1147–1150); corrections (Sec. 4, pp. 1150–1151); Theorem 3 and proofs (pp. 1151–1156).
 
 ### [x] Horn (1965) — Parallel analysis for the number of factors
 - **File:** `sources/simulated_reference_max_tests/horn_1965_number_of_factors.pdf`
@@ -2865,7 +2926,6 @@ reasons rest on titles, abstracts and the citing works. References checked with 
 
 *Distribution of the factor:*
 
-- **Woods, C. M., & Thissen, D. (2006).** Item response theory with estimation of the latent population distribution using spline-based densities. *Psychometrika, 71*(2), 281–301. https://doi.org/10.1007/s11336-004-1175-8. *(Defines the skewed factor of Monroe, 2021, which our next simulation could use.)*
 - **Guastadisegni, L., Cagnone, S., Moustaki, I., & Vasdekis, V. (2025).** The generalized Hausman test for detecting non-normality in the latent variable distribution of the two-parameter IRT model. *British Journal of Mathematical and Statistical Psychology, 78*(3), 734–756. https://doi.org/10.1111/bmsp.12379. Free. *(A test of the factor that its authors find better than the earlier ones; a check next to `item_fit()`.)*
 - **Zwinderman, A. H., & van den Wollenberg, A. L. (1990).** Robustness of marginal maximum likelihood estimation in the Rasch model. *Applied Psychological Measurement, 14*(1), 73–81. https://doi.org/10.1177/014662169001400107. Free. *(A skewed factor hardly harms the estimates but strongly harms tests of fit; cited for this by Sinharay & Monroe, 2025.)*
 - **Foldnes, N., & Grønneberg, S. (2020).** Pernicious polychorics: The impact and detection of underlying non-normality. *Structural Equation Modeling, 27*(4), 525–543. https://doi.org/10.1080/10705511.2019.1673168. Free. *(Bootstrap test of the normality that polychoric correlations assume, which WLSMV needs.)*
@@ -2875,12 +2935,11 @@ reasons rest on titles, abstracts and the citing works. References checked with 
 
 *Statistics and references:*
 
-- **Lee, T., Cai, L., & Kuhfeld, M. (2016).** A poor person's posterior predictive checking of structural equation models. *Structural Equation Modeling, 23*(2), 206–220. https://doi.org/10.1080/10705511.2015.1014041. *(Simulated reference for structural equation models that takes the uncertainty of the estimates from their covariance matrix, without a second fit; see Robins et al., 2000, for why it is too strict as it stands.)*
+- **Bayarri, M. J., & Berger, J. O. (2000).** P values for composite null models. *Journal of the American Statistical Association, 95*(452), 1127–1142. https://doi.org/10.1080/01621459.2000.10474309. *(The conditional and partial posterior predictive p-values that Robins et al., 2000, find right in large samples, with examples in small ones. Only needed if the shortcuts for the reference of `item_fit()` fail.)*
+- **Lee, T., Cai, L., & Kuhfeld, M. (2016).** A poor person's posterior predictive checking of structural equation models. *Structural Equation Modeling, 23*(2), 206–220. https://doi.org/10.1080/10705511.2015.1014041. *(Simulated reference for structural equation models that takes the uncertainty of the estimates from their covariance matrix, without a second fit. By Robins et al., 2000, such a test rejects too rarely, so low priority.)*
 - **Kuhfeld, M. (2019).** A posterior predictive model checking method assuming posterior normality for item response theory. *Applied Psychological Measurement, 43*(2), 125–142. https://doi.org/10.1177/0146621618779985. Free. *(The same for item response models, studied for local dependence; Kim et al., 2026, use it for the `RMSD`.)*
-- **Robins, J. M., van der Vaart, A., & Ventura, V. (2000).** Asymptotic distribution of p values in composite null models. *Journal of the American Statistical Association, 95*(452), 1143–1172 (with discussion). https://doi.org/10.2307/2669750. *(Shows that p-values without a second fit are too strict and how they can be corrected, which could make `item_fit()` faster; cited by Sinharay, 2006.)*
 - **Sinharay, S., & Lu, Y. (2008).** A further look at the correlation between item parameters and item fit statistics. *Journal of Educational Measurement, 45*(1), 1–15. https://doi.org/10.1111/j.1745-3984.2007.00049.x. *(Whether the fit statistics depend on the item parameters, e.g. on the loading.)*
 - **Czado, C. (1994).** Parametric link modification of both tails in binary regression. *Statistical Papers, 35*(1), 189–201. https://doi.org/10.1007/BF02926413. *(Source of the score test `tails` of Ranger & Kuhn, 2012.)*
-- **Liu, D., & Zhang, H. (2018).** Residuals and diagnostics for ordinal regression models: A surrogate approach. *Journal of the American Statistical Association, 113*(522), 845–854. https://doi.org/10.1080/01621459.2017.1292915. Free. *(Residuals of ordinal items that behave like those of continuous ones.)*
 - **Tijmstra, J., Bolsinova, M., Liaw, Y.-L., Rutkowski, L., & Rutkowski, D. (2020).** Sensitivity of the RMSD for detecting item-level misfit in low-performing countries. *Journal of Educational Measurement, 57*(4), 566–583. https://doi.org/10.1111/jedm.12263. *(RMSD if the latent variable lies far from the item.)*
 - **Sinharay, S., Johnson, M. S., & Stern, H. S. (2006).** Posterior predictive assessment of item response theory models. *Applied Psychological Measurement, 30*(4), 298–321. https://doi.org/10.1177/0146621605285517.
 - **Stute, W. (1997).** Nonparametric model checks for regression. *The Annals of Statistics, 25*(2), 613–641. https://doi.org/10.1214/aos/1031833666. Free. *(Theory behind the residual process of Stute et al., 1998.)*
@@ -2888,8 +2947,6 @@ reasons rest on titles, abstracts and the citing works. References checked with 
 
 *Curved items, size and consequences, missing data:*
 
-- **Ferrando, P. J. (2004).** Kernel-smoothing estimation of item characteristic functions for continuous personality items: An empirical comparison with the linear and the continuous-response models. *Applied Psychological Measurement, 28*(2), 95–109. https://doi.org/10.1177/0146621603260916. *(Smoothed curves of single continuous items against the linear model; the review found no other work on this.)*
-- **Hessen, D. J., & Dolan, C. V. (2009).** Heteroscedastic one-factor models and marginal maximum likelihood estimation. *British Journal of Mathematical and Statistical Psychology, 62*(1), 57–77. https://doi.org/10.1348/000711007X248884. *(Residual variance that changes with the factor, the other way in which a continuous item can misfit, with a likelihood ratio test.)*
 - **Bauer, D. J., Baldasaro, R. E., & Gottfredson, N. C. (2012).** Diagnostic procedures for detecting nonlinear relationships between latent variables. *Structural Equation Modeling, 19*(2), 157–177. https://doi.org/10.1080/10705511.2012.659612. *(Compares plots of factor scores with the mixture approach of Pek et al., 2009.)*
 - **Crişan, D. R., Tendeiro, J. N., & Meijer, R. R. (2017).** Investigating the practical consequences of model misfit in unidimensional IRT models. *Applied Psychological Measurement, 41*(6), 439–455. https://doi.org/10.1177/0146621617695522. Free.
 - **Köhler, C., & Hartig, J. (2017).** Practical significance of item misfit in educational assessments. *Applied Psychological Measurement, 41*(5), 388–400. https://doi.org/10.1177/0146621617692978. Free.

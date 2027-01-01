@@ -48,10 +48,10 @@ mindmap
 
 | Topic | What we want to know | Functions | Works (section of the map) | Document | State |
 |---|---|---|---|---|---|
-| Fit of single items | Which statistic finds an item that does not follow the model, with which reference, and which one suits which situation? | `item_fit()`, `item_fit_plot()` | 60 (D4) | [item_fit.md](item_fit.md) | literature worked through; the choice of the statistic and a simulation study are open |
-| Simulated references, envelopes, many tests at once | How many simulated datasets does a test need, how is a band built, and how are many tests corrected? | `resid_reference()`, `resid_qq()`, all tests | 23 (E1, E2) | – | not started |
+| Fit of single items | Which statistic finds an item that does not follow the model, with which reference, and which one suits which situation? | `item_fit()`, `item_fit_plot()` | 63 (D4) | [item_fit.md](item_fit.md) | literature worked through; the choice of the statistic and a simulation study are open |
+| Simulated references, envelopes, many tests at once | How many simulated datasets does a test need, how is a band built, and how are many tests corrected? | `resid_reference()`, `resid_qq()`, all tests | 24 (E1, E2) | – | not started |
 | Residual correlations and local dependence | Which residuals show where a model misfits, and when is a residual large? | `hopper_plot()`, `resid_cor()` | 31 (D1, D2) | older notes on one question, whether our band is new: [folder](Novost%20p%C3%A1su%20pro%20rezidu%C3%A1ln%C3%AD%20korelace/) | not started |
-| Cumulated and generalized residuals | Can residuals be tested without forming groups? | `hopper_plot()`, `item_plot()`, `item_fit()` | 11 (D3) | – | not started |
+| Cumulated and generalized residuals | Can residuals be tested without forming groups? | `hopper_plot()`, `item_plot()`, `item_fit()` | 12 (D3) | – | not started |
 | Item curves and smoothing | How is an empirical item curve estimated, and how wide is its band? | `item_data()`, `item_plot()` | 8 (C) | – | not started |
 | Factor scores and plausible values | Which scores suit which use, and what do they distort? | `factor_scores()`, `plausible_values()` | 7 (B) | – | not started |
 | Measurement models, estimators, missing data | How are the models defined that the functions receive, and when are their estimates consistent? | all functions | 14 (A) | – | not started |

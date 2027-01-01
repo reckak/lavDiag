@@ -3552,7 +3552,9 @@ numbers.
   (`results_part2/p2_rates.csv`), and with 5 draws another set of draws changes the verdict in .20 (`results_part2/p2_seeds.csv`). The refit reference took 25 to 102 seconds per dataset for 6 ordinal
   items and 119 replicates, and 92 to 407 for 12 items and 239 replicates, with one process
   (`results_actions_formats_*/chunks.csv`). Fewer draws in the replicates, or another number of
-  replicates, have not been compared.
+  replicates, have not been compared. Robins et al. (2000, p. 1150; `dev/sources.md`, section E2) describe two ways
+  to save the second fit, one Newton step from the original estimates and a projection of the residuals on the
+  scores of the parameters. Neither has been tried here.
 - **Are more replicates worthwhile?** The default of `item_fit()` is just enough for `p_adjusted < 0.05`
   with Holm's correction (entry 46), 99 to 240 for 4 to 12 items. For 5 or more items, a rejection after
   the correction then needs an item whose observed Q1 is above all simulated ones. The variation of
