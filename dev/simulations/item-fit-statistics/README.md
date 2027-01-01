@@ -32,7 +32,7 @@ mean and variance of the category number.
 - **Sums over the cases:** $M_q = \sum_i w_{iq}$, $D_q = \sum_i w_{iq} (y_{ij} - \mu_j(x_q))$, $V_q = M_q v_j(x_q)$.
 - **Bins:** $s_{qb}$ is the share of the interval $x_q \pm .05$ in bin $b$ of $B$ equiprobable bins of $N(0, 1)$.
 - **Score for a shift of the latent response:** $g_{ij}(x) = (y_{ij} - \mu_j(x)) / \theta_{jj}$ for a continuous item and
-  $[\phi(a_{c-1}(x)) - \phi(a_c(x))] / (\sqrt{\theta_{jj}} \, P(y = c \mid x))$ with $c = y_{ij}$ for an ordinal one.
+  $`[\phi(a_{c-1}(x)) - \phi(a_c(x))] / (\sqrt{\theta_{jj}} \, P(y = c \mid x))`$ with $c = y_{ij}$ for an ordinal one.
 - **Why the posterior:** the score of the observed data is the posterior expectation of the score of the complete data, in which
   $\eta$ is known (Glas, 1999, Eq. 5, p. 275). $\sum_i \sum_q w_{iq} h(x_q) g_{ij}(x_q)$ is therefore the score for a deviation of the
   item curve in the direction $h$.
@@ -219,7 +219,7 @@ So the rules replace the current statistic by `chi_post` or `cvm_post`, but they
 
 After the run, the stored mean residuals $r_1, \dots, r_{20}$ were used for a further statistic, `max20` = the largest
 $|r_b - m_b| / s_b$, with mean $m_b$ and SD $s_b$ from the datasets with the correct model (`fs_max()`,
-`results_part1/p1_unplanned.csv`). An item is flagged exactly if its curve leaves the band $m_b \pm c\, s_b$, so a plot with this
+`results_part1/p1_unplanned.csv`). An item is flagged exactly if its curve leaves the band $`m_b \pm c\, s_b`$, so a plot with this
 band would always agree with the test. `max20_a` is the same after the regression on $l_3$ and $l_4$.
 
 | | now | `cvm_post` | `max20` | `max20_a` |

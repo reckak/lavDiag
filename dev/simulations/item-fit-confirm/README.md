@@ -33,18 +33,19 @@ our models.
 For item $j$ and bin $b$ of 20 (notation of `../item-fit-statistics/README.md`), case $i$ contributes
 
 - $d_{ijb} = \sum_q w_{iq} s_{qb} (y_{ij} - \mu_j(x_q))$ to the residual, and
-- $S_i = \sum_q w_{iq} \, \partial \log p(y_i \mid x_q) / \partial \vartheta$ to the scores of the parameters $\vartheta$ of all
-  items.
+- $`S_i = \sum_q w_{iq} \, \partial \log p(y_i \mid x_q) / \partial \vartheta`$ to the scores of the parameters $\vartheta$ of
+  all items.
 
-From cases simulated from the fitted model come $C = E(S S')^{-1} E(S d')$, the projected contributions $d^*_{ij} = d_{ij} - S_i
-C$ and their covariance matrix $\Sigma_j$. The observed sums $D^*_{jb} = \sum_i d_{ijb} - (\sum_i S_i) C$ are compared with
+From cases simulated from the fitted model come $C = E(S S')^{-1} E(S d')$, the projected contributions
+$`d^*_{ij} = d_{ij} - S_i C`$ and their covariance matrix $\Sigma_j$. The observed sums
+$`D^*_{jb} = \sum_i d_{ijb} - (\sum_i S_i) C`$ are compared with
 
 - `norm`: draws from $N(0, N \Sigma_j)$, as many as one likes, or
 - `sim`: the sums of datasets of $N$ cases simulated from the fitted model, without fitting them.
 
-`chi_post` is $\sum_b D^{*2}_{jb} / V_{jb}$ over 10 bins with the model-implied variance $V_{jb}$, and `max20` is $\max_b
-|D^*_{jb}| / \sqrt{N \Sigma_{j,bb}}$ over 20 bins. With several factors, every factor is treated as a one-factor model of its own
-items, with the parameters of the full model.
+`chi_post` is $`\sum_b D^{*2}_{jb} / V_{jb}`$ over 10 bins with the model-implied variance $V_{jb}$, and `max20` is
+$`\max_b |D^*_{jb}| / \sqrt{N \Sigma_{j,bb}}`$ over 20 bins. With several factors, every factor is treated as a one-factor model of
+its own items, with the parameters of the full model.
 
 **Adjusted for skewness:** the score for a skewed factor, $l_i = \sum_q w_{iq} h_3(x_q)$ with the third Hermite polynomial $h_3$,
 is added to $S_i$. The residuals then do not react to a small skewness of the factor either. What remains is the deviation of an
