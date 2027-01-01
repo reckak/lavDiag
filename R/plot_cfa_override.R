@@ -18,7 +18,7 @@
 #' Check one column with changes of the look in a list given as `layout`
 #'
 #' @param value The column; `NA` stands for the global setting.
-#' @param column,part Its name and `"nodes"` or `"edges"`.
+#' @param column,part Its name and `"nodes"`, `"edges"` or `"texts"`.
 #' @param rows Names of the rows for the error.
 #' @return `value`: colors as hexadecimal codes, `TRUE` in the column `value` as `NA`, angles of values as texts.
 #' @noRd
@@ -44,13 +44,13 @@
              "numbers from -180 to 180, \"along\"")
     return(text)
   }
-  if (column %in% c("label", "shape", "font_style", "font_color", "fill", "border", "color")) {
-    is_color <- !column %in% c("label", "shape", "font_style")
+  if (column %in% c("label", "shape", "align", "font_style", "font_color", "fill", "border", "color")) {
+    is_color <- !column %in% c("label", "shape", "align", "font_style")
     stop_for(given & !is.character(value), if (is_color) "colors" else "texts")
     value <- as.character(value)
     if (column == "label") return(gsub("\r\n?", "\n", value))
     if (!is_color) {
-      choices <- if (column == "shape") c("circle", "ellipse", "box") else .font_styles
+      choices <- switch(column, shape = c("circle", "ellipse", "box"), align = c("left", "center", "right"), .font_styles)
       stop_for(given & !value %in% choices, paste0("\"", choices, "\"", collapse = ", "))
       return(value)
     }
@@ -179,14 +179,15 @@
 #' @param own,style,place,digits See `.override_shifts()`.
 #' @param panel Can the user open the panel?
 #' @param texts Tibble from `.shown_texts()`, or `NULL`.
+#' @param boxes Tibble from `.check_layout_texts()`, or `NULL`.
 #' @return List with `defaults` and `characters`, the sizes and widths of characters that the browser needs to find the
 #'   size of a node as in R; `labels`, which of `"residual"` and `"intercept"` have a label and not their value; `own` and `styles`, what `node_labels` and `node_style` have set; `looks`, one list
 #'   per changed node; `panel`; and with other decimal places than two `number`, a text as long as usual values;
-#'   and `texts`, as far as there are any.
+#'   and `texts` and `boxes`, as far as there are any.
 #' @noRd
 #' @keywords internal
 .override_data <- function(overrides, nodes, own, style, place, panel = TRUE, digits = 2L,
-                           texts = NULL) {
+                           texts = NULL, boxes = NULL) {
   looks <- list()
   if (!is.null(overrides)) {
     owner <- if ("attached_to" %in% names(nodes)) dplyr::coalesce(nodes$attached_to, nodes$id) else nodes$id
@@ -205,7 +206,8 @@
     characters = list(names = names(.character_widths), widths = unname(.character_widths)),
     own = I(as.character(own)), styles = if (length(styles) > 0L) styles else list(), looks = looks, panel = panel
   ), if (digits != 2L) list(number = .fnum(0, digits)),
-  if (NROW(texts) > 0L) list(texts = lapply(seq_len(nrow(texts)), function(i) as.list(texts[i, ]))))
+  if (NROW(texts) > 0L) list(texts = lapply(seq_len(nrow(texts)), function(i) as.list(texts[i, ]))),
+  if (NROW(boxes) > 0L) list(boxes = lapply(seq_len(nrow(boxes)), function(i) Filter(Negate(is.na), as.list(boxes[i, ])))))
 }
 
 #' Is a circle given two sizes?
@@ -355,11 +357,12 @@
     net.lavDiagParse = parse;
     // Is the text of a residual or an intercept a label, and not its value?
     net.lavDiagHasLabel = function(item) { return start.labels.indexOf(kindOf(item)) >= 0; };
-    var values = (", .js_edited_values(), ")(el, net, start, {hasValue: hasValue, kindOf: kindOf, baseOf: baseOf});
+    var boxes = (", .js_text_boxes(), ")(net, start, parse),
+        values = (", .js_edited_values(), ")(el, net, start, {hasValue: hasValue, kindOf: kindOf, baseOf: baseOf});
 
     // Nodes
     function kindOf(item) {
-      return item.attached_to ? item.shape === 'triangle' ? 'intercept' : 'residual' :
+      return item.is_text ? 'text' : item.attached_to ? item.shape === 'triangle' ? 'intercept' : 'residual' :
         item.latent ? 'latent' : 'observed';
     }
     function orNull(value) { return value === undefined ? null : value; }
@@ -565,6 +568,7 @@
     // Text of the nodes. The names of a group that is not shown are drawn later
     Object.values(net.body.nodes).forEach(function(node) {
       var item = data.nodes.get(node.id);
+      if (item.is_text) return;
       placeText(node);
       // A node that belongs only to other groups has no shape yet
       function hasLabel() {
@@ -608,7 +612,8 @@
     }
 
     if (start.panel) (", .js_override_panel(), ")(el, net, {
-      looks: looks, setLook: setLook, kindOf: kindOf, baseOf: baseOf, shapeOf: shapeOf, hasValue: hasValue, values: values
+      looks: looks, setLook: setLook, kindOf: kindOf, baseOf: baseOf, shapeOf: shapeOf, hasValue: hasValue, values: values,
+      boxes: boxes
     });
   }")
 }
@@ -645,11 +650,14 @@
   "function(el, net, tools) {
     var data = net.body.data, graph = document.getElementById('graph' + el.id), canvas = net.canvas.frame.canvas,
         looks = tools.looks, edits = net.lavDiagEdits,
-        values = tools.values, chosen = {nodes: [], line: null}, built = '', isOpen = false, isDirty = false, isShift = false, isWaiting = false,
+        values = tools.values, boxes = tools.boxes, chosen = {nodes: [], line: null}, built = '', isOpen = false, isDirty = false, isShift = false, isWaiting = false,
         clicked = null, passing = null, corner = null,
         size = {step: 5, min: 1, max: 2000}, font = {step: 1, min: 1, max: 500}, stroke = {step: 0.5, min: 0, max: 50},
         shapes = ['circle', 'ellipse', 'box'], fontStyles = ['plain', 'bold', 'italic', 'bold.italic'],
         fields = {
+          box_text: {text: 'Text', type: 'lines', name: 'text',
+                     about: '*italic*, **bold**, ~subscript~, ^superscript^; a backslash before * ~ ^ shows the character'},
+          align: {text: 'Align', type: 'choice', choices: ['left', 'center', 'right']},
           label: {text: 'Label', type: 'lines',
                   about: '*italic*, **bold**, ~subscript~, ^superscript^; a backslash before * ~ ^ shows the character'},
           shape: {text: 'Shape', type: 'choice', choices: shapes},
@@ -678,6 +686,8 @@
                      'border', 'fill'],
           residual: ['label', 'text', 'shape', 'width', 'height', 'font_size', 'font_style', 'font_color', 'border_width', 'border',
                      'fill'],
+          text: ['box_text', 'align', 'shape', 'width', 'height', 'font_size', 'font_style', 'font_color', 'border_width',
+                 'border', 'fill'],
           intercept: ['label', 'text', 'width', 'font_size', 'font_style', 'font_color', 'border_width', 'border', 'fill']
         };
 
@@ -695,8 +705,9 @@
     var style = make('style'), panel = make('div', 'lavdiag-panel'),
         title = make('div', 'lavdiag-title', 'Override global settings'), about = make('div', 'lavdiag-about'),
         grid = make('div', 'lavdiag-fields'), note = make('div', 'lavdiag-note'),
-        status = make('div', 'lavdiag-status'), row = make('div', 'lavdiag-row'), reset = button('Reset'), close = button('Close');
-    style.textContent = '.lavdiag-panel {position: absolute; z-index: 10; display: none; box-sizing: border-box; ' +
+        status = make('div', 'lavdiag-status'), row = make('div', 'lavdiag-row'), reset = button('Reset'), close = button('Close'),
+        erase = button('Delete');
+    style.textContent = '.lavdiag-panel {position: absolute; z-index: 11; display: none; box-sizing: border-box; ' +
       'width: 226px; max-width: calc(100% - 8px); overflow: auto; padding: 8px; background: #fff; border: 1px solid #999; ' +
       'border-radius: 4px; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3); font: 13px/1.3 sans-serif; color: #333;} ' +
       '.lavdiag-title {font-weight: bold;} .lavdiag-about {margin: 2px 0 6px 0; overflow-wrap: anywhere;} ' +
@@ -724,8 +735,8 @@
     panel.setAttribute('aria-labelledby', title.id);
     panel.setAttribute('aria-describedby', about.id);
     status.setAttribute('role', 'status');
-    reset.title = 'Back to the global settings';
-    [reset, close].forEach(function(item) { row.appendChild(item); });
+    erase.title = 'Delete the text box (or the Delete key)';
+    [reset, erase, close].forEach(function(item) { row.appendChild(item); });
     [title, about, grid, note, status, row].forEach(function(item) { panel.appendChild(item); });
     [style, panel].forEach(function(item) { el.appendChild(item); });
 
@@ -779,6 +790,7 @@
         return [{given: field.key === 'text' ? values.textOf(item) : given[field.name], now: now[field.key]}];
       }
       return chosen.nodes.map(function(id) {
+        if (boxes.isText(id)) return {given: boxes.given(id)[field.name], now: boxes.now(id)[field.name]};
         var item = data.nodes.get(id), node = net.body.nodes[id], base = tools.baseOf(item), look = looks[id] || {},
             now;
         node.distanceToBorder(net.canvas.getContext(), 0);
@@ -814,7 +826,13 @@
           return tools.shapeOf(data.nodes.get(id), looks[id] || {}) !== 'circle';
         });
       }
-      tools.setLook(ids, changes);
+      apply(ids, changes);
+    }
+    // null instead of `changes` resets the look
+    function apply(ids, changes) {
+      var texts = ids.filter(boxes.isText), others = ids.filter(function(id) { return !boxes.isText(id); });
+      if (others.length) tools.setLook(others, changes);
+      if (texts.length) if (changes) boxes.set(texts, changes); else boxes.reset(texts);
     }
 
     // Fields
@@ -890,6 +908,16 @@
           read();
         });
         pair(field.swatch, field.input);
+        if (key === 'fill') {
+          field.none = button('none');
+          field.none.setAttribute('aria-label', 'No fill');
+          field.none.addEventListener('click', function() {
+            field.input.value = '';
+            read();
+            refresh(true);
+          });
+          field.box.appendChild(field.none);
+        }
       }
       if (field.type === 'choice') [''].concat(field.choices).forEach(function(choice) {
         var option = make('option', '', choice.replace('.', ' '));
@@ -953,6 +981,8 @@
     // What the fields depend on, besides the chosen elements
     function signature() { return JSON.stringify([net.lavDiagGroupNow(), hasResults()]); }
 
+    function isAllText() { return chosen.nodes.length > 0 && chosen.nodes.every(boxes.isText); }
+
     // The fields of the chosen elements
     function build() {
       var keys, item, kinds, names;
@@ -976,9 +1006,13 @@
             (key !== 'text' || kinds.length === 1 && !net.lavDiagHasLabel(item) && !hasResults());
         });
         names = kinds.length > 1 ? kinds.length + ' selected elements' :
+          kinds[0] === 'text' ? 'An annotation, not a part of the model' + (net.lavDiagHasTabs ? '; in all groups' : '') :
           {variable: 'Variable: ', residual: 'Residual of ', intercept: 'Intercept of '}[kinds[0]] +
           (item.attached_to || item.id);
       }
+      title.textContent = isAllText() ? 'Text box' : 'Override global settings';
+      reset.title = isAllText() ? 'Back to the usual look; the text and its place stay' : 'Back to the global settings';
+      erase.style.display = chosen.nodes.some(boxes.isText) ? '' : 'none';
       about.textContent = names;
       status.textContent = '';
       grid.textContent = '';
@@ -1017,7 +1051,7 @@
         if (field.type === 'check') {
           input.checked = given !== false;
         } else if (field.type === 'choice') {
-          input.options[0].textContent = 'Global' + (now ? ' (' + now.replace('.', ' ') + ')' : '');
+          input.options[0].textContent = (isAllText() ? 'Default' : 'Global') + (now ? ' (' + now.replace('.', ' ') + ')' : '');
           input.value = given || '';
           if (isDifferent) input.selectedIndex = -1;
         } else {
@@ -1030,13 +1064,16 @@
             }
           }
           if (typeof now === 'number') now = Math.round(now * 100) / 100;
+          // Boxes without these have no fill and the size of their text
+          if (isAllText() && /^(fill|width|height)$/.test(key) && !now) now = key === 'fill' ? 'none' : 'auto';
           input.placeholder = isDifferent || now === undefined ? 'different' : now;
           if (isNew || document.activeElement !== input) {
             // The estimate is there to be changed
             input.value = given !== undefined ? given : key === 'text' ? now || '' : '';
             input.setAttribute('aria-invalid', 'false');
           }
-          if (field.swatch) field.swatch.value = (given || now || '#000000').toLowerCase();
+          if (field.swatch) field.swatch.value = (given || (now === 'none' ? '#ffffff' : now) || '#000000').toLowerCase();
+          if (field.none) field.none.style.display = isAllText() && given ? '' : 'none';
         }
       });
       item = chosen.line && lineItem();
@@ -1047,6 +1084,7 @@
           (net.lavDiagHasTabs ? '; only in the group ' + net.lavDiagGroupNow() : '') + '.';
       } else {
         note.textContent = item ? !tools.hasValue(item.op) ? '' : 'The value is a result and cannot be changed.' :
+          grid.contains(fields.box_text.input) ? 'Text: *italic*, **bold**, ~sub~, ^super^. With a width, long lines are broken.' :
           grid.contains(fields.label.input) ? 'Label: *italic*, **bold**, ~sub~, ^super^' : '';
       }
       if (item && net.lavDiagHasOwnLook && !net.lavDiagHasOwnLook(item)) {
@@ -1119,6 +1157,7 @@
       isOpen = net.lavDiagIsEditing = false;
       chosen = {nodes: [], line: null};
       panel.style.display = 'none';
+      boxes.purge([]);
       net.redraw();
     }
     // Opens the panel for these nodes or this line, or closes it if there are none. `point` is the place of a click
@@ -1127,6 +1166,7 @@
       if (!nodes.length && line === null) return hide();
       if (!isOpen && net.lavDiagHideCode) net.lavDiagHideCode();
       chosen = {nodes: nodes, line: nodes.length ? null : line};
+      boxes.purge(nodes);
       clicked = point || null;
       isWaiting = false;
       isOpen = net.lavDiagIsEditing = true;
@@ -1144,6 +1184,38 @@
       net.redraw();
     }
     net.lavDiagStopEditing = hide;
+    // The only time that the panel takes the focus: the text is what comes next
+    function focusText() {
+      fields.box_text.input.focus();
+      fields.box_text.input.select();
+    }
+    net.lavDiagAddText = function() {
+      var id;
+      net.lavDiagCalm();
+      net.lavDiagDropLine();
+      boxes.purge([]);
+      id = boxes.add();
+      net.selectNodes([id], false);
+      show([id], null);
+      focusText();
+    };
+    net.on('doubleClick', function(event) {
+      if (isOpen && chosen.nodes.length === 1 && boxes.isText(chosen.nodes[0]) &&
+          String(event.nodes) === String(chosen.nodes)) focusText();
+    });
+    // Never a node of the model
+    function removeTexts() {
+      var others = chosen.nodes.filter(function(id) { return !boxes.isText(id); });
+      boxes.remove(chosen.nodes.filter(boxes.isText));
+      show(others, null);
+    }
+    function onDelete(event) {
+      if (!isOpen || !/^(Delete|Backspace)$/.test(event.key) || event.ctrlKey || event.metaKey || event.altKey) return;
+      if (event.target.closest && event.target.closest('input, textarea, select, [contenteditable]')) return;
+      if (!chosen.nodes.some(boxes.isText)) return;
+      event.preventDefault();
+      removeTexts();
+    }
 
     // What is clicked and dragged. This runs after the handlers of visNetwork and .js_edit_edges()
     net.on('click', function(event) { show(event.nodes, net.lavDiagSelectedLine(), event.pointer.canvas); });
@@ -1186,15 +1258,18 @@
       net.body.emitter.emit('hidePopup');
     });
     close.addEventListener('click', hide);
+    erase.addEventListener('click', removeTexts);
     reset.addEventListener('click', function() {
-      if (chosen.line) net.lavDiagRestyle(chosen.line, null); else tools.setLook(chosen.nodes, null);
+      if (chosen.line) net.lavDiagRestyle(chosen.line, null); else apply(chosen.nodes, null);
       status.textContent = '';
       refresh(true);
     });
     panel.addEventListener('keydown', function(event) {
       if (event.key === 'Escape') hide();
+      onDelete(event);
       event.stopPropagation();
     });
+    document.addEventListener('keydown', onDelete);
     document.addEventListener('keydown', function(event) { if (event.key === 'Escape' && isOpen) hide(); });
   }"
 }

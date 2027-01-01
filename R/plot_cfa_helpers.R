@@ -784,12 +784,12 @@
       edge = closest(toLine, limit, point);
       return edge && {edge: edge, part: 'line'};
     };
-    // nodeIndices has no hidden nodes
+    // nodeIndices has no hidden nodes. Text boxes are above all others
     net.lavDiagNodeAt = function(point) {
-      var box = {left: point.x, right: point.x, top: point.y, bottom: point.y};
-      return net.body.nodes[net.body.nodeIndices.find(function(id) {
+      var box = {left: point.x, right: point.x, top: point.y, bottom: point.y}, found = net.body.nodeIndices.filter(function(id) {
         return net.body.nodes[id].isOverlappingWith(box);
-      })];
+      });
+      return net.body.nodes[found.find(net.lavDiagIsText) || found[0]];
     };
 
     ['_checkShowPopup', '_checkHidePopup'].forEach(function(name) {

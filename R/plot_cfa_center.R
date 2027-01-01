@@ -21,7 +21,7 @@
         style = document.createElement('style'), button = document.createElement('button');
     bar.className = 'lavdiag-buttons';
     style.textContent = '.lavdiag-buttons {position: absolute; top: 4px; right: 4px; z-index: 10; ' +
-      'display: flex; flex: none; gap: 4px;} ' +
+      'display: flex; flex: 0 1 auto; flex-wrap: wrap; justify-content: flex-end; gap: 4px; max-width: calc(100% - 8px);} ' +
       '.lavdiag-mi .lavdiag-buttons, .lavdiag-top .lavdiag-buttons {position: static; margin-left: auto;} ' +
       '.lavdiag-top {display: flex; flex-wrap: wrap-reverse; flex: none; gap: 4px; margin-bottom: 6px; ' +
       'border-bottom: 1px solid #999;} .lavdiag-top .lavdiag-tabs {border: none; margin: 0;} ' +

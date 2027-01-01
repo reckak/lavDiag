@@ -103,6 +103,7 @@
     };
     // Until .js_override() knows them
     net.lavDiagTextAt = function() { return undefined; };
+    net.lavDiagIsText = function() { return false; };
     net.lavDiagGridStep = start.grid.step;
     // How many of these units are between two dark lines
     net.lavDiagGridMajor = start.grid.major;
@@ -399,14 +400,16 @@
       dy /= node.shape.height / 2;
       return isRound ? Math.hypot(dx, dy) < 1 : dx < 1 && dy < 1;
     }
+    // Without text boxes, which can lie on everything
+    function shownNodes() { return net.body.nodeIndices.filter(function(id) { return !net.lavDiagIsText(id); }); }
     function isOnNode(edge, p, angle) {
-      return net.body.nodeIndices.some(function(id) { return covers(edge, p, net.body.nodes[id], 0, angle); });
+      return shownNodes().some(function(id) { return covers(edge, p, net.body.nodes[id], 0, angle); });
     }
     // Area of the text that is behind nodes, if the middle of the value is at a point: the share of 10 x 10 points
     // of its rectangle that are inside a node. Shapes other than circles and ellipses count as boxes
     function hiddenByNodes(edge, p, angle) {
       var size = edge.labelModule.getSize(), sum = 0;
-      net.body.nodeIndices.forEach(function(id) {
+      shownNodes().forEach(function(id) {
         var node = net.body.nodes[id];
         if (!covers(edge, p, node, 0, angle)) return;
         var parts = 10, inside = 0;
@@ -527,7 +530,7 @@
         if (!edge.options.label) return drawLabel.apply(edge, arguments);
         var line = visibleOf(edge), place = pointAt(line, labelAt(edge)), angle = turnAt(edge, line, labelAt(edge));
         // Behind a node that it touches, so that it hides no name. One that the user has put beside a node stays readable
-        if (isOnNode(edge, place, angle) && (!isPlaced(edge) || net.body.nodeIndices.some(function(id) {
+        if (isOnNode(edge, place, angle) && (!isPlaced(edge) || shownNodes().some(function(id) {
           return isInside(net.body.nodes[id], place);
         }))) {
           drawValue(arguments, place, angle);
@@ -739,6 +742,7 @@
 
     // The selected line, and what the panel of .js_override() should not cover: handles, value, and the line itself
     net.lavDiagSelectedLine = function() { return selected; };
+    net.lavDiagDropLine = function() { selected = null; };
     net.lavDiagLineAt = function(key) {
       var edge = edgeOf(key), handles = handlesOf(edge), value, circle;
       if (!edge) return null;
