@@ -501,25 +501,31 @@ test_that("a list changes the look of single nodes and lines", {
                        x = c(NA, NA, NA, NA, NA, 5), y = c(NA, NA, NA, NA, NA, 300),
                        label = c("a \"b\"\r\n\\c", rep(NA, 5)), shape = c(NA, "box", NA, "circle", NA, NA),
                        width = c(160, NA, 60, NA, 200, NA), height = c(100, NA, NA, 50, NA, NA),
-                       font_size = c(NA, 20, NA, NA, NA, NA), border_width = c(0, NA, NA, NA, NA, NA),
+                       font_size = c(NA, 20, 12, NA, NA, NA), font_style = c("bold", rep(NA, 5)), border_width = c(0, NA, NA, NA, NA, NA),
                        fill = c("steelblue4", NA, "#FF000080", NA, NA, NA)),
     edges = data.frame(edge = c("x7 ~~ x1", "visual ~~ visual", "x1 ~~ x1"), label = c(0.2, NA, NA),
                        color = c("red", NA, "blue"), width = c(NA, 3, NA), opacity = c(0, NA, 1),
-                       font_size = c(20, NA, NA), value = c(NA, FALSE, TRUE))
+                       font_size = c(20, NA, NA), font_style = c("italic", NA, "bold"), background = c(0, NA, 0.5),
+                       value_angle = c("30", "along", "along"), value = c(NA, FALSE, TRUE))
   )
   w <- plot_cfa(pc_fit("sem"), layout = layout, variances = "nodes", intercepts = TRUE)
   expect_equal(pc_looks(w), list(
-    x1 = list(label = "a \"b\"\n\\c", width = 160, height = 100, border_width = 0, fill = "#36648B"),
-    "residual:x2" = list(shape = "box", font_size = 20), "intercept:x2" = list(width = 60, fill = "#FF0000"),
+    x1 = list(label = "a \"b\"\n\\c", width = 160, height = 100, font_style = "bold", border_width = 0,
+              fill = "#36648B"),
+    "residual:x2" = list(shape = "box", font_size = 20), "intercept:x2" = list(width = 60, font_size = 12, fill = "#FF0000"),
     speed = list(shape = "circle", height = 50), x3 = list(width = 200)
   ))
   edits <- pc_edits(w)
-  look  <- c("label", "color", "width", "opacity", "font_size", "value")
-  expect_equal(edits[["x1 ~~ x7"]][look[-c(3, 6)]], list(label = 0.8, color = "#FF0000", opacity = 0, font_size = 20))
-  # A variance can be a loop or the arrow of a residual, which has no value
-  expect_equal(edits[["visual ~~ visual"]][c("width", "value")], list(width = 3, value = FALSE))
+  look  <- c("label", "color", "opacity", "font_size", "font_style", "background", "value_angle", "width", "value")
+  expect_equal(edits[["x1 ~~ x7"]][look[1:7]],
+               list(label = 0.8, color = "#FF0000", opacity = 0, font_size = 20, font_style = "italic", background = 0,
+                    value_angle = 30))
+  # A variance can be a loop or the arrow of a residual, which has no value by default
+  expect_equal(edits[["visual ~~ visual"]][c("value_angle", "width", "value")],
+               list(value_angle = "along", width = 3, value = FALSE))
   expect_identical(intersect(names(edits[["visual residual visual"]]), look), "width")
-  expect_equal(edits[["x1 residual x1"]][c("color", "opacity")], list(color = "#0000FF", opacity = 1))
+  expect_equal(edits[["x1 residual x1"]][intersect(names(edits[["x1 residual x1"]]), look)],
+               list(color = "#0000FF", opacity = 1))
 
   # The global look stays in the data. The gap between a changed variable and what is attached to it stays too
   n <- pc_nodes(w)
@@ -542,6 +548,18 @@ test_that("a list changes the look of single nodes and lines", {
   same <- setdiff(n$id, c("residual:x1", "intercept:x1", "residual:x2", "intercept:x2", "residual:speed",
                           "intercept:x3", "residual:x3"))
   expect_identical(n[same, ], old[same, ])
+
+  # With the values on the lines, and labels in the nodes
+  layout <- list(nodes = data.frame(id = c("x1 ~~ x1", "x1 ~1"), label = c("*d*", "2"), font_size = c(NA, 9)),
+                 edges = data.frame(edge = c("x1 ~~ x1", "x1 ~1"), label = c(0.3, 0.6), background = 0))
+  w <- expect_no_warning(plot_cfa(pc_fit("sem"), layout = layout, variances = "nodes", intercepts = TRUE, value_place = "line"))
+  expect_equal(pc_looks(w), list("residual:x1" = list(label = "*d*"), "intercept:x1" = list(label = "2", font_size = 9)))
+  expect_equal(pc_edits(w)[["x1 residual x1"]][c("label", "background")], list(label = 0.3, background = 0))
+  expect_warning(w <- plot_cfa(pc_fit("sem"), layout = layout, variances = "nodes", intercepts = TRUE, value_place = "node"),
+                 "ignored: label of x1 ~~ x1, label of x1 ~1.", fixed = TRUE)
+  expect_equal(pc_looks(w), list("intercept:x1" = list(font_size = 9)))
+  # Only for the loop that the same variance would be
+  expect_named(pc_edits(w), "x1 ~~ x1")
 })
 
 test_that("wrong changes of the look are errors, and those that do not apply are ignored with a warning", {
@@ -552,6 +570,7 @@ test_that("wrong changes of the look are errors, and those that do not apply are
   expect_error(node(border_width = c(1, -1), id = c("c1", "c2")), "border_width .* from 0 or NA: c2")
   expect_error(node(font_size = "a"), "font_size .* numbers or NA: c1")
   expect_error(node(shape = "star"), "shape .*\"ellipse\".* c1")
+  expect_error(node(font_style = "underlined"), "font_style .*\"bold.italic\".* c1")
   expect_error(node(label = 1), "label .* texts")
   expect_error(node(fill = "reddd"), "layout$nodes$fill` contains \"reddd\", which is not a color in R: c1", fixed = TRUE)
   expect_error(node(fill = 2), "fill .* colors")
@@ -560,6 +579,8 @@ test_that("wrong changes of the look are errors, and those that do not apply are
   expect_error(node(width = 50, height = 60, shape = "circle"), "one size.* c1")
   expect_error(node(x = 1, y = NA, fill = "red"), "same rows")
   expect_error(draw(opacity = 1.1), "opacity of .* from 0 to 1 or NA: F2 =~ c1")
+  expect_error(draw(background = -1), "background of .* from 0 to 1 or NA: F2 =~ c1")
+  for (bad in list(200, "across", TRUE)) expect_error(draw(value_angle = bad), "value_angle of .* 180, \"along\"")
   expect_error(draw(width = Inf), "width .* larger than 0")
   expect_error(draw(value = "no"), "value .* TRUE, FALSE or NA")
 
@@ -615,6 +636,9 @@ test_that("every diagram has the button Center and, unless export = FALSE, those
   without <- plot_cfa(pc_fit("small"), export = FALSE)[[1]]
   expect_identical(codes(without, 2), c(.js_svg(), .js_center()))
   expect_identical(without$x, pc_plot("small")[[1]]$x)
+  # Without a way to save the changes, there is no panel for them
+  has_panel <- function(w) unlist(lapply(w$jsHooks$render, function(h) if (is.list(h$data)) h$data$panel))
+  expect_identical(c(has_panel(without), has_panel(pc_plot("small")[[1]])), c(FALSE, TRUE))
   # What the code of the buttons needs from R: the layout, places that are not the default, and the
   # group for the name of the file (with tabs, the browser knows it)
   layout <- list(type = "circle", nodes = data.frame(id = c("x1 ~1", "x2 ~~ x2"), x = 1, y = 2))
@@ -631,6 +655,14 @@ test_that("every diagram has the button Center and, unless export = FALSE, those
   }
   xy <- pc_nodes(pc_plot("small"))[c("id", "x", "y")]
   expect_identical(hook(plot_cfa(pc_fit("small"), layout = xy)[[1]])$data$type, "table")
+})
+
+test_that("grid sets the units of the grid in both ways to show groups", {
+  skip_on_cran()
+  units <- function(...) plot_cfa(pc_fit("groups"), ...)[[1]]$jsHooks$render[[2]]$data$grid
+  expect_identical(units(), list(step = 25, major = 4))
+  expect_identical(units(grid = c(major = 1)), list(step = 25, major = 1))
+  expect_identical(units(grid = c(major = 2, step = 10), groups = "tabs"), list(step = 10, major = 2))
 })
 
 test_that("invalid arguments are errors", {
@@ -674,6 +706,32 @@ test_that("invalid arguments are errors", {
   for (bad in list(0, Inf, NA_real_, c(10, 12), "14")) {
     expect_error(plot_cfa(fit, value_size = bad), "`value_size` must be")
   }
+  expect_error(plot_cfa(fit, value_style = "slanted"), "`value_style` must be .*\"bold.italic\"")
+  for (bad in list(1.1, -0.1, NA_real_, c(0, 1), TRUE)) {
+    expect_error(plot_cfa(fit, value_background = bad), "`value_background` must be")
+  }
+  for (bad in list(181, "across", NA_real_, c(0, 90), "30")) {
+    expect_error(plot_cfa(fit, value_angle = bad), "`value_angle` must be .*\"along\"")
+  }
+  for (bad in list(25, c(size = 25), c(step = 5, step = 10), c(step = "5"), NULL)) {
+    expect_error(plot_cfa(fit, grid = bad), "`grid` must be .*\"major\"")
+  }
+  for (bad in list(c(step = 0), c(major = 2.5), c(step = NA_real_), c(step = Inf))) {
+    expect_error(plot_cfa(fit, grid = bad), "whole numbers of at least 1")
+  }
+  for (bad in list("inside", c("node", "line"), character(), NA_character_, 1)) {
+    expect_error(plot_cfa(fit, value_place = bad), "`value_place` must be \"node\" or \"line\"")
+  }
+  expect_error(plot_cfa(fit, value_place = c(residuals = "line")), "names of `value_place`")
+  for (bad in list("e", list(variance = "e"), c(residual = "a", residual = "b"), NULL)) {
+    expect_error(plot_cfa(fit, part_labels = bad), "`part_labels` must be .*\"residual\"")
+  }
+  for (bad in list(list(residual = 1), list(residual = c("a", "b")), c(residual = NA_character_))) {
+    expect_error(plot_cfa(fit, part_labels = bad), "`part_labels$residual` must be one text", fixed = TRUE)
+  }
+  expect_error(plot_cfa(fit, variances = "nodes", value_place = "line", part_labels = list(residual = nchar)),
+               "`part_labels$residual` must return one text for each of the 3", fixed = TRUE)
+  expect_warning(plot_cfa(fit, variances = "nodes", part_labels = c(residual = "e")), "`part_labels` for residuals is ignored")
 })
 
 test_that("a factor without indicators and circular loadings do not break the rows", {
@@ -770,6 +828,10 @@ test_that("residual variances are nodes, variances of exogenous variables are lo
     # The value is in the node
     expect_equal(as.numeric(sub("\u2013", "-", n[res$from, "label"])), unname(round(ref[res$to], 2)))
     expect_identical(n[res$from, "attached_to"], res$to)
+    # The tooltips of the variables use the same names
+    own <- n[is.na(n$attached_to), ]
+    expect_setequal(own$id[grepl("<i>Resid. Var</i> = ", own$title, fixed = TRUE)], endogenous)
+    expect_setequal(own$id[grepl("<i>Var</i> = ", own$title, fixed = TRUE)], exogenous)
 
     loop <- e[e$op == "~~" & e$from == e$to, ]
     expect_setequal(loop$from, exogenous)
@@ -945,6 +1007,11 @@ test_that("value_size is the font size of all values, and the default adds nothi
   expect_identical(n$font.size, n0$font.size)
   far <- function(n) abs(n["intercept:x3", "y"] - n["x3", "y"])
   expect_gt(far(n), far(n0))
+  # The browser gets the rest of the look for all values together; nothing else changes
+  look  <- list(font_style = "bold", background = 0.5, value_angle = "along")
+  w <- pc_plot("small", value_style = look[[1]], value_background = look[[2]], value_angle = look[[3]])[[1]]
+  expect_identical(w$jsHooks$render[[2]]$data$values, look)
+  expect_identical(w$x[c("nodes", "edges")], pc_plot("small")[[1]]$x[c("nodes", "edges")])
 })
 
 # Values that the lines should have, from a table of lavaan, with the names "from op to". Only free
@@ -961,6 +1028,54 @@ pc_values <- function(tab, levels = c(0.05, 0.01, 0.001)) {
   turned <- tab$op == "~"
   stats::setNames(out, paste(ifelse(turned, tab$rhs, tab$lhs), tab$op, ifelse(turned, tab$lhs, tab$rhs)))
 }
+
+test_that("value_place moves the values of residuals and intercepts, and part_labels replaces them in the nodes", {
+  fit <- pc_fit("sem")
+  draw <- function(...) pc_plot("sem", variances = "nodes", intercepts = TRUE, stars = TRUE, ci = TRUE, ...)
+  caption <- function(w) w[[1]]$jsHooks$render[[4]]$data$caption
+  # One text for all residuals, and one for each intercept in the order of the model
+  w <- draw(value_place = "line", part_labels = list(intercept = function(x) paste0("i~", seq_along(x), "~")))
+  e <- pc_edges(w)
+  n <- pc_nodes(w)
+  tab <- lavaan::parameterEstimates(fit)
+  ref <- pc_values(tab)
+  residual <- e[e$op == "residual", ]
+  expect_identical(residual$label, unname(ref[paste(residual$to, "~~", residual$to)]))
+  expect_identical(unique(n[residual$from, "label"]), "e")
+  expect_equal(unique(n[residual$from, "width"]), 42)
+  int <- e[e$op == "~1", ]
+  ids <- intersect(lavaan::lavNames(fit, "ov"), int$to)
+  expect_identical(n[int$from, "label"], paste0("i~", match(int$to, ids), "~"))
+  expect_match(caption(w), "interval$")
+
+  skip_on_cran()
+  # The values of intercepts in their nodes, which are larger, without stars and intervals
+  w <- draw(value_place = c(intercept = "node"))
+  e <- pc_edges(w)
+  n <- pc_nodes(w)
+  expect_true(all(is.na(e$label[e$op %in% c("residual", "~1")])))
+  est <- pc_lavaan(tab, "~1")
+  expect_identical(n[int$from, "label"], .fnum(unname(est[int$to])))
+  expect_equal(unique(2.3 * n[int$from, "size"]), 62.8)
+  expect_match(caption(w), "Numbers in circles and triangles have no stars and no interval$")
+  # Without the nodes, or as far as they are the defaults, the arguments change nothing. Triangles have "1" by default
+  expect_equal(draw(value_place = c(residual = "node", intercept = "line"), part_labels = c(intercept = "1")), draw())
+  expect_no_warning(w <- plot_cfa(fit, value_place = "line", part_labels = c(residual = "u", intercept = "i")))
+  expect_equal(w[[1]]$x, pc_plot("sem")[[1]]$x)
+  # The same labels in groups with different variables
+  w <- plot_cfa(pc_fit("unequal"), variances = "nodes", value_place = "line", part_labels = list(residual = toupper))
+  for (g in 1:2) {
+    n <- pc_nodes(w[g])
+    n <- n[!is.na(n$attached_to), ]
+    expect_identical(n$label, toupper(n$attached_to))
+  }
+  # Inside the triangle, below its upper corner: the text has room, and less of it gets a larger font
+  font <- .label_font(c("1", "\u201312.34", "1\n2"), "triangle", 36.8, NA)
+  expect_true(font[1] > font[3] && font[3] > font[2])
+  n <- pc_nodes(draw(value_place = "node", node_style = list(intercept = list(font_size = 11, font_color = "red", width = 92))))
+  expect_equal(c(unique(n[int$from, "font.size"]), unique(n[int$from, "size"])), c(11, 40))
+  expect_identical(unique(n[int$from, "font.color"]), "#FF0000")
+})
 
 test_that("stars and intervals are those of lavaan for the displayed estimates", {
   fit <- pc_fit("sem")
@@ -1072,7 +1187,33 @@ test_that("attached nodes in the tree are on the free side and do not overlap", 
     out <- if (d == "down") a$y - n[a$attached_to, "y"] else n[a$attached_to, "x"] - a$x
     expect_gt(min(out), 40)
     expect_gt(min(stats::dist(a[c("x", "y")])), 45)
+    # Values on both arrows have room: the middles of the arrows are apart by the size of a value
+    w <- pc_plot("cfa", direction = d, variances = "nodes", intercepts = TRUE, value_place = "line", stars = TRUE)
+    n <- pc_nodes(w)
+    a <- n[!is.na(n$attached_to), ]
+    at <- (a[c("x", "y")] + n[a$attached_to, c("x", "y")]) / 2
+    apart <- pmax(abs(outer(at$x, at$x, "-")) / 48, abs(outer(at$y, at$y, "-")) / 16)
+    expect_gt(min(apart[upper.tri(apart)]), 1)
+    expect_gt(min(stats::dist(a[c("x", "y")])), 42)
   }
+  # All items have the same pattern, also with residual covariances and with intervals: then, residuals are straight
+  # below the items in the tree down, and the values of both are above each other in that to the left
+  offsets <- function(name, ids, ...) {
+    n <- pc_nodes(pc_plot(name, variances = "nodes", intercepts = TRUE, value_place = "line", ...))
+    a <- n[n$attached_to %in% ids, ]
+    unique(round(data.frame(x = a$x - n[a$attached_to, "x"], y = a$y - n[a$attached_to, "y"],
+                            sides = ifelse(a$shape == "circle", 0, 3)), 6))
+  }
+  down <- offsets("cfa", pc_items, ci = TRUE)
+  expect_identical(nrow(down), 2L)
+  expect_equal(unlist(down[down$sides == 0, ]), c(x = 0, y = 185, sides = 0))
+  expect_gt(down$x[down$sides == 3], 60)
+  left <- offsets("cfa", pc_items, ci = TRUE, direction = "left")
+  expect_identical(nrow(left), 2L)
+  expect_equal(c(diff(left$x), sum(left$y)), c(0, 0))
+  expect_identical(nrow(offsets("cfa", pc_items, stars = TRUE)), 2L)
+  # The factors of a row too
+  expect_identical(nrow(offsets("second", c("visual", "textual", "speed"), ci = TRUE)), 1L)
 })
 
 test_that("only attached nodes need the handlers for dragging, and their ids are unique", {
@@ -1139,10 +1280,34 @@ test_that("node_labels replaces the names in the diagram and nothing else", {
   expect_identical(pc_nodes(w)["x1", "label"], "  Cubes  ")
 })
 
+test_that("own labels can have a few marks of Markdown", {
+  # Bold characters in capital letters, italic ones after "/", subscripts after "_" and superscripts after "^"
+  show <- function(label) {
+    p <- .parse_label(label)
+    paste0(c("", "_", "^")[match(p$script, c("", "sub", "super"))], ifelse(p$italic, "/", ""),
+           ifelse(p$bold, toupper(p$char), p$char), collapse = "")
+  }
+  expect <- c("*it*" = "/i/t", "**bo**" = "BO", "***b***" = "/B", "f~1~x^2^" = "f_1x^2", "**f~1~**" = "F_1",
+              "~*a*~" = "_/a", "**a *b***" = "A /B", "***a** b*" = "/A/ /b", "**a\nb**" = "A\nB",
+              "\\*a\\*\\~\\b" = "*a*~\\b",
+              # Without a partner, or no marks
+              "x1 ~~ x1" = "x1 ~~ x1", "a * b*" = "a * b*", "5*" = "5*", "**a*" = "**a*", "x~a b~" = "x~a b~",
+              "a_b_ <i>" = "a_b_ <i>", "****" = "****")
+  expect_identical(vapply(names(expect), show, ""), expect)
+
+  skip_on_cran()
+  # The font and the padding depend on what is shown, those of names not on their characters
+  expect_equal(.line_widths(c("**ab**~1~\nc", "a*"), c(TRUE, FALSE)), list(c(2 * 0.56 * 1.1 + 0.56 * 0.7, 0.56), 1.56))
+  expect_identical(.pad_lines("**a~1~**\nlong line"), "   **a~1~**   \nlong line")
+  n <- pc_nodes(pc_plot("cfa", node_labels = c(visual = "**V~1~**", x1 = "*Cubes*")))
+  expect_identical(n[c("visual", "x1"), "label"], c("**V~1~**", "  *Cubes*  "))
+  expect_equal(n["visual", "font.size"], 40)
+})
+
 test_that("node_style sets shape, size, font and colors of each kind of nodes", {
   w <- pc_plot("cfa", variances = "nodes", intercepts = TRUE, node_style = list(
     latent    = list(shape = "ellipse", width = 140, height = 70, fill = "steelblue4"),
-    observed  = list(width = 60, font_color = "red", border_width = 0),
+    observed  = list(width = 60, font_color = "red", font_style = "bold", border_width = 0),
     residual  = list(shape = "box", height = 50, font_size = 20),
     intercept = list(width = 46, border = "#FF000080")
   ))
@@ -1158,6 +1323,7 @@ test_that("node_style sets shape, size, font and colors of each kind of nodes", 
   expect_equal(c(one("width", "observed"), one("height", "observed")), c(60, 40))
   expect_lt(max(one("font.size", "observed")), 30)
   expect_identical(one("font.color", "observed"), "#FF0000")
+  expect_identical(c(one("font.style", "observed"), one("font.style", "latent")), c("bold", NA))
   expect_equal(one("borderWidth", "observed"), 0)
   # The width of a box of a residual depends on its value
   expect_identical(one("shape", "residual"), "box")
@@ -1182,6 +1348,7 @@ test_that("node_style sets shape, size, font and colors of each kind of nodes", 
   # Two lines need a smaller font than one; the corners of the text are inside the ellipse
   font <- .label_font(c("Visual", "Visual\nability"), "ellipse", 120, 60)
   expect_gt(font[1], font[2])
+  expect_lt(.label_font("Visual", "ellipse", 120, 60, font_style = "bold"), font[1])
   expect_lt((font[2] * 0.5 * .line_widths("ability")[[1]] / 60)^2 + (font[2] * 0.9 / 30)^2, 1)
 })
 
@@ -1243,8 +1410,9 @@ test_that("wrong node_labels and node_style are errors", {
   expect_error(style("factors", width = 5), "Not allowed: \"factors\"")
   expect_error(style("latent", colour = "red"), "\"fill\".*Not allowed: \"colour\"")
   expect_error(style("latent", 5), "node_style$latent", fixed = TRUE)
-  expect_error(style("intercept", shape = "box"), "names \"width\", \"border_width\".*\"shape\"")
+  expect_error(style("intercept", shape = "box"), "names \"width\", \"font_size\".*Not allowed: \"shape\"")
   expect_error(style("latent", shape = "star"), "one of \"circle\"")
+  expect_error(style("latent", font_style = "oblique"), "one of \"plain\"")
   expect_error(style("latent", width = 100, height = 50), "Use `shape = \"ellipse\"`")
   for (bad in list(0, -1, NA_real_, "20", c(1, 2), Inf)) {
     expect_error(style("observed", width = bad), "node_style$observed$width` must be one", fixed = TRUE)

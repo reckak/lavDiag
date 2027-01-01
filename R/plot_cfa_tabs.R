@@ -18,10 +18,11 @@
 #' not in the shown group are hidden, so they keep a position and move with their variable.
 #' @param nodes,edges Lists with one data frame per group.
 #' @param titles,labels Title of the diagram and label of the tab for each group.
-#' @param edits Edits of the edges from `.edits_data()`, or `NULL`.
+#' @param edits,values,grid See `.vis_network()`.
 #' @noRd
 #' @keywords internal
-.vis_tabs <- function(nodes, edges, titles, labels, edits = NULL) {
+.vis_tabs <- function(nodes, edges, titles, labels, edits = NULL, values = .check_value_look("plain", 1, 0),
+                      grid = c(step = 25, major = 4)) {
   all_nodes <- dplyr::bind_rows(nodes)
   all_nodes <- all_nodes[!duplicated(all_nodes$id), ]
   all_nodes$hidden <- !all_nodes$id %in% nodes[[1]]$id
@@ -32,7 +33,7 @@
     list(label = labels[g], title = titles[g],
          nodes = columns(nodes[[g]]), edges = columns(edges[[g]]))
   })
-  .vis_network(all_nodes, edges[[1]], titles[1], fit_arcs = TRUE, edits = edits) |>
+  .vis_network(all_nodes, edges[[1]], titles[1], fit_arcs = TRUE, edits = edits, values = values, grid = grid) |>
     htmlwidgets::onRender(.js_tabs(), data = data)
 }
 

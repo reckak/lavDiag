@@ -223,8 +223,8 @@
 * New argument `variances`. `"loops"` draws the variances as double-headed arrows from a variable to
   itself. `"nodes"` draws the residual variances as circles, which the residual covariances then
   connect; the variances of exogenous variables stay loops.
-* New argument `intercepts`. `TRUE` draws the intercepts as triangles, except those that the model
-  fixes to 0.
+* New argument `intercepts`. `TRUE` draws the intercepts as triangles that contain "1", except those that the
+  model fixes to 0. `part_labels = c(intercept = "")` empties the triangles.
 * New argument `covariances`. `FALSE` leaves out the covariances between different variables.
 * New argument `groups`. `"tabs"` returns one diagram for all groups of a multi-group model, with a
   tab for each group. Positions, zoom and pan stay when the group changes, and a node that is
@@ -251,9 +251,10 @@
   side and at the corners of a box, and every 45 degrees on circles and ellipses. The places stay when the variable, the group or the view changes, and they are part of the SVG file and of the R
   code: `edges` in a list for `layout` has the optional columns `from_angle` and `to_angle`.
 * The look of single elements can be changed by hand, also in `plot_cfa_mi()`. A click on a variable, a residual, an
-  intercept or a line shows the button *Edit*, which opens the panel *Override global settings*. It changes the label,
+  intercept or a line opens the panel *Override global settings*. It changes the label,
   shape, size, font, border and fill of nodes, several of them together if you like, and the color, width and
-  opacity of lines. The value of a line can be hidden or get another font size, but it stays the estimate of the model.
+  opacity of lines. The value of a line can be hidden or get another font, background or angle, but it stays the
+  estimate of the model. With `export = FALSE`, there is no panel.
   * These changes come before `node_labels`, `node_style` and the other arguments, and stay when the group or the
     view changes. They are part of the SVG file and of the R code.
   * `nodes` and `edges` in a list for `layout` have new optional columns for them, e.g.
@@ -274,13 +275,24 @@
   parameters that get them, e.g. `stars = c("=~", "~"), ci = "=~"`.
 * New argument `value_size`: the font size of the values on the lines, e.g. for small windows. In
   `plot_cfa_mi()` it applies to the values of the added lines too.
+* New arguments for the same values, also in both functions: `value_style` (`"bold"`, `"italic"` or `"bold.italic"`),
+  `value_background`, the opacity of the white background, from 1 (opaque, as before) to 0 (none), and `value_angle`, an
+  angle in degrees or `"along"` for values that are parallel to their lines and never upside down.
+* New argument `value_place`: the values of residual variances (`variances = "nodes"`) can be on their arrows instead of in
+  the circles, with stars, intervals and all settings of other values, and those of intercepts in the triangles instead of
+  on the arrows. New argument `part_labels`: the text in nodes whose value is on the arrow, by default `"e"` for
+  residuals and `"1"` for intercepts; `""` leaves them empty. The traditional form of a path diagram is
+  `plot_cfa(fit, variances = "nodes", intercepts = TRUE, value_place = "line")`.
+  A function gives each node its own label. Both arguments also work in `plot_cfa_mi()`.
 * New argument `node_labels`: own labels of the variables, e.g. `c(visual = "Visual\nability", x1 = "Cubes")`,
   or a function such as `toupper`. They are not abbreviated. Tooltips, warnings and the R code of the layout keep
-  the names of the model.
-* New argument `node_style`: shape (circle, ellipse or box), size, font, border and colors of latent variables,
+  the names of the model. Own labels can have `*italic*` and `**bold**` text, `~subscripts~` and `^superscripts^`.
+* New argument `node_style`: shape (circle, ellipse or box), size, font (size, style and color), border and colors of latent variables,
   observed variables, residuals and intercepts, e.g.
   `list(latent = list(shape = "ellipse", width = 140, height = 70), observed = list(font_size = 20))`. In
   the layouts `"tree"` and `"circle"` large nodes get more distance.
+* The tooltips of the variables say *Resid. Var* for endogenous variables and *Var* for all others, not *(Resid.) Var*
+  for both.
 * A click or a drag beside a circle, in the corner of the square around it, no longer hits the circle.
 * New argument `scale_lines`. It says whether the width, the opacity, both (as before) or neither shows the
   size of the estimates, for all lines or by operator, e.g. `c("=~" = "both", "~~" = "none")`.
@@ -292,7 +304,8 @@
 * New argument `export`. `TRUE`, the default, adds three buttons for editing the diagram and saving it with all
   changes made with the mouse (`FALSE` was the default in earlier development versions):
   * *Show grid* turns a grid on and off to which variables, curves, the ends of lines and values snap when they are
-    moved. The grid is not saved.
+    moved. The grid is not saved. The new argument `grid` sets its units: `c(step = 10, major = 5)` are lines every 10
+    units (25 by default), every fifth one darker (every fourth by default).
   * *SVG* saves it as a vector graphic, which visNetwork cannot do.
   * *R code* shows its layout as R code. `layout` accepts the list in this code, so an edited diagram
     can be reproduced in a script. The list can also be written by hand, e.g. to change the curvature

@@ -23,7 +23,7 @@
     var graph = document.getElementById('graph' + el.id), net = graph.chart,
         handler = net.interactionHandler, selection = net.selectionHandler,
         listeners = net.body.eventListeners, box = net.body.selectionBox,
-        minor = net.lavDiagGridStep, major = 4 * minor, marked = false;
+        minor = net.lavDiagGridStep, major = net.lavDiagGridMajor * minor, marked = false;
     net.lavDiagGrid = false;
     graph.style.outline = '1px solid #cccccc';
     graph.style.outlineOffset = '-1px';
@@ -37,10 +37,11 @@
       ctx.save();
       ctx.setLineDash([]);
       ctx.lineWidth = 1 / scale;
-      [[minor, '#EEEEEE'], [major, '#D2D2D2']].forEach(function(lines) {
+      [[minor, '#EEEEEE'], [major, '#D2D2D2']].forEach(function(lines, k) {
         var step = lines[0], i;
-        // Lines that are too close to each other would be a gray area
-        if (step * scale < 5) return;
+        // Lines that are too close to each other would be a gray area. Of the dark ones, some always stay
+        if (k === 0 && (step * scale < 5 || major === minor)) return;
+        while (step * scale < 5) step *= Math.max(2, major / minor);
         ctx.strokeStyle = lines[1];
         ctx.beginPath();
         for (i = Math.ceil(a.x / step); i * step <= b.x; i++) {
@@ -83,9 +84,7 @@
     // labels in the data. The selected nodes stay selected while they are edited (.js_override())
     net.lavDiagCalm = function() {
       graph.myclick({nodes: []});
-      if (net.lavDiagIsEditing) return;
-      net.unselectAll();
-      net.body.emitter.emit('lavDiagUnselected');
+      if (!net.lavDiagIsEditing) net.unselectAll();
     };
     // Outlines of the selected nodes
     net.lavDiagMark = function(isMarked) {
@@ -93,7 +92,7 @@
       marked = isMarked;
       net.body.emitter.emit('_requestRedraw');
     };
-    net.lavDiagIsMarked = function() { return marked; };
+    // After a selection with Shift, for the panel of .js_override()
     function mark() {
       net.lavDiagMark(true);
       net.body.emitter.emit('lavDiagMarked');
@@ -130,7 +129,7 @@
         selection.selectObject(node, false);
         selection.commitAndEmit(pointer, event);
       }
-      mark();
+      net.lavDiagMark(true);
       original(withShift(event, false));
     });
     replace('onDrag', function(event, original) {

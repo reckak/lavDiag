@@ -21,19 +21,20 @@
 #' @param layout `"auto"`, `"tree"`, `"circle"`, or a data frame checked by
 #'   `.check_layout_table()`.
 #' @param direction Direction from the factors to the items, for the tree only.
-#' @param parts Variances and intercepts to be drawn (`.diagram_parts()`), or `NULL`. Only the
+#' @param parts Variances and intercepts to be drawn (`.label_parts()`), or `NULL`. Only the
 #'   tree makes room for them; the other layouts do not depend on them.
 #' @param looks Tibble with `id` and the columns of `.node_looks()`, one row per variable. The tree and
 #'   the circle make room for nodes that are larger than usual.
 #' @param sizes List from `.part_sizes()`.
 #' @param has_wide Do the values of loops have a second line with the confidence interval?
+#' @param value_half Half the width and height of the values (`.value_half()`).
 #' @noRd
 #' @keywords internal
 .compute_layout <- function(observed, latent, edges, layout, direction = "down", parts = NULL, looks,
-                            sizes, has_wide = FALSE) {
+                            sizes, has_wide = FALSE, value_half = .value_half()) {
   looks <- looks[c("id", "latent", "shape", "half_x", "half_y", "drawn_x")]
   if (identical(layout, "tree")) {
-    return(.layout_tree(observed, latent, edges, direction, parts, looks, sizes, has_wide))
+    return(.layout_tree(observed, latent, edges, direction, parts, looks, sizes, has_wide, value_half))
   }
   xy <- if (is.data.frame(layout)) {
     layout
@@ -122,7 +123,8 @@
 #' get more, but smaller ones not less.
 #' @noRd
 #' @keywords internal
-.layout_tree <- function(observed, latent, edges, direction, parts, looks, sizes, has_wide = FALSE) {
+.layout_tree <- function(observed, latent, edges, direction, parts, looks, sizes, has_wide = FALSE,
+                         value_half = .value_half()) {
   horizontal <- direction %in% c("down", "up")
   # Half the size of the nodes along the rows, and how much more than usual they need across the rows
   size <- function(half, along) half[[if (along == horizontal) 1L else 2L]]
@@ -143,6 +145,11 @@
   weights  <- weights[weights$from %in% names(level)[level == top], ]
   n_above  <- c(table(factor(weights$to[!duplicated(weights$from)], levels = names(level))))
 
+  # Values on the arrows of residuals, and beside them those of intercepts
+  on_line <- function(part) any(parts$on_line & parts$part == part)
+  both <- on_line("residual") && length(intersect(parts$id[parts$part == "residual"],
+                                                  parts$id[parts$part == "intercept" & parts$on_line])) > 0L
+
   # Coordinates along the rows. Boxes are wide and low, so a row that runs from left to right
   # needs more space per box than one that runs from top to bottom.
   row_spacing <- function(ids) {
@@ -150,7 +157,11 @@
     has   <- function(part) ids %in% parts$id[parts$part == part]
     if (horizontal) {
       # Arcs pass below or above the loops of the variables between their ends
-      return(if (any(has("loop")) && any(steps > 1L, na.rm = TRUE)) 180 else 150)
+      s <- if (any(has("loop")) && any(steps > 1L, na.rm = TRUE)) 180 else 150
+      # The nodes are twice as far apart as the values in the middle of their arrows. Intervals are in two rows,
+      # past which the arrows have to run
+      if (both) s <- max(s, if (has_wide) 190 else 4 * value_half[1] + 64)
+      return(s)
     }
     if (ids[1] %in% latent) return(150)
     # Arcs within the row need room: between neighbors for the label, and otherwise so that
@@ -217,7 +228,10 @@
   # arcs that end below the next row
   gap   <- max(320, diff(range(pos)) / 4)
   # Room for nodes attached to factors, from which the arcs of the factors start
-  if (any(parts$id %in% latent & parts$part != "loop")) gap <- gap + 110 + 2 * max(more(latent, FALSE))
+  if (any(parts$id %in% latent & parts$part != "loop")) {
+    gap <- gap + 110 + 2 * max(more(latent, FALSE))
+    if (on_line("residual")) gap <- gap + (if (both) 2 * (if (has_wide) 36 else 22) else 0) + if (has_wide) 60 else 20
+  }
   # Room for nodes that reach further than usual out of their row
   usual  <- ifelse(names(level) %in% latent, size(.node_defaults$latent$half, FALSE),
                    size(.node_defaults$observed$half, FALSE))

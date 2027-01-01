@@ -68,6 +68,26 @@
   out
 }
 
+#' Check `grid` of plot_cfa()
+#'
+#' @return Numeric vector with the names `step` and `major`.
+#' @noRd
+#' @keywords internal
+.check_grid <- function(grid) {
+  out <- c(step = 25, major = 4)
+  nms <- names(grid)
+  if (!is.numeric(grid) || length(grid) == 0L || is.null(nms) || !all(nms %in% names(out)) ||
+      anyDuplicated(nms) > 0L) {
+    rlang::abort(paste0("`grid` must be a numeric vector with the names \"step\" and/or \"major\", each at most once, ",
+                        "e.g. c(step = 25, major = 4)."))
+  }
+  if (!all(is.finite(grid)) || any(grid < 1) || any(grid != round(grid))) {
+    rlang::abort("`step` and `major` of `grid` must be whole numbers of at least 1.")
+  }
+  out[nms] <- grid
+  out
+}
+
 #' Check `colors` of plot_cfa()
 #'
 #' @return Hexadecimal codes with the names `positive` and `negative`.
@@ -301,7 +321,7 @@
 #' JavaScript that makes the view include arcs and loops
 #'
 #' vis.js fits the view to the nodes only, so arcs outside the outer nodes would be cut off.
-#' The view includes the middle of a curve with its value, and all of a strong curve
+#' The view includes the middle of a curve with its value, also if it is turned, and all of a strong curve
 #' (`net.lavDiagIsStrong()` of `.js_edit_edges()`).
 #' With tabs, the view includes the nodes, arcs and loops of all groups (`net.lavDiagGroups`, set
 #' by `.js_tabs()`), so that nothing is cut off after a change of the group.
@@ -319,12 +339,18 @@
       var canvas = net.canvas.frame.canvas;
       if (!canvas.clientWidth || !canvas.clientHeight) return;
       var x = [], y = [];
-      // Half the width and height of the room for a value. One with an interval has two lines
-      function room(label, font) {
-        var lines = String(label || '').split('\\n'), size = (font && font.size || 14) / 14;
-        if (lines.length < 2) return {x: 25 * size, y: 15 * size, loop: 20 * size};
-        var width = Math.max(25, 3.5 * lines[1].length) * size;
-        return {x: width, y: 25 * size, loop: 1.4 * width};
+      // Half the width and height of the room for a value. One with an interval has two lines. `item` has the edge in
+      // the data, and `a` and `b` are its ends
+      function room(item, label, font, a, b) {
+        var lines = String(label || '').split('\\n'), size = (font && font.size || 14) / 14,
+            width = Math.max(25, 3.5 * (lines[1] || '').length) * size,
+            out = lines.length < 2 ? {x: 25 * size, y: 15 * size, loop: 20 * size} :
+              {x: width, y: 25 * size, loop: 1.4 * width},
+            angle = net.lavDiagValueLook(net.lavDiagKey(item)).value_angle;
+        if (angle === 'along') angle = a === b ? 0 : net.lavDiagBoxes.along(b.x - a.x, b.y - a.y);
+        if (!angle) return out;
+        var c = Math.abs(Math.cos(angle * Math.PI / 180)), s = Math.abs(Math.sin(angle * Math.PI / 180));
+        return {x: c * out.x + s * out.y, y: s * out.x + c * out.y, loop: c * out.loop + s * out.y};
       }
       // The value is at the middle of a curve. Strong ones are not cut off anywhere
       function addCurve(getPoint, size, isStrong) {
@@ -349,7 +375,7 @@
       });
       Object.values(net.body.edges).forEach(function(edge) {
         if (edge.options.hidden || !edge.connected) return;
-        var size = room(edge.options.label, edge.options.font);
+        var size = room(net.body.data.edges.get(edge.id), edge.options.label, edge.options.font, edge.from, edge.to);
         if (edge.from === edge.to) {
           var loop = edge.edgeType._getCircleData(), r = loop[2];
           x.push(loop[0] - r - size.loop, loop[0] + r + size.loop);
@@ -372,7 +398,7 @@
           // With what was changed with the mouse
           edge = net.lavDiagEdited(edge);
           var a = net.body.nodes[edge.from], b = net.body.nodes[edge.to], px, py,
-              size = room(edge.label, edge.font),
+              size = room(edge, edge.label, edge.font, a, b),
               smooth = edge.smooth && edge.smooth.enabled && edge.smooth.type !== 'diagonalCross';
           if (edge.hidden || !a || !b) return;
           var ends = net.lavDiagEnds(edge);
@@ -485,27 +511,48 @@
 
 #' Which estimates can have stars, and which show their interval?
 #'
-#' @param d Data frame with `op` and the columns for `.has_inference()`.
+#' @param d Data frame with `op`, `label` and the columns for `.has_inference()`.
 #' @param extras List from `.value_extras()`, or `NULL`.
 #' @return List of two logical vectors, `stars` (also if they are not significant) and `ci`.
 #' @noRd
 #' @keywords internal
 .shown_extras <- function(d, extras) {
   has <- .has_inference(d)
-  list(stars = has$test & d$op %in% extras$stars, ci = has$interval & d$op %in% extras$ci)
+  op  <- .value_op(d)
+  list(stars = has$test & op %in% extras$stars, ci = has$interval & op %in% extras$ci)
 }
 
 #' Do the loops or the arrows of intercepts need room for intervals?
 #'
 #' With all operators always, so that the places do not depend on which parameters are fixed.
-#' @param parts Tibble from `.diagram_parts()`.
+#' @param parts Tibble from `.label_parts()`.
 #' @param extras List from `.value_extras()`, or `NULL`.
 #' @noRd
 #' @keywords internal
 .has_wide_parts <- function(parts, extras) {
-  parts$op <- unname(c(loop = "~~", residual = "residual", intercept = "~1")[parts$part])
+  parts$op    <- unname(c(loop = "~~", residual = "residual", intercept = "~1")[parts$part])
+  parts$label <- ifelse(parts$on_line, "", NA_character_)
   setequal(extras$ci, .value_ops) || any(.shown_extras(parts, extras)$ci)
 }
+
+#' About half the width and height of usual values
+#' @param wide Do they have a second line with the confidence interval?
+#' @param has_stars Can they have stars?
+#' @param value_size Size of their font.
+#' @noRd
+#' @keywords internal
+.value_half <- function(wide = FALSE, has_stars = FALSE, value_size = 14) {
+  c(if (wide) 45 else if (has_stars) 24 else 16, if (wide) 15 else 8) * value_size / 14
+}
+
+#' Operators of the values on the lines
+#'
+#' The arrow of a residual shows a variance, unless its value is in the node.
+#' @param d Data frame with `op`, and `label`, which is missing for lines without a value.
+#' @return Character vector, `NA` without a value.
+#' @noRd
+#' @keywords internal
+.value_op <- function(d) ifelse(is.na(d$label), NA_character_, ifelse(d$op %in% "residual", "~~", d$op))
 
 #' Add stars and confidence intervals to the values on the lines
 #'
@@ -543,9 +590,11 @@
 #' @noRd
 #' @keywords internal
 .only_for <- function(edges, has, selected) {
-  edges <- edges[has & edges$op %in% .value_ops, ]
+  variance <- edges$op %in% "residual" | edges$from == edges$to
+  edges$op <- .value_op(edges)
+  variance <- variance[has & edges$op %in% .value_ops]
+  edges    <- edges[has & edges$op %in% .value_ops, ]
   if (all(edges$op %in% selected)) return("")
-  variance <- edges$op == "~~" & edges$from == edges$to
   kinds <- c("=~" = "loadings", "<~" = "weights", "~" = "regressions",
              "~~" = paste(c(if (any(variance)) "variances",
                             if (any(edges$op == "~~" & !variance)) "covariances"), collapse = " and "),
@@ -559,10 +608,12 @@
 #' @param edges Edges that are drawn.
 #' @param extras List from `.value_extras()`.
 #' @param level Confidence level of the intervals.
+#' @param numbers Shapes of the nodes with values. As long as no intercept is among them, the text does not mention
+#'   that they have neither stars nor intervals.
 #' @return HTML, or `NULL` if no drawn value can have stars or an interval.
 #' @noRd
 #' @keywords internal
-.extras_caption <- function(edges, extras, level) {
+.extras_caption <- function(edges, extras, level, numbers = character()) {
   has   <- .has_inference(edges)
   shown <- lapply(.shown_extras(edges, extras), any)
   if (!shown$stars && !shown$ci) return(NULL)
@@ -573,8 +624,19 @@
              .only_for(edges, has$test, extras$stars))
     },
     if (shown$ci) paste0("Brackets: ", format(100 * level), "% confidence interval",
-                         .only_for(edges, has$interval, extras$ci))
+                         .only_for(edges, has$interval, extras$ci)),
+    if ("triangle" %in% numbers) {
+      paste0("Numbers in ", .shape_names(numbers), " have no ",
+             paste(c(if (shown$stars) "stars", if (shown$ci) "interval"), collapse = " and no "))
+    }
   ), collapse = ". ")
+}
+
+#' Names of shapes in a sentence
+#' @noRd
+#' @keywords internal
+.shape_names <- function(shapes) {
+  .and_list(unname(c(circle = "circles", ellipse = "ellipses", box = "boxes", triangle = "triangles")[unique(shapes)]))
 }
 
 #' JavaScript for the text below the diagram of plot_cfa()
@@ -625,16 +687,15 @@
 #' @noRd
 #' @keywords internal
 .js_edge_tooltips <- function() {
-  "function(el) {
+  paste0("function(el) {
     var graph = document.getElementById('graph' + el.id), net = graph.chart,
-        handler = net.interactionHandler;
+        handler = net.interactionHandler, boxes = (", .js_value_boxes(), ")();
+    // For everything that needs the places of the values
+    net.lavDiagBoxes = boxes;
 
-    // Distance to the rectangle of the label (labels are horizontal), 0 inside
+    // Distance to the rectangle of the label, 0 inside
     function toLabel(edge, point) {
-      if (!edge.labelModule.visible()) return Infinity;
-      var box = edge.labelModule.getSize();
-      return Math.hypot(Math.max(box.left - point.x, 0, point.x - box.left - box.width),
-                        Math.max(box.top - point.y, 0, point.y - box.top - box.height));
+      return edge.labelModule.visible() ? boxes.distance(boxes.of(edge), point) : Infinity;
     }
     // Distance to the line as it is drawn
     function toLine(edge, point) {
@@ -707,5 +768,5 @@
     Array.from(graph.children).forEach(function(child) {
       if (child.style.position === 'fixed') child.style.pointerEvents = 'none';
     });
-  }"
+  }")
 }
