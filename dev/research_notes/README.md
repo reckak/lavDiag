@@ -14,7 +14,8 @@ mindmap
       Reference distribution
       Factor that is not normal
       Several items with misfit
-      Several factors, groups, missing data
+      Several factors and groups
+      Missing data
       Curved continuous items
       Size and consequences
     Simulated references
@@ -25,7 +26,7 @@ mindmap
       Size of misfit in SEM
       Local fit
       Local dependence in IRT
-    Cumulated and generalized residuals
+    Cumulated residuals
     Item curves
       GAM
       Kernel smoothing
@@ -92,7 +93,7 @@ other subtopics link to it. A core work has all of these lines, a context work o
 - **Reference:** where the p-value comes from, and whether the model is fitted again to simulated data.
 - **Results:** first the level, then the power, each with table and page. Say in which conditions the result does not hold.
 - **Limits:** what the design cannot show, and reasons for caution: authors who test their own statistic, known item
-  parameters, power of a test that does not keep its level, few replications.
+  parameters, power of a test that does not keep its level, few replications, text and tables that contradict each other.
 - **For lavDiag:** what follows for our functions. Conclusions that the authors do not draw are marked "(inference)".
 - **Checked:** what the main session has compared with the PDF, and when.
 
@@ -105,16 +106,19 @@ Levels and powers at .05 of the core works go into one CSV file per topic, `<top
 | `work` | name of the PDF without `.pdf` |
 | `table`, `page` | number of the table and printed page |
 | `row`, `col` | position in the body of the table: only rows and columns that hold results count, labels and conditions do not; rows are counted through all panels of a table |
-| `statistic` | name from our list of names |
+| `statistic`, `variant` | name from our list of names; version of the statistic if the paper has several, e.g. `5 groups` |
 | `outcome` | `level`: items that follow the model, no item misfits; `others`: items that follow the model next to items with misfit; `power`: items with misfit; `size`: value of a measure |
-| `value` | as printed, as a proportion |
+| `value` | the printed number as a proportion |
 | `model`, `estimator` | the fitted model and how it was estimated |
-| `misfit`, `share_misfit` | form and size of the misfit; number or share of items with misfit |
+| `misfit`, `share_misfit` | form of the misfit in a few words, the same words in all works; share of items with misfit as a proportion, 1 of 5 items is 0.2 |
 | `n`, `items`, `categories`, `factors` | persons, items in the test, answer categories (`continuous` for continuous items), factors |
 | `latent` | distribution of the latent variable in the data |
 | `missing` | share and kind of missing data, `none` if there are none |
 | `replications` | datasets per condition |
 | `note` | further factors of the design that distinguish the condition |
+
+Two numbers in one printed cell, e.g. "power (false alarms)", get the same `row` and `col` and differ in `outcome`. Tests of pairs of
+items do not belong into the table.
 
 Every table is read twice, by two readers who do not see each other's results. The second reader only copies the body of the
 table. A script compares the two at `row` and `col`.

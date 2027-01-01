@@ -1397,13 +1397,7 @@ reviews.
 - **Citation:** Glas, C. A. W., & Suárez Falcón, J. C. (2003). A comparison of item-fit statistics for the three-parameter logistic model. *Applied Psychological Measurement*, 27(2), 87–106. https://doi.org/10.1177/0146621602250530
 - **Type & length:** Simulation study; 20 PDF pages (pp. 87–106).
 - **Used in:** `item_fit()`: items with misfit make items that fit be flagged, above all in short tests.
-- **What to find here:**
-  - LM test with 5 or 9 groups by the score of the other items (Eqs. 8–10, p. 90), S-G² and Q1-G².
-  - Design: 10, 20, 40 binary items, N = 500, 1,000, 4,000, misfit of size .25 or .50 in 10% or 20% of the items (p. 93).
-  - Type I error without misfit: LM .04–.11, S-G² .05–.08, Q1-G² up to .99 (Table 1, p. 94).
-  - With misfitting items, items that fit are flagged often: 10 items, 20% with misfit .50, N = 1,000: .39 (LM, 5 groups), .58 (9 groups), .13 (S-G²); N = 4,000: .78, .99, .23 (Tables 2–5, pp. 95–98). The authors attribute it to bias of the estimates of these items (p. 97).
-  - Limits: normal latent variable; text and tables disagree on 5 against 9 groups (p. 96).
-- **Key sections / equations / pages:** LM test (Eqs. 4–10, pp. 89–91); S statistics (pp. 91–92); Tables 1–5 (pp. 94–98); local independence (pp. 98–103, Tables 6–10); conclusions (pp. 103–104).
+- **Breakdown:** [item_fit.md](research_notes/item_fit.md#glas--suárez-falcón-2003)
 
 ### [x] Louis (1982) — Observed information with the EM algorithm
 - **Relevance:** context: formula of the score, needed only if a score test is chosen.
@@ -1440,15 +1434,7 @@ reviews.
 - **Citation:** Ranger, J., & Kuhn, J.-T. (2012). Assessing fit of item response models using the information matrix test. *Journal of Educational Measurement*, 49(3), 247–268. https://doi.org/10.1111/j.1745-3984.2012.00174.x (not printed in the PDF)
 - **Type & length:** Methodological article with four simulation studies and two data examples; 23 PDF pages (JSTOR cover, then pp. 247–268).
 - **Used in:** `item_fit()`: a statistic for one item that needs only score and second derivatives of the fitted model, with a chi-square reference and no refit.
-- **What to find here:**
-  - At the true model, the mean of the outer product of the score vector plus the Hessian is zero (Eqs. 2–3, p. 250). Chosen elements r form T = n r'Σ⁻¹r, with Σ from Lancaster (1984), chi-square with df = number of elements (Eqs. 4–5, p. 251). For one item: one diagonal element, intercept (IM3) or discrimination (IM4), df = 1 (Eq. 11, p. 255). Off-diagonal elements test item pairs (IM7, IM8).
-  - Expectations in Σ use 10,000 (20 items) or 50,000 (50 items) response patterns simulated from the estimates (p. 256). No bootstrap and no refit of the model.
-  - Design: 2PL fitted (R package ltm), normal latent variable, 5, 20, 50 binary items, 500 samples, N = 250, 1,000 (5,000 only without misfit). Misfit: testlet factors, a non-monotone curve, or an upper asymptote of .7, in 20% of the items for the two curve studies (pp. 255–262). Competitors: S-X², the score test S2 of Czado (1994) for a link whose two tails may each differ from the logistic curve (Eq. 7, p. 253; p. 255; df = 2), and a score test of local dependence.
-  - Type I error of the item tests at α = .05, averaged over items: .05–.06 for S-X², S2, IM3, IM4 in all nine cells (Table 1, p. 257).
-  - Non-monotone curve (Table 3, p. 261): IM3 has power .69 (5 items, N = 250) to 1.00; IM4 only .17–.73. Items that fit are flagged at up to .33 (S2), .30 (S-X²), .23 (IM3) at α = .05; next to one misfitting item among 5, N = 1,000, at .25, .15 and .23.
-  - Upper asymptote (Table 4, p. 263): all item tests are weak with 5 items (.05–.17) and at N = 250 (.06–.28); at N = 1,000 with 20 or 50 items S2 .76–.81, IM4 .71–.81, IM3 .61, S-X² .38–.60.
-  - Limits: binary 2PL only (polytomous and multidimensional models are only said to be possible, p. 265); no non-normal latent variable; unstable with extreme discriminations (p. 252).
-- **Key sections / equations / pages:** test (Eqs. 1–5, pp. 250–251); item versions (Eq. 11, p. 255); design (pp. 255–262); Tables 1–5 (pp. 257–264).
+- **Breakdown:** [item_fit.md](research_notes/item_fit.md#ranger--kuhn-2012)
 
 ### [x] Ranger & Much (2020) — Hausman test of item fit
 - **Relevance:** core: statistic and reference without simulation.
@@ -1519,14 +1505,7 @@ reviews.
 - **Citation:** Kang, T., & Chen, T. T. (2011). Performance of the generalized S-X² item fit index for the graded response model. *Asia Pacific Education Review*, 12, 89–96. https://doi.org/10.1007/s12564-010-9082-4
 - **Type & length:** Simulation study; 8 PDF pages (pp. 89–96).
 - **Used in:** `item_fit()`: level and power of S-X² for ordinal items, 5 to 20 items, normal and uniform latent variable.
-- **What to find here:**
-  - S-X² sums over total-score groups and categories; cells with expected frequency below 1 are merged over adjacent categories; df = (F − 2Z + 1)Z − m − C, with F the maximum total score, Z the item maximum, m item parameters, C merged cells (Eqs. 1–2, p. 90).
-  - Type I error design: 5, 10, 20 items; N = 500, 1,000, 2,000; 3 or 5 categories; θ from N(0,1) or U(−3,3); 100 replications (pp. 90–91).
-  - Level .030–.078 with normal θ except .203 (20 items, 5 categories, N = 500); .036–.225 with uniform θ (Table 1, p. 93).
-  - Power for one step-function item (5 categories, normal θ): 5 items .11 and .18 at N = 500 and 1,000; 10 items .28 and .32; 20 items .83 at N = 1,000 (Table 2, p. 93).
-  - An item driven by an uncorrelated second factor is flagged at .05–.13 up to N = 2,000 (Table 2, p. 93) and needs N = 20,000 for about .74 (Table 5, p. 96).
-  - Limits: one misfitting item; no power for non-normal θ; estimation by marginal maximum likelihood only (pp. 92, 95–96).
-- **Key sections / equations / pages:** statistic (Eqs. 1–2, p. 90); design (pp. 90–92); Tables 1–2 (p. 93); Table 5 (p. 96); limitations (pp. 95–96). Table 1 marks .064 as outside an interval of .031–.069; the text (p. 94) gives .650 where Table 2 has .640.
+- **Breakdown:** [item_fit.md](research_notes/item_fit.md#kang--chen-2011)
 
 ### [x] Ranger & Brauer (2022) — Variants and residuals of the generalized S-X²
 - **Relevance:** core: reference without simulation; ordinal items; 5 items.

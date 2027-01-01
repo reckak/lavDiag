@@ -10,9 +10,9 @@ and one book (Rayner et al., 2009) in part, in December 2026 and January 2027, a
 section D4 and 12 from other sections. Numbers marked (checked) were compared with the PDFs a second time. Before a formula
 goes into code, read it in the article. "(inference)" marks conclusions that no work states.
 
-**Being rewritten.** The review is being turned into the document of its topic by the protocol in [README.md](README.md). New so far are the
-next three sections and the last one, "The works one by one". The text between them is the first review. It still uses works that are
-now graded as not relevant; they will be taken out.
+**Being rewritten.** The review is being turned into the document of its topic by the protocol in [README.md](README.md). New so far
+are the next two sections (criteria and names) and the last two (relevance and breakdowns of the works). The text between them is the
+first review. It still uses works that are now graded as not relevant; they will be taken out.
 
 ## Criteria for the choice of a statistic
 
@@ -341,6 +341,200 @@ literature; its results and open questions are in its `README.md` and in `dev/de
 The newest review of the field (Sinharay & Monroe, 2025) treats none of these questions. It names a wrong distribution of the
 latent variable as a danger for tests of items and describes tests of that distribution, but no remedy (pp. 721–722).
 
+## Works and their relevance
+
+The grades are explained in [README.md](README.md); files and citations are in `dev/sources.md`, section D4. Works with a link have their breakdown below.
+
+### Core (31)
+
+| Work | Title | For which question |
+|---|---|---|
+| Stone (2000) | Monte Carlo based null distribution for an alternative goodness-of-fit test statistic in IRT models | Statistic and reference; the source of the chi-square from posterior expectations (`X2*`) |
+| Stone (2003) | Empirical power and type I error rates for an IRT fit statistic that considers the precision of ability estimates | Statistic; factor that is not normal; 6 and 12 items |
+| Stone & Zhang (2003) | Assessing goodness of fit of item response theory models: A comparison of traditional and alternative procedures | Statistic; posterior expectations against S-X² |
+| LaHuis, Clark & O'Brien (2011) | An examination of item response theory item fit indices for the graded response model | Statistic; ordinal items |
+| Chon, Lee & Dunbar (2010) | A comparison of item fit statistics for mixed IRT models | Statistic; binary and ordinal items, 10 and more |
+| Sueiro & Abad (2009) | Bondad de ajuste en ítems politómicos: tasas de error tipo I y potencia de tres índices de ajuste | Statistic; ordinal items |
+| Chalmers & Ng (2017) | Plausible-value imputation statistics for detecting item misfit | Statistic and reference; the present test of `item_fit()` |
+| Köhler, Robitzsch & Hartig (2020) | A bias-corrected RMSD item fit statistic: An evaluation and comparison to alternatives | Statistic, reference and size (RMSD) |
+| Robitzsch (2022) | Statistical properties of estimators of the RMSD item fit statistic | Size; bias of the RMSD |
+| Kim, Cai & Kim (2026) | Evaluation of item fit with output from the EM algorithm: RMSD index based on posterior expectations | Size (limits for the RMSD); reference without refitting; missing data |
+| Wells & Bolt (2008) | Investigation of a nonparametric procedure for assessing goodness-of-fit in item response theory | Statistic; kernel smoothing (`RISE`) |
+| Liang, Wells & Hambleton (2014) | An assessment of the nonparametric approach for evaluating the fit of item response models | Statistic; factor that is not normal |
+| Sueiro & Abad (2011) | Assessing goodness of fit in item response theory with nonparametric models: A comparison of posterior probabilities and kernel-smoothing approaches | Statistic; posterior expectations against kernel smoothing |
+| Kondratek (2022) | Item-fit statistic based on posterior probabilities of membership in ability groups | Statistic and reference without simulation; missing data |
+| Liao, van Rijn & Sinharay (2025) | An evaluation of item fit based on generalized residual item response functions | Statistic and reference without simulation |
+| Glas (1999) | Modification indices for the 2-PL and the nominal response model | Statistic; score tests of one item |
+| [Glas & Suárez-Falcón (2003)](#glas--suárez-falcón-2003) | A comparison of item-fit statistics for the three-parameter logistic model | Statistic; several items with misfit |
+| [Ranger & Kuhn (2012)](#ranger--kuhn-2012) | Assessing fit of item response models using the information matrix test | Statistic; 5 items; several items with misfit |
+| Ranger & Much (2020) | Analyzing the fit of IRT models with the Hausman test | Statistic and reference without simulation |
+| Orlando & Thissen (2000) | Likelihood-based item-fit indices for dichotomous item response theory models | Statistic; the source of S-X² |
+| Orlando & Thissen (2003) | Further investigation of the performance of S-X²: An item fit index for use with dichotomous item response theory models | Statistic; does the worst item come first? |
+| Han, Sinharay, Johnson & Liu (2023) | The standardized S-X² statistic for assessing item fit | Reference of S-X² |
+| Kang & Chen (2008) | Performance of the generalized S-X² item fit index for polytomous IRT models | Statistic; ordinal items; 5 items |
+| [Kang & Chen (2011)](#kang--chen-2011) | Performance of the generalized S-X² item fit index for the graded response model | Statistic; ordinal items; 5 items; factor that is not normal |
+| Ranger & Brauer (2022) | On the generalized S − X²-test of item fit: Some variants, residuals, and a graphical visualization | Reference without simulation; ordinal items; 5 items |
+| Zhang & Stone (2008) | Evaluating item fit for multidimensional item response models | Several factors |
+| Zhang, Wang & Tao (2018) | Assessing item-level fit for higher order item response theory models | Several factors (second-order model) |
+| Su, Wang & Weiss (2021) | Performance of the S-χ² statistic for the multidimensional graded response model | Several factors; ordinal items |
+| Zhang & Wang (2022) | Modified item-fit indices for dichotomous IRT models with missing data | Missing data |
+| Sinharay (2006) | Bayesian item fit analysis for unidimensional item response theory models | Reference without refitting |
+| Monroe (2021) | Testing latent variable distribution fit in IRT using posterior residuals | Factor that is not normal |
+
+### Context (21)
+
+| Work | Title | What we need from it |
+|---|---|---|
+| Yen (1981) | Using simulation results to choose a latent trait model | Definition of Q1, on which the present statistic rests |
+| Stone & Hansen (2000) | The effect of errors in estimating ability on goodness-of-fit tests for IRT models | Why estimated scores need a simulated reference |
+| von Davier & Bezirhan (2023) | A robust method for detecting item misfit in large-scale assessments | Size; RMSD of an item compared with those of the other items, for tests with many items |
+| Buchholz & Hartig (2019) | Comparing attitudes across groups: An IRT-based item-fit statistic for the analysis of measurement invariance | Values of the RMSD in a scale of 5 ordinal items; its subject is invariance over 50 groups |
+| Köhler et al. (2021) | A semiparametric approach for item response function estimation to detect item misfit | A method without a p-value that needs large samples |
+| Haberman, Sinharay & Chon (2013) | Assessing item fit for unidimensional item response theory models using residuals from estimated item response functions | Residuals at single points, no test of an item |
+| Louis (1982) | Finding the observed information matrix when using the EM algorithm | Formula of the score, needed only if a score test is chosen |
+| Rayner, Thas & Best (2009) | Smooth tests of goodness of fit: Using R | Theory of smooth tests, needed only if one is chosen |
+| Li & Rupp (2011) | Performance of the S − χ² statistic for full-information bifactor models | What S-X² does not show if the structure of the factors is wrong |
+| Lee & Jung (2026) | Evaluation of residual-based fit statistics for item response theory models in the presence of non-responses | Missing data; its tables of results are not in the PDF |
+| Johansson (2025) | Detecting item misfit in Rasch models | Several items with misfit; its tests hold for Rasch models only |
+| Li & Cai (2018) | Summed score likelihood–based indices for testing latent variable distribution fit in item response theory | A test of the distribution of the factor |
+| Smits, Öğreden, Garnier-Villarreal, Terwee & Chalmers (2020) | A study of alternative approaches to non-normal latent trait distributions in item response theory models used for health outcome measurement | Estimating the distribution of the factor; ordinal items |
+| Wall, Guo & Amemiya (2012) | Mixture factor analysis for approximating a nonnormally distributed continuous latent factor with continuous and dichotomous observed variables | Estimating the distribution of the factor; continuous and binary items |
+| Molenaar, Dolan & Verhelst (2010) | Testing and modelling non-normality within the one-factor model | Skewed factor against curved items |
+| Smits, Timmerman & Stegeman (2016) | Modelling non-normal data: The relationship between the skew-normal factor model and the quadratic factor model | Skewed factor against curved items |
+| Bauer (2005) | The role of nonlinear factor-to-indicator relationships in tests of measurement equivalence | Curved continuous items |
+| Yalcin & Amemiya (2001) | Nonlinear factor analysis as a statistical method | Curved continuous items |
+| Sinharay & Haberman (2014) | How often is the misfit of item response theory models practically significant | Consequences of misfit |
+| Fährmann et al. (2022) | Practical significance of item misfit and its manifestations in constructs assessed in large-scale studies | Consequences of misfit; short questionnaires |
+| Sinharay & Monroe (2025) | Assessment of fit of item response theory models: A critical review of the status quo and some future directions | The newest review of the field |
+
+### Not relevant (8)
+
+These works are left out of the review.
+
+| Work | Title | Why not |
+|---|---|---|
+| van Rijn, Sinharay, Haberman & Johnson (2016) | Assessment of fit of item response theory models used in large-scale educational survey assessments | Large surveys with thousands of persons; residuals at single points, no test of an item |
+| Falk & Monroe (2018) | On Lagrange multiplier tests in multidimensional item response theory: Information matrices and model misspecification | Tests of omitted cross-loadings, not of the form of an item curve. May serve `modification_indices()` |
+| Guastadisegni, Cagnone, Moustaki & Vasdekis (2022) | Use of the Lagrange multiplier test for assessing measurement invariance under model misspecification | Tests of differences between groups, not of the form of an item curve. May serve `constraint_tests()` |
+| Kreiner (2011) | A note on item–restscore association in Rasch models | For Rasch models only, and without a simulation |
+| Mooijaart & Satorra (2009) | On insensitivity of the chi-square model test to nonlinear misspecification in structural equation models | Relations between factors; Bauer (2005) shows the same for items |
+| Mooijaart & Satorra (2012) | Moment testing for interaction terms in structural equation modeling | Interactions between factors; curved items are not treated |
+| Ames & Penfield (2015) | An NCME instructional module on item-fit statistics for item response theory models | A teaching text without results of its own and with errors in its examples |
+| Thissen (2013) | The meaning of goodness-of-fit tests: Commentary on "Goodness-of-fit assessment of item response theory models" | A comment on tests of the whole model, nothing on a test of an item |
+
 ## The works one by one
 
-The form of a breakdown is described in [README.md](README.md). So far it has been tried on three core works; the others follow.
+The form of a breakdown is described in [README.md](README.md). So far it has been tried on three core works. Their levels and powers,
+641 numbers, are in `item_fit_rates.csv`. Two readers copied the tables independently without any difference, and all numbers were
+compared with the pages of the PDFs without finding an error.
+
+### Statistics and their comparison
+
+#### Kang & Chen (2011)
+
+- **Title:** Performance of the generalized S-X² item fit index for the graded response model.
+- **Question:** Does S-X² for ordinal items keep its level and find a misfitting item under the graded response model?
+- **Statistics:** `S-X2` (pp. 89–90):
+  - Persons are grouped by the sum score k. For each group and category z of item i, observed and expected proportions are compared: Σ_k Σ_z N_k (O − E)² / E, with k from Z to F − Z (Eq. 1, p. 90). Z is the top item score, F the top test score.
+  - E comes from the model curve of the item and the score distribution of the other items, integrated over θ (Eq. 2, p. 90; recursion of Thissen et al., 1995).
+  - Sparse cells: scores below Z are collapsed into group Z, scores above F − Z into group F − Z. Within a group, adjacent categories are merged until the expected frequency is at least 1. The order of merging is not given.
+  - df = (F − 2Z + 1)Z − m − C; m item parameters, C merged cells (p. 90).
+- **Design:**
+  - Fitted: graded response model, MULTILOG 7.03, EM (p. 92). One factor, no missing data mentioned. 100 replications.
+  - Level: 5, 10, 20 items; N = 500, 1,000, 2,000; 3 or 5 categories; θ from N(0,1) or U(−3,3) (pp. 90–91).
+  - Power: 5 categories, θ normal only, exactly one misfitting item per test (pp. 91–92).
+  - M-type item: it measures a second factor that is uncorrelated with the first (two-dimensional graded response model, Eq. 3, p. 92).
+  - D-type item: every boundary curve is a step function with two steps (0, .5, 1) instead of the logistic curve (Fig. 2, p. 92; reading of the figure: steps 0.7 below and above the threshold). Fixed parameters: slope 2, thresholds −2.1, −0.7, 0.7, 2.1.
+  - Extra power study: N = 5,000, 10,000, 20,000 (p. 95).
+- **Reference:** chi-square with the df above. No simulation and no refit for the p-value.
+- **Results:**
+  - Level, θ normal: .030–.078, except .203 with 20 items, 5 categories, N = 500 (Table 1, p. 93). With 3 categories there it is .071.
+  - Level, θ uniform: .036–.225. At N = 500 it reaches .080 (5 items), .120 (10) and .225 (20), all with 5 categories. At N = 2,000 it is .042–.062 (Table 1).
+  - The authors tie the inflation to many score groups for the sample size (p. 92).
+  - Power, D-type: N = 500: .11 (5 items), .28 (10). N = 1,000: .18, .32, .83 (5, 10, 20 items). N = 2,000: .41, .64, .97. Not reported for 20 items at N = 500 because the level is inflated (Table 2, p. 93).
+  - Power, M-type: .05–.13 up to N = 2,000; .73–.74 only at N = 20,000 (Tables 2 and 5, pp. 93, 96).
+  - Fitting items next to the misfitting one: .038–.085 up to N = 2,000 (Table 2). With 5 items they reach .130 and .185 (D-type, N = 10,000 and 20,000) and .115 (M-type, N = 20,000) (Table 5, p. 96).
+- **Limits:**
+  - One misfitting item only; no power for 3 categories or for a non-normal θ (pp. 95–96).
+  - D-type misfit is one fixed, extreme shape.
+  - 100 replications: one power value rests on 100 tests.
+  - Text and table differ in one value (.650 on p. 94, .640 in Table 2), and Table 1 marks .064 as outside its interval of .031 to .069.
+- **For lavDiag:**
+  - (inference) With 5–10 ordinal items and N = 500–1,000, S-X² finds even a step-shaped item in only .11–.32 of cases. It is a weak baseline there.
+  - (inference) An item of a second, unrelated factor is practically invisible to S-X² in our range of N.
+  - (inference) A simulated reference should remove the inflation from sparse cells; the paper does not study this.
+- **Checked:** 2027-01-01, every number and every claim.
+
+#### Ranger & Kuhn (2012)
+
+- **Title:** Assessing fit of item response models using the information matrix test.
+- **Question:** Does the information matrix test find misfit of single items and of the whole scale, and how does it compare with existing tests?
+- **Statistics:**
+  - `IM`: at the true model, E[gg' + H] = 0, with g the score vector and H the Hessian of one response pattern (Eq. 2, p. 250). The sample mean r of chosen elements at the ML estimates gives T = n r'Σ⁻¹r, chi-square with df = number of elements (Eqs. 3, 5, pp. 250–251).
+  - Σ = E[dd'] − E[dg'] (E[gg'])⁻¹ E[gd'] (Lancaster, 1984; Eq. 4, p. 251); d holds the elements of gg' + H. The authors prefer model expectations to sample means (p. 251).
+  - IM3 uses the diagonal element of the item intercept, IM4 that of its discrimination; df = 1 each (Eq. 11, p. 255; printed without the factor n).
+  - `tails` (their S2): the logit η of the tested item is replaced by ((η + 1)^λ1 − 1)/λ1 for η > 0 and by a second branch with λ2 otherwise (Czado, 1994; Eq. 7, p. 253). Score test of λ1 = λ2 = 1, df = 2 (p. 255). The second branch is printed without a leading minus and then does not reduce to the 2PL model.
+  - `S-X2`: sum scores 1 to T − 1, df = G − 1 − k for G items and k item parameters (Eq. 10, p. 254). No collapsing is described.
+  - GF2 (score test of local dependence) and IM7, IM8 (off-diagonal elements) test pairs of items (p. 255).
+- **Design:**
+  - Fitted: 2PL, marginal likelihood, R package ltm; θ from N(0,1); binary items; one factor; no missing data mentioned (pp. 255–256).
+  - 5, 20, 50 items; N = 250, 1,000, and 5,000 for the level only. 500 samples (stated for study 1, p. 255).
+  - Intercepts −1 to 1, discriminations .8 to 1.6 (p. 256).
+  - Study 3, non-monotone curve (Eq. 12, p. 260). Study 4, upper asymptote of .7 (Eq. 13, p. 262). In both, 20% of items misfit: 1 of 5, 4 of 20, 10 of 50.
+  - Study 2 (testlets, local dependence) concerns pairs of items.
+- **Reference:** chi-square, no bootstrap, model not refitted. For 20 and 50 items, Σ is approximated with response patterns simulated from the estimates. The text names 10,000 and 50,000 patterns but also says that the item tests did not need so many (p. 256). For S2 the paper does not say how the covariance is computed.
+- **Results:**
+  - Level at .05, averaged over items: .05–.06 for S-X², S2, IM3, IM4 in all nine cells (Table 1, p. 257).
+  - Non-monotone curve (Table 3, p. 261), 5 items, N = 250: S-X² .44, S2 .60, IM3 .69, IM4 .38. N = 1,000: .94, .99, 1.00, .73. With 20 or 50 items, S2 and IM3 reach 1.00; IM4 falls with test length (.17–.35).
+  - Fitting items there: .06–.33 across tests. With 5 items: .07–.13 at N = 250 and .15–.25 at N = 1,000. So the level is not kept next to this misfit.
+  - Upper asymptote (Table 4, p. 263), 5 items: .05–.17. N = 250: .06–.28. N = 1,000, 20 or 50 items: S2 .81, .76; IM4 .81, .71; IM3 .61, .61; S-X² .38, .60. Fitting items: .03–.09.
+  - The authors rate IM3 best in study 3, with S-X² very close (p. 262), and S2 strongest in study 4 (p. 262).
+- **Limits:**
+  - The authors test their own statistic (IM).
+  - Item tests were chosen because they keep their level (p. 258).
+  - No non-normal θ, no ordinal items; extensions are only said to be possible (p. 265).
+  - One shape per kind of misfit; results averaged over items.
+  - With 5 items and N = 250, extreme estimates made S2 impossible to compute in up to 20 of the samples and IM in 2 (pp. 256, 260, 262). The paper does not say how these are counted.
+  - IM is numerically unstable with extreme discriminations (p. 252).
+- **For lavDiag:**
+  - (inference) A score test with few df (`tails`) is a strong candidate: it is never far from the best and is clearly ahead of S-X² for the upper asymptote with long tests.
+  - (inference) With 5 items no test here finds an upper asymptote of .7.
+  - (inference) IM needs second derivatives of the marginal likelihood, which our WLSMV and continuous models do not supply directly. The choice of element (IM3 or IM4) changes power a lot.
+- **Checked:** 2027-01-01, every number and every claim.
+
+#### Glas & Suárez-Falcón (2003)
+
+- **Title:** A comparison of item-fit statistics for the three-parameter logistic model.
+- **Question:** Which tests of single items keep their level under the 3PL model and find a wrong item curve or local dependence?
+- **Statistics** (item curve only):
+  - `LM` with 5 or 9 groups: persons are grouped by the number correct on the other items, the score range split into equal parts (Eqs. 6–7, p. 90; p. 93). The alternative model shifts the item difficulty in each group (Eq. 8). LM = h'Σ⁻¹h (Eqs. 9–10, p. 90), chi-square with groups − 1 df (p. 91).
+  - Σ accounts for the estimated item parameters (Eq. 5, p. 89) and can be approximated by cross-products of individual scores (p. 105).
+  - `S-G2`: persons grouped by the total number correct; expected proportions by the Lord–Wingersky recursion (p. 92). df and collapsing are not stated.
+  - `G2` (their Q1-G²): persons sorted by MAP estimate into 10 groups of equal size (Eq. 12, p. 91; p. 93). Groups are reduced until expected values are at least 2 (p. 94). Run in their own program and in Bilog-MG.
+  - The Pearson forms were very close and are not reported (p. 93).
+- **Design:**
+  - Fitted: 3PL, Bilog-MG, marginal likelihood with priors on guessing and discrimination (p. 93). θ from N(0,1); binary items; one factor.
+  - 10, 20, 40 items; N = 500, 1,000, 4,000; guessing .20; 200 replications (p. 93).
+  - Misfit (p. 95): 10% or 20% of items; difficulty shifted by score group as (−β, β, −β, 0) for one half of the misfitting items and (β, −β, β, 0) for the other. β = .25 or .50 is the size of the shift on the scale of b: a zigzag over the score levels.
+  - Misfitting items are those with a and b closest to 1.0 and 0.0.
+- **Reference:** chi-square; no simulation, no refit.
+- **Results:**
+  - Level (Table 1, p. 94): LM 5 groups .04–.09, LM 9 groups .04–.11, S-G² .05–.08. G² .00–.99 in either program, so its power cannot be used.
+  - Power at N = 500 and 1,000, β = .25 (Tables 2–3, pp. 95–96): LM5 .10–.39, LM9 .08–.50, S-G² .06–.30.
+  - Power there, β = .50 (Tables 4–5, pp. 97–98): LM5 .23–.58, LM9 .20–.98, S-G² .09–.77.
+  - 10 items, N = 1,000, β = .50, 10% (Table 4): LM5 .46, LM9 .98, S-G² .77; fitting items .18, .45, .17.
+  - Fitting items next to misfit (Tables 2–5): LM5 .05–.78, LM9 .07–.99, S-G² .05–.23. Worst with 10 items, 20%, β = .50, N = 4,000.
+  - 10 items, 2 of them with misfit of size .50, N = 1,000 (Table 5): fitting items are rejected in .39 (LM5), .58 (LM9) and .13 (S-G²).
+  - The authors explain these false alarms by bias in the estimates of the fitting items, and therefore prefer S-G² to LM (p. 97).
+  - The text contradicts the tables in places: it says 5 groups detect slightly more than 9 (pp. 96–97) and that hits rise with test length (p. 96). In Table 4 at N = 1,000, S-G² falls from .77 to .09 between 10 and 40 items. Page 103 gives 50% hits for S-G² with 40 items where Table 5 has .60.
+- **Limits:**
+  - The misfit has the same form as the alternative of the LM test, and the first author's own test is compared.
+  - The shift depends on the score on the other items, not on θ, so it is not an ordinary wrong item curve.
+  - Hits are not size-corrected and sit next to inflated false alarms.
+  - Normal θ, binary items, 3PL only.
+  - Page 93 says 200 replications, but p. 94 counts 100 × K observations per proportion.
+- **For lavDiag:**
+  - (inference) Grouping by estimated score with a chi-square reference is not usable.
+  - (inference) Items that fit are flagged beside misfitting ones in short tests, also by S-G². A flag is relative.
+  - (inference) The evidence on LM against S-G² holds for this wavy, score-dependent misfit only.
+- **Checked:** 2027-01-01, every number and every claim.
