@@ -2,7 +2,8 @@
 
 Developer material, not part of the built package (`dev/` is in `.Rbuildignore`).
 
-**Status:** planned; the scripts are written, the study has not been run.
+**Status:** run on 2026-12-31 and 2027-01-01; the results are below. The maintainer has not decided yet what follows from them
+(`dev/decisions.md`, "Open questions").
 
 ## Question
 

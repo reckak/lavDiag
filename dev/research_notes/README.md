@@ -48,7 +48,7 @@ mindmap
 
 | Topic | What we want to know | Functions | Works (section of the map) | Document | State |
 |---|---|---|---|---|---|
-| Fit of single items | Which statistic finds an item that does not follow the model, with which reference, and which one suits which situation? | `item_fit()`, `item_fit_plot()` | 60 (D4) | [item_fit.md](item_fit.md) | in progress: works graded, form of the breakdowns tried on three works |
+| Fit of single items | Which statistic finds an item that does not follow the model, with which reference, and which one suits which situation? | `item_fit()`, `item_fit_plot()` | 60 (D4) | [item_fit.md](item_fit.md) | literature worked through; the choice of the statistic and a simulation study are open |
 | Simulated references, envelopes, many tests at once | How many simulated datasets does a test need, how is a band built, and how are many tests corrected? | `resid_reference()`, `resid_qq()`, all tests | 23 (E1, E2) | – | not started |
 | Residual correlations and local dependence | Which residuals show where a model misfits, and when is a residual large? | `hopper_plot()`, `resid_cor()` | 31 (D1, D2) | older notes on one question, whether our band is new: [folder](Novost%20p%C3%A1su%20pro%20rezidu%C3%A1ln%C3%AD%20korelace/) | not started |
 | Cumulated and generalized residuals | Can residuals be tested without forming groups? | `hopper_plot()`, `item_plot()`, `item_fit()` | 11 (D3) | – | not started |
@@ -82,8 +82,9 @@ unless the maintainer wants it deleted. A reader can propose another grade; the 
 
 ### Form of a breakdown
 
-The heading is the authors and the year as in the map, e.g. `#### Kang & Chen (2011)`. Each breakdown stands in one subtopic;
-other subtopics link to it. A core work has all of these lines, a context work only those that we need:
+The heading is the authors and the year as in the map, e.g. `#### Kang & Chen (2011)`. The breakdowns stand together at the end of the
+document, each under the subtopic for which the work matters most. A core work has all of these lines, a context work only those
+that we need. A label may carry an addition, e.g. `**Results, level** (Table 1):`.
 
 - **Title:** the full title.
 - **Question:** what the authors want to know, in one sentence.
@@ -117,8 +118,21 @@ Levels and powers at .05 of the core works go into one CSV file per topic, `<top
 | `replications` | datasets per condition |
 | `note` | further factors of the design that distinguish the condition |
 
-Two numbers in one printed cell, e.g. "power (false alarms)", get the same `row` and `col` and differ in `outcome`. Tests of pairs of
-items do not belong in the table.
+Two numbers in one printed cell, e.g. "power (false alarms)", get the same `row` and `col` and differ in `outcome` or `statistic`. Tests of
+pairs of items, numbers cited from another work and numbers printed twice do not belong in the table.
+
+A second file, `<topic>_designs.csv`, has one row for every work, statistic and variant, also for works without rates and for our own
+studies. It names the version of the statistic (`version`), the reference of the p-value (`reference`, `refit`) and every level of the
+design, separated by semicolons. A map of the evidence can only be counted from this file, because the numbers do not cover all works.
+
+A script, `<topic>_rates.R`, checks both files, the document and the links to it, and writes the tables of the document that are counted
+from the files. They stand between two comments and are not edited by hand. After every change run both lines from the root of the
+repository; the second one must end without `FAILED`:
+
+```sh
+Rscript dev/research_notes/item_fit_rates.R write
+Rscript dev/research_notes/item_fit_rates.R
+```
 
 Every table is read twice, by two readers who do not see each other's results. The second reader only copies the body of the
 table. A script compares the two at `row` and `col`.
@@ -134,15 +148,24 @@ table. A script compares the two at `row` and `col`.
 - Ranges and extremes quoted in a breakdown are recomputed from the table of numbers by a script. In the trial all copied
   numbers were right, but one range in the text was not.
 - Claims of an earlier entry are checked again when they move into a breakdown.
+- Sentences need more care than tables. For the fit of single items 6,131 numbers were copied twice without a difference, and none of
+  the 5,139 compared with the PDFs was wrong. The errors were in sentences: a range, a comparison turned round, "never" or "all" where
+  the table has an exception. For the next topic a second reading of a sample of every table may be enough.
 
 ### Writing the document of a topic
 
-1. What to use when: recommendation by situation, with the strength of the evidence.
-2. Map of the evidence: situations in rows, families of methods in columns; our own studies apart from the literature; empty
-   cells stay visible, because they say what a simulation has to answer.
-3. Subtopics, where they help. Each has a short synthesis, its contradictions and the breakdowns of its works.
-4. What no work answers.
-5. Works that are not relevant, with the reason.
+The document goes from the answer to the evidence, in this order:
+
+1. In short, and how far the document is checked.
+2. What to use when: recommendation by situation, with the strength of the evidence.
+3. Shortlist: the candidates with pros and cons, and why the other methods are left out.
+4. Criteria for the choice, and the names of the methods.
+5. What the works say, by subtopics where they help. Each has a short synthesis and its contradictions.
+6. What no work answers.
+7. Numbers of the works, and the map of the evidence: situations in rows, families of methods in columns; our own studies apart from
+   the literature; empty cells stay visible, because they say what a simulation has to answer.
+8. Works and their relevance, also those that are not relevant, with the reason.
+9. The works one by one: the breakdowns.
 
 Rules for the synthesis:
 
