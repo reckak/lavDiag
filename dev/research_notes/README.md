@@ -55,7 +55,7 @@ mindmap
 | Cumulated and generalized residuals | Can residuals be tested without forming groups? | `hopper_plot()`, `item_plot()`, `item_fit()` | 12 (D3) | – | not started |
 | Item curves and smoothing | How is an empirical item curve estimated, and how wide is its band? | `item_data()`, `item_plot()` | 8 (C) | – | not started |
 | Factor scores and plausible values | Which scores suit which use, and what do they distort? | `factor_scores()`, `plausible_values()` | 7 (B) | – | not started |
-| Precision of factor and sum scores | How precisely does a scale measure at a given value of the factor, with a factor score and with a sum score? | none yet | 12, two of them not relevant (B) | [score_precision.md](score_precision.md) | literature on the formulas worked through; the function is not designed |
+| Precision of factor and sum scores | How precisely does a scale measure at a given value of the factor, with a factor score and with a sum score? | none yet | 10 (B) | [score_precision.md](score_precision.md) | literature on the formulas worked through; the function is not designed |
 | Measurement models, estimators, missing data | How are the models defined that the functions receive, and when are their estimates consistent? | all functions | 14 (A) | – | not started |
 | Person fit | Which statistic and which reference find a person who does not follow the model? | `person_fit()` | 61 (F1 to F3) | [person_fit.md](person_fit.md) | review finished before this protocol, to be converted |
 | Design of simulation studies | How is a simulation planned and reported? | `dev/simulations/` | 1 (G) | – | not started |

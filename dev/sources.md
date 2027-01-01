@@ -1,7 +1,7 @@
 # lavDiag reference sources
 
 Map of methodological articles, textbooks, and technical documentation stored
-in subfolders of `sources/` (233 indexed PDFs). The `sources/` directory is listed in
+in subfolders of `sources/` (231 indexed PDFs). The `sources/` directory is listed in
 `.gitignore` and `.Rbuildignore`, so copyrighted PDFs and large books stay out
 of Git and out of built package tarballs, while this index stays tracked in the
 repository.
@@ -484,18 +484,6 @@ Folder: `sources/factor_scores/`
 - **Type & length:** Preprint with supplement; 51 PDF pages.
 - **Used in:** planned function for the precision of scores.
 - **Breakdown:** [score_precision.md](research_notes/score_precision.md#sung--liu-2026)
-
-### [x] Samejima (1968) — Draft of the monograph of 1969
-- **Relevance:** not relevant: superseded by Samejima (1969). Its title page calls it a draft that should not be cited without the permission of the author.
-- **File:** `sources/factor_scores/samejima_1968_latent_ability_graded_scores.pdf`
-- **Citation:** Samejima, F. (1968). *Estimation of latent ability using a response pattern of graded scores* (Research Bulletin RB-68-2). Educational Testing Service. https://doi.org/10.1002/j.2333-8504.1968.tb00153.x (Crossref)
-- **Type & length:** Report; 172 PDF pages (printed page = PDF page − 3).
-
-### [x] Hambleton & Swaminathan (1981) — Review of Lord (1980)
-- **Relevance:** not relevant: a review of the book, without formulas.
-- **File:** `sources/factor_scores/hambleton_1981_review_lord_applications_irt.pdf`
-- **Citation:** Hambleton, R. K., & Swaminathan, H. (1981). [Review of the book *Applications of item response theory to practical testing problems*, by F. M. Lord]. *Journal of Educational Measurement, 18*(3), 178–180. https://www.jstor.org/stable/1434741
-- **Type & length:** Book review; 4 PDF pages (a cover page and pp. 178–180).
 
 ---
 

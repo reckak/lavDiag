@@ -4,7 +4,7 @@ How precisely does a scale measure at a given value of the factor, if the person
 a sum score or an item mean? The answer is the basis for a function that is not designed yet. Files and citations of the
 works are in `dev/sources.md`, section B. Nothing here is a decision.
 
-**How far this is checked.** Nine works were read by subagents by the protocol in [README.md](README.md), the monograph of
+**How far this is checked.** Eight works were read by subagents by the protocol in [README.md](README.md), the monograph of
 Samejima (1969) and chapter 5 of Lord (1980) by the main session. Every equation in "Formulas" and every number in this
 document was compared with the page of the PDF or computed again, except where a line says so.
 [`score_precision_checks.R`](score_precision_checks.R) computes published values again and tests the relations between the
@@ -147,8 +147,6 @@ All of it is inference from the works and the checks.
 |---|---|
 | Samejima (1969), Lord (1980, ch. 5), Nicewander (2018), Nicewander (2019), Green & Yang (2009), Wang, Kolen & Harris (2000) | core |
 | Thissen et al. (1995), Raju et al. (2007), Kim (2012), Sung & Liu (2026), Cheng & Yuan (2010) | context |
-| Samejima (1968) | not relevant: the draft of the monograph of 1969; its title page asks not to cite it |
-| Hambleton & Swaminathan (1981) | not relevant: a review of the book of Lord (1980) without formulas |
 
 ## The works one by one
 
@@ -163,8 +161,7 @@ All of it is inference from the works and the checks.
 - **Results:** no grouping has more information than the answers (eq. 6-32, p. 45). For equivalent binary items the sum loses
   nothing (eq. 6-33, p. 46). Splitting a category never lowers the information (eq. 6-23, p. 42).
 - **Limits:** no standard error of the form $`1/\sqrt I`$ was found by a search of the text; take it from Lord (1980).
-- **Checked:** pp. 39, 41, 43, 45 and 46 on the images, p. 42 in the text. The draft of 1968 has the same numbers of equations on
-  other pages.
+- **Checked:** pp. 39, 41, 43, 45 and 46 on the images, p. 42 in the text.
 
 #### Lord (1980)
 
