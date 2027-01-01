@@ -1,0 +1,182 @@
+rule,stat,ref,adjusted,group,quantity,value,cell,verdict
+1,chi_post,norm,0,part A,mean,0.0498,,keeps
+1,chi_post,norm,0,part A,largest,0.0573,one04 ord3v N200,keeps
+1,chi_post,norm,0,part A,cells_above_.075,0,,
+1,chi_post,norm,0,part A,cells_above_.10,0,,
+1,max20,norm,0,part A,mean,0.0511,,keeps
+1,max20,norm,0,part A,largest,0.0608,one12 ord2v N200,keeps
+1,max20,norm,0,part A,cells_above_.075,0,,
+1,max20,norm,0,part A,cells_above_.10,0,,
+1,cvm20,norm,0,part A,mean,0.0494,,keeps
+1,cvm20,norm,0,part A,largest,0.0603,one04 ord3v N200,keeps
+1,cvm20,norm,0,part A,cells_above_.075,0,,
+1,cvm20,norm,0,part A,cells_above_.10,0,,
+1,chi_post,norm,1,part A,mean,0.0502,,keeps
+1,chi_post,norm,1,part A,largest,0.0553,one04 ord3v N200,keeps
+1,chi_post,norm,1,part A,cells_above_.075,0,,
+1,chi_post,norm,1,part A,cells_above_.10,0,,
+1,max20,norm,1,part A,mean,0.0518,,keeps
+1,max20,norm,1,part A,largest,0.0629,one12 ord2v N200,keeps
+1,max20,norm,1,part A,cells_above_.075,0,,
+1,max20,norm,1,part A,cells_above_.10,0,,
+1,cvm20,norm,1,part A,mean,0.0504,,keeps
+1,cvm20,norm,1,part A,largest,0.0554,one12 ord2v N200,keeps
+1,cvm20,norm,1,part A,cells_above_.075,0,,
+1,cvm20,norm,1,part A,cells_above_.10,0,,
+1,chi_post,sim,0,part A,mean,0.0491,,keeps
+1,chi_post,sim,0,part A,largest,0.0547,one06 ord5v N200,keeps
+1,chi_post,sim,0,part A,cells_above_.075,0,,
+1,chi_post,sim,0,part A,cells_above_.10,0,,
+1,max20,sim,0,part A,mean,0.0484,,keeps
+1,max20,sim,0,part A,largest,0.058,one04 ord3v N1000,keeps
+1,max20,sim,0,part A,cells_above_.075,0,,
+1,max20,sim,0,part A,cells_above_.10,0,,
+1,cvm20,sim,0,part A,mean,0.0493,,keeps
+1,cvm20,sim,0,part A,largest,0.0567,one06 ord5v N200,keeps
+1,cvm20,sim,0,part A,cells_above_.075,0,,
+1,cvm20,sim,0,part A,cells_above_.10,0,,
+1,pv5,refit,0,part A,mean,0.0486,,keeps
+1,pv5,refit,0,part A,largest,0.0617,one04 ord2v N1000,keeps
+1,pv5,refit,0,part A,cells_above_.075,0,,
+1,pv5,refit,0,part A,cells_above_.10,0,,
+1,chi_post,refit,0,part A,mean,0.0435,,keeps
+1,chi_post,refit,0,part A,largest,0.0583,one06 ord5v N1000,keeps
+1,chi_post,refit,0,part A,cells_above_.075,0,,
+1,chi_post,refit,0,part A,cells_above_.10,0,,
+1,cvm_post,refit,0,part A,mean,0.0435,,keeps
+1,cvm_post,refit,0,part A,largest,0.0561,one06 ord3v N1000,keeps
+1,cvm_post,refit,0,part A,cells_above_.075,0,,
+1,cvm_post,refit,0,part A,cells_above_.10,0,,
+1,rmsd_post,refit,0,part A,mean,0.0419,,keeps
+1,rmsd_post,refit,0,part A,largest,0.0533,one06 ord3v N1000,keeps
+1,rmsd_post,refit,0,part A,cells_above_.075,0,,
+1,rmsd_post,refit,0,part A,cells_above_.10,0,,
+1,max20,refit,0,part A,mean,0.0341,,out
+1,max20,refit,0,part A,largest,0.05,one06 cont N1000,out
+1,max20,refit,0,part A,cells_above_.075,0,,
+1,max20,refit,0,part A,cells_above_.10,0,,
+1,chi_post,norm,if,part A,mean,0.0444,,keeps
+1,chi_post,norm,if,part A,largest,0.0526,one12 ord5v N1000,keeps
+1,chi_post,norm,if,part A,cells_above_.075,0,,
+1,chi_post,norm,if,part A,cells_above_.10,0,,
+1,max20,norm,if,part A,mean,0.0476,,keeps
+1,max20,norm,if,part A,largest,0.0596,one12 ord2v N200,keeps
+1,max20,norm,if,part A,cells_above_.075,0,,
+1,max20,norm,if,part A,cells_above_.10,0,,
+1,cvm20,norm,if,part A,mean,0.0442,,keeps
+1,cvm20,norm,if,part A,largest,0.0512,one12 ord5v N1000,keeps
+1,cvm20,norm,if,part A,cells_above_.075,0,,
+1,cvm20,norm,if,part A,cells_above_.10,0,,
+2,chi_post,norm,0,all,mean_power,0.242,,
+2,chi_post,refit,0,all,mean_power,0.2273,,
+2,chi_post,norm,0,one04,mean_power,0.182,,
+2,chi_post,refit,0,one04,mean_power,0.175,,
+2,chi_post,norm,0,one06,mean_power,0.2319,,
+2,chi_post,refit,0,one06,mean_power,0.2181,,
+2,chi_post,norm,0,one12,mean_power,0.3431,,
+2,chi_post,refit,0,one12,mean_power,0.3243,,
+2,chi_post,norm,0,three12,mean_power,0.2111,,
+2,chi_post,refit,0,three12,mean_power,0.1917,,
+2,chi_post,norm,0,cont,mean_power,0.2859,,
+2,chi_post,refit,0,cont,mean_power,0.2719,,
+2,chi_post,norm,0,ord3v,mean_power,0.201,,
+2,chi_post,refit,0,ord3v,mean_power,0.1885,,
+2,chi_post,norm,0,ord5v,mean_power,0.2391,,
+2,chi_post,refit,0,ord5v,mean_power,0.2214,,
+2,max20,norm,0,all,mean_power,0.2248,,
+2,max20,refit,0,all,mean_power,0.1847,,
+2,max20,norm,0,one04,mean_power,0.1667,,
+2,max20,refit,0,one04,mean_power,0.1326,,
+2,max20,norm,0,one06,mean_power,0.2313,,
+2,max20,refit,0,one06,mean_power,0.184,,
+2,max20,norm,0,one12,mean_power,0.3153,,
+2,max20,refit,0,one12,mean_power,0.2778,,
+2,max20,norm,0,three12,mean_power,0.1861,,
+2,max20,refit,0,three12,mean_power,0.1444,,
+2,max20,norm,0,cont,mean_power,0.2474,,
+2,max20,refit,0,cont,mean_power,0.2365,,
+2,max20,norm,0,ord3v,mean_power,0.2047,,
+2,max20,refit,0,ord3v,mean_power,0.1354,,
+2,max20,norm,0,ord5v,mean_power,0.2224,,
+2,max20,refit,0,ord5v,mean_power,0.1823,,
+2,chi_post,,0,parts A and B,reference,,,norm
+2,max20,,0,parts A and B,reference,,,norm
+3,pv5,refit,0,all,mean_power,0.1368,,
+3,pv5,refit,0,quadratic,mean_power,0.259,,
+3,pv5,refit,0,ceiling,mean_power,0.1361,,
+3,pv5,refit,0,scurve,mean_power,0.0993,,
+3,pv5,refit,0,wave,mean_power,0.0528,,
+3,chi_post,norm,0,all,mean_power,0.242,,
+3,chi_post,norm,0,quadratic,mean_power,0.4736,,
+3,chi_post,norm,0,ceiling,mean_power,0.2542,,
+3,chi_post,norm,0,scurve,mean_power,0.1681,,
+3,chi_post,norm,0,wave,mean_power,0.0722,,
+3,max20,norm,0,all,mean_power,0.2248,,
+3,max20,norm,0,quadratic,mean_power,0.3875,,
+3,max20,norm,0,ceiling,mean_power,0.2292,,
+3,max20,norm,0,scurve,mean_power,0.2042,,
+3,max20,norm,0,wave,mean_power,0.0785,,
+3,max20,norm,0,,choice,,,max20
+4,chi_post,norm,0,part D,skew_mean,0.3826,,
+4,chi_post,norm,0,part D,clean_mean,0.3852,,
+4,chi_post,norm,0,part D,clean_max,0.8353,,
+4,chi_post,norm,0,part D,mix_mean,0.6001,,
+4,chi_post,norm,0,part C,power,0.2272,,
+4,chi_post,norm,0,part C,cost,0,,
+4,chi_post,norm,0,part D,two_bad,0.4862,,
+4,chi_post,norm,0,part D,two_good,0.0625,,
+4,chi_post,norm,0,part D,skew_max,0.8353,three12 ord5v N1000 skew1,
+4,chi_post,norm,0,part A,level,0.0498,,keeps
+4,chi_post,norm,1,part D,skew_mean,0.0707,,fails
+4,chi_post,norm,1,part D,clean_mean,0.0579,,fails
+4,chi_post,norm,1,part D,clean_max,0.1067,,fails
+4,chi_post,norm,1,part D,mix_mean,0.2781,,fails
+4,chi_post,norm,1,part C,power,0.2071,,fails
+4,chi_post,norm,1,part C,cost,0.0202,,fails
+4,chi_post,norm,1,part D,two_bad,0.2959,,fails
+4,chi_post,norm,1,part D,two_good,0.0994,,fails
+4,chi_post,norm,1,part D,skew_max,0.2633,one04 cont N1000 skew1_ceiling,fails
+4,chi_post,norm,1,part A,level,0.0502,,keeps
+4,chi_post,norm,if,part D,skew_mean,0.0753,,fails
+4,chi_post,norm,if,part D,clean_mean,0.0605,,fails
+4,chi_post,norm,if,part D,clean_max,0.1067,,fails
+4,chi_post,norm,if,part D,mix_mean,0.2799,,fails
+4,chi_post,norm,if,part C,power,0.2082,,fails
+4,chi_post,norm,if,part C,cost,0.019,,fails
+4,chi_post,norm,if,part D,two_bad,0.3304,,fails
+4,chi_post,norm,if,part D,two_good,0.0805,,fails
+4,chi_post,norm,if,part D,skew_max,0.2633,one04 cont N1000 skew1_ceiling,fails
+4,chi_post,norm,if,part A,level,0.0444,,keeps
+4,max20,norm,0,part D,skew_mean,0.3174,,
+4,max20,norm,0,part D,clean_mean,0.3221,,
+4,max20,norm,0,part D,clean_max,0.7643,,
+4,max20,norm,0,part D,mix_mean,0.5948,,
+4,max20,norm,0,part C,power,0.2235,,
+4,max20,norm,0,part C,cost,0,,
+4,max20,norm,0,part D,two_bad,0.4181,,
+4,max20,norm,0,part D,two_good,0.0594,,
+4,max20,norm,0,part D,skew_max,0.7643,three12 ord5v N1000 skew1,
+4,max20,norm,0,part A,level,0.0511,,keeps
+4,max20,norm,1,part D,skew_mean,0.0831,,fails
+4,max20,norm,1,part D,clean_mean,0.0746,,fails
+4,max20,norm,1,part D,clean_max,0.197,,fails
+4,max20,norm,1,part D,mix_mean,0.3326,,fails
+4,max20,norm,1,part C,power,0.2069,,fails
+4,max20,norm,1,part C,cost,0.0166,,fails
+4,max20,norm,1,part D,two_bad,0.2593,,fails
+4,max20,norm,1,part D,two_good,0.0866,,fails
+4,max20,norm,1,part D,skew_max,0.2773,one04 cont N1000 skew1_ceiling,fails
+4,max20,norm,1,part A,level,0.0518,,keeps
+4,max20,norm,if,part D,skew_mean,0.0859,,fails
+4,max20,norm,if,part D,clean_mean,0.076,,fails
+4,max20,norm,if,part D,clean_max,0.197,,fails
+4,max20,norm,if,part D,mix_mean,0.3339,,fails
+4,max20,norm,if,part C,power,0.2077,,fails
+4,max20,norm,if,part C,cost,0.0158,,fails
+4,max20,norm,if,part D,two_bad,0.2839,,fails
+4,max20,norm,if,part D,two_good,0.0726,,fails
+4,max20,norm,if,part D,skew_max,0.2773,one04 cont N1000 skew1_ceiling,fails
+4,max20,norm,if,part A,level,0.0476,,keeps
+4,chi_post,norm,,,choice,,,no adjustment; item_fit() only warns when the test of the skewness rejects
+4,max20,norm,,,choice,,,no adjustment; item_fit() only warns when the test of the skewness rejects
+5,,,,,decision,,,max20 with the fast p-value; no adjustment; item_fit() only warns when the test of the skewness rejects
