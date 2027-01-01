@@ -58,7 +58,8 @@ fq_scores <- function(par, j, y, item, w) {
     if (k < K)  at_x[, k]      <- dens[, k + 1L] / item$p[, k]
     if (k > 1L) at_x[, k - 1L] <- -dens[, k] / item$p[, k]
     at_x[, K] <- FS_X * item$g[, k]
-    at_x[item$p[, k] <= 0, ] <- 0                 # the posterior weight of these nodes is 0 as well
+    # The posterior weight of these nodes is 0 as well. Below 1e-300 the quotients can be infinite
+    at_x[item$p[, k] < 1e-300, ] <- 0
     i <- which(y == k)
     S[i, ] <- crossprod(w[, i, drop = FALSE], at_x)
   }
@@ -119,10 +120,15 @@ fq_factor_test <- function(sim, obs, N) {
 
 # Statistics of one item for every row of z, sums of the residuals in the 20 bins.
 # v: their variances given the factor; sd: standard deviations in the reference; N: cases
+# An item that is fitted almost without residual variance has bins in which its answer is certain. Their sums are 0 or
+# rounding errors, so chi_post and max20 leave out bins with less than 1e-8 of the largest SD.
 fq_stats <- function(z, v, sd, N) {
   odd <- seq(1L, 19L, 2L)
-  cbind(chi_post = drop((z[, odd, drop = FALSE] + z[, odd + 1L, drop = FALSE])^2 %*% (1 / (v[odd] + v[odd + 1L]))),
-        max20 = do.call(pmax, lapply(seq_along(sd), function(b) abs(z[, b]) / sd[b])),
+  v10 <- v[odd] + v[odd + 1L]
+  in10 <- odd[v10 > 1e-16 * max(v10)]
+  in20 <- which(sd > 1e-8 * max(sd))
+  cbind(chi_post = drop((z[, in10, drop = FALSE] + z[, in10 + 1L, drop = FALSE])^2 %*% (1 / (v[in10] + v[in10 + 1L]))),
+        max20 = do.call(pmax, lapply(in20, function(b) abs(z[, b]) / sd[b])),
         cvm20 = rowMeans((z %*% upper.tri(diag(20L), diag = TRUE))^2) / N)
 }
 

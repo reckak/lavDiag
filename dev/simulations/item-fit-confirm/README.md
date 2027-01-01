@@ -2,9 +2,9 @@
 
 Developer material, not part of the built package (`dev/` is in `.Rbuildignore`).
 
-**Status: approved, not run yet.** On 2027-01-01 the maintainer agreed to compare `max20` and `chi_post` with the present test
-and to try a faster p-value, approved the design below and set the two limits of rule 1. Only the pilot has run. The studies
-planned after this one are in `../item-fit-plan.md`.
+**Status: programmed and checked, the run on GitHub is under way.** On 2027-01-01 the maintainer agreed to compare `max20` and
+`chi_post` with the present test and to try a faster p-value, approved the design below and set the two limits of rule 1. The
+studies planned after this one are in `../item-fit-plan.md`.
 
 ## Questions
 
@@ -44,8 +44,9 @@ $`D^*_{jb} = \sum_i d_{ijb} - (\sum_i S_i) C`$ are compared with
 - `sim`: the sums of datasets of $N$ cases simulated from the fitted model, without fitting them.
 
 `chi_post` is $`\sum_b D^{*2}_{jb} / V_{jb}`$ over 10 bins with the model-implied variance $V_{jb}$, and `max20` is
-$`\max_b |D^*_{jb}| / \sqrt{N \Sigma_{j,bb}}`$ over 20 bins. With several factors, every factor is treated as a one-factor model of
-its own items, with the parameters of the full model.
+$`\max_b |D^*_{jb}| / \sqrt{N \Sigma_{j,bb}}`$ over 20 bins. Bins in which the answer to an item is certain are left out; they
+occur if an item is fitted almost without residual variance, as happens with 200 cases. With several factors, every factor is
+treated as a one-factor model of its own items, with the parameters of the full model.
 
 **Adjusted for skewness:** the score for a skewed factor, $l_i = \sum_q w_{iq} h_3(x_q)$ with the third Hermite polynomial $h_3$,
 is added to $S_i$. The residuals then do not react to a small skewness of the factor either. What remains is the deviation of an
@@ -136,13 +137,16 @@ rejects:
 | A, level | Do the tests keep .05? | 4 models x 4 types x N = 200, 1000, correct model: 32 | 1000; 300 with the second fit | `norm`, `sim`, and the second fit with 99 datasets |
 | B, power | Which statistic finds more, and is the fast p-value as good? | 4 models x `cont`, `ord3v`, `ord5v` x 4 kinds of size .10 x bad item with loading .5 or .8, N = 500: 96 | 60 | `norm`, and the second fit with 99 datasets |
 | C, map of the power | What can be found with how many cases, and what does the adjustment cost? | 4 models x 4 types x 4 kinds x sizes .05, .10, .15 x loading .5 or .8 x N = 200, 500, 1000: at most 1152 | 100 | `norm`, with and without the adjustment |
-| D, skewed factor | Does the adjustment keep the level, and what does it do if two items misfit? | 4 models x `cont`, `ord3v`, `ord5v` x N = 200, 500, 1000 x skewness 1 (chi-square) or 1.57 (mixture of Woods & Thissen, 2006, p. 288) x no misfit or a ceiling of size .10 in an item with loading .8: 144; in addition a normal factor and two quadratic items of size .10: 36 | 200 | `norm`, with and without the adjustment |
+| D, skewed factor | Does the adjustment keep the level, and what does it do if two items misfit? | 4 models x `cont`, `ord3v`, `ord5v` x N = 200, 500, 1000 x skewness 1 (chi-square) or 1.57 (mixture of Woods & Thissen, 2006, p. 288) x no misfit or a ceiling of size .10 in an item with loading .8: 144; in addition a normal factor and two quadratic items of size .10: 36 | 500 | `norm`, with and without the adjustment |
 
 - `norm` takes the covariance matrix from 20,000 simulated cases and its p-values from 10,000 draws, `sim` uses 99 datasets.
 - With the second fit, `max20` is standardized with the mean and the SD of every bin over the 99 datasets and the observed one.
 - `pv5`, the present test, is computed with the second fit. In the cells with three factors it is `item_fit()` itself, and in part
   B only, because its level with three factors is known (`../item-fit-reference/`).
 - `cvm_post` and the RMSD are computed as well, for information and for the later choice of a size.
+- Part D had 200 datasets per cell when the design was approved. They were raised to 500 before the run, because rule 4 depends on
+  the largest of 72 cells: if the true rate were .08 in the 24 cells with N = 1000, at least one of them would be above .10 by
+  chance with a probability of about .3 with 200 datasets and .02 with 500.
 
 ### Rules, fixed before the run
 
@@ -164,13 +168,17 @@ rejects:
 
 Apart from rule 4, part C decides nothing. It gives the help page numbers on what the test can find.
 
+How `rules.R` reads the details, also fixed before the run: a mean outside .04 to .06 puts a test out. Rule 2 "fails only for 200
+cases" means that the test would pass rule 1 without the cells with N = 200, and "only with 4 items" that it would pass without
+`one04` and `three12`. "Every cell" of rule 4 includes those with a ceiling in one item; the cells without misfit are reported
+separately.
+
 ### Cost
 
-Seconds per dataset, measured on one computer: up to a few for the fast p-value, 7 to 47 for 99 second fits. Estimated processor
-hours: part A 70, part B 65 (30 of them for `item_fit()` in the cells with three factors), part C 25 and part D 6, together about
-170. With 20 jobs of 4 processors at a time, this takes two to three hours.
-
-It runs on GitHub with `.github/workflows/item-fit-study.yaml`, which has the steps for chunks of datasets already.
+Seconds per dataset, measured on one computer with nine processes at a time: 0.3 to 19 for the fast p-values, 9 to 53 for 99
+second fits, and up to 154 with `item_fit()` in the ordinal cells with three factors. Estimated processor hours on GitHub: part A
+73, part B 54, part C 40 and part D 38, together about 205 in 156 jobs of at most 45 minutes. With 20 jobs of 4 processors at a
+time, this takes about three hours.
 
 ## Files
 
@@ -180,9 +188,25 @@ It runs on GitHub with `.github/workflows/item-fit-study.yaml`, which has the st
 | `sizes.R`, `sizes.csv` | size of a misfit, sizes of the earlier studies, and the curves for the sizes of this study |
 | `check.R` | checks of these functions: numerical derivatives, plain loops, equal patterns, missing values, several factors |
 | `pilot.R`, `pilot_*.csv` | the pilot, one file per part |
+| `common.R` | cells, conditions, seeds, data, fit, second fit and analysis of one dataset |
+| `chunk_plan.R`, `run_chunk.R` | jobs of one part, and the computation of one job |
+| `summarise.R` | tables of one part; its header explains the columns |
+| `rules.R` | numbers of the rules and the decision that follows from them |
+| `check_study.R` | checks of these scripts: seeds, plan, data, sizes, second fit against a plain loop, summary and rules with made-up results |
+
+## Run
 
 ```sh
 Rscript dev/simulations/item-fit-confirm/check.R
-SIM_WORKERS=4 Rscript dev/simulations/item-fit-confirm/pilot.R same      # kinds, mar, three, skew; `same` needs the stored results of part 2
+Rscript dev/simulations/item-fit-confirm/check_study.R
 Rscript dev/simulations/item-fit-confirm/sizes.R
+SIM_WORKERS=4 Rscript dev/simulations/item-fit-confirm/pilot.R same      # kinds, mar, three, skew; `same` needs the stored results of part 2
+```
+
+The study runs on GitHub, one run per part. `datasets` and `chunk` must be given, because their defaults belong to another study:
+
+```sh
+gh workflow run item-fit-study.yaml --ref <branch> -f study=item-fit-confirm -f cells='^A_' -f datasets=1000 -f chunk=auto -f lavaan=cran -f out=results_partA
+# the same with ^B_ and results_partB, ^C_ and results_partC, ^D_ and results_partD
+Rscript dev/simulations/item-fit-confirm/rules.R                         # when the tables of all parts are in place
 ```
