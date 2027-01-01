@@ -245,9 +245,9 @@
 #' who changed from flagged to not flagged or back).
 #'
 #' The attribute `lavdiag_person_fit_model` holds what [person_fit_plot()] needs: the estimates with which
-#' the persons were tested (with `refit = TRUE` the last ones), **the answers of all persons** and the
-#' labels of the categories. Keep this in mind before you save or share the result; without the answers it
-#' is `attr(x, "lavdiag_person_fit_model") <- NULL`.
+#' the persons were tested (with `refit = TRUE` the last ones), **the answers of all persons**, **the factor
+#' scores of the tested persons** and the labels of the categories. Keep this in mind before you save or share
+#' the result; without the answers and scores it is `attr(x, "lavdiag_person_fit_model") <- NULL`.
 #'
 #' @references
 #' Mansolf, M., & Reise, S. P. (2018). Case diagnostics for factor analysis of ordered categorical data
@@ -265,9 +265,10 @@
 #' Yuan, K.-H., & Hayashi, K. (2010). Fitting data to model: Structural equation modeling diagnosis
 #' using two scatter plots. *Psychological Methods, 15*(4), 335-351. \doi{10.1037/a0020140}
 #'
-#' @seealso [person_fit_plot()] for the answers of single persons next to those that the model expects,
-#'   [item_fit()] for the fit of single items, [resid_cor()] and [modification_indices()] for
-#'   pairs of items and omitted parameters, [factor_scores()] for the factor scores of the persons.
+#' @seealso [person_fit_plot()] for the answers of single persons next to those that the model expects, and
+#'   for a scatter plot of all persons, [item_fit()] for the fit of single items, [resid_cor()] and
+#'   [modification_indices()] for pairs of items and omitted parameters, [factor_scores()]
+#'   for the factor scores of the persons.
 #'
 #' @examples
 #' \donttest{
@@ -454,10 +455,11 @@ person_fit <- function(fit,
   )
   # Data of person_fit_plot(). Attributes survive `[` and dplyr::filter()
   attr(out, "lavdiag_person_fit_model") <- list(
-    par    = if (refit) last$par else par,
-    data   = data,
-    rid    = unname(rid),
-    levels = .ordinal_levels(fit, info)
+    par     = if (refit) last$par else par,
+    data    = data,
+    rid     = unname(rid),
+    levels  = .ordinal_levels(fit, info),
+    extreme = tested$extreme
   )
   out
 }

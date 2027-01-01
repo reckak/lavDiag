@@ -91,6 +91,8 @@ fitted lavaan model (fit)
 |     |     |                              .person_fit_chunk(), .person_fit_mode()
 |     |     +-- .person_fit_standardize()  "conditional" only: two mgcv models of the scores
 |     |     +-- .person_fit_p()
+|     |     +-- .person_fit_extreme(), .person_fit_extreme_p()  how extreme the factor scores are
+|     |                                    (person_fit_extreme.R)
 |     +-- .person_fit_repeat()       refit = TRUE: .item_fit_try() without the flagged persons, test again
 |     +-- .person_fit_workers()      plan = "auto"; .p_adjust_by_group()
 |     +-- person_fit_plot(x) ................... answers of single persons next to those that the model
@@ -99,6 +101,9 @@ fitted lavaan model (fit)
 |           +-- .person_fit_plot_cells()    one row per person and item: answer, expected answer, SD, range
 |           |     +-- .person_fit_expected()  p(y_j | y_-j) (person_fit_expected.R)
 |           +-- .person_fit_plot_detail(), .person_fit_plot_overview(), .person_fit_plot_caption()
+|           +-- .person_fit_plot_scatter()  type = "scatter": all tested persons as points, without
+|           |                               .person_fit_plot_cells() (person_fit_plot_scatter.R)
+|           +-- plot_interactive.R          interactive = TRUE: tooltips, .person_fit_hover(), widget
 |
 +-- resid_cor(fit) ............................. lavaan::lavResiduals() as a tidy table
 |     |                                          (.resid_cor_table()), without its summary;
@@ -209,9 +214,9 @@ Two patterns recur everywhere:
 | `item_data()` | `item_data.R` | `item_data_fit.R`, `item_data_helpers.R`, `.set_future_plan()` | list of class `lavdiag_item_data`: `original_data`, `metrics`, `new_data`; attribute `lavdiag_item_meta` | `test-item_data.R`, `test-ordinal_codes.R` |
 | `item_plot()` | `item_plot.R` | | ggplot | `test-item_plot.R` |
 | `item_fit()` | `item_fit.R` | `item_fit_helpers.R`, `plausible_values_helpers.R`, `.ordinal_predict()`, `.set_future_plan()`, `.p_adjust_by_group()` | tibble; attributes `lavdiag_item_fit_meta`, `lavdiag_item_fit_bins` | `test-item_fit.R` |
-| `person_fit()` | `person_fit.R` | `person_fit_distance.R`, `person_fit_helpers.R`, `item_fit_helpers.R` (checks, data, parameters, simulation, refit), `.set_future_plan()`, `.p_adjust_by_group()` | tibble; attributes `lavdiag_person_fit_meta`, `lavdiag_person_fit_model` | `test-person_fit.R` |
-| `person_fit_plot()` | `person_fit_plot.R` | `person_fit_plot_helpers.R`, `person_fit_expected.R`, `person_fit_distance.R` (model, nodes, mode), `.plot_add_caption()`, `.fnum()`, `.tooltip_p()`, `.p_adjust_name()`, `.mi_check_share()`, `.check_flag()` | ggplot | `test-person_fit_plot.R` |
-| `item_fit_plot()` | `item_fit_plot.R` | `item_fit_plot_helpers.R`, `.item_fit_curve()`, `.item_fit_unit()`, `.global_envelope()`, `.plot_add_caption()`, `.fnum()`, `.tooltip_p()`, `.p_adjust_name()`, `.mi_check_share()` | ggplot | `test-item_fit_plot.R` |
+| `person_fit()` | `person_fit.R` | `person_fit_distance.R`, `person_fit_extreme.R`, `person_fit_helpers.R`, `item_fit_helpers.R` (checks, data, parameters, simulation, refit), `.set_future_plan()`, `.p_adjust_by_group()` | tibble; attributes `lavdiag_person_fit_meta`, `lavdiag_person_fit_model` | `test-person_fit.R` |
+| `person_fit_plot()` | `person_fit_plot.R` | `person_fit_plot_helpers.R`, `person_fit_plot_scatter.R`, `person_fit_expected.R`, `person_fit_distance.R` (model, nodes, mode), `plot_interactive.R`, `plot_caption.R`, `.fnum()`, `.p_adjust_name()`, `.mi_check_share()`, `.check_flag()` | ggplot, or `girafe` widget with `interactive = TRUE` | `test-person_fit_plot.R`, `test-person_fit_plot_scatter.R` |
+| `item_fit_plot()` | `item_fit_plot.R` | `item_fit_plot_helpers.R`, `.item_fit_curve()`, `.item_fit_unit()`, `.global_envelope()`, `plot_caption.R`, `.fnum()`, `.tooltip_p()`, `.p_adjust_name()`, `.mi_check_share()` | ggplot | `test-item_fit_plot.R` |
 | `resid_cor()` | `resid_cor.R` | `.resid_type()`, `.resid_cor_table()`, `.resid_cor_p_values()` | tibble | `test-resid_cor.R` |
 | `modification_indices()` | `modification_indices.R` | `.mi_epc_se()`, `.mi_power()`, `.mi_decision()`, `.score_not_chisq()`, `.warn_score_not_chisq()`, `.p_adjust_by_group()`, `.mi_check_*()` | tibble | `test-modification_indices.R` |
 | `constraint_tests()` | `constraint_tests.R` | `constraint_tests_helpers.R`, `.mi_check_op()`, `.score_not_chisq()`, `.warn_score_not_chisq()`; with `refit = TRUE` `.cf_try()`, `.cf_lrt()`, `.cf_test_name()` | tibble | `test-constraint_tests.R` |
@@ -252,10 +257,10 @@ Shared internal helpers:
   `.plot_significant()` (which points are filled), `.plot_points_caption()`, and
   `.plot_short_names()` with `.short_names()` and `.use_short_names()` (`abbreviate`). See "Plots of
   ordered points" below. `.p_adjust_name()` (name of a correction) also serves the tooltips.
-- `plot_interactive.R`, for `hopper_plot()`, `modification_plot()`, `constraint_plot()` and `resid_qq()`: arguments
-  `interactive` and `labels`, text of the tooltips, layer of the points, widget. The only code that
-  calls ggiraph, which is in Suggests. See "Interactive plots" below.
-- `plot_caption.R`, for the same four functions, `item_fit_plot()` and `person_fit_plot()`: `.plot_add_caption()` and the
+- `plot_interactive.R`, for `hopper_plot()`, `modification_plot()`, `constraint_plot()`, `resid_qq()` and
+  `person_fit_plot()`: arguments `interactive` and `labels`, text of the tooltips, layer of the points or areas that
+  have them, widget. The only code that calls ggiraph, which is in Suggests. See "Interactive plots" below.
+- `plot_caption.R`, for the same five functions and `item_fit_plot()`: `.plot_add_caption()` and the
   theme element that draws italics and, in the interactive version, the explanation of the
   abbreviations. See "Text below the plots" below.
 - `%||%` (`null_coalescing.R`), `.is_single_group()`, `.fnum()`, `.ci()`,
@@ -431,8 +436,12 @@ are in snake_case without dots. `item_fit()` has the anchor columns `.gid` and `
   `n_sim` (`NA` for chi-square), `p_adjust`, `seed` (the argument) and `rounds` (tibble `round`, `removed`,
   `changed`, one row for every time the model was fitted again). The attribute `lavdiag_person_fit_model` holds the
   data of `person_fit_plot()`: `par` (`.pv_group_params()` of every group, with `refit = TRUE` of the last estimates),
-  `data` (matrices with the answers of all persons, one per group), `rid` (their rows in the data) and `levels` (labels of
-  the categories). `[` and `dplyr::filter()` keep it unchanged, so readers must match by `.rid`, never by position.
+  `data` (matrices with the answers of all persons, one per group), `rid` (their rows in the data), `levels` (labels of
+  the categories) and `extreme`, for every group a list with the factor scores of the tested persons (`scores`, a matrix
+  with a column for every factor that has loadings in this group, deviations from the mean of the group), their squared
+  distance from the mean (`d2`), its degrees of freedom (`df`) and p-value (`p`), all in the order of `rid` and `NA` for
+  persons who were not tested. The columns of `scores` can differ between the groups, so match them by name. `[` and
+  `dplyr::filter()` keep the attribute unchanged, so readers must match by `.rid`, never by position.
 
 ## Ordinal indicators
 
@@ -849,8 +858,9 @@ sampler and 30% into the refits.
 
 The method and its evidence: `dev/simulations/person-fit/README.md` (references, missing answers, fitting again)
 and `dev/simulations/person-fit-function/README.md` (the finished function, accuracy of the distance);
-decisions: `dev/decisions.md`, entries 70 to 77, 79 to 84, 87 and 89 to 92. The distance is in `person_fit_distance.R`, everything else in
-`person_fit_helpers.R`. What `item_fit()` and `person_fit()` share is in `item_fit_helpers.R`.
+decisions: `dev/decisions.md`, entries 70 to 77, 79 to 84, 87, 89 to 92, 94 and 96. The distance is in `person_fit_distance.R`, how
+extreme the factor scores are in `person_fit_extreme.R`, everything else in `person_fit_helpers.R`. What `item_fit()` and
+`person_fit()` share is in `item_fit_helpers.R`.
 
 - **Distance.** `d2 = eps' M eps` with `M = B B'` (`.person_fit_root()`), so that a loading matrix without full rank and
   persons without any item of a factor need no special case; the number of columns of `B` is `df`. Columns
@@ -883,7 +893,15 @@ decisions: `dev/decisions.md`, entries 70 to 77, 79 to 84, 87 and 89 to 92. The 
   for everybody, the function stops.
 - **Sampling weights** pass without `refit`. Without a mean structure lavaan then uses weighted means, which
   `.pv_group_params()` does not know (`.person_fit_params()`).
-- **Plot.** `person_fit_plot()` compares every answer with its distribution given the other answers of the person
+- **Extreme factor scores.** `.person_fit_extreme()` computes the squared distance `f2 = s' V^- s` of the posterior means `s` of
+  the factors from the mean of the group, for the scatter plot only. They exist anyway: with continuous indicators in closed form,
+  otherwise from `.person_fit_distance()`. `V = Phi L_o' S_oo^-1 L_o Phi` is the covariance matrix of the scores of persons who
+  answered the same items `o`, because scores from fewer answers are closer to the mean. In `S`, the covariance matrix of the
+  (latent) responses, the variance of an ordinal item is divided by the share that its category keeps (`.person_fit_kept()`).
+  The generalized inverse has the rank of `L_o`, which is `df`. The p-value is that of chi-square for continuous indicators, where
+  `f2` is the distance of the Bartlett scores, and otherwise comes from the simulated persons: compared are the p-values of
+  chi-square, because `df` differs between persons with other missing answers. None of this uses random numbers.
+- **Plot of the answers.** `person_fit_plot()` compares every answer with its distribution given the other answers of the person
   (`.person_fit_expected()`). With continuous indicators only, this is a conditional normal distribution. Otherwise the
   answer is treated as missing, and the probabilities of the categories (or, for a continuous item, normal
   distributions) are averaged over nodes that are placed as for the distance, but with 4096 nodes in `"detail"` and
@@ -891,7 +909,18 @@ decisions: `dev/decisions.md`, entries 70 to 77, 79 to 84, 87 and 89 to 92. The 
 - **One x axis for two kinds of panels.** A model with ordinal and continuous items has two panels per person with free x
   axes, but ggplot2 has one x scale. Its functions for breaks and labels tell the kinds apart: the numbers of the
   categories begin at 1, and the axis of the continuous items always contains 0. There is also only one scale for the
-  filling, so strips next to tiles use the colors of the probabilities (`.person_fit_plot_strips()`).
+  filling, so strips next to tiles use the colors of the probabilities (`.person_fit_plot_strips()`). On the y scale the
+  rows of the continuous items are below those of the ordinal ones. The highest curve almost reaches the next row, which
+  belongs to an ordinal item, so the function for the breaks takes the expansion off the limits.
+- **Scatter plot.** `.person_fit_plot_scatter()` needs the table and `extreme` only, its tooltips also `par`. Both axes are
+  linear in `qnorm(p, lower.tail = FALSE)` and have p-values as labels. `.person_fit_scatter_position()` limits the positions
+  of the points, not the p-values, to 1 / 100,001 and .999.
+- **Numbers in the scatter plot** (`.person_fit_scatter_labels()`). ggrepel limits the positions of all labels of a layer
+  together, so each of the four fields has a layer of its own; a number then stays in the field of its person, and no dashed
+  line runs through it. The data of a layer are the persons of the field, because the numbers also have to avoid the points
+  without one. In a field with more than 500 persons there is no free place nearby, and ggrepel would put numbers far from
+  their points or on top of each other. There the data are only the persons with a number, and the halo keeps the numbers
+  legible.
 
 ## Version of lavaan
 
@@ -1087,9 +1116,11 @@ The colours show the sign by default; `constraint_plot()` passes another mapping
 
 ### Interactive plots
 
-`hopper_plot()`, `modification_plot()`, `constraint_plot()` and `resid_qq()` have the arguments `interactive` and `labels`
-(`dev/decisions.md`, entries 58 and 59). The code is in `plot_interactive.R`. The plot is the same ggplot in
-both versions; only the layer of the points, the text below the plot and the class of the result differ.
+`hopper_plot()`, `modification_plot()`, `constraint_plot()`, `resid_qq()` and `person_fit_plot()` have the arguments
+`interactive` and `labels` (`dev/decisions.md`, entries 58, 59, 94 and 96). The code is in `plot_interactive.R`. The plot is the
+same ggplot in both versions; only the layer of the points (`person_fit_plot()` with the types `"detail"` and `"overview"`: one
+more layer), the text below the plot and the class of the result differ. What is different in these two types follows after the
+list.
 
 1. `.plot_check_interactive()` runs with the checks of the arguments. It returns the labels
    (`.plot_item_labels()`: attribute `label` of the columns of a data frame, or a named character vector;
@@ -1105,6 +1136,8 @@ both versions; only the layer of the points, the text below the plot and the cla
    - `.ct_tooltip()` takes the statistics from the table of `constraint_tests()`: one tooltip per row with
      `y = "x2"`, one per member of a set with `y = "epv"`. The explanations of its symbols (`.ct_glossary()`)
      depend on the fit, so they are passed to `.tooltip_glossary()`.
+   - `.person_fit_scatter_tooltip()` (`person_fit_plot(type = "scatter")`) takes the statistics from the table of
+     `person_fit()` and the scores from its attribute. It divides them by the SD of the factor in the group.
    - `.tooltip_line()` joins several statistics of one line, each a symbol and a value, and leaves out
      missing ones. The symbols in `.symbol_italic` become italic; no-break spaces keep a symbol and its
      value in one line.
@@ -1124,10 +1157,30 @@ both versions; only the layer of the points, the text below the plot and the cla
    `htmlwidgets::onRender()`, keeps all of it visible. Its 55 pixels are the toolbar and the padding of
    the page, which the sizing policy sets to 10 pixels.
 
+The tooltips of `person_fit_plot()` with the types `"detail"` and `"overview"` belong to areas, not to points:
+
+- **Layer.** `.person_fit_hover()` adds one layer of invisible rectangles to the finished plot, one per person and
+  item. It must be the last one, because an element hides those below it from the mouse, also the numbers in the tiles.
+  Its filling is `#FFFFFF01`, drawn with the opacity 0; without a filling (`NA`, `"transparent"`, `alpha = 0`)
+  the mouse would ignore the rectangles. In `"overview"` they have the size of the tiles. In `"detail"` they are as
+  wide as the panel and one row high, so placed that the point of an answer is in the row of its item: centered on
+  tiles and strips, from 0.4 below to 0.6 above the line of bars, from 0.2 below to 0.8 above the line of curves. The
+  outer limits of a panel are infinite, because infinite values do not change a scale.
+- **Text.** `.person_fit_tooltip()` uses the rows of `.person_fit_plot_cells()`, from which the plot is drawn. The
+  explanation below the plot (`.person_fit_glossary()`) consists of sentences and depends on the kinds of items, not
+  on the symbols that occur.
+- **Names of the categories.** A category has the name that the x axis shows. A label that says something else follows in
+  parentheses: the value label in `labels` (`.plot_value_labels()`, attribute `labels` as haven stores it, often for
+  some codes only), or the level in the model if the axis shows numbers because the items have different levels.
+- **Size.** Rows and tiles have a fixed size in inches (`.person_fit_widget_size()`), so a plot with many items or
+  persons can be higher than the window. Reduced to the window it would not be legible, so `.plot_widget()` gets a
+  smallest width per inch (`min_ppi`), below which the height of the window does not reduce it, and the page scrolls.
+  The width in inches is read from the SVG, because while knitr runs only ggiraph knows it.
+
 ### Text below the plots
 
-`.plot_add_caption()` (`plot_caption.R`) adds the caption to these four plots, static and interactive, and
-to `item_fit_plot()` and `person_fit_plot()`, which are always static. `p$labels$caption` is an ordinary string. The theme element
+`.plot_add_caption()` (`plot_caption.R`) adds the caption to these five plots, static and interactive, and
+to `item_fit_plot()`, which is always static. `p$labels$caption` is an ordinary string. The theme element
 `plot.caption` (`.text_element()`) gets the additional class `lavdiag_text`, for which the package has a method of
 `ggplot2::element_grob()`. What is italic is a pattern in an attribute of the element.
 
@@ -1140,12 +1193,13 @@ to `item_fit_plot()` and `person_fit_plot()`, which are always static. `p$labels
   drawn as ordinary text.
 - **Static plots.** ggplot2 makes the grob; only its text is replaced by the parts of each line
   (`makeContent.lavdiag_text_parts()`). Position and height are therefore those of ggplot2. Nothing is
-  replaced if the pattern does not match or if the text is rotated. The pattern is `.caption_italic`, a p before a
-  relation sign; `person_fit_plot()` uses `.p_italic`, which also has the p of "p-value".
-- **Other texts.** `.plot_add_italics()` uses the same element for the *p* above the panels and in the row labels of
-  `person_fit_plot()` and for the *SD* in its titles. ggplot2 4.0 keeps our class if either the drawn element or its
-  parent has it, so both get it (`strip.text.x` and `strip.text`), and a change of one of them does not make the letters
-  upright. The parent of `legend.title` is `title`, which other texts share, so there a change does.
+  replaced if the pattern does not match. The parts of rotated text are placed as if it were horizontal and then turned
+  around its reference point. The pattern is `.caption_italic`: a p before a relation sign or in "p-value".
+- **Other texts.** `.plot_add_italics()` uses the same element for the *p* above the panels of `item_fit_plot()` and
+  `person_fit_plot()`, and in the latter also for the *p* in the row labels and in the titles of the axes and for the *SD* in
+  titles. ggplot2 4.0 keeps our class if either the drawn element or its parent has it, so both get it (`strip.text.x` and
+  `strip.text`), and a change of one of them does not make the letters upright. The parent of `legend.title` is `title`,
+  which other texts share, so there a change does.
 - **Interactive plots.** The glossary is an attribute of the element. `.caption_columns()` wraps both
   columns for a width, with text sizes measured on the current device, and gives the caption the share
   of the width that makes the row lowest. A line break of the caption after a comma, inside of a

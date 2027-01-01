@@ -440,7 +440,7 @@ test_that("sets in one group and of different size: names, conversion, and varia
   expect_match(e["x1 ~~ x1", "ct_title"], "Held equal: x1 ~~ x1, x2 ~~ x2, x3 ~~ x3<br>", fixed = TRUE)
   expect_match(e["x1 ~~ x1", "ct_title"], sprintf("\u03c7\u00b2\u00a0=\u00a0%.2f, <i>df</i>\u00a0=\u00a02", tab$x2[row["c"]]), fixed = TRUE)
   expect_match(e["x1 ~~ x1", "ct_title"], sprintf("1-<i>df</i>\u00a0\u03c7\u00b2\u00a0=\u00a0%.2f", df1[row["c"]]), fixed = TRUE)
-  expect_match(pm_data(w)$constraints$caption, "score statistic, converted to 1 df (same p-value)", fixed = TRUE)
+  expect_match(pm_data(w)$constraints$caption, "score statistic, converted to 1 df (same <i>p</i>-value)", fixed = TRUE)
   expect_no_match(pm_data(pm_plot("equal")[[1]])$constraints$caption, "converted")
 })
 

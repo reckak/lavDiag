@@ -1,0 +1,76 @@
+R version 4.6.2 (2026-10-29 ucrt), lavaan 0.7.4
+
+1. Persons who follow the model with extreme scores, by the number of missing answers. Known parameters
+
+scale                                    missing  definition |  p.05  p.01 |     0     1     2     3     4    5+ | other decision
+one factor, 9 items, 5 categories        0%       own items  |  .051  .009 |  .051     -     -     -     -     - |
+one factor, 9 items, 5 categories        0%       all alike  |  .051  .009 |  .051     -     -     -     -     - | .000
+one factor, 9 items, 5 categories        10%      own items  |  .050  .009 |  .052  .049  .045  .056     -     - |
+one factor, 9 items, 5 categories        10%      all alike  |  .051  .009 |  .055  .049  .045  .051     -     - |
+one factor, 9 items, 5 categories        30%      own items  |  .051  .010 |  .049  .052  .050  .054  .044  .060 |
+one factor, 9 items, 5 categories        30%      all alike  |  .052  .010 |  .055  .058  .055  .056  .041  .040 |
+one factor, 9 items, 2 categories        0%       own items  |  .000  .000 |  .000     -     -     -     -     - |
+one factor, 9 items, 2 categories        0%       all alike  |  .000  .000 |  .000     -     -     -     -     - | .000
+one factor, 9 items, 2 categories        10%      own items  |  .035  .009 |  .053  .029  .017  .008     -     - |
+one factor, 9 items, 2 categories        10%      all alike  |  .047  .000 |  .100  .023  .000  .000     -     - |
+one factor, 9 items, 2 categories        30%      own items  |  .048  .009 |  .090  .076  .062  .040  .022  .015 |
+one factor, 9 items, 2 categories        30%      all alike  |  .048  .007 |  .090  .119  .071  .027  .003  .000 |
+three factors, 12 items, 5 categories    0%       own items  |  .052  .011 |  .052     -     -     -     -     - |
+three factors, 12 items, 5 categories    0%       all alike  |  .052  .011 |  .052     -     -     -     -     - | .002
+three factors, 12 items, 5 categories    10%      own items  |  .051  .011 |  .052  .049  .051  .059  .036     - |
+three factors, 12 items, 5 categories    10%      all alike  |  .051  .011 |  .060  .051  .046  .045  .018     - |
+three factors, 12 items, 5 categories    30%      own items  |  .050  .011 |  .053  .054  .052  .051  .048  .047 |
+three factors, 12 items, 5 categories    30%      all alike  |  .053  .010 |  .114  .083  .074  .059  .047  .030 |
+three factors, 12 items, 3 categories    0%       own items  |  .053  .010 |  .053     -     -     -     -     - |
+three factors, 12 items, 3 categories    0%       all alike  |  .053  .011 |  .053     -     -     -     -     - | .003
+three factors, 12 items, 3 categories    10%      own items  |  .053  .011 |  .054  .050  .054  .057  .046     - |
+three factors, 12 items, 3 categories    10%      all alike  |  .052  .011 |  .062  .053  .046  .037  .018     - |
+three factors, 12 items, 3 categories    30%      own items  |  .052  .011 |  .057  .073  .049  .050  .058  .046 |
+three factors, 12 items, 3 categories    30%      all alike  |  .052  .012 |  .110  .112  .071  .056  .050  .020 |
+three factors, 12 items, 2 categories    0%       own items  |  .051  .011 |  .051     -     -     -     -     - |
+three factors, 12 items, 2 categories    0%       all alike  |  .052  .010 |  .052     -     -     -     -     - | .016
+three factors, 12 items, 2 categories    10%      own items  |  .051  .011 |  .055  .046  .054  .053  .033     - |
+three factors, 12 items, 2 categories    10%      all alike  |  .051  .010 |  .078  .046  .040  .025  .005     - |
+three factors, 12 items, 2 categories    30%      own items  |  .052  .010 |  .053  .059  .057  .047  .055  .049 |
+three factors, 12 items, 2 categories    30%      all alike  |  .049  .011 |  .144  .114  .080  .050  .040  .017 |
+three factors, 12 items, 5 skewed cat.   0%       own items  |  .053  .011 |  .053     -     -     -     -     - |
+three factors, 12 items, 5 skewed cat.   0%       all alike  |  .053  .011 |  .053     -     -     -     -     - | .001
+three factors, 12 items, 5 skewed cat.   10%      own items  |  .052  .012 |  .053  .050  .053  .055  .046     - |
+three factors, 12 items, 5 skewed cat.   10%      all alike  |  .051  .012 |  .057  .052  .049  .040  .028     - |
+three factors, 12 items, 5 skewed cat.   30%      own items  |  .053  .011 |  .038  .054  .052  .055  .054  .053 |
+three factors, 12 items, 5 skewed cat.   30%      all alike  |  .053  .011 |  .068  .079  .067  .061  .052  .030 |
+three factors, 12 items, mixed           0%       own items  |  .050  .010 |  .050     -     -     -     -     - |
+three factors, 12 items, mixed           0%       all alike  |  .051  .010 |  .051     -     -     -     -     - | .002
+three factors, 12 items, mixed           10%      own items  |  .051  .010 |  .050  .048  .053  .060  .039     - |
+three factors, 12 items, mixed           10%      all alike  |  .052  .010 |  .059  .050  .049  .048  .026     - |
+three factors, 12 items, mixed           30%      own items  |  .050  .010 |  .049  .059  .048  .048  .049  .052 |
+three factors, 12 items, mixed           30%      all alike  |  .049  .010 |  .084  .085  .063  .052  .046  .030 |
+five factors, 15 items, 5 categories     0%       own items  |  .056  .010 |  .056     -     -     -     -     - |
+five factors, 15 items, 5 categories     0%       all alike  |  .055  .010 |  .055     -     -     -     -     - | .002
+five factors, 15 items, 5 categories     10%      own items  |  .057  .010 |  .061  .054  .056  .052  .078  .068 |
+five factors, 15 items, 5 categories     10%      all alike  |  .057  .010 |  .072  .059  .053  .038  .053  .028 |
+five factors, 15 items, 5 categories     30%      own items  |  .052  .009 |     -  .056  .062  .049  .052  .051 |
+five factors, 15 items, 5 categories     30%      all alike  |  .055  .010 |     -  .109  .098  .072  .058  .036 |
+
+2. The same with estimated parameters: 20 datasets of 1000 persons per cell, person_fit(n_sim = 20000)
+
+cell                         |  p.05  p.01 |     0   1-2    3+ | gr. 1 gr. 2 | datasets, both p-values <= .05
+c01_one12_ord5               |  .050  .010 |                   |             | 20, .0029
+c02_three12_ord3             |  .049  .009 |                   |             | 20, .0016
+c03_three12_mixed            |  .049  .010 |                   |             | 20, .0029
+c04_three12_ord5_mcar30      |  .049  .010 |  .038  .051  .048 |             | 20, .0029
+c08_one12_mixed_mcar15       |  .049  .011 |  .043  .050  .049 |             | 20, .0027
+c09_three12_mixed_mcar30     |  .048  .010 |  .042  .049  .048 |             | 20, .0032
+c10_complex_ord5             |  .049  .010 |                   |             | 20, .0021
+c11_complex_ord3_mcar15      |  .049  .011 |  .057  .048  .047 |             | 20, .0014
+c12_second_order_ord5        |  .050  .010 |                   |             | 20, .0018
+c13_bifactor_ord5            |  .050  .011 |                   |             | 20, .0020
+c14_two_groups_ord5          |  .048  .009 |                   |  .048  .048 | 20, .0022
+c15_five20_ord3              |  .049  .010 |                   |             | 20, .0011
+c16_one12_ord10              |  .048  .010 |                   |             | 20, .0027
+c17_one12_ord2_pairs         |  .034  .000 |                   |             | 20, .0000
+c19_one12_ord2_similar       |  .037  .000 |                   |             | 20, .0000
+x1_one12_cont                |  .050  .010 |                   |             | 20, .0027
+x2_three12_cont              |  .048  .011 |                   |             | 20, .0018
+x3_three12_cont_mcar15       |  .050  .010 |  .045  .052  .047 |             | 20, .0018
+x4_three12_cont_mcar30       |  .047  .010 |  .045  .045  .047 |             | 20, .0021

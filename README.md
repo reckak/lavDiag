@@ -49,7 +49,7 @@ models, returning tidy `tibble` outputs ready for plotting or downstream analysi
   model, for example because of careless answers. Persons with similar factor scores are compared.
   `refit = TRUE` fits the model again without the conspicuous persons, who distort the estimates.
   `person_fit_plot()` shows their answers next to those that the model expects, for a few persons in detail
-  or for many in an overview.
+  or for many in an overview, or all persons in a scatter plot of unusual answers against extreme factor scores.
 
 * 🔹 **Residual diagnostics**
 
@@ -81,9 +81,9 @@ models, returning tidy `tibble` outputs ready for plotting or downstream analysi
     from the common estimate
 
 * 🔹 **Interactive plots**
-  `hopper_plot()`, `modification_plot()`, `constraint_plot()` and `resid_qq()` with
-  `interactive = TRUE` — HTML widgets with the names, labels and statistics of a point in a tooltip
-  (needs the package ggiraph).
+  `hopper_plot()`, `modification_plot()`, `constraint_plot()`, `resid_qq()` and `person_fit_plot()` with
+  `interactive = TRUE` — HTML widgets with names, labels and the statistics of a point, or the probabilities
+  of the answers of a person, in a tooltip (needs the package ggiraph).
 
 * 🔹 **Model summaries and estimates**
   `model_info()` and `parameter_estimates()` — consistent schema for metadata and estimates.
@@ -149,6 +149,7 @@ fit_persons <- person_fit(fit, seed = 1)
 head(fit_persons[order(fit_persons$p_value), ])
 person_fit_plot(fit_persons)
 person_fit_plot(fit_persons, type = "overview")
+person_fit_plot(fit_persons, type = "scatter")
 
 # Residual correlation plot
 resid_corrplot(fit, type = "cor.bentler")

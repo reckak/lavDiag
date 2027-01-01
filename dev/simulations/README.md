@@ -26,7 +26,7 @@ of the index are its entries.
 | Band of `item_fit_plot()` | Which band should the plot of `item_fit()` show by default, and how often does it disagree with the test? About 40% of the items of a correct model have a point outside a pointwise band, 5% outside a simultaneous one, which agrees with Q1 for about 95% of these items. | `item-fit-plot-band/` (with its own `README.md`) | 64 |
 | Residuals of models with a covariate | Are the standard errors of the residuals of lavaan right with `conditional.x = TRUE` and with `FALSE`? Yes for both, also for a covariate with two values. | `conditional-x-residuals/` (with its own `README.md`) | 63, 65 |
 | Person fit | Which reference gives p-values for the fit of single persons, how much power does the test have, and what do missing answers, careless persons in the sample and wrong assumptions change? With ordinal or mixed items, simulated persons whose distances are standardized at the same factor scores keep the level in 25 of 26 designs with known and in all 30 cells with estimated parameters, chi-square in none. Careless persons make the test too cautious; fitting again without the flagged ones undoes most of this. | `person-fit/` (with its own `README.md`) | 70-77 |
-| The finished `person_fit()` | Does the function give the rates of the study on person fit for the same data, and does it keep the level in models that this study did not cover? How exact and fast is its distance? The rates agree within .002. The default keeps the level in all 15 cells, also with cross-loadings, correlated errors, second-order factors, two groups, and mixed items with missing answers; the comparison with all simulated persons fails for items with two categories. | `person-fit-function/` (with its own `README.md`) | 79-84, 87, 92 |
+| The finished `person_fit()` | Does the function give the rates of the study on person fit for the same data, and does it keep the level in models that this study did not cover? How exact and fast is its distance? The rates agree within .002. The default keeps the level in all 15 cells, also with cross-loadings, correlated errors, second-order factors, two groups, and mixed items with missing answers; the comparison with all simulated persons fails for items with two categories. In the scatter plot, .047 to .050 of the persons have extreme factor scores, but fewer on short scales of items with two categories. | `person-fit-function/` (with its own `README.md`) | 79-84, 87, 92, 96 |
 
 ## Share of re-scored cases
 
@@ -373,6 +373,10 @@ short:
   difficult models with two categories (.06). lavaan has .014 to .030 with its default and takes about 100 to 170 times as long.
 - **Ordinal items analyzed as continuous** (`person-fit-function/categories.csv`): chi-square treats persons unequally with 5 to 20
   categories alike.
+- **Extreme factor scores in the scatter plot** (`person-fit-function/extreme_scores.log`): .047 to .050 of the persons who follow the model
+  have p <= .05, also with missing answers, for which the scores are compared with those from the same items. With 12 items of two
+  categories on one factor it is .034 and .037. With nine of them and 30% missing answers it depends on the number of answers: .090 if none
+  is missing, .015 if five or more are.
 
 ## Adding a study
 

@@ -78,18 +78,23 @@
 #' @param seed Seed of the simulation, the same whenever a call of person_fit() simulates, so that
 #'   the rounds of fitting again do not differ by chance.
 #' @param labels Labels of the groups, for messages; `NULL` for one group.
-#' @return `list(d2, df, p, warnings, unequal)`: one value per person, the groups one after another, the
+#' @return `list(d2, df, p, extreme, warnings, unequal)`: one value per person, the groups one after another; how
+#'   extreme the factor scores are, a list with the result of `.person_fit_extreme_p()` for every group; the
 #'   warnings of mgcv, and, if the marginal reference treats persons unequally in some group, the
 #'   lowest and the highest share of `.person_fit_shares()` over all groups, otherwise `NULL`.
 #' @noRd
 #' @keywords internal
 .person_fit_test <- function(par, data, reference, n_sim = NULL, seed = NULL, labels = NULL) {
   if (reference == "chi-square") {
-    res <- Map(function(p, y) .person_fit_distance(y, .person_fit_model(p)), par, data)
+    mod <- lapply(par, .person_fit_model)
+    res <- Map(.person_fit_distance, data, mod)
     d2  <- unlist(lapply(res, `[[`, "d2"))
     df  <- unlist(lapply(res, `[[`, "df"))
+    extreme <- Map(function(y, m, d) {
+      .person_fit_extreme_p(.person_fit_extreme(y, m), which(!is.na(d$d2)), nrow(y), reference)
+    }, data, mod, res)
     return(list(d2 = d2, df = df, p = stats::pchisq(d2, df, lower.tail = FALSE),
-                warnings = character()))
+                extreme = unname(extreme), warnings = character()))
   }
 
   # Persons without a degree of freedom are not tested, and nobody gets their missing answers
@@ -103,7 +108,8 @@
   # Observed and simulated persons in one matrix: the same answers give the same values
   all  <- Map(rbind, own, sim)
   map  <- .person_fit_map()
-  dist <- Map(function(p, y) .person_fit_distance(y, .person_fit_model(p), map = map), par[some], all)
+  mod  <- lapply(par[some], .person_fit_model)
+  dist <- Map(function(m, y) .person_fit_distance(y, m, map = map), mod, all)
   value <- if (reference == "marginal") {
     Map(function(d, o) {
       s <- -seq_len(nrow(o))
@@ -121,7 +127,8 @@
   out <- lapply(seq_along(par), function(g) {
     n <- nrow(data[[g]])
     list(d2 = rep(NA_real_, n), df = rep(nrow(par[[g]]$L) - .person_fit_rank(par[[g]]$L), n),
-         p = rep(NA_real_, n))
+         p = rep(NA_real_, n),
+         extreme = .person_fit_extreme_none(n, colnames(par[[g]]$L)[colSums(par[[g]]$L != 0) > 0]))
   })
   for (k in seq_along(some)) {
     g   <- some[k]
@@ -129,10 +136,12 @@
     if (is.null(value[[k]]$z)) .person_fit_stop_short(value[[k]]$explained, labels[g])
     out[[g]]$d2[use[[g]]] <- dist[[k]]$d2[seq_len(n)]
     out[[g]]$p[use[[g]]]  <- .person_fit_p(value[[k]]$z[seq_len(n)], value[[k]]$z[-seq_len(n)])
+    out[[g]]$extreme <- .person_fit_extreme(all[[k]], mod[[k]], dist[[k]]$scores) |>
+      .person_fit_extreme_p(use[[g]], nrow(data[[g]]), reference)
   }
   pick   <- function(f) unlist(lapply(out, `[[`, f))
   shares <- do.call(rbind, lapply(value, `[[`, "shares"))
-  list(d2 = pick("d2"), df = pick("df"), p = pick("p"),
+  list(d2 = pick("d2"), df = pick("df"), p = pick("p"), extreme = lapply(out, `[[`, "extreme"),
        warnings = unlist(lapply(value, `[[`, "warnings")),
        unequal = if (any(shares$unequal)) range(shares$share))
 }
