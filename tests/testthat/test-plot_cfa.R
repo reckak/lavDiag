@@ -1058,9 +1058,9 @@ test_that("value_place moves the values of residuals and intercepts, and part_la
   expect_identical(n[int$from, "label"], .fnum(unname(est[int$to])))
   expect_equal(unique(2.3 * n[int$from, "size"]), 62.8)
   expect_match(caption(w), "Numbers in circles and triangles have no stars and no interval$")
-  # Without the nodes, or as far as they are the defaults, the arguments change nothing
-  expect_equal(draw(value_place = c(residual = "node", intercept = "line")), draw())
-  expect_no_warning(w <- plot_cfa(fit, value_place = "line", part_labels = c(residual = "u", intercept = "1")))
+  # Without the nodes, or as far as they are the defaults, the arguments change nothing. Triangles have "1" by default
+  expect_equal(draw(value_place = c(residual = "node", intercept = "line"), part_labels = c(intercept = "1")), draw())
+  expect_no_warning(w <- plot_cfa(fit, value_place = "line", part_labels = c(residual = "u", intercept = "i")))
   expect_equal(w[[1]]$x, pc_plot("sem")[[1]]$x)
   # The same labels in groups with different variables
   w <- plot_cfa(pc_fit("unequal"), variances = "nodes", value_place = "line", part_labels = list(residual = toupper))

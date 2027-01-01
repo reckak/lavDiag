@@ -190,8 +190,7 @@
 #'   are boxes. Intercepts are always triangles.
 #' * `width`, `height`: the drawn size without the border, in the units of the diagram. The lines of the grid
 #'   are 25 units apart by default. A circle has one size, given by either of them. Triangles have only a `width`.
-#' * `font_size`, `font_color`, `font_style`: for intercepts only visible if their triangles have a text (`value_place`,
-#'   `part_labels`). The style is `"plain"`, `"bold"`,
+#' * `font_size`, `font_color`, `font_style`: without effect in empty nodes (`part_labels`). The style is `"plain"`, `"bold"`,
 #'   `"italic"` or `"bold.italic"`. Marks in a label add to it: `*x*` stays italic in an italic label.
 #' * `border_width`: by default 1.5. Like all borders, it has the same width on the screen at every zoom. 0 draws no
 #'   border.
@@ -295,15 +294,16 @@
 #'   variable.
 #' * `covariances = FALSE` leaves out the covariances between different variables. The positions
 #'   and widths of everything else stay the same.
-#' * `intercepts = TRUE` draws intercepts and means as triangles; the value is on the arrow by default.
+#' * `intercepts = TRUE` draws intercepts and means as triangles that contain "1"; the value is on the arrow by
+#'   default.
 #'   Intercepts that the model fixes to 0, such as the means of factors in most models and the
 #'   intercepts of ordinal items, are not drawn. The thresholds of ordinal items are only in the
 #'   tooltips. The model needs a mean structure.
 #'
 #' `value_place` says where the values of these nodes are: `"node"`, inside the circle or triangle, or `"line"`, on the
 #' arrow. On the arrow, a value is like those of all other lines, with stars, interval, the look from the arguments for
-#' values, and a place that can be moved. The nodes then contain the text from `part_labels`, such as the traditional
-#' "e" and "1", or nothing. It can be one text for all nodes, or a function that gets the names of the variables
+#' values, and a place that can be moved. The nodes then contain the text from `part_labels`: by default the traditional
+#' "e" and "1", or nothing with `""`. It can be one text for all nodes, or a function that gets the names of the variables
 #' whose residuals (or intercepts) are drawn, observed ones first, each in the order of the model, and returns one text
 #' for each. The function gets the names of all groups together, so the labels are the same in all of them.
 #' Both arguments have no effect without the nodes.
@@ -381,8 +381,8 @@
 #'   *Variances, covariances and intercepts*.
 #' @param part_labels What is in these nodes if the value is on the arrow: a vector or list with the names `residual`
 #'   and/or `intercept`, each one text for all nodes, or a function that turns the names of their variables into texts,
-#'   e.g. `list(residual = function(x) paste0("e~", seq_along(x), "~"), intercept = "1")`. What is not named keeps its
-#'   default, `c(residual = "e", intercept = "")`; `""` is an empty node. The marks are those of `node_labels`.
+#'   e.g. `list(residual = function(x) paste0("e~", seq_along(x), "~"), intercept = "")`. What is not named keeps its
+#'   default, `c(residual = "e", intercept = "1")`; `""` is an empty node. The marks are those of `node_labels`.
 #'   Labels for nodes that contain their value are ignored with a warning.
 #' @param node_labels Own labels of the variables: `NULL` (default, abbreviated names), a named character vector
 #'   or list, e.g. `c(visual = "Visual ability", x1 = "Cubes")`, or a function that turns the names into labels,
@@ -480,8 +480,7 @@
 #' plot_cfa(fit, variances = "nodes", intercepts = TRUE)
 #'
 #' # The traditional form: "e" and "1" in the nodes, all values on the arrows, also with stars
-#' plot_cfa(fit, variances = "nodes", intercepts = TRUE, value_place = "line",
-#'          part_labels = c(residual = "e", intercept = "1"), stars = TRUE)
+#' plot_cfa(fit, variances = "nodes", intercepts = TRUE, value_place = "line", stars = TRUE)
 #'
 #' # Residuals with numbers as subscripts, and the values of the intercepts in the triangles
 #' plot_cfa(fit, variances = "nodes", intercepts = TRUE,
@@ -520,7 +519,7 @@ plot_cfa <- function(fit,
                      value_background = 1,
                      value_angle = 0,
                      value_place = c(residual = "node", intercept = "line"),
-                     part_labels = c(residual = "e", intercept = ""),
+                     part_labels = c(residual = "e", intercept = "1"),
                      node_labels = NULL,
                      node_style = NULL,
                      grid = c(step = 25, major = 4)) {
@@ -569,7 +568,7 @@ plot_cfa <- function(fit,
                       value_background = 1,
                       value_angle = 0,
                       value_place = c(residual = "node", intercept = "line"),
-                      part_labels = c(residual = "e", intercept = ""),
+                      part_labels = c(residual = "e", intercept = "1"),
                       node_labels = NULL,
                       node_style = NULL,
                       grid = c(step = 25, major = 4),

@@ -640,7 +640,12 @@
     on_line <- parts$on_line[!loop]
     is_int  <- is_int[!loop]
     # Without changes, the data of the diagram stay what they were
-    if (length(style) > 0L || any(on_line != is_int) || any(nzchar(new_nodes$label[is_int]))) {
+    if (length(style) == 0L && all(on_line == is_int)) {
+      if (any(is_int)) {
+        labels <- new_nodes$label[is_int]
+        new_nodes$font.size[is_int] <- .node_looks("intercept", labels, own = rep(TRUE, length(labels)))$font
+      }
+    } else {
       kind  <- ifelse(is_int, "intercept", "residual")
       looks <- .node_looks("residual", new_nodes$label, style$residual)
       for (k in unique(kind)) {

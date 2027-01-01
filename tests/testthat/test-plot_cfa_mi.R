@@ -162,7 +162,7 @@ test_that("the nodes and the lines of the model are those of plot_cfa()", {
   numbers <- function(...) pm_data(pm_plot("equal", variances = "nodes", intercepts = TRUE, ...)[[1]])$constraints$caption
   expect_match(numbers(), "Numbers in circles: estimates", fixed = TRUE)
   expect_match(numbers(value_place = "node"), "Numbers in circles and triangles: estimates", fixed = TRUE)
-  expect_no_match(numbers(value_place = "line", part_labels = c(intercept = "1")), "Numbers in")
+  expect_no_match(numbers(value_place = "line"), "Numbers in")
   # `covariances` is about the model only
   expect_true("~~" %in% pm_edges(with)$op)
   expect_false("~~" %in% pm_edges(with, "model")$op)

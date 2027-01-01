@@ -2104,7 +2104,7 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
   - On the arrow, the value of a residual variance is like all others: stars, interval, `value_size` and the other
     arguments for values, and the columns of `layout$edges`. In a triangle, that of an intercept has neither stars nor an
     interval, like the numbers in circles; the text below the diagram says so.
-  - `part_labels = c(residual = "e", intercept = "")`: the text in nodes whose value is on the arrow, one for all or a
+  - `part_labels = c(residual = "e", intercept = "1")`: the text in nodes whose value is on the arrow, `""` for none, one for all or a
     function of the names of the variables. The labels are the same in all groups, and have the marks of entry 97.
   - A label for nodes that contain their value is ignored, with a warning only if the user gave it. Without the nodes, both
     arguments have no effect.
@@ -2112,8 +2112,10 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
     residuals and intercepts whose value is on the arrow.
 - **Why:** path diagrams traditionally have "e" in the circles of residuals and "1" in the triangles of intercepts, and the
   estimates on the arrows. The circles have no room for stars and intervals.
-- **Alternatives:** `"1"` as the default label of intercepts. Left open, see "Open questions": the triangles have been empty so far.
-- **Consequences:** with the default arguments, neither the data of the nodes and lines nor the places change. With both values on
+- **Alternatives:** empty triangles by default, as in the development version before. Rejected by the maintainer on 2027-01-01: "1" is
+  the traditional label.
+- **Consequences:** with the default arguments, triangles of intercepts contain "1". Nothing else in the data of the nodes and lines
+  changes, and neither do places and sizes. With both values on
   the arrows, items and rows of the tree are further apart when stars, intervals or a larger font need it.
 - **Details of the implementation**, chosen by the implementer:
   - Circles with a label have 42 units, about the size of those with a value, whatever the label is; the font is fitted, up
@@ -2129,7 +2131,8 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
   - The arrow of a node that contains the value has no fields about the value in the panel, and such columns are ignored.
 - **Evidence:** `test-plot_cfa.R` compares the values, stars and intervals on the arrows and the numbers in the triangles with
   lavaan, and checks labels, sizes, warnings, `layout` and distances; `test-plot_cfa_mi.R` checks the texts below the diagram.
-  The data of 322 calls without the new arguments were identical to those before, and so were the first drawing and the SVG of eight
+  The data of 322 calls without the new arguments were identical to those before, except for the "1" in the triangles, and so, before "1" was
+  the default, were the first drawing and the SVG of eight
   diagrams. In headless Chrome, all four combinations of places were measured with four models (one with two groups), without
   stars, with stars, and with stars and intervals: 192 trees in the four directions, also for lines
   behind nodes. In the 96 with the values of residuals on the arrows, all items of a tree had one pattern, and the only overlap was an arc
@@ -2139,8 +2142,8 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
   the other were tried with real mouse and keyboard input; two edited diagrams had the same SVG when drawn from their R code.
   Canvas and SVG did not differ visibly in three diagrams. The sizes of R and the browser were the same for 1,344
   combinations. The scripts are not in the repository. Other browsers were not tried.
-- **Decided by:** the maintainer asked for both arguments on 2027-01-01; names and defaults were chosen by Claude;
-  the implementer (details).
+- **Decided by:** the maintainer asked for both arguments on 2027-01-01 and decided that "1" is the default label of intercepts; the
+  names and the other defaults were chosen by Claude; the implementer (details).
 - **See also:** entries 46b, 53, 55, 78, 95 and 97.
 
 ### 99. `plot_cfa()`, `plot_cfa_mi()`: the units of the grid are an argument
@@ -3513,9 +3516,6 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
 
 Nothing here is decided; the pull request that settles a question adds its entry
 above, with the evidence.
-
-- **Should triangles of intercepts contain "1" by default?** It is the traditional label, but they are empty by default so far
-  (`part_labels`, entry 98). For the maintainer to decide.
 
 The study `dev/simulations/item-fit-reference/` leaves the following questions about `item_fit()`
 (entries 44 to 46) open. Paths are relative to that directory; its `README.md`, "Results", explains the

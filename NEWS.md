@@ -223,8 +223,8 @@
 * New argument `variances`. `"loops"` draws the variances as double-headed arrows from a variable to
   itself. `"nodes"` draws the residual variances as circles, which the residual covariances then
   connect; the variances of exogenous variables stay loops.
-* New argument `intercepts`. `TRUE` draws the intercepts as triangles, except those that the model
-  fixes to 0.
+* New argument `intercepts`. `TRUE` draws the intercepts as triangles that contain "1", except those that the
+  model fixes to 0. `part_labels = c(intercept = "")` empties the triangles.
 * New argument `covariances`. `FALSE` leaves out the covariances between different variables.
 * New argument `groups`. `"tabs"` returns one diagram for all groups of a multi-group model, with a
   tab for each group. Positions, zoom and pan stay when the group changes, and a node that is
@@ -281,8 +281,8 @@
 * New argument `value_place`: the values of residual variances (`variances = "nodes"`) can be on their arrows instead of in
   the circles, with stars, intervals and all settings of other values, and those of intercepts in the triangles instead of
   on the arrows. New argument `part_labels`: the text in nodes whose value is on the arrow, by default `"e"` for
-  residuals and nothing for intercepts. The traditional form of a path diagram is
-  `plot_cfa(fit, variances = "nodes", intercepts = TRUE, value_place = "line", part_labels = c(residual = "e", intercept = "1"))`.
+  residuals and `"1"` for intercepts; `""` leaves them empty. The traditional form of a path diagram is
+  `plot_cfa(fit, variances = "nodes", intercepts = TRUE, value_place = "line")`.
   A function gives each node its own label. Both arguments also work in `plot_cfa_mi()`.
 * New argument `node_labels`: own labels of the variables, e.g. `c(visual = "Visual\nability", x1 = "Cubes")`,
   or a function such as `toupper`. They are not abbreviated. Tooltips, warnings and the R code of the layout keep

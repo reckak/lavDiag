@@ -1562,7 +1562,8 @@ in the diagram" below.
    outcome of a regression. `.named_variances()` has this rule, also for the tooltips of the variables (*Var* or
    *Resid. Var*). Intercepts fixed to 0 are found in
    the parameter table (`.zero_intercepts()`). `.label_parts()` (`plot_cfa_text.R`) adds from `value_place` and
-   `part_labels` whether the value is on the line (`on_line`) and what is in the node (`text`). The tree makes room for the parts in step 2; the other
+   `part_labels` whether the value is on the line (`on_line`) and what is in the node (`text`; by default the value of a
+   residual and `"1"` for an intercept). The tree makes room for the parts in step 2; the other
    layouts do not depend on them. `.add_parts()` adds them to the nodes and edges:
    - `.place_parts()` searches the places within 90 degrees around the free side of the variable, away
      from edges, labels and other nodes, the same in all groups. It runs twice if there are

@@ -62,7 +62,7 @@
 #' @noRd
 #' @keywords internal
 .check_part_labels <- function(part_labels, given) {
-  out <- list(residual = "e", intercept = "")
+  out <- list(residual = "e", intercept = "1")
   nms <- names(part_labels)
   if (!(is.character(part_labels) || is.list(part_labels)) || is.data.frame(part_labels) ||
       (length(part_labels) > 0L && (is.null(nms) || !all(nms %in% names(out)) || anyDuplicated(nms) > 0L))) {
