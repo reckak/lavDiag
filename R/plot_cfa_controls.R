@@ -75,6 +75,8 @@
       return Object.assign(out, {width: 1, label: '', dashes: dashes,
                                  color: {color: '#BDBDBD', opacity: 1}});
     }
+    // Do the lines of the model show results and not estimates?
+    net.lavDiagHasResults = function() { return state.added === 'equal'; };
     // Does a line have its own color and width in this view, and not those of the view?
     net.lavDiagHasOwnLook = function(edge) {
       return edge.layer !== 'model' || state.added !== 'equal' && state.model === 'show';

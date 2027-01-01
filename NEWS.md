@@ -315,6 +315,10 @@
   * *R code* shows its layout as R code. `layout` accepts the list in this code, so an edited diagram
     can be reproduced in a script. The list can also be written by hand, e.g. to change the curvature
     of a single line.
+* The values in the diagram can be edited: a click on a line, a residual or an intercept opens the panel, whose field *Value* takes any
+  text, also with Markdown. The panel warns before the first edit, and a red note below the diagram says that there are edited
+  values and shows which. The SVG does not mark them. The element `values` of a list for `layout` saves the texts, e.g.
+  `layout = list(values = data.frame(edge = "f =~ x1", text = "0.70^a^"))`, with the column `group` for several groups.
 * **The coordinates are now reproducible.** They were random and differed between two calls with the
   same model. `set.seed()` therefore no longer changes them, and `plot_cfa()` no longer uses random
   numbers of the session.

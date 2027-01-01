@@ -101,6 +101,8 @@
       });
       return out;
     };
+    // Until .js_override() knows them
+    net.lavDiagTextAt = function() { return undefined; };
     net.lavDiagGridStep = start.grid.step;
     // How many of these units are between two dark lines
     net.lavDiagGridMajor = start.grid.major;
@@ -421,12 +423,13 @@
       return sum;
     }
     // The value of a loop is at its outer end. One that is turned or has an interval, more decimal places than usual, a
-    // large font or a small loop moves further out, where neither the variable nor the arrowheads hide it
+    // large font, a small loop or a long text that was edited by hand moves further out, where neither the variable nor the arrowheads hide it
     function loopValueAt(edge) {
       var circle = edge.edgeType._getCircleData(), angle = edge.options.selfReference.angle, turn = turnAt(edge),
           p = {x: circle[0] + circle[2] * Math.cos(angle), y: circle[1] - circle[2] * Math.sin(angle)};
       if (net.lavDiagValues.is_long || edge.labelModule.lineCount > 1 || edge.options.font.size > 14 ||
-           edge.options.selfReference.size < 28 || turn) {
+           edge.options.selfReference.size < 28 || turn ||
+          net.lavDiagTextAt(edge.lavDiagKey) !== undefined && edge.labelModule.getSize().width > 50) {
         for (var i = 0; i < 100 && covers(edge, p, edge.from, 18, turn); i++) {
           p = {x: p.x + 2 * Math.cos(angle), y: p.y - 2 * Math.sin(angle)};
         }
@@ -508,9 +511,11 @@
           waiting = null;
       if (!item) return;
       edge.lavDiagKey = keyOf(item);
-      styleText(edge.labelModule, function() {
+      styleText(edge.labelModule, function(text) {
         var look = net.lavDiagValueLook(edge.lavDiagKey);
-        return {style: look.font_style, background: look.background};
+        // A text that replaces the value can have Markdown (.js_edited_values())
+        return {style: look.font_style, background: look.background,
+                lines: text && net.lavDiagTextAt(edge.lavDiagKey) === text ? net.lavDiagParse(text) : null};
       });
       edge.lavDiagLabelAt = item.label_at || 0.5;
       // Not the short arrows of residuals and intercepts

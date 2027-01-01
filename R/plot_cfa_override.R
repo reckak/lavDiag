@@ -178,12 +178,15 @@
 #' @param nodes Nodes of all groups. Residuals and intercepts that are not drawn are left out.
 #' @param own,style,place,digits See `.override_shifts()`.
 #' @param panel Can the user open the panel?
+#' @param texts Tibble from `.shown_texts()`, or `NULL`.
 #' @return List with `defaults` and `characters`, the sizes and widths of characters that the browser needs to find the
 #'   size of a node as in R; `labels`, which of `"residual"` and `"intercept"` have a label and not their value; `own` and `styles`, what `node_labels` and `node_style` have set; `looks`, one list
-#'   per changed node; `panel`; and with other decimal places than two `number`, a text as long as usual values.
+#'   per changed node; `panel`; and with other decimal places than two `number`, a text as long as usual values;
+#'   and `texts`, as far as there are any.
 #' @noRd
 #' @keywords internal
-.override_data <- function(overrides, nodes, own, style, place, panel = TRUE, digits = 2L) {
+.override_data <- function(overrides, nodes, own, style, place, panel = TRUE, digits = 2L,
+                           texts = NULL) {
   looks <- list()
   if (!is.null(overrides)) {
     owner <- if ("attached_to" %in% names(nodes)) dplyr::coalesce(nodes$attached_to, nodes$id) else nodes$id
@@ -201,7 +204,8 @@
     labels = I(names(place)[place == "line"]),
     characters = list(names = names(.character_widths), widths = unname(.character_widths)),
     own = I(as.character(own)), styles = if (length(styles) > 0L) styles else list(), looks = looks, panel = panel
-  ), if (digits != 2L) list(number = .fnum(0, digits)))
+  ), if (digits != 2L) list(number = .fnum(0, digits)),
+  if (NROW(texts) > 0L) list(texts = lapply(seq_len(nrow(texts)), function(i) as.list(texts[i, ]))))
 }
 
 #' Is a circle given two sizes?
@@ -324,6 +328,8 @@
 #'   `null` removes an option of a node, and an empty value of a line has to be removed from its options.
 #' - `net.lavDiagRestyle(key, changes)` changes a line, or removes all changes of its look with `null`. The loop of a
 #'   variance and the arrow of the residual are the same parameter, so they have the same look in all groups.
+#' - A text that replaces a value (`.js_edited_values()`) changes the label of a node or line in the same two functions, and
+#'   the font as in R. All texts in circles and triangles count as equally long for the places around them, like numbers.
 #' - The font style of a node is `font.style` in its data. The style, background and angle of a value are not in the data
 #'   of its line: `net.lavDiagValueLook()` of `.js_edit_edges()` reads them when the value is drawn.
 #' - `follow()` keeps the distance between the borders of a variable and its residual or intercept when the size of
@@ -346,6 +352,10 @@
         lineNames = ['color', 'width', 'opacity'].concat(valueNames);
     net.lavDiagLooks = looks;
     net.lavDiagHome = home;
+    net.lavDiagParse = parse;
+    // Is the text of a residual or an intercept a label, and not its value?
+    net.lavDiagHasLabel = function(item) { return start.labels.indexOf(kindOf(item)) >= 0; };
+    var values = (", .js_edited_values(), ")(el, net, start, {hasValue: hasValue, kindOf: kindOf, baseOf: baseOf});
 
     // Nodes
     function kindOf(item) {
@@ -377,8 +387,6 @@
     function isOwn(item, look) {
       return start.own.indexOf(item.id) >= 0 || look.label !== undefined || net.lavDiagHasLabel(item);
     }
-    // Is the text of a residual or an intercept a label, and not its value?
-    net.lavDiagHasLabel = function(item) { return start.labels.indexOf(kindOf(item)) >= 0; };
     // Size of a node for the places around it
     function sizeOf(item, look) {
       var kind = kindOf(item), base = baseOf(item), half;
@@ -392,18 +400,21 @@
     }
     function hasSize(look) { return !!look && sizes.some(function(name) { return look[name] !== undefined; }); }
     net.lavDiagNode = function(item) {
-      var look = looks[item.id], out = item, base, kind, size;
+      var look = looks[item.id], out = item, base, kind, size, text = item.shape ? values.textOf(item) : undefined;
       // Without a shape, the node belongs to another group
-      if (item.shape && (look || item.lavDiagBase)) {
+      if (item.shape && (look || text !== undefined || item.lavDiagBase)) {
         base = baseOf(item);
         kind = kindOf(item);
-        out = Object.assign({}, item, base, {lavDiagBase: look ? base : undefined, lavDiagModel: undefined});
-        if (hasSize(look)) {
-          out.label = labelOf(kind, base, look);
-          size = tools.lookOf(kind, out.label, tools.styleOf(kind, look), isOwn(item, look));
+        out = Object.assign({}, item, base, {
+          lavDiagBase: look || text !== undefined ? base : undefined, lavDiagModel: undefined
+        });
+        if (hasSize(look) || text !== undefined) {
+          out.label = text === undefined ? labelOf(kind, base, look) : text;
+          size = tools.lookOf(kind, out.label, tools.styleOf(kind, look || {}),
+                              text !== undefined || isOwn(item, look));
           if (kind !== 'intercept') {
             Object.assign(out, {shape: size.shape, width: size.width, height: size.height});
-          } else if (look.width !== undefined) {
+          } else if (look && look.width !== undefined) {
             out.size = look.width / 2.3;
           }
           out.font = Object.assign({}, base.font, {size: size.font});
@@ -421,7 +432,7 @@
       data.nodes.update(items);
       items.forEach(function(item) {
         var node = net.body.nodes[item.id];
-        if (!looks[item.id] && !node.options.width && !node.options.height) return;
+        if (!looks[item.id] && !node.options.width && !node.options.height && !item.lavDiagBase) return;
         setSize(net, node);
         node.needsRefresh();
       });
@@ -463,6 +474,7 @@
     function setLook(ids, changes) {
       var before = {}, after = {};
       graph.myclick({nodes: []});
+      if (!changes) values.forget(ids.map(function(id) { return values.nameOf(data.nodes.get(id)); }));
       ids.forEach(function(id) {
         var item = data.nodes.get(id), look = Object.assign({}, looks[id], changes);
         if (!changes) look = {};
@@ -495,7 +507,8 @@
     }
     net.lavDiagLine = function(item) {
       var edit = edits[net.lavDiagKey(item)] || {}, out, plain,
-          isChanged = lineNames.some(function(name) { return edit[name] !== undefined; });
+          text = values.textOf(item), hasOwnLook = !net.lavDiagHasOwnLook || net.lavDiagHasOwnLook(item),
+          isChanged = text !== undefined || lineNames.some(function(name) { return edit[name] !== undefined; });
       if (item.lavDiagPlain) item = Object.assign({}, item, item.lavDiagPlain, {lavDiagPlain: undefined});
       out = net.lavDiagEdited(item);
       plain = {color: out.color, width: out.width, label: out.label || '',
@@ -503,15 +516,19 @@
       if (net.lavDiagShown) out = net.lavDiagShown(out);
       if (!isChanged) return out;
       out = Object.assign({}, out, {lavDiagPlain: plain, font: plain.font});
-      if (!net.lavDiagHasOwnLook || net.lavDiagHasOwnLook(item)) {
+      // Faded lines have no value
+      if (!hasOwnLook) text = undefined;
+      if (text !== undefined) out.label = text;
+      if (hasOwnLook) {
         out.color = Object.assign({}, out.color);
         if (edit.color) out.color.color = edit.color;
         if (edit.opacity !== undefined) out.color.opacity = edit.opacity;
         if (edit.width !== undefined) out.width = edit.width;
       }
       // The white border as in R: it must not cover the line above
-      if (edit.font_size !== undefined) {
-        out.font = {size: edit.font_size, strokeWidth: (/\\n/.test(plain.label) ? 2 : 10) * edit.font_size / 14};
+      if (edit.font_size !== undefined || text !== undefined) {
+        var size = edit.font_size === undefined ? plain.font.size : edit.font_size;
+        out.font = {size: size, strokeWidth: (/\\n/.test(text === undefined ? plain.label : text) ? 2 : 10) * size / 14};
       }
       if (edit.value === false) out.label = '';
       return out;
@@ -529,6 +546,7 @@
         keys.push(JSON.stringify(parts));
       }
       graph.myclick({nodes: []});
+      if (!changes) values.forget([values.nameAt(key)]);
       keys.forEach(function(key) {
         var edit = Object.assign({}, edits[key]);
         lineNames.forEach(function(name) {
@@ -554,7 +572,9 @@
         return !!now && !!now.attached_to && net.lavDiagHasLabel(now);
       }
       styleText(node.labelModule, function(text) {
-        var isMarked = start.own.indexOf(node.id) >= 0 || (looks[node.id] || {}).label !== undefined || hasLabel();
+        var now = data.nodes.get(node.id),
+            isMarked = start.own.indexOf(node.id) >= 0 || (looks[node.id] || {}).label !== undefined || hasLabel() ||
+              !!now && !!now.shape && values.textOf(now) === text;
         return {style: node.labelModule.fontOptions.style, lines: isMarked ? parse(text) : null};
       });
       // Drawn already with the source text
@@ -569,24 +589,26 @@
       looks[given.id] = Object.assign({}, given);
       delete looks[given.id].id;
     });
-    if (start.looks.length) {
-      net.lavDiagSetNodes(data.nodes.get().filter(function(item) { return looks[item.id]; }).map(function(item) {
+    if (start.looks.length || start.texts) {
+      net.lavDiagSetNodes(data.nodes.get().filter(function(item) {
+        return looks[item.id] || item.shape && values.textOf(item) !== undefined;
+      }).map(function(item) {
         return Object.assign({}, net.lavDiagNode(item), {x: undefined, y: undefined});
       }));
     }
-    if (start.looks.length || isStyled) {
+    if (start.looks.length || start.texts || isStyled) {
       // vis.js knows the new sizes only after a drawing
       setTimeout(function() {
         net.redraw();
         net.fit();
       }, 0);
     }
-    if (Object.keys(edits).length || start.looks.length) {
+    if (Object.keys(edits).length || start.looks.length || start.texts) {
       net.lavDiagSetLines(data.edges.get().map(net.lavDiagLine));
     }
 
     if (start.panel) (", .js_override_panel(), ")(el, net, {
-      looks: looks, setLook: setLook, kindOf: kindOf, baseOf: baseOf, shapeOf: shapeOf, hasValue: hasValue
+      looks: looks, setLook: setLook, kindOf: kindOf, baseOf: baseOf, shapeOf: shapeOf, hasValue: hasValue, values: values
     });
   }")
 }
@@ -611,14 +633,19 @@
 #' - **Fields.** An empty field stands for the global setting and shows the current value as a placeholder; so does the
 #'   one of several nodes with different values. A wrong text is marked and changes nothing. Every other input changes
 #'   the diagram at once. Fields are for all chosen nodes, so only those that all of them have are shown.
+#' - **Values.** The field of a value shows the estimate, or the text that replaces it. It is read-only until the user has
+#'   confirmed the warning that opens at the first click into it or the first key; after the first edit, there is no further
+#'   warning. The fields follow the group and the view, because a text belongs to one group, and the results of constraints
+#'   and of modification indices cannot be edited.
 #' - **Keyboard.** The panel is not modal and does not take the focus. Escape closes it. The arrow keys change numbers,
 #'   from the current value on.
 #' @noRd
 #' @keywords internal
 .js_override_panel <- function() {
   "function(el, net, tools) {
-    var data = net.body.data, canvas = net.canvas.frame.canvas, looks = tools.looks, edits = net.lavDiagEdits,
-        chosen = {nodes: [], line: null}, isOpen = false, isDirty = false, isShift = false, isWaiting = false,
+    var data = net.body.data, graph = document.getElementById('graph' + el.id), canvas = net.canvas.frame.canvas,
+        looks = tools.looks, edits = net.lavDiagEdits,
+        values = tools.values, chosen = {nodes: [], line: null}, built = '', isOpen = false, isDirty = false, isShift = false, isWaiting = false,
         clicked = null, passing = null, corner = null,
         size = {step: 5, min: 1, max: 2000}, font = {step: 1, min: 1, max: 500}, stroke = {step: 0.5, min: 0, max: 50},
         shapes = ['circle', 'ellipse', 'box'], fontStyles = ['plain', 'bold', 'italic', 'bold.italic'],
@@ -643,13 +670,15 @@
                        about: 'Opacity of the white background of the value: 0 is no background, 1 is opaque'},
           value_angle: {text: 'Angle', type: 'angle', limit: {step: 5, min: -180, max: 180},
                         about: 'Degrees, counterclockwise; 0 is horizontal'},
-          value: {text: 'Show the value', type: 'check'}
+          value: {text: 'Show the value', type: 'check'},
+          text: {text: 'Value', type: 'lines',
+                 about: 'Replaces the estimate; empty: the estimate. *italic*, **bold**, ~subscript~, ^superscript^'}
         }, shown = {
           variable: ['label', 'shape', 'width', 'height', 'font_size', 'font_style', 'font_color', 'border_width',
                      'border', 'fill'],
-          residual: ['label', 'shape', 'width', 'height', 'font_size', 'font_style', 'font_color', 'border_width', 'border',
+          residual: ['label', 'text', 'shape', 'width', 'height', 'font_size', 'font_style', 'font_color', 'border_width', 'border',
                      'fill'],
-          intercept: ['label', 'width', 'font_size', 'font_style', 'font_color', 'border_width', 'border', 'fill']
+          intercept: ['label', 'text', 'width', 'font_size', 'font_style', 'font_color', 'border_width', 'border', 'fill']
         };
 
     function make(tag, className, text) {
@@ -685,7 +714,8 @@
       '.lavdiag-fields .lavdiag-button {padding: 1px 6px;} ' +
       '.lavdiag-fields [aria-pressed=true] {color: #fff; background: #1a66cc; border-color: #1a66cc;} ' +
       '.lavdiag-panel :focus-visible {outline: 2px solid #2b7ce9; outline-offset: 1px;} ' +
-      '.lavdiag-pair {display: flex; gap: 4px;} .lavdiag-note {margin-top: 6px; font-size: 12px;} ' +
+      '.lavdiag-pair {display: flex; gap: 4px;} .lavdiag-warning {grid-column: 1 / -1; display: none; padding: 6px; ' +
+      'font-size: 12px; background: #fff4e5; border: 1px solid #b35c00; border-radius: 3px;} .lavdiag-note {margin-top: 6px; font-size: 12px;} ' +
       '.lavdiag-status {font-size: 12px; color: #a00;} .lavdiag-row {display: flex; gap: 6px; margin-top: 8px;}';
     title.id = el.id + '-override-title';
     about.id = el.id + '-override-about';
@@ -740,25 +770,26 @@
       if (chosen.line) {
         var item = lineItem(), own = item.lavDiagModel || item, given = edits[chosen.line] || {}, usual = net.lavDiagValues,
             now = {
+              text: values.realOf(item),
               color: hex((own.color || {}).color || '#000000'),
               opacity: (own.color || {}).opacity === undefined ? 1 : own.color.opacity,
               value_size: (item.font || {}).size || 14, value_style: usual.font_style, background: usual.background,
               value_angle: isLoop() && usual.value_angle === 'along' ? 0 : usual.value_angle, line_width: own.width
             };
-        return [{given: given[field.name], now: now[field.key]}];
+        return [{given: field.key === 'text' ? values.textOf(item) : given[field.name], now: now[field.key]}];
       }
       return chosen.nodes.map(function(id) {
         var item = data.nodes.get(id), node = net.body.nodes[id], base = tools.baseOf(item), look = looks[id] || {},
             now;
         node.distanceToBorder(net.canvas.getContext(), 0);
         now = {
-          label: (base.label || '').trim(), shape: base.shape, width: node.shape.width, height: node.shape.height,
+          text: base.label, label: (base.label || '').trim(), shape: base.shape, width: node.shape.width, height: node.shape.height,
           font_size: (item.font || {}).size, font_style: base.font.style || 'plain', font_color: hex(base.font.color),
           border_width: base.borderWidth === null ? 1.5 : base.borderWidth,
           border: hex(base.color.border), fill: hex(base.color.background)
         };
         if (item.shape === 'triangle') now.width = 2.3 * item.size;
-        return {given: look[field.name], now: now[field.key]};
+        return {given: field.key === 'text' ? values.textOf(item) : look[field.name], now: now[field.key]};
       });
     }
     // The value that all have, or undefined
@@ -768,6 +799,13 @@
 
     function change(field, value) {
       var changes = {}, ids = chosen.nodes;
+      if (field.key === 'text') {
+        ids = chosen.line ? lineItem() : data.nodes.get(ids[0]);
+        values.setText(ids, value);
+        graph.myclick({nodes: []});
+        if (chosen.line) return net.lavDiagSetLines([net.lavDiagLine(ids)]);
+        return net.lavDiagSetNodes([Object.assign({}, net.lavDiagNode(ids), {x: undefined, y: undefined})]);
+      }
       changes[field.name] = value;
       if (chosen.line) return net.lavDiagRestyle(chosen.line, changes);
       // The height of circles is their width
@@ -809,7 +847,7 @@
         if (value !== null) change(field, value);
       }
       field.input.addEventListener(field.type === 'check' || field.type === 'choice' ? 'change' : 'input', read);
-      if (field.type === 'lines') field.input.placeholder = 'Label';
+      if (key === 'text') field.input.spellcheck = false;
       if (field.type === 'check') field.input.type = 'checkbox';
       if (isNumber || field.type === 'color') {
         field.input.type = 'text';
@@ -860,13 +898,71 @@
       });
     });
 
+    // Before the first edit of a value: a warning with a choice. Until then, its field is read-only
+    var warning = make('div', 'lavdiag-warning'), anyway = button('Edit anyway'), cancel = button('Cancel'), isAllowed = false;
+    (function() {
+      var input = fields.text.input, text = make('div', '', 'The value will no longer follow the estimates of the model, ' +
+            'and a saved SVG does not mark it.'), row = make('div', 'lavdiag-row');
+      text.id = el.id + '-override-warning';
+      warning.tabIndex = -1;
+      warning.setAttribute('role', 'alertdialog');
+      warning.setAttribute('aria-label', 'Edit a value');
+      warning.setAttribute('aria-describedby', text.id);
+      [anyway, cancel].forEach(function(item) { row.appendChild(item); });
+      [text, row].forEach(function(item) { warning.appendChild(item); });
+      function ask(event) {
+        if (!input.readOnly) return;
+        event.preventDefault();
+        warning.style.display = 'block';
+        place(true);
+        // Not a button, which the next typed space would press
+        warning.focus();
+        warning.scrollIntoView({block: 'nearest'});
+      }
+      function answer(isYes) {
+        isAllowed = isYes;
+        warning.style.display = 'none';
+        lock();
+        place(true);
+        input.focus();
+        if (isYes) input.setSelectionRange(input.value.length, input.value.length);
+      }
+      ['click', 'paste', 'cut', 'drop'].forEach(function(name) { input.addEventListener(name, ask); });
+      input.addEventListener('keydown', function(event) {
+        var isTyped = event.key.length === 1 ? !(event.ctrlKey || event.metaKey) || event.altKey :
+          ['Backspace', 'Delete', 'Enter', 'Process'].indexOf(event.key) >= 0;
+        if (isTyped && !event.repeat) ask(event);
+      });
+      input.addEventListener('blur', function() {
+        isAllowed = false;
+        if (!isOpen || !grid.contains(input)) return;
+        lock();
+        // An emptied field shows the estimate again
+        refresh(false);
+      });
+      anyway.addEventListener('click', function() { answer(true); });
+      cancel.addEventListener('click', function() { answer(false); });
+      warning.addEventListener('keydown', function(event) {
+        if (event.key !== 'Escape') return;
+        event.stopPropagation();
+        answer(false);
+      });
+    })();
+    function lock() { fields.text.input.readOnly = !(isAllowed || values.wasEdited()); }
+    function hasResults() { return !!net.lavDiagHasResults && net.lavDiagHasResults(); }
+    // What the fields depend on, besides the chosen elements
+    function signature() { return JSON.stringify([net.lavDiagGroupNow(), hasResults()]); }
+
     // The fields of the chosen elements
     function build() {
       var keys, item, kinds, names;
+      built = signature();
       if (chosen.line) {
         item = lineItem();
         keys = ['color', 'line_width', 'opacity'].concat(!tools.hasValue(item.op) ? [] :
-          ['value_size', 'value_style', 'background', 'value_angle', 'value']);
+          ['text', 'value_size', 'value_style', 'background', 'value_angle', 'value']).filter(function(key) {
+            return key !== 'text' || item.layer !== 'mi' && !hasResults();
+          });
         names = (item.op === 'residual' ? 'Arrow of the residual: ' : 'Line: ') + net.lavDiagName(chosen.line) +
           (item.layer === 'mi' ? ' (modification index)' : '');
       } else {
@@ -876,7 +972,8 @@
         });
         keys = shown[kinds[0]].filter(function(key) {
           return kinds.every(function(kind) { return shown[kind].indexOf(key) >= 0; }) &&
-            (key !== 'label' || kinds.length === 1 && (kinds[0] === 'variable' || net.lavDiagHasLabel(item)));
+            (key !== 'label' || kinds.length === 1 && (kinds[0] === 'variable' || net.lavDiagHasLabel(item))) &&
+            (key !== 'text' || kinds.length === 1 && !net.lavDiagHasLabel(item) && !hasResults());
         });
         names = kinds.length > 1 ? kinds.length + ' selected elements' :
           {variable: 'Variable: ', residual: 'Residual of ', intercept: 'Intercept of '}[kinds[0]] +
@@ -889,7 +986,11 @@
         fields[key].input.setAttribute('aria-invalid', 'false');
         grid.appendChild(fields[key].label);
         grid.appendChild(fields[key].box);
+        if (key === 'text') grid.appendChild(warning);
       });
+      warning.style.display = 'none';
+      isAllowed = false;
+      lock();
       refresh(true);
       place(false);
     }
@@ -931,17 +1032,25 @@
           if (typeof now === 'number') now = Math.round(now * 100) / 100;
           input.placeholder = isDifferent || now === undefined ? 'different' : now;
           if (isNew || document.activeElement !== input) {
-            input.value = given === undefined ? '' : given;
+            // The estimate is there to be changed
+            input.value = given !== undefined ? given : key === 'text' ? now || '' : '';
             input.setAttribute('aria-invalid', 'false');
           }
           if (field.swatch) field.swatch.value = (given || now || '#000000').toLowerCase();
         }
       });
       item = chosen.line && lineItem();
-      note.textContent = item ? !tools.hasValue(item.op) ? '' : 'The number is the estimate and cannot be changed.' :
-        grid.contains(fields.label.input) ? 'Label: *italic*, **bold**, ~sub~, ^super^' : '';
+      if (grid.contains(fields.text.input)) {
+        var value = currentOf(fields.text)[0];
+        note.textContent = (value.given === undefined ? '' : 'Estimate: ' + value.now.replace(/\\n/g, ' ') + '. ') +
+          'Value: *italic*, **bold**, ~sub~, ^super^' +
+          (net.lavDiagHasTabs ? '; only in the group ' + net.lavDiagGroupNow() : '') + '.';
+      } else {
+        note.textContent = item ? !tools.hasValue(item.op) ? '' : 'The value is a result and cannot be changed.' :
+          grid.contains(fields.label.input) ? 'Label: *italic*, **bold**, ~sub~, ^super^' : '';
+      }
       if (item && net.lavDiagHasOwnLook && !net.lavDiagHasOwnLook(item)) {
-        note.textContent += ' This view has its own colors and widths; yours are shown with Model: Show.';
+        note.textContent += ' This view has its own colors, widths and values; yours are shown with Model: Show.';
       }
     }
 
@@ -1067,6 +1176,7 @@
         // Not in this group or view
         show(chosen.nodes, null);
       }
+      if (isOpen && signature() !== built) build();
       if (isOpen && isDirty) refresh(false);
     });
 

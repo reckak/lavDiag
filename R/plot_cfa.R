@@ -93,15 +93,30 @@
 #'   opens when you release the key.
 #' * Lines, loops and the arrows of residuals and intercepts: color, width, opacity (0 to 1), and the value, if the
 #'   line has one: size and style of the font, background and angle as in *Look of the values*, and whether it is
-#'   shown. The button *along* turns it along its line. The number itself is the estimate and cannot be changed, neither on a line nor in a node.
+#'   shown. The button *along* turns it along its line.
+#' * Values: the text of a value on a line, or of the one inside a residual or an intercept (`value_place`). See *Editing the
+#'   values*.
 #'
 #' If the size of a variable changes, the font adapts, unless you set its size, and its residual, intercept and loop
 #' follow the border. Other variables stay where they are. A double click on a line restores its look too. The changes
-#' hold for all groups of `groups = "tabs"`.
+#' hold for all groups of `groups = "tabs"`, except for the text of values.
 #'
 #' A click on an empty place, *Close* or Escape closes the panel. In the fields for numbers, the arrow keys change the
 #' value. With `export = FALSE`, there is no panel, because its changes could not be saved, and a click on a node
 #' only highlights it. Changes in a list given as `layout` are shown in any case.
+#'
+#' @section Editing the values:
+#' The field *Value* of the panel shows the value as it is in the diagram, with its stars and interval, and you can replace it by any
+#' text, also with several lines and the marks of Markdown that labels have (*Look of the variables*). At the first
+#' attempt, the panel warns that the value will no longer follow the estimates of the model. An
+#' emptied field, *Reset* and a double click on the line bring the estimate back; to hide a value, use *Show the value*.
+#'
+#' As long as a value is edited, a red note below the diagram says so, also with `export = FALSE`. Its button
+#' *Show which* marks the edited values. The note is not a part of the diagram, so **an SVG file does not show which values were
+#' edited**. The tooltips always have the estimates.
+#'
+#' A text belongs to the group in which it was typed. If a longer text is inside a residual, its circle grows, but it does
+#' not move.
 #'
 #' @section Buttons, and saving an edited diagram:
 #' *Center* centers the diagram and zooms so that everything that is shown just fits into the window, also after
@@ -166,8 +181,11 @@
 #'     * `font_size`, `font_style`, `background` (0 to 1) and `value_angle` of the value, with the meaning of the
 #'       arguments `value_size`, `value_style`, `value_background` and `value_angle`. The column `value_angle` can
 #'       contain numbers and `"along"`; `angle` is that of a loop. `value = FALSE` hides the value.
+#' * `values`: a data frame with texts that replace values: `edge`, the parameter as in `edges`, `text` (with Markdown, `"\n"` starts a
+#'   new line), and for models with several groups `group`, the label of the group. The text is where the value is, on a
+#'   line or in a node. `NA` stands for the estimate.
 #'
-#' The list can be written or changed by hand, and used for a similar model: names that the model
+#' The list can be written or changed by hand, and used for a similar model: names and groups that the model
 #' does not have are ignored with a warning. The same holds for columns that a residual or an intercept cannot have, such as
 #' the label of a residual whose value is in the node.
 #'
@@ -635,7 +653,7 @@ plot_cfa <- function(fit,
        !layout %in% c("tree", "circle", "auto"))) {
     rlang::abort(paste0(
       "`layout` must be \"tree\", \"circle\", \"auto\", a data frame with the columns ",
-      "id, x and y, or a list with the elements type, nodes and edges."
+      "id, x and y, or a list with the elements type, nodes, edges and values."
     ))
   }
   direction <- match.arg(direction, c("down", "up", "right", "left"))
@@ -698,6 +716,8 @@ plot_cfa <- function(fit,
   extras <- .value_extras(pe, stars, star_levels, ci)
 
   if (!is.null(given)) {
+    group_labels <- if (!isTRUE(info$is_single_group)) as.character(info$group_labels)
+    texts <- .match_values(given$values, pe, group_labels)
     given <- .match_layout(given, c(info$latent_variables, info$observed_variables), pe, mi$table, value_place)
     .check_override_circles(given$overrides, info$latent_variables, node_style)
   }
@@ -921,6 +941,7 @@ plot_cfa <- function(fit,
                                           numbers$digits))
   }
   edits <- if (!is.null(given)) .edits_data(given$edits, info$latent_variables)
+  texts <- if (!is.null(given)) .shown_texts(texts, nodes, edges, value_place, group_labels)
 
   # Black is the color of the network (.vis_network())
   if (any(colors != "#000000")) {
@@ -976,7 +997,7 @@ plot_cfa <- function(fit,
 
   # -- Build and return all panels --------------------------------------------
   overrides <- .override_data(given$overrides, nodes, names(own_labels), node_style, value_place,
-                              panel = export, digits = numbers$digits)
+                              panel = export, digits = numbers$digits, texts = texts)
   if (groups == "tabs" && !isTRUE(info$is_single_group)) {
     widgets <- list(.vis_tabs(
       nested$nodes, nested$edges,
@@ -985,12 +1006,17 @@ plot_cfa <- function(fit,
     ))
   } else {
     widgets <- purrr::pmap(nested[c("nodes","edges","main")], .vis_network, edits = edits,
-                           has_looks = length(overrides$looks) > 0L, values = value_look, grid = grid)
+                           has_looks = length(overrides$looks) > 0L || length(overrides$texts) > 0L,
+                           values = value_look, grid = grid)
   }
   if (is.null(mi) && !is.null(caption)) {
     widgets <- lapply(widgets, htmlwidgets::onRender, .js_caption(), data = list(caption = caption))
   }
-  widgets <- lapply(widgets, htmlwidgets::onRender, .js_override(), data = overrides)
+  widgets <- lapply(seq_along(widgets), function(i) {
+    # A diagram of its own shows the texts of its group
+    if (length(overrides$texts) > 0L && length(widgets) > 1L) overrides$group <- group_labels[nested$group[i]]
+    htmlwidgets::onRender(widgets[[i]], .js_override(), data = overrides)
+  })
   if (!is.null(mi)) widgets <- lapply(widgets, htmlwidgets::onRender, .js_mi(), data = mi$data)
   widgets <- lapply(widgets, function(widget) {
     widget |>

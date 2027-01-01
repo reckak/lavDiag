@@ -1968,7 +1968,7 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
 ### 95. `plot_cfa()`, `plot_cfa_mi()`: the look of single elements is changed in a panel and saved in `layout`
 
 - **Superseded in part by 97** (no button *Edit*: the panel opens at the click, does not take the focus and is missing with
-  `export = FALSE`; more fields and columns); the rest is still valid.
+  `export = FALSE`; more fields and columns) and **by 102** (values can be edited); the rest is still valid.
 - **Date:** 2026-12-31.
 - **Decision:**
   - A click on an element selects it and shows a small button *Edit* beside it. The button opens the panel *Override
@@ -2194,6 +2194,45 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
 - **Decided by:** the maintainer asked for both arguments and the default of 2 on 2027-01-01; names, tooltips and scope were chosen by
   Claude; the maximum, the rule for the view *Constraints* and the sizes by the implementer.
 - **See also:** entries 53, 55, 95 and 98.
+
+### 102. `plot_cfa()`, `plot_cfa_mi()`: values can be edited by hand, with a warning and a note
+
+- **Supersedes** the rule of entry 95 that the number on a line or in a node cannot be edited.
+- **Date:** 2027-01-01.
+- **Decision:**
+  - The panel has the field *Value* for the whole text of a value (estimate, stars, interval) on a line or in a node, with Markdown. Empty or the
+    same as the value is no edit. *Reset* and the double click on a line bring the estimate back. Tooltips keep it.
+  - Before the first edit, the panel warns, with the buttons *Edit anyway* and *Cancel*. The warning returns until a value was really
+    edited, also by `layout`.
+  - As long as a value is edited, a red note below the diagram says so, with the button *Show which*. It is there with `export = FALSE` too. It
+    names other tabs with edited values.
+  - A text belongs to one group, unlike all other changes by hand, because the estimates of the groups are different.
+  - In `plot_cfa_mi()`, only values of the model can be edited, not results. The view *Constraints* shows no edited value, also not in nodes,
+    which the text below it calls estimates.
+  - `layout` gets a third table: `values = data.frame(edge, group, text)`, `group` only with several groups.
+- **Why:** users want to adapt values for a figure, e.g. to add a letter or to leave out a number, without another program. The diagram could
+  then show something else than the model, which entry 95 wanted to exclude. The warning tells the author, and the note tells
+  everybody who sees the widget.
+- **Alternatives:** no editing (entry 95). A column in `edges`: it has no group, and `label` there is the place of the value. A mark in the SVG:
+  not chosen, because the file is for publications; the warning and the help page say that it has none.
+- **Details of the implementation**, chosen by the implementer:
+  - The field contains the value, not only as a placeholder, so that it can be changed without typing it again. Until the warning is
+    confirmed, it is read-only; a click into it or the first key opens the warning, but the Tab key only passes.
+  - Hyphen, minus and en dash are the same in the comparison with the estimate.
+  - Edited values that are faded, hidden or not in the view keep the note, which then says that they are not visible in this view.
+  - Of separate diagrams, each has the note only for its own group; the R code of each keeps the texts of all groups that came from `layout`.
+  - Texts for values that the diagram does not show are left out without a warning, like other columns. A model with
+    several groups ignores texts without a group, with a warning.
+  - A residual with a long text grows but stays at its place, because the groups share the places.
+- **Evidence:** `test-plot_cfa.R` checks the matching, the errors and warnings, and what reaches the browser. The data of 322 calls without edited
+  values were identical to those before, and so were the SVG, view and canvas of seven diagrams. In headless Chrome, with real mouse and keyboard input,
+  the warning, the field, the note, *Reset*, double click, tabs and all views of `plot_cfa_mi()` were tried. Six
+  edited diagrams had the same SVG when drawn from their R code, with and without `export`. The note covered nothing in windows down to 320 x 420 and 500 x 300
+  pixels, but there the text and the controls of `plot_cfa_mi()` leave no height for the diagram. The
+  scripts are not in the repository. Other browsers were not tried.
+- **Decided by:** the maintainer asked for it on 2027-01-01, with the warning, the red note and its button, and approved the scope; names and details were
+  chosen by Claude; the implementer (details).
+- **See also:** entries 55, 93, 95, 97 and 98.
 
 ## Modification indices
 

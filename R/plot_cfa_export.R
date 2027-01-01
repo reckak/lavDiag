@@ -4,6 +4,8 @@
 #   nodes  data frame: id, x, y, and any of the columns for the look of single nodes
 #   edges  data frame: edge, and any of curvature, skew, label, angle, from_angle, to_angle and of the columns for the
 #          look of single lines (`.override_columns`)
+#   values data frame: edge, text, and with several groups group (its label): values that were replaced by a text. See
+#          plot_cfa_edited_values.R
 # Parameters have their names in lavaan syntax: "x1 ~~ x2", "f =~ x1", "y ~ x", "x1 ~1". In `nodes`,
 # "x1 ~~ x1" is the residual and "x1 ~1" the intercept of x1. In plot_cfa_mi(), `edges` can also name
 # lines of the modification indices. A parameter that is in the model, e.g. with a fixed value, can
@@ -12,13 +14,13 @@
 #' Check a list given as `layout` of plot_cfa()
 #'
 #' Checks only the form; whether the names are in the model is checked by `.match_layout()`.
-#' @return List with `type` (or `NULL`), `nodes` and `edges` (tibbles with all columns).
+#' @return List with `type` (or `NULL`), `nodes`, `edges` and `values` (tibbles with all columns).
 #' @noRd
 #' @keywords internal
 .check_layout_list <- function(layout) {
-  parts <- c("type", "nodes", "edges")
+  parts <- c("type", "nodes", "edges", "values")
   if (length(layout) > 0L && (is.null(names(layout)) || !all(names(layout) %in% parts))) {
-    rlang::abort("A list given as `layout` can only have the elements type, nodes and edges.")
+    rlang::abort("A list given as `layout` can only have the elements type, nodes, edges and values.")
   }
   type <- layout[["type"]]
   if (!is.null(type) &&
@@ -80,7 +82,8 @@
     type  = type,
     nodes = table("nodes", "id", c("x", "y"), needed = c("x", "y")),
     edges = table("edges", "edge", c("curvature", "skew", "label", "angle", "from_angle", "to_angle"),
-                  needed = character(), limits = list(label = c(0, 1)))
+                  needed = character(), limits = list(label = c(0, 1))),
+    values = .check_layout_values(layout[["values"]])
   )
 }
 
@@ -245,10 +248,11 @@
 #'
 #' The code contains the type of the layout, the positions of all variables (also those of other
 #' groups), attached nodes that are not at their default place next to the variable (`net.lavDiagHome` of
-#' `.js_override()`), the looks that were changed by hand, and the edges that were edited. The third argument in
+#' `.js_override()`), the looks that were changed by hand, the edges that were edited, and the texts that replace
+#' values (`net.lavDiagTexts`), with a column for the group if there are several. The third argument in
 #' JavaScript has `type`, `placed`, the names of the
 #' attached nodes whose place came from the argument `layout`, and `label`, the label of the group for
-#' the name of the SVG file (empty with one group; with tabs, it is that of the shown group). In
+#' the name of the SVG file and the texts of edited values (empty with one group; with tabs, it is that of the shown group). In
 #' `plot_cfa_mi()` it also has `both`, the names of the lines of modification indices whose parameter
 #' is in the model too. They get the mark `[MI]` in the code, see `.match_layout()`.
 #'
@@ -261,6 +265,8 @@
 .js_export <- function() {
   "function(el, x, data) {
     var graph = document.getElementById('graph' + el.id), net = graph.chart, home = net.lavDiagHome;
+    // One of several diagrams
+    if (data.label) net.lavDiagGroupNow = function() { return data.label; };
 
     function attached(node) {
       return node.attached_to + (node.shape === 'triangle' ? ' ~1' : ' ~~ ' + node.attached_to);
@@ -304,7 +310,7 @@
     }
 
     function code() {
-      var nodes = [], edges = [], edits = net.lavDiagEdits,
+      var nodes = [], edges = [], values = [], edits = net.lavDiagEdits,
           looks = ['color', 'width', 'opacity', 'font_size', 'font_style', 'background', 'value_angle', 'value'];
       net.body.data.nodes.forEach(function(node) {
         var at = net.body.nodes[node.id], now = node.attached_to && offset(node), look = net.lavDiagLooks[node.id],
@@ -356,6 +362,12 @@
         parts.push(table('edges', columns(['edge', 'curvature', 'skew', 'label', 'angle', 'from_angle', 'to_angle']
           .concat(looks), edges)));
       }
+      Object.keys(net.lavDiagTexts).forEach(function(group) {
+        Object.keys(net.lavDiagTexts[group]).forEach(function(name) {
+          values.push({edge: name, group: group || undefined, text: net.lavDiagTexts[group][name]});
+        });
+      });
+      if (values.length) parts.push(table('values', columns(['edge', 'group', 'text'], values)));
       return '# Use it with: ' + (data.both ? 'plot_cfa_mi' : 'plot_cfa') +
         '(..., layout = my_layout)\\n' +
         'my_layout <- list(\\n' + parts.join(',\\n') + '\\n)\\n';
