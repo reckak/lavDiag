@@ -1,12 +1,16 @@
 # Runs a simulation study on GitHub, started by hand only: dev/simulations/item-fit-reference
 # (default), dev/simulations/item-fit-missing, dev/simulations/hopper-power,
-# dev/simulations/person-fit or dev/simulations/person-fit-function, input `study`. The last four ignore
+# dev/simulations/person-fit, dev/simulations/person-fit-function or
+# dev/simulations/item-fit-statistics, input `study`. The last five ignore
 # the inputs `reference` and `ml` and are run with `lavaan` = cran. In person-fit, "datasets" are the blocks of part 1 and the
 # datasets of parts 2 to 4: every cell gets its own number of them, but at most `datasets`;
 # `datasets_misfit` is ignored. Part 1 is run with `cells` = ^p1_, parts 2 to 4 with `cells` =
 # ^p[234]_ and `chunk` = 300 (one job per cell, 205 jobs); never both in one run. person-fit-function
 # has at most 100 datasets per cell and ignores `datasets_misfit`; all of it is run with `cells` = ^c
-# and `chunk` = 100 (one job per cell, 19 jobs). A job may take 6
+# and `chunk` = 100 (one job per cell, 19 jobs). item-fit-statistics is run with `datasets` = 1000 (at
+# most so many per cell and condition) and ignores `datasets_misfit`: part 1 with `cells` = ^p1_ and
+# `chunk` = 1000 (30 jobs), part 2 with `cells` = ^p2_ and `chunk` = 100 (132 jobs); never both in one
+# run. A job may take 6
 # hours at most, so the cells are divided into chunks of datasets: `plan` lists them, `run`
 # computes one chunk per job, `merge` puts them together and summarises them. See "Running on
 # GitHub Actions" in the README of the study. Inputs reach the scripts through environment
@@ -23,6 +27,7 @@ on:
           - hopper-power
           - person-fit
           - person-fit-function
+          - item-fit-statistics
         default: item-fit-reference
       cells:
         description: Regular expression, cells whose id matches it

@@ -1,0 +1,26 @@
+"cell","cond","reason","datasets"
+"p1_one04_ord2s_N300","ceiling","improper solution",13
+"p1_one04_ord2s_N300","corerr","improper solution",1
+"p1_one04_ord2s_N300","correct","improper solution",23
+"p1_one04_ord2s_N300","cubic","improper solution",10
+"p1_one04_ord2s_N300","quadratic","improper solution",27
+"p1_one04_ord2s_N300","skewf1","improper solution",10
+"p1_one04_ord2s_N300","skewf2","improper solution",9
+"p1_one04_ord2s_N300","skewquad","improper solution",44
+"p1_one04_ord2s_N300","twobad","improper solution",27
+"p1_one04_ord2s_N300","wave","improper solution",7
+"p1_one04_ord2s_N1000","correct","improper solution",1
+"p1_one04_ord2s_N1000","quadratic","improper solution",2
+"p1_one04_ord2s_N1000","skewquad","improper solution",4
+"p1_one04_ord2s_N1000","twobad","improper solution",2
+"p1_one04_ord5s_N300","ceiling","missing category",29
+"p1_one04_ord5s_N1000","ceiling","missing category",1
+"p1_one06_ord2s_N300","corerr","improper solution",1
+"p1_one06_ord2s_N300","correct","improper solution",1
+"p1_one06_ord2s_N300","quadratic","improper solution",5
+"p1_one06_ord2s_N300","skewf2","improper solution",1
+"p1_one06_ord2s_N300","skewquad","improper solution",9
+"p1_one06_ord2s_N300","twobad","improper solution",2
+"p1_one06_ord2s_N1000","skewquad","improper solution",1
+"p1_one06_ord5s_N300","ceiling","missing category",27
+"p1_one12_ord5s_N300","ceiling","missing category",22
