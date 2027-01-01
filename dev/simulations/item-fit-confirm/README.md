@@ -64,7 +64,7 @@ small (30 to 300 per cell). The pilot served to plan the study, not to decide.
 rejects .043 of the items with the second fit, .049 with `norm` and .052 with `sim`; without the projection it would be .001.
 `max20` rejects .047 and .049. The two p-values of `chi_post` correlate by .96 to .99 and lead to the same decision for .98 of the
 items. An item that is quadratic or has a ceiling (18 designs) is found in .83 of the datasets with the second fit and in .85 with
-`norm`. The fast p-values took 0.04 to 2.7 seconds per dataset, 99 second fits take 7 to 47
+`norm`. The fast p-values took 0.03 to 1.5 seconds per dataset, 99 second fits take 7 to 47
 (`../item-fit-statistics/results_part2/timing.csv`).
 
 **`max20` loses its lead** (`pilot_kinds.csv`). Rate of the misfitting item with the fast p-value, mean over 9 designs with N =
