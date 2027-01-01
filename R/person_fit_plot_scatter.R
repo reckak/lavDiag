@@ -19,20 +19,25 @@
 # would put the numbers far away or on top of each other. This is also why the numbers have a halo.
 .person_fit_scatter_points <- list(many = 1500L, few = c(size = 1.8, alpha = 0.6),
                                    dense = c(size = 1.2, alpha = 0.35), crowded = 500L)
+# The points of the persons chosen by `n` or `persons`. They are also larger, because color must not be the only cue:
+# with protanopia, the red is hard to tell from the gray of the other points (OKLab distance x 100 of 8.7, the usual
+# minimum is 8). They have a ring in the color of the panel: without it, two red points that overlap look like one,
+# and the red stands out less from a black area.
+.person_fit_scatter_red <- list(colour = "#E41A1C", stroke = 0.35, size = c(few = 3.2, dense = 2.4))
 
 #' Scatter plot of all tested persons
 #'
-#' @param x,persons,level,interactive Arguments of person_fit_plot().
-#' @param rows Result of `.person_fit_plot_rows()`: the persons with a number.
+#' @param x,persons,level,show_rid,interactive Arguments of person_fit_plot().
+#' @param rows Result of `.person_fit_plot_rows()`: the persons with a red point.
 #' @param labels Result of `.plot_item_labels()`.
 #' @return A ggplot object. Its data are those of `.person_fit_scatter_data()`, with a column `tooltip` for the
 #'   interactive version.
 #' @noRd
 #' @keywords internal
-.person_fit_plot_scatter <- function(x, rows, persons, level, interactive = FALSE, labels = NULL) {
+.person_fit_plot_scatter <- function(x, rows, persons, level, show_rid, interactive = FALSE, labels = NULL) {
   # without the rounding error of the difference, for the labels of the axes
   alpha    <- signif(1 - level, 10)
-  data     <- .person_fit_scatter_data(x, rows, alpha)
+  data     <- .person_fit_scatter_data(x, rows, alpha, show_rid)
   model    <- attr(x, "lavdiag_person_fit_model", exact = TRUE)
   p_adjust <- attr(x, "lavdiag_person_fit_meta", exact = TRUE)$p_adjust
   if (interactive) data$tooltip <- .person_fit_scatter_tooltip(data, model, p_adjust, labels)
@@ -43,14 +48,24 @@
   ticks  <- list(x = .person_fit_scatter_breaks(data$x, alpha), y = .person_fit_scatter_breaks(data$y, alpha))
   guide  <- .person_fit_plot_guide(names(ticks$x), ggplot2::wrap_dims(max(1L, length(groups)))[2L])
   many   <- max(table(data$.gid)) > .person_fit_scatter_points$many
-  look   <- .person_fit_scatter_points[[if (many) "dense" else "few"]]
+  kind   <- if (many) "dense" else "few"
+  look   <- .person_fit_scatter_points[[kind]]
+  red    <- .person_fit_scatter_red
 
   p <- ggplot2::ggplot(data, ggplot2::aes(x = .data$x, y = .data$y)) +
     ggplot2::geom_hline(yintercept = line, linetype = "dashed", colour = "grey30") +
     ggplot2::geom_vline(xintercept = line, linetype = "dashed", colour = "grey30") +
-    .plot_points(data, ggplot2::aes(shape = .data$beyond), size = look[["size"]], alpha = look[["alpha"]]) +
-    .person_fit_scatter_labels(data, line) +
-    ggplot2::scale_shape_manual(values = c(`TRUE` = 17, `FALSE` = 19), guide = "none") +
+    .plot_points(data, ggplot2::aes(shape = ifelse(.data$beyond, 17, 19)), rows = !data$marked,
+                 size = look[["size"]], alpha = look[["alpha"]]) +
+    # With the hover style of the other points, the ring would get wider and not the red part
+    (if (any(data$marked)) {
+      .plot_points(data, ggplot2::aes(shape = ifelse(.data$beyond, 24, 21)), rows = data$marked,
+                   hover = paste0("stroke:", red$colour, ";stroke-width:3px;"),
+                   size = red$size[[kind]], fill = red$colour, colour = .person_fit_scatter_halo(),
+                   stroke = red$stroke)
+    }) +
+    .person_fit_scatter_labels(data, line, ifelse(data$marked, red$size[[kind]], look[["size"]])) +
+    ggplot2::scale_shape_identity() +
     # Room at the sides for the label of the last tick, and at the top for the labels of the points there
     ggplot2::scale_x_continuous(breaks = unname(ticks$x), labels = names(ticks$x), guide = guide,
                                 expand = ggplot2::expansion(mult = 0.06)) +
@@ -76,10 +91,10 @@
 #' @param alpha P-value of the lines.
 #' @return Tibble in the order of `x`: the columns of `x`, `scores_d2`, `scores_df` and `scores_p`
 #'   (`.person_fit_extreme_p()`), `x` and `y` (positions), `beyond` (is one of the p-values too small for the
-#'   axes?) and `label` (`NA` without a label).
+#'   axes?), `marked` (is the person one of `rows`?) and `label` (`NA` without a label).
 #' @noRd
 #' @keywords internal
-.person_fit_scatter_data <- function(x, rows, alpha) {
+.person_fit_scatter_data <- function(x, rows, alpha, show_rid) {
   model <- attr(x, "lavdiag_person_fit_model", exact = TRUE)
   if (is.null(model[["extreme"]])) {
     rlang::abort(paste0(
@@ -101,7 +116,8 @@
     x = .person_fit_scatter_position(.data$scores_p, alpha),
     y = .person_fit_scatter_position(tested$p_value, alpha),
     beyond = pmin(.data$scores_p, tested$p_value) < .person_fit_scatter_lowest(alpha),
-    label  = ifelse(tested$.rid %in% rows$.rid, as.character(tested$.rid), NA_character_)
+    marked = tested$.rid %in% rows$.rid,
+    label  = ifelse(.data$marked & show_rid, as.character(tested$.rid), NA_character_)
   )
   # A column `tooltip` would make the points interactive
   tibble::tibble(tested[setdiff(names(tested), c(names(new), "tooltip"))], new)
@@ -125,10 +141,12 @@
 #' (`.person_fit_scatter_points`) only the persons with a number.
 #' @param data Result of `.person_fit_scatter_data()`.
 #' @param line Position of the lines. A point on a line belongs to the upper or right field.
+#' @param size Sizes of the points of all persons.
 #' @return List of layers, empty if nobody has a label.
 #' @noRd
 #' @keywords internal
-.person_fit_scatter_labels <- function(data, line) {
+.person_fit_scatter_labels <- function(data, line, size) {
+  data$size <- size
   right  <- data$x >= line
   upper  <- data$y >= line
   halo   <- .person_fit_scatter_halo()
@@ -138,16 +156,18 @@
     field <- data[right == fields$right[i] & upper == fields$upper[i], ]
     if (nrow(field) > .person_fit_scatter_points$crowded) field <- field[!is.na(field$label), ]
     field$label[is.na(field$label)] <- ""
+    # Without the sizes, ggrepel takes all points for small ones, and a number can hide its own red point. With its
+    # usual force of 1, this still happens where many points are close together
     ggrepel::geom_text_repel(
-      ggplot2::aes(label = .data$label), data = field, size = 3, seed = 1, max.overlaps = Inf,
-      box.padding = 0.4, point.padding = 0.15, min.segment.length = 0, segment.colour = "grey50",
-      bg.colour = halo, bg.r = 0.2,
+      ggplot2::aes(label = .data$label, point.size = .data$size), data = field, size = 3, seed = 1,
+      max.overlaps = Inf, force = 5, box.padding = 0.4, point.padding = 0.15, min.segment.length = 0,
+      segment.colour = "grey50", bg.colour = halo, bg.r = 0.2,
       xlim = limits(fields$right[i]), ylim = limits(fields$upper[i])
     )
   })
 }
 
-#' Color of the halo of the numbers: that of the panel
+#' Color of the halo of the numbers and of the ring of the red points: that of the panel
 #'
 #' Without a halo, a number among thousands of points is black on black.
 #' @return Filling of the panel in the theme of the session, white if there is none.
@@ -211,15 +231,15 @@
 #' @noRd
 #' @keywords internal
 .person_fit_scatter_caption <- function(data, persons, alpha, p_adjust, gone, multi_group) {
-  number   <- .person_fit_scatter_number
-  labelled <- sum(!is.na(data$label))
-  one      <- labelled == 1L
+  number <- .person_fit_scatter_number
+  marked <- sum(data$marked)
+  one    <- marked == 1L
   who <- if (!is.null(persons)) {
-    if (one) "the chosen person" else paste("the", labelled, "chosen persons")
-  } else if (labelled == nrow(data)) {
-    if (one) "the person" else paste("all", labelled, "persons")
+    if (one) "the chosen person" else paste("the", marked, "chosen persons")
+  } else if (marked == nrow(data)) {
+    if (one) "the person" else paste("all", marked, "persons")
   } else {
-    paste0("the ", if (one) "person" else paste(labelled, "persons"), " with the smallest p-value",
+    paste0("the ", if (one) "person" else paste(marked, "persons"), " with the smallest p-value",
            if (!one) "s", " of the answers")
   }
   paste(c(
@@ -232,7 +252,11 @@
     if (any(data$beyond)) {
       paste0("Triangle: p < ", number(.person_fit_scatter_lowest(alpha)), ", beyond the end of the axis.")
     },
-    if (labelled) paste0(if (one) "Number: row of " else "Numbers: rows of ", who, "."),
+    if (marked) {
+      paste0("Red: ", who, ".", if (!all(is.na(data$label))) {
+        if (one) " Number: the row in the data." else " Numbers: their rows in the data."
+      })
+    },
     if (gone) paste0("Not shown: ", gone, " person", if (gone > 1L) "s", " who could not be tested.")
   ), collapse = "\n")
 }

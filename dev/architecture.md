@@ -914,13 +914,16 @@ extreme the factor scores are in `person_fit_extreme.R`, everything else in `per
   belongs to an ordinal item, so the function for the breaks takes the expansion off the limits.
 - **Scatter plot.** `.person_fit_plot_scatter()` needs the table and `extreme` only, its tooltips also `par`. Both axes are
   linear in `qnorm(p, lower.tail = FALSE)` and have p-values as labels. `.person_fit_scatter_position()` limits the positions
-  of the points, not the p-values, to 1 / 100,001 and .999.
+  of the points, not the p-values, to 1 / 100,001 and .999. The persons chosen by `n` or `persons` (column `marked` of the
+  data) have a layer of their own above the others: red, larger, and with a thin ring in the color of the panel, so that two
+  points that overlap do not look like one.
 - **Numbers in the scatter plot** (`.person_fit_scatter_labels()`). ggrepel limits the positions of all labels of a layer
   together, so each of the four fields has a layer of its own; a number then stays in the field of its person, and no dashed
   line runs through it. The data of a layer are the persons of the field, because the numbers also have to avoid the points
   without one. In a field with more than 500 persons there is no free place nearby, and ggrepel would put numbers far from
   their points or on top of each other. There the data are only the persons with a number, and the halo keeps the numbers
-  legible.
+  legible. ggrepel has to know the size of the points as they are drawn (`point.size`) and needs a stronger `force`: with its
+  defaults, a number could hide the red point that it belongs to.
 
 ## Version of lavaan
 
@@ -1120,7 +1123,7 @@ The colours show the sign by default; `constraint_plot()` passes another mapping
 `interactive` and `labels` (`dev/decisions.md`, entries 58, 59, 94 and 96). The code is in `plot_interactive.R`. The plot is the
 same ggplot in both versions; only the layer of the points (`person_fit_plot()` with the types `"detail"` and `"overview"`: one
 more layer), the text below the plot and the class of the result differ. What is different in these two types follows after the
-list.
+list. In the scatter plot, the numbers next to the points are off by default, too (`show_rid`), because the tooltips have them.
 
 1. `.plot_check_interactive()` runs with the checks of the arguments. It returns the labels
    (`.plot_item_labels()`: attribute `label` of the columns of a data frame, or a named character vector;
@@ -1148,7 +1151,11 @@ list.
      before it sets it as HTML, so nothing else must be encoded.
 3. `.plot_points()` draws `ggplot2::geom_point()`, or `ggiraph::geom_point_interactive()` if the data
    have the column `tooltip`. `data_id` is the number of the row, so that a pair that occurs in two groups
-   is not highlighted in both.
+   is not highlighted in both. The scatter plot of `person_fit_plot()` has two layers of points. Each gets
+   the data of the whole plot and `rows`, and the ids are the row numbers of the whole data: numbered within
+   its layer, a red point would share its id with another person and both would react together. `hover` is the
+   style of the points of one layer under the cursor. The red points need it, because a wider outline
+   (`.plot_widget()`) would only widen their ring.
 4. `.plot_widget()` calls `ggiraph::girafe()`. Hovering changes the width of the outline only, because
    colour and filling have a meaning. The size depends on the number of panels, or on the options of
    the chunk while knitr runs. ggiraph draws the plot at once, and ggrepel then uses random numbers;
