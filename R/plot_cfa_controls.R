@@ -14,13 +14,13 @@
 #' value, color and dashes. Dashed lines are always those of the model without results: when it is faded, and beside
 #' the constraints. They have one width and one opacity, because they only show where the lines of the model are.
 #' `net.lavDiagShownNode()` does it for residuals and intercepts, which stay when the lines of the model are faded
-#' or hidden, because added lines can end there; they get pale and lose their value.
-#' `.js_tabs()` calls both for another group. Nothing else changes, so positions, zoom and edits with the mouse
+#' or hidden, because added lines can end there; they get pale and lose their value, but not a label (`part_labels`).
+#' `net.lavDiagLine()` and `net.lavDiagNode()` of `.js_override()` call them, also for another group (`.js_tabs()`),
+#' and add what was changed by hand. Nothing else changes, so positions, zoom and edits with the mouse
 #' stay, and only values that overlap can move. The look of the model from R is kept in the data as `lavDiagModel`.
 #'
 #' `.js_fit_arcs()` gets the lines of all states through `net.lavDiagGroups`, so that nothing is cut
-#' off after a change. vis.js ignores hidden edges when it looks for what is under the pointer. It
-#' keeps a value once it is set, so `update()` removes the old value where the new one is empty. The value of a
+#' off after a change. vis.js ignores hidden edges when it looks for what is under the pointer. The value of a
 #' residual becomes transparent instead, because its circle has the size of the text.
 #'
 #' The view of the equality constraints exists if `data` has `constraints` (`.mi_add_constraints()`).
@@ -75,6 +75,10 @@
       return Object.assign(out, {width: 1, label: '', dashes: dashes,
                                  color: {color: '#BDBDBD', opacity: 1}});
     }
+    // Does a line have its own color and width in this view, and not those of the view?
+    net.lavDiagHasOwnLook = function(edge) {
+      return edge.layer !== 'model' || state.added !== 'equal' && state.model === 'show';
+    };
     net.lavDiagShown = function(edge) {
       if (edge.layer === 'model') return modelLine(edge);
       if (edge.layer !== 'mi') return edge;
@@ -98,7 +102,8 @@
       return Object.assign({}, node, {
         lavDiagModel: own,
         color: isPale ? {background: paler(own.color.background), border: paler(own.color.border)} : own.color,
-        font: Object.assign({}, own.font, {color: isPale ? 'rgba(0, 0, 0, 0)' : own.font.color || '#343434'})
+        font: Object.assign({}, own.font, {color: !isPale ? own.font.color || '#343434' :
+          net.lavDiagHasLabel(node) ? paler(own.font.color || '#343434') : 'rgba(0, 0, 0, 0)'})
       });
     };
     // A residual or intercept gets the tooltip of its line, which is the same in the other views.
@@ -135,19 +140,12 @@
     });
     function update() {
       var nodes = net.body.data.nodes, edges = net.body.data.edges;
-      // Ends the highlighting of a clicked node, as in .js_tabs()
-      graph.myclick({nodes: []});
-      net.unselectAll();
+      net.lavDiagCalm();
       net.body.emitter.emit('hidePopup');
-      var shown = edges.get().map(net.lavDiagShown);
-      // vis.js would keep the old value
-      shown.forEach(function(edge) {
-        if (edge.label === '') net.body.edges[edge.id].options.label = undefined;
-      });
-      edges.update(shown);
+      net.lavDiagSetLines(edges.get().map(net.lavDiagLine));
       // Without coordinates, the nodes stay where they are
-      nodes.update(nodes.get().filter(function(node) { return node.attached_to; }).map(function(node) {
-        return Object.assign(net.lavDiagShownNode(node), {x: undefined, y: undefined});
+      net.lavDiagSetNodes(nodes.get().filter(function(node) { return node.attached_to; }).map(function(node) {
+        return Object.assign(net.lavDiagNode(node), {x: undefined, y: undefined});
       }));
       if (equal) setTitle();
       mark();

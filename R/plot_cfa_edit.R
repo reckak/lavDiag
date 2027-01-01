@@ -25,7 +25,7 @@
 #'   node. The end of any other edge can be dragged from outside the node, or from very close to its border, and only
 #'   if no second line ends there.
 #' - Dragging a loop, or its value, moves it around the variable.
-#' - A double click restores the edge.
+#' - A double click restores the edge, also its color, width and value (`.js_override()`).
 #'
 #' While the grid is shown (`net.lavDiagGrid`, see `.js_edit_nodes()`), what is dragged snaps to it (`bendToGrid()`,
 #' `shareOnGrid()`, `angleAt()` of `.js_line_ends()`); the stops without a grid come first. Loops keep their steps.
@@ -63,15 +63,20 @@
 #' the curve does not jump. A straight line whose end was moved to the far side of its node runs behind it, and
 #' `correctEnd()` turns the arrowhead, which vis.js draws above the nodes, so that it is outside.
 #'
+#' A value can be turned around its middle (`turnAt()`), by an angle or along its line. `net.lavDiagValueLook()` gives its
+#' style, background and angle: the global ones in `net.lavDiagValues` and the changes by hand. Everything that asks where
+#' a value is uses `net.lavDiagBoxes` (`.js_value_boxes()`).
+#'
 #' `net.lavDiagEdits` keeps the edits by variables and operator, not by the id of the edge, because
 #' the tabs of the groups replace the edges. The lines of the modification indices (`.js_mi()`) have
 #' keys of their own, because a fixed parameter can have a line of the model and one of its index.
-#' `net.lavDiagEdited()` applies the edits to the data of an edge. It needs `net.lavDiagEdgeAt()` and
+#' `net.lavDiagEdited()` applies the edits of its form to the data of an edge; `net.lavDiagLine()` of
+#' `.js_override()` also those of its color, width and value. It needs `net.lavDiagEdgeAt()` and
 #' `net.lavDiagNodeAt()` of `.js_edge_tooltips()`.
 #'
 #' The third argument in JavaScript has `angles`, the result of `.loop_angles()` or null without
-#' loops, and `edits`, those of a list given as `layout` (`.edits_data()`) or null. They are applied
-#' like edits with the mouse, so a double click restores the default.
+#' loops, `edits`, those of a list given as `layout` (`.edits_data()`) or null, and `values`, the result of
+#' `.check_value_look()`. The edits are applied like those with the mouse, so a double click restores the default.
 #' @noRd
 #' @keywords internal
 .js_edit_edges <- function() {
@@ -82,11 +87,23 @@
         ends = (", .js_line_ends(), ")(net, edits),
         findPlaces = (", .js_value_places(), ")(net, {
           lineOf: visibleOf, pointAt: pointAt, middleOf: loopValueAt, hiddenByNodes: hiddenByNodes,
-          startOf: labelAt,
+          startOf: labelAt, turnAt: turnAt,
           isPlaced: isPlaced
-        }), isStale = true, late = [], lastEdge = null;
+        }), isStale = true, late = [], lastEdge = null, boxes = net.lavDiagBoxes,
+        styleText = ", .js_label_text(), ";
     net.lavDiagEdits = edits;
-    net.lavDiagGridStep = 25;
+    net.lavDiagValues = start.values;
+    // Look of the value of a line: the global one and what was changed by hand
+    net.lavDiagValueLook = function(key) {
+      var edit = edits[key] || {}, out = {};
+      Object.keys(net.lavDiagValues).forEach(function(name) {
+        out[name] = edit[name] === undefined ? net.lavDiagValues[name] : edit[name];
+      });
+      return out;
+    };
+    net.lavDiagGridStep = start.grid.step;
+    // How many of these units are between two dark lines
+    net.lavDiagGridMajor = start.grid.major;
 
     function redraw() { net.body.emitter.emit('_requestRedraw'); }
     function clamp(value, low, high) { return Math.min(high, Math.max(low, value)); }
@@ -103,22 +120,31 @@
       return JSON.stringify([owner(item.from), item.op, owner(item.to)]
         .concat(item.layer === 'mi' ? 'mi' : []));
     }
+    net.lavDiagKey = keyOf;
+    // Name of the parameter in lavaan syntax. Lines of `~` and `<~` start at the variable on its right side
+    net.lavDiagName = function(key) {
+      var ends = JSON.parse(key), from = ends[0], op = ends[1], to = ends[2];
+      return op === '~1' ? to + ' ~1' : op === 'residual' ? to + ' ~~ ' + to :
+        op === '~' || op === '<~' ? to + ' ' + op + ' ' + from : from + ' ' + op + ' ' + to;
+    };
     function edgeOf(key) {
       return key && net.body.edgeIndices.map(function(id) { return net.body.edges[id]; })
         .find(function(edge) { return edge.lavDiagKey === key && edge.connected; });
     }
 
     net.lavDiagEdited = function(item) {
-      var edit = edits[keyOf(item)], out = Object.assign({}, item);
-      if (!edit) return out;
+      var edit = edits[keyOf(item)] || {}, out = Object.assign({}, item, item.lavDiagOriginal),
+          size = item.from === item.to && net.lavDiagLoopSize ? net.lavDiagLoopSize(item.from) : null;
+      if (!edits[keyOf(item)] && size === null) return out;
       out.lavDiagOriginal = item.lavDiagOriginal ||
-        {smooth: item.smooth, selfReference: item.selfReference};
+        Object.assign({smooth: item.smooth}, item.selfReference && {selfReference: item.selfReference});
       if (edit.smooth) out.smooth = edit.smooth;
       if (edit.skew !== undefined && typeof out.smooth === 'object') {
         out.smooth = Object.assign({}, out.smooth, {skew: edit.skew});
       }
+      if (size !== null) out.selfReference = Object.assign({}, out.selfReference, {size: size});
       if (edit.angle !== undefined) {
-        out.selfReference = Object.assign({}, item.selfReference, {angle: edit.angle});
+        out.selfReference = Object.assign({}, out.selfReference, {angle: edit.angle});
       }
       return out;
     };
@@ -266,13 +292,9 @@
               roundness: Math.abs(bend)};
     }
     (start.edits || []).forEach(function(given) {
-      var edit = {};
+      var edit = Object.assign({}, given);
+      ['from', 'op', 'to', 'layer', 'curvature'].forEach(function(name) { delete edit[name]; });
       if (given.curvature !== undefined) edit.smooth = smoothOf(given.curvature);
-      if (given.skew !== undefined) edit.skew = given.skew;
-      if (given.label !== undefined) edit.label = given.label;
-      if (given.angle !== undefined) edit.angle = given.angle;
-      if (given.from_angle !== undefined) edit.from_angle = given.from_angle;
-      if (given.to_angle !== undefined) edit.to_angle = given.to_angle;
       edits[JSON.stringify([given.from, given.op, given.to].concat(given.layer || []))] = edit;
     });
     if (start.edits) data.edges.update(data.edges.get().map(net.lavDiagEdited));
@@ -287,9 +309,9 @@
       redraw();
     }
     function restore(edge) {
-      var original = data.edges.get(edge.id).lavDiagOriginal;
       delete edits[edge.lavDiagKey];
-      if (original) data.edges.update(Object.assign({id: edge.id}, original));
+      // Also its color, width and value
+      net.lavDiagRestyle(edge.lavDiagKey, null);
       useVia(edge);
       isStale = true;
       redraw();
@@ -349,30 +371,47 @@
       return (a + near.t * (line.lengths[near.index + 1] - a)) / (line.total || 1);
     }
 
+    // Angle of the value of an edge at a share of its visible line, in degrees. A loop has no line to follow
+    function turnAt(edge, line, share) {
+      var angle = net.lavDiagValueLook(edge.lavDiagKey).value_angle, a, b;
+      if (angle !== 'along') return angle;
+      if (isLoop(edge)) return 0;
+      a = pointAt(line, clamp(share - 0.025, 0, 1));
+      b = pointAt(line, clamp(share + 0.025, 0, 1));
+      return boxes.along(b.x - a.x, b.y - a.y);
+    }
+
     // Would the value of an edge with its middle at a point be closer to a node than `space`?
-    function covers(edge, p, node, space) {
-      var size = edge.labelModule.getSize(),
-          dx = Math.max(Math.abs(p.x - node.x) - size.width / 2 - space, 0),
+    function covers(edge, p, node, space, angle) {
+      var size = edge.labelModule.getSize(), isRound = /^(circle|ellipse)$/.test(node.options.shape);
+      if (angle) {
+        // In a frame where the node is a circle or a square
+        var corners = boxes.corners(p, size.width / 2 + space, size.height / 2 + space, angle).map(function(q) {
+          return {x: (q.x - node.x) / (node.shape.width / 2), y: (q.y - node.y) / (node.shape.height / 2)};
+        });
+        return isRound ? boxes.reach(corners) < 1 : boxes.common(corners, boxes.corners({x: 0, y: 0}, 1, 1, 0)) > 0;
+      }
+      var dx = Math.max(Math.abs(p.x - node.x) - size.width / 2 - space, 0),
           dy = Math.max(Math.abs(p.y - node.y) - size.height / 2 - space, 0);
       dx /= node.shape.width / 2;
       dy /= node.shape.height / 2;
-      if (/^(circle|ellipse)$/.test(node.options.shape)) return Math.hypot(dx, dy) < 1;
-      return dx < 1 && dy < 1;
+      return isRound ? Math.hypot(dx, dy) < 1 : dx < 1 && dy < 1;
     }
-    function isOnNode(edge, p) {
-      return net.body.nodeIndices.some(function(id) { return covers(edge, p, net.body.nodes[id], 0); });
+    function isOnNode(edge, p, angle) {
+      return net.body.nodeIndices.some(function(id) { return covers(edge, p, net.body.nodes[id], 0, angle); });
     }
     // Area of the text that is behind nodes, if the middle of the value is at a point: the share of 10 x 10 points
     // of its rectangle that are inside a node. Shapes other than circles and ellipses count as boxes
-    function hiddenByNodes(edge, p) {
+    function hiddenByNodes(edge, p, angle) {
       var size = edge.labelModule.getSize(), sum = 0;
       net.body.nodeIndices.forEach(function(id) {
         var node = net.body.nodes[id];
-        if (!covers(edge, p, node, 0)) return;
+        if (!covers(edge, p, node, 0, angle)) return;
         var parts = 10, inside = 0;
         for (var i = 0; i < parts; i++) for (var j = 0; j < parts; j++) {
-          var x = (p.x + ((i + 0.5) / parts - 0.5) * size.width - node.x) / (node.shape.width / 2),
-              y = (p.y + ((j + 0.5) / parts - 0.5) * size.height - node.y) / (node.shape.height / 2);
+          var q = boxes.turn({x: p.x + ((i + 0.5) / parts - 0.5) * size.width,
+                              y: p.y + ((j + 0.5) / parts - 0.5) * size.height}, p, angle),
+              x = (q.x - node.x) / (node.shape.width / 2), y = (q.y - node.y) / (node.shape.height / 2);
           if (/^(circle|ellipse)$/.test(node.options.shape)) x = Math.hypot(x, y);
           if (Math.max(Math.abs(x), Math.abs(y)) < 1) inside++;
         }
@@ -381,13 +420,13 @@
       });
       return sum;
     }
-    // The value of a loop is at its outer end. One with an interval, a large font or a small loop moves further
-    // out, where neither the variable nor the arrowheads hide it
+    // The value of a loop is at its outer end. One that is turned or has an interval, a large font or a small loop
+    // moves further out, where neither the variable nor the arrowheads hide it
     function loopValueAt(edge) {
-      var circle = edge.edgeType._getCircleData(), angle = edge.options.selfReference.angle,
+      var circle = edge.edgeType._getCircleData(), angle = edge.options.selfReference.angle, turn = turnAt(edge),
           p = {x: circle[0] + circle[2] * Math.cos(angle), y: circle[1] - circle[2] * Math.sin(angle)};
-      if (edge.labelModule.lineCount > 1 || edge.options.font.size > 14 || edge.options.selfReference.size < 28) {
-        for (var i = 0; i < 100 && covers(edge, p, edge.from, 18); i++) {
+      if (edge.labelModule.lineCount > 1 || edge.options.font.size > 14 || edge.options.selfReference.size < 28 || turn) {
+        for (var i = 0; i < 100 && covers(edge, p, edge.from, 18, turn); i++) {
           p = {x: p.x + 2 * Math.cos(angle), y: p.y - 2 * Math.sin(angle)};
         }
       }
@@ -396,10 +435,22 @@
     function drawLoopValue(edge, drawLabel, values) {
       edge._pointOnCircle = function() { return loopValueAt(edge); };
       try {
-        drawLabel.apply(edge, values);
+        drawTurned(edge, turnAt(edge), loopValueAt(edge), drawLabel, values);
       } finally {
         delete edge._pointOnCircle;
       }
+    }
+    // vis.js draws the value as usual, but on a canvas that is turned around its middle
+    function drawTurned(edge, angle, place, drawLabel, values) {
+      var ctx = values[0];
+      edge.lavDiagTurn = angle;
+      if (!angle) return drawLabel.apply(edge, values);
+      ctx.save();
+      ctx.translate(place.x, place.y);
+      ctx.rotate(-angle * Math.PI / 180);
+      ctx.translate(-place.x, -place.y);
+      drawLabel.apply(edge, values);
+      ctx.restore();
     }
 
     // Position of the value: 0 = start of the visible line, 1 = end. The default is the middle, or
@@ -456,6 +507,10 @@
           waiting = null;
       if (!item) return;
       edge.lavDiagKey = keyOf(item);
+      styleText(edge.labelModule, function() {
+        var look = net.lavDiagValueLook(edge.lavDiagKey);
+        return {style: look.font_style, background: look.background};
+      });
       edge.lavDiagLabelAt = item.label_at || 0.5;
       // Not the short arrows of residuals and intercepts
       edge.lavDiagMovable = !isLoop(edge) && item.op !== 'residual' && item.op !== '~1';
@@ -464,12 +519,12 @@
       edge.drawLabel = function() {
         if (isLoop(edge)) return drawLoopValue(edge, drawLabel, arguments);
         if (!edge.options.label) return drawLabel.apply(edge, arguments);
-        var place = pointAt(visibleOf(edge), labelAt(edge));
+        var line = visibleOf(edge), place = pointAt(line, labelAt(edge)), angle = turnAt(edge, line, labelAt(edge));
         // Behind a node that it touches, so that it hides no name. One that the user has put beside a node stays readable
-        if (isOnNode(edge, place) && (!isPlaced(edge) || net.body.nodeIndices.some(function(id) {
+        if (isOnNode(edge, place, angle) && (!isPlaced(edge) || net.body.nodeIndices.some(function(id) {
           return isInside(net.body.nodes[id], place);
         }))) {
-          drawValue(arguments, place);
+          drawValue(arguments, place, angle);
         } else {
           waiting = arguments;
         }
@@ -483,14 +538,15 @@
         if (edge === lastEdge) late.splice(0).forEach(function(draw) { draw(); });
       };
       function drawWaiting() {
-        drawValue(waiting, pointAt(visibleOf(edge), labelAt(edge)));
+        var line = visibleOf(edge);
+        drawValue(waiting, pointAt(line, labelAt(edge)), turnAt(edge, line, labelAt(edge)));
         waiting = null;
       }
-      function drawValue(values, place) {
+      function drawValue(values, place, angle) {
         var type = edge.edgeType, getPoint = type.getPoint;
         type.getPoint = function(t, via) { return t === 0.5 ? place : getPoint.call(type, t, via); };
         try {
-          drawLabel.apply(edge, values);
+          drawTurned(edge, angle, place, drawLabel, values);
         } finally {
           delete type.getPoint;
         }
@@ -599,7 +655,7 @@
     // ends (`others`), otherwise beside the value
     function handleOf(edge, others) {
       var radius = 6 / net.getScale(), shown = edge.labelModule.visible(),
-          box = shown && edge.labelModule.getSize(), type = edge.edgeType,
+          box = shown && boxes.of(edge), type = edge.edgeType,
           a = type.getPoint(0), b = type.getPoint(1), found;
       [0.5, 0.4, 0.6, 0.3, 0.7, 0.2, 0.8].some(function(t) {
         var p = type.getPoint(t);
@@ -607,10 +663,7 @@
         if (others.some(function(other) { return Math.hypot(other.x - p.x, other.y - p.y) < 3 * radius; })) {
           return false;
         }
-        if (box && Math.hypot(Math.max(box.left - p.x, 0, p.x - box.left - box.width),
-                              Math.max(box.top - p.y, 0, p.y - box.top - box.height)) < radius + 2) {
-          return false;
-        }
+        if (box && boxes.distance(box, p) < radius + 2) return false;
         found = {x: p.x, y: p.y, radius: radius};
         return true;
       });
@@ -619,7 +672,11 @@
           size = Math.hypot(dx, dy) || 1,
           sign = relative(edge, m).side < 0 ? -1 : 1, nx = sign * dy / size, ny = -sign * dx / size,
           out = radius + 4;
-      if (box) out += Math.abs(nx) * box.width / 2 + Math.abs(ny) * box.height / 2;
+      if (box) {
+        // Half the size of the value in this direction
+        var n = boxes.turn({x: nx, y: ny}, {x: 0, y: 0}, -box.angle);
+        out += Math.abs(n.x) * box.width / 2 + Math.abs(n.y) * box.height / 2;
+      }
       return {x: m.x + nx * out, y: m.y + ny * out, radius: radius};
     }
 
@@ -627,8 +684,8 @@
     // close to the end that the handle would leave nothing of it to drag
     function isOnValue(edge, side, point) {
       if (!edge.labelModule.visible() || isInside(edge[side], point)) return false;
-      var box = edge.labelModule.getSize(), end = endAt(edge, side),
-          dx = Math.abs(point.x - box.left - box.width / 2), dy = Math.abs(point.y - box.top - box.height / 2);
+      var box = boxes.of(edge), end = endAt(edge, side), p = boxes.into(box, point),
+          dx = Math.abs(p.x - box.left - box.width / 2), dy = Math.abs(p.y - box.top - box.height / 2);
       return dx < box.width / 2 && dy < box.height / 2 &&
         Math.hypot(dx, dy) < Math.hypot(point.x - end.x, point.y - end.y);
     }
@@ -674,6 +731,22 @@
       });
     }
 
+    // The selected line, and what the panel of .js_override() should not cover: handles, value, and the line itself
+    net.lavDiagSelectedLine = function() { return selected; };
+    net.lavDiagLineAt = function(key) {
+      var edge = edgeOf(key), handles = handlesOf(edge), value, circle;
+      if (!edge) return null;
+      value = edge.labelModule.visible() ? boxes.of(edge) : null;
+      circle = isLoop(edge) && edge.edgeType._getCircleData();
+      return {
+        at: isLoop(edge) ? loopValueAt(edge) : handles[handles.length - 1], handles: handles,
+        value: value && boxes.around(boxes.corners(value, value.width / 2, value.height / 2, value.angle)),
+        points: circle ? [0, 1, 2, 3, 4, 5, 6, 7].map(function(i) {
+          return {x: circle[0] + circle[2] * Math.cos(i * Math.PI / 4), y: circle[1] + circle[2] * Math.sin(i * Math.PI / 4)};
+        }) : visibleOf(edge).points
+      };
+    };
+
     // Highlighting
     net.on('afterDrawing', function(ctx) {
       // Not in the SVG
@@ -692,10 +765,11 @@
           ctx.arc(circle[0], circle[1], circle[2], 0, 2 * Math.PI);
         } else {
           // Not over the value and the variables, at whose center some edges start
-          var box = edge.labelModule.visible() && edge.labelModule.getSize(), gap = true;
+          var box = edge.labelModule.visible() && boxes.of(edge), gap = true;
           pointsOf(edge, 100).forEach(function(p) {
-            if (box && p.x > box.left && p.x < box.left + box.width && p.y > box.top &&
-                p.y < box.top + box.height || isCovered(edge, p, 0)) {
+            var q = box && boxes.into(box, p);
+            if (box && q.x > box.left && q.x < box.left + box.width && q.y > box.top &&
+                q.y < box.top + box.height || isCovered(edge, p, 0)) {
               gap = true;
               return;
             }
@@ -712,8 +786,12 @@
       ctx.lineWidth = 1.5 / scale;
       var edge = active && active.part === 'label' && edgeOf(active.key);
       if (edge && edge.labelModule.visible()) {
-        var box = edge.labelModule.getSize(), out = 2 / scale;
-        ctx.strokeRect(box.left - out, box.top - out, box.width + 2 * out, box.height + 2 * out);
+        var box = boxes.of(edge), out = 2 / scale;
+        ctx.save();
+        ctx.translate(box.x, box.y);
+        ctx.rotate(-box.angle * Math.PI / 180);
+        ctx.strokeRect(box.left - box.x - out, box.top - box.y - out, box.width + 2 * out, box.height + 2 * out);
+        ctx.restore();
       }
       // An end that is under the pointer or dragged is filled, also without a selection
       var handles = handlesOf(edgeOf(selected)), moved = active && isEnd(active.part) && edgeOf(active.key);
@@ -826,9 +904,9 @@
           var part = (axis === 'y' ? a.x - b.x : b.y - a.y) / form.size;
           form.side += (goal[axis] - q[axis]) / share / part;
           // Not a line of the grid at or behind the sides of the boxes where the arc ends
-          if (ends.followsBend(edge) && form.side * sign * share < 5) {
+          while (ends.followsBend(edge) && form.side * sign * share < 5) {
             goal[axis] += Math.sign(sign * part) * net.lavDiagGridStep;
-            continue;
+            form.side += sign * net.lavDiagGridStep / share / Math.abs(part);
           }
         }
         change(edge, {smooth: smoothOf(bendFor(form.side / form.size)), skew: isLeaning ? round(form.along - 0.5) : 0});

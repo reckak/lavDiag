@@ -120,13 +120,16 @@
 #' @keywords internal
 .js_line_ends <- function() {
   "function(net, edits) {
-    function isAtSide(line, side) { return line.sideEnd === side || line.sideEnd === 'both'; }
+    // The shape of a box can be changed by hand (.js_override())
+    function isAtSide(line, side, node) {
+      return (line.sideEnd === side || line.sideEnd === 'both') && node.options.shape === 'box';
+    }
     // Degrees, or null for an end without a fixed place. `line` has the `key`, the `op`, the column `sideEnd` and
     // the form `smooth` of the edge
     function angleOf(line, side, node, other) {
       var edit = edits[line.key], given = edit && edit[side + '_angle'], dx = other.x - node.x;
       if (typeof given === 'number') return given;
-      if (!isAtSide(line, side)) return null;
+      if (!isAtSide(line, side, node)) return null;
       // The side that faces the other end, also after one of the nodes was moved
       if (line.op === '=~') return Math.abs(dx) <= node.shape.width / 2 ? null : dx < 0 ? 180 : 0;
       return arcSide(line, side, node, other);
@@ -135,7 +138,7 @@
     function followsBend(edge) {
       var edit = edits[edge.lavDiagKey] || {};
       return edge.lavDiagOp !== '=~' && ['from', 'to'].some(function(side) {
-        return isAtSide({sideEnd: edge.lavDiagSideEnd}, side) && typeof edit[side + '_angle'] !== 'number';
+        return isAtSide({sideEnd: edge.lavDiagSideEnd}, side, edge[side]) && typeof edit[side + '_angle'] !== 'number';
       });
     }
     // The side to which an arc bulges. A straight line has none
@@ -146,8 +149,8 @@
       if (!out) return null;
       // Nodes that were moved apart: only if the arc comes to this side from outside
       if (Math.abs(to.x - from.x) >= half + other.shape.width / 2) {
-        var via = net.lavDiagVia({x: from.x + (isAtSide(line, 'from') ? out * from.shape.width / 2 : 0), y: from.y},
-                                 {x: to.x + (isAtSide(line, 'to') ? out * to.shape.width / 2 : 0), y: to.y}, smooth);
+        var via = net.lavDiagVia({x: from.x + (isAtSide(line, 'from', from) ? out * from.shape.width / 2 : 0), y: from.y},
+                                 {x: to.x + (isAtSide(line, 'to', to) ? out * to.shape.width / 2 : 0), y: to.y}, smooth);
         if (out * (via.x - node.x) <= half) return null;
       }
       return out > 0 ? 0 : 180;

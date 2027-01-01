@@ -4,8 +4,9 @@
 #'
 #' A function of the network, whose code is part of `.js_edit_edges()`, and of functions from there: `lineOf(edge)`,
 #' the visible line; `pointAt(line, share)`; `middleOf(edge)`, the place of the value of a loop; `startOf(edge)`,
-#' the share that the user gave or the default; `hiddenByNodes(edge, point)`, the area of the text that is behind
-#' nodes. It returns a function that takes the edges with a value that are shown and all lines with arrowheads, and
+#' the share that the user gave or the default; `turnAt(edge, line, share)`, the angle of the value there;
+#' `hiddenByNodes(edge, point, angle)`, the area of the text that is behind nodes. It returns a function that takes the
+#' edges with a value that are shown and all lines with arrowheads, and
 #' sets `edge.lavDiagShare` for the values that have to move. The sizes of nodes, lines and values must be known, so
 #' it runs in a drawing.
 #'
@@ -29,9 +30,20 @@
 #' @keywords internal
 .js_value_places <- function() {
   "function(net, tools) {
-    var step = 3, low = 0.15, high = 0.85, lowest = 0.05, highest = 0.95, heads = [];
+    var step = 3, low = 0.15, high = 0.85, lowest = 0.05, highest = 0.95, heads = [], boxes = net.lavDiagBoxes;
+    function cornersOf(value, hasBorder) {
+      return boxes.corners(value.at, value.x + (hasBorder ? value.gapX : 0), value.y + (hasBorder ? value.gapY : 0),
+                           value.angle);
+    }
     // Common area of two values, with or without the white border
     function overlap(a, b, hasBorder) {
+      if (a.angle || b.angle) {
+        // Too far from each other in any direction
+        if (Math.hypot(a.at.x - b.at.x, a.at.y - b.at.y) >
+            Math.hypot(a.x + a.gapX, a.y + a.gapY) + Math.hypot(b.x + b.gapX, b.y + b.gapY)) return 0;
+        return Math.max(boxes.common(cornersOf(a, hasBorder), cornersOf(b, false)),
+                        hasBorder ? boxes.common(cornersOf(a, false), cornersOf(b, true)) : 0);
+      }
       var x = a.x + b.x + (hasBorder ? Math.max(a.gapX, b.gapX) : 0) - Math.abs(a.at.x - b.at.x),
           y = a.y + b.y + (hasBorder ? Math.max(a.gapY, b.gapY) : 0) - Math.abs(a.at.y - b.at.y);
       return x > 0 && y > 0 ? x * y : 0;
@@ -43,7 +55,7 @@
     }
     // Area of the text that a value loses or hides
     function textOf(value, others) {
-      return tools.hiddenByNodes(value.edge, value.at) + sumOf(value, others, false);
+      return tools.hiddenByNodes(value.edge, value.at, value.angle) + sumOf(value, others, false);
     }
     // Hidden text counts most, then borders: at least 1 if there is any of them, otherwise 0
     function lossOf(value, others) {
@@ -67,6 +79,7 @@
     }
     function isOnArrow(value) {
       return heads.some(function(p) {
+        p = boxes.turn(p, value.at, -value.angle);
         return Math.abs(p.x - value.at.x) < value.x && Math.abs(p.y - value.at.y) < value.y;
       });
     }
@@ -76,6 +89,7 @@
       return {
         edge: edge, index: index, line: line, start: start, rank: net.lavDiagRank ? net.lavDiagRank(edge) : 0,
         isFixed: isLoop || tools.isPlaced(edge), at: isLoop ? tools.middleOf(edge) : tools.pointAt(line, start),
+        angle: tools.turnAt(edge, line, start),
         // Half the size, and how far the border around the letters reaches beyond it. The letters are lower than
         // their line
         x: size.width / 2, y: size.height / 2, gapX: font.strokeWidth / 2,
@@ -91,6 +105,7 @@
     function put(value, share) {
       value.share = share;
       value.at = tools.pointAt(value.line, share === undefined ? value.start : share);
+      value.angle = tools.turnAt(value.edge, value.line, share === undefined ? value.start : share);
     }
     function move(value, placed) {
       put(value, undefined);

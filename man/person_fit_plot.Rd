@@ -2,11 +2,11 @@
 % Please edit documentation in R/person_fit_plot.R
 \name{person_fit_plot}
 \alias{person_fit_plot}
-\title{Answers of single persons next to those that the model expects}
+\title{Plots of the fit of single persons}
 \usage{
 person_fit_plot(
   x,
-  type = c("detail", "overview"),
+  type = c("detail", "overview", "scatter"),
   persons = NULL,
   n = NULL,
   items = NULL,
@@ -16,30 +16,38 @@ person_fit_plot(
   show_observed = TRUE,
   show_expected = FALSE,
   bold_observed = FALSE,
-  title = NULL
+  show_rid = !interactive,
+  title = NULL,
+  interactive = FALSE,
+  labels = NULL
 )
 }
 \arguments{
 \item{x}{Result of \code{\link[=person_fit]{person_fit()}}, or rows of it, for example \code{x[x$p_value < 0.05, ]}.}
 
-\item{type}{\code{"detail"} (default) for one panel per person, \code{"overview"} for one row per person.}
+\item{type}{\code{"detail"} (default) for one panel per person, \code{"overview"} for one row per person, \code{"scatter"}
+for one point per person.}
 
-\item{persons}{\code{NULL} (default) for the persons with the smallest p-values in \code{x}, or a vector with the numbers
-of the persons to show (column \code{.rid}), in the order of the panels or rows. Persons who could not be
-tested are shown only if they are named here.}
+\item{persons}{\code{NULL} (default) for the persons with the smallest p-values in \code{x}, or a vector with the
+numbers of the persons to show (column \code{.rid}), in the order of the panels or rows. Persons who could not
+be tested are shown only if they are named here. With \code{type = "scatter"}, everybody who was tested has a
+point, and \code{persons} and \code{n} choose who is red.}
 
-\item{n}{Number of persons to show if \code{persons} is \code{NULL}. The default \code{NULL} means 4 for \code{"detail"} and 20
-for \code{"overview"}. Of persons with the same p-value, those with the larger distance come first.}
+\item{n}{Number of persons to show if \code{persons} is \code{NULL}. The default \code{NULL} means 4 for \code{"detail"}, 20 for
+\code{"overview"} and 10 red points for \code{"scatter"}, where 0 means none. Of persons with the same p-value, those
+with the larger distance come first.}
 
-\item{items}{\code{NULL} (default) for all items, or a character vector with the names of the items to show, in this
-order. The expected answers use all answers in any case.}
+\item{items}{\code{NULL} (default) for all items, or a character vector with the names of the items to show, in
+this order. The expected answers use all answers in any case. Not for \code{type = "scatter"}.}
 
-\item{level}{Single number between 0 and 1 (default 0.95); the share of the expected answers that the range
-contains. Only for \code{type = "detail"}, as the next two arguments.}
+\item{level}{Single number between 0 and 1 (default 0.95). With \code{type = "detail"}, the share of the expected
+answers that the range contains; with \code{type = "scatter"}, the dashed lines are at the p-value \code{1 - level}.
+Not for \code{"overview"}.}
 
 \item{range}{Definition of the range for ordinal items: \code{"narrowest"} (default), the fewest neighboring
 categories, or \code{"central"}, with equal limits for the tails on both sides. See \emph{How to read the plot}. For
-continuous items, both are the range between the two quantiles.}
+continuous items, both are the range between the two quantiles. This and the next argument are only for
+\code{type = "detail"}.}
 
 \item{probability}{How the probabilities of the answers are shown: \code{"color"}, \code{"height"} (bars and
 curves) or \code{"auto"} (default), that is color for ordinal and height for continuous items.}
@@ -52,27 +60,52 @@ next two arguments are only for \code{type = "overview"}.}
 \item{bold_observed}{\code{TRUE} or \code{FALSE} (default); whether the answer is in bold type. No effect without
 \code{show_observed}.}
 
+\item{show_rid}{\code{TRUE} or \code{FALSE}; whether the numbers of the red persons (\code{.rid}) are next to their points. By
+default only in the static version, because the tooltips of the interactive one show the numbers of all
+persons. Only for \code{type = "scatter"}.}
+
 \item{title}{Optional plot title.}
+
+\item{interactive}{\code{FALSE} (default) for a \code{ggplot2} object, \code{TRUE} for an HTML widget
+with tooltips, which needs the package ggiraph. See \emph{Interactive version}.}
+
+\item{labels}{Labels of the items for the tooltips: \code{NULL} (default) for none, a data frame whose columns
+have the attribute \code{"label"} (as in data imported with haven or labeled with labelled), usually the data
+of the model, or a character vector with the names of the items as names. A data frame can also have
+value labels for the categories of ordinal items, in the attribute \code{"labels"} of its columns; the
+tooltips show them, too. The labels have to be given here because lavaan does not keep them. Items without
+a label are shown by name only. With \code{type = "scatter"}, the tooltips show labels of the factors instead, for
+example \code{c(visual = "Visual perception")}. Not used with \code{interactive = FALSE}.}
 }
 \value{
-A \code{ggplot2} object. The label of a person has the number of the row in the data (\code{.rid}), the
-group in multi-group models, the p-value and, unless \code{\link[=person_fit]{person_fit()}} was called with \code{p_adjust = "none"}, the
-corrected p-value. A caption explains the plot; remove it with \code{+ ggplot2::labs(caption = NULL)}.
-The \emph{p} in the labels of the persons and in the caption and the \emph{SD} in the titles of the x axis and the
-legend are italic, unless you add a complete theme such as \code{\link[ggplot2:theme_bw]{ggplot2::theme_bw()}} or, for the caption and the
-legend, change the theme element \code{plot.caption} or \code{legend.title}. A complete theme set with
-\code{\link[ggplot2:theme_set]{ggplot2::theme_set()}} before the call keeps the italics.
+A \code{ggplot2} object. With \code{type = "detail"} and \code{"overview"}, the label of a person has the number of
+the row in the data (\code{.rid}), the group in multi-group models, the p-value and, unless \code{\link[=person_fit]{person_fit()}} was
+called with \code{p_adjust = "none"}, the corrected p-value. A caption explains the plot; remove it with
+\code{+ ggplot2::labs(caption = NULL)}. The \emph{p} in the labels of the persons, in the titles of the axes of the
+scatter plot and in the caption and the \emph{SD} in the titles of the x axis and the legend are italic, unless
+you add a complete theme such as \code{\link[ggplot2:theme_bw]{ggplot2::theme_bw()}} or, for the caption and the legend, change the theme
+element \code{plot.caption} or \code{legend.title}. A complete theme set with \code{\link[ggplot2:theme_set]{ggplot2::theme_set()}} before the call
+keeps the italics.
 
-The element \code{data} of the plot has one row per person and item with the columns \code{.rid}, \code{.gid}, \code{.group},
-\code{item}, \code{answer}, \code{expected} (the expected answer), \code{sd} (its standard deviation) and, depending on the
-type, \code{lower}, \code{upper} (limits of the range) and \code{outside}, or \code{deviation} (answer minus expected
-answer in standard deviations); the other columns serve the drawing. Ordinal answers are numbers as
-described for \code{"overview"}.
+With \code{type = "detail"} and \code{"overview"}, the element \code{data} of the plot has one row per person and item
+with the columns \code{.rid}, \code{.gid}, \code{.group}, \code{item}, \code{answer}, \code{expected} (the expected answer), \code{sd} (its
+standard deviation) and, depending on the type, \code{lower}, \code{upper} (limits of the range) and \code{outside}, or
+\code{deviation} (answer minus expected answer in standard deviations); the other columns serve the drawing.
+Ordinal answers are numbers as described for \code{"overview"}.
+
+With \code{type = "scatter"}, \code{data} has one row per tested person with the columns of \code{x}, \code{scores_d2},
+\code{scores_df} and \code{scores_p} (distance of the factor scores, its mean under the model, p-value), \code{x} and \code{y}
+(positions of the points), \code{beyond} (is one of the p-values too small for the axes?), \code{marked} (is the person
+red?) and \code{label} (the number next to the point, \code{NA} if there is none).
+
+With \code{interactive = TRUE}, an HTML widget of class \code{girafe}; see \emph{Interactive version}.
 }
 \description{
-Shows for persons from the result of \code{\link[=person_fit]{person_fit()}} which answers do not fit the model, and how. For
-every answer, the model says how probable it was given the other answers of the same person. The
-plot shows this in detail for a few persons, or in short for many.
+Shows the result of \code{\link[=person_fit]{person_fit()}} for a few persons, for many, or for everybody. Two types show which
+answers of a person do not fit the model, and how: \code{"detail"} for a few persons and \code{"overview"}, in short,
+for many. For every answer, the model says how probable it was given the other answers of the same person.
+The third type, \code{"scatter"}, has one point for everybody who was tested and shows whether persons with
+unusual answers also have extreme factor scores.
 }
 \section{How to read the plot}{
 
@@ -111,6 +144,29 @@ for example 0 to 3, and otherwise the number of the category.
 In a plot 20 cm wide, the answers are legible for up to about 60 ordinal or 15 continuous items, together
 with the expected answers for about 20 or 9. With more items, leave out the numbers
 (\code{show_observed = FALSE}), choose some \code{items} or make the plot wider. Make it higher for many persons.
+
+\strong{\code{type = "scatter"}} has one point per person, for everybody who was tested (after Yuan & Hayashi, 2010).
+\itemize{
+\item y axis: the p-value of \code{\link[=person_fit]{person_fit()}}. The higher the point, the more unusual the answers.
+\item x axis: a p-value for the distance of the factor scores from the mean of the person's group (see \emph{Extreme
+factor scores}). The further to the right the point, the more extreme the scores.
+}
+
+Dashed lines at the p-value \code{1 - level} divide the plot into four fields:
+\itemize{
+\item bottom left: ordinary persons;
+\item top left: unusual answers, but ordinary scores;
+\item bottom right: extreme scores, but answers that fit the model. \strong{This is no misfit}: in every sample
+somebody has very low or very high scores;
+\item top right: both.
+}
+
+If all persons follow the model, about 5\% of them are above the horizontal line and about 5\% to the right of
+the vertical one (\code{level = 0.95}). The persons with the smallest p-values of the answers are red; \code{n} and
+\code{persons} choose others. Red alone is no sign of misfit: in every sample, somebody has the smallest p-values.
+The number next to a red point is the row of the person in the data (\code{.rid}). The p-values are those without
+correction. The axes are linear in the quantiles of the normal distribution, so that small p-values are
+spread out; p-values below 0.00001 are triangles at the end of the axis.
 }
 
 \section{Expected answers}{
@@ -128,13 +184,13 @@ answers are not used; their item has no point (or a white tile), but the expecte
 
 \section{Points and test}{
 
-The p-value in the label belongs to the test of \code{\link[=person_fit]{person_fit()}}, which judges all answers together. A
-person can be flagged although no point is filled, because several moderate deviations add up. And
-a filled point alone is no misfit: at \code{level = 0.95}, 5\% of the answers to continuous items are outside the
-range if the persons follow the model. With ordinal items they are fewer, because the range consists of whole
-categories and has a probability of \emph{at least} \code{level}. \code{range = "narrowest"} marks more answers than
-\code{"central"}, also of persons who follow the model, but not many of those; \code{"central"} marks hardly any if there
-are few categories. The shares in a trial with one factor and 12 items:\tabular{lllll}{
+With \code{type = "detail"}, the p-value in the label belongs to the test of \code{\link[=person_fit]{person_fit()}}, which judges all
+answers together. A person can be flagged although no point is filled, because several moderate deviations
+add up. And a filled point alone is no misfit: at \code{level = 0.95}, 5\% of the answers to continuous items are
+outside the range if the persons follow the model. With ordinal items they are fewer, because the range
+consists of whole categories and has a probability of \emph{at least} \code{level}. \code{range = "narrowest"} marks more
+answers than \code{"central"}, also of persons who follow the model, but not many of those; \code{"central"} marks
+hardly any if there are few categories. The shares in a trial with one factor and 12 items:\tabular{lllll}{
    Categories \tab Follow the model: \code{"narrowest"} \tab \code{"central"} \tab Random answers: \code{"narrowest"} \tab \code{"central"} \cr
    2 \tab 0.2 to 0.6\% \tab 0.0 to 0.2\% \tab 0.3\% \tab 0.1\% \cr
    3 or 4 \tab 0.6 to 1.0\% \tab 0.2 to 0.3\% \tab 3 to 7\% \tab 1 to 3\% \cr
@@ -144,6 +200,7 @@ are few categories. The shares in a trial with one factor and 12 items:\tabular{
 
 \section{Typical patterns}{
 
+With \code{type = "detail"}, the points of a person can form a pattern:
 \itemize{
 \item Points in one vertical line: the same answer to all items.
 \item Points on the wrong side only for negatively worded items: the wording was overlooked.
@@ -152,6 +209,67 @@ are few categories. The shares in a trial with one factor and 12 items:\tabular{
 
 None of these patterns proves that a person was careless. They can have other reasons, for example an unusual
 but honest combination of answers, or a model that does not fit a group of persons.
+}
+
+\section{Extreme factor scores}{
+
+The x axis of \code{type = "scatter"} is about all factors at once: the squared Mahalanobis distance of the scores
+from the mean of the group. It is large if a score is very low or very high, or if the combination of the
+scores is unusual, for example high on one of two strongly correlated factors and low on the other. The
+interactive version shows the scores on the single factors.
+\itemize{
+\item \strong{Continuous indicators only:} the distance is the same for regression and for Bartlett scores. Together
+with the \code{d2} of \code{\link[=person_fit]{person_fit()}} it makes up the distance of the answers from their means under the model.
+If factors and errors are normal, it follows a chi-square distribution with as many degrees of freedom as
+there are factors that the answered items measure.
+\item \strong{Ordinal and mixed indicators:} the scores are posterior means (EAP). The p-value is the share of the
+simulated persons of \code{\link[=person_fit]{person_fit()}} whose scores are at least as extreme.
+}
+
+Scores from few answers are closer to the mean. The distance therefore compares them with the scores that the
+model expects of persons who answered the same items, so that persons with and without missing answers can be
+compared.
+
+In simulations, 4.7 to 5.0\% of the persons who follow the model were to the right of the line. Scales with few
+items of two categories are an exception, because their lowest and highest scores are too common to be
+extreme: it was 3.4 to 3.7\% with 12 such items on one factor, and nobody with 9 and complete answers. With 30\%
+of the answers to the 9 items missing, the number of answers still made a difference: 9.0\% of the persons who
+answered all items were to the right of the line, but 1.5\% of those with five or more missing answers
+(\verb{dev/simulations/person-fit-function} of the source repository \url{https://github.com/reckak/lavDiag}).
+}
+
+\section{Interactive version}{
+
+With \code{interactive = TRUE} the plot is an HTML widget, made with the package ggiraph. A tooltip appears when
+the mouse pointer is anywhere in the row of an item, with \code{type = "overview"} on a tile, and with
+\code{type = "scatter"} near a point. It shows the number of the person, in multi-group models the group, with the
+first two types the item and its label (argument \code{labels}), and
+\itemize{
+\item \code{type = "detail"}, ordinal items: the probability of every category, the answer in bold, and the range
+of the expected answers;
+\item \code{type = "detail"}, continuous items: the answer, the expected answer and the probabilities of a lower and
+of a higher answer, the smaller one in bold;
+\item \code{type = "overview"}: the answer, the expected answer with its standard deviation, and the difference
+between the two, also in standard deviations;
+\item \code{type = "scatter"}: for the answers and for the factor scores the squared distance, its mean under the
+model (\code{df}) and the p-value, for the answers also the corrected one; and the scores on the single factors
+in standard deviations from the mean.
+}
+
+With \code{type = "scatter"}, the numbers of the persons are only in the tooltips; \code{show_rid = TRUE} also shows those
+of the red persons in the plot.
+
+The text on the left below the plot explains the tooltips. The buttons below it zoom the plot and save it as
+a picture. With \code{type = "detail"} and \code{"overview"}, the plot gets larger with more items and persons, so you
+may have to scroll.
+\itemize{
+\item The tooltips need HTML output: the Viewer of RStudio, a web browser or an HTML
+report. Use \code{interactive = FALSE} for static formats such as PDF and Word.
+\item The result is not a \code{ggplot2} object, so nothing can be added to it with \code{+}. Set the
+theme with \code{\link[ggplot2:theme_set]{ggplot2::theme_set()}} before the call.
+\item \code{\link[htmlwidgets:saveWidget]{htmlwidgets::saveWidget()}} saves the widget as an HTML file. A self-contained file has
+several megabytes, because ggiraph includes the fonts.
+}
 }
 
 \examples{
@@ -169,9 +287,28 @@ person_fit_plot(res, persons = c(105, 1), items = c("x4", "x5", "x6"))
 # Many persons
 person_fit_plot(res, type = "overview", n = 12)
 person_fit_plot(res, type = "overview", n = 12, show_expected = TRUE, bold_observed = TRUE)
+# Everybody: unusual answers and extreme factor scores
+person_fit_plot(res, type = "scatter")
+
+\dontshow{if (requireNamespace("ggiraph", quietly = TRUE)) withAutoprint(\{ # examplesIf}
+\donttest{
+# Interactive version: labels and probabilities in a tooltip
+items <- c(x1 = "Visual perception", x2 = "Cubes", x3 = "Lozenges",
+           x4 = "Paragraph comprehension", x5 = "Sentence completion",
+           x6 = "Word meaning", x7 = "Speeded addition",
+           x8 = "Speeded counting of dots",
+           x9 = "Speeded discrimination straight and curved capitals")
+person_fit_plot(res, interactive = TRUE, labels = items)
+}
+\dontshow{\}) # examplesIf}
+}
+\references{
+Yuan, K.-H., & Hayashi, K. (2010). Fitting data to model: Structural equation modeling diagnosis
+using two scatter plots. \emph{Psychological Methods, 15}(4), 335-351. \doi{10.1037/a0020140}
 }
 \seealso{
-\code{\link[=person_fit]{person_fit()}} for the test, \code{\link[=item_fit_plot]{item_fit_plot()}} for the fit of single items
+\code{\link[=person_fit]{person_fit()}} for the test, \code{\link[=item_fit_plot]{item_fit_plot()}} for the fit of single items, \code{\link[=factor_scores]{factor_scores()}} for
+the factor scores of the persons
 
 Other lavDiag-visualization:
 \code{\link[=constraint_plot]{constraint_plot()}},

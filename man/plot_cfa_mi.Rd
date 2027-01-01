@@ -53,10 +53,11 @@ constraints the argument has no effect.}
 
 \item{...}{Arguments of \code{\link[=plot_cfa]{plot_cfa()}}, with their names: \code{standardized}, \code{include_r2}, \code{layout},
 \code{direction}, \code{curvature}, \code{variances}, \code{covariances}, \code{intercepts}, \code{groups}, \code{colors}, \code{export},
-\code{scale_lines}, \code{stars}, \code{star_levels}, \code{ci}, \code{value_size}, \code{node_labels} and \code{node_style}. They have the
-same defaults and the same meaning as there. \code{scale_lines}, \code{stars} and \code{ci} (also with operators, e.g. \code{ci = "=~"}) apply only
-to the lines of the model, \code{value_size} to the values of all lines in every view. \code{curvature} also applies to the
-covariances among the added lines. \code{covariances = FALSE} leaves out only those of the model; use
+\code{scale_lines}, \code{stars}, \code{star_levels}, \code{ci}, \code{value_size}, \code{value_style}, \code{value_background}, \code{value_angle},
+\code{value_place}, \code{part_labels}, \code{node_labels}, \code{node_style} and \code{grid}. They have the same defaults and the same meaning as there. \code{scale_lines},
+\code{stars} and \code{ci} (also with operators, e.g. \code{ci = "=~"}) apply only to the lines of the model, \code{value_size},
+\code{value_style}, \code{value_background} and \code{value_angle} to the values of all lines in every view. \code{curvature} also
+applies to the covariances among the added lines. \code{covariances = FALSE} leaves out only those of the model; use
 \code{op} to choose the added lines.}
 }
 \value{
@@ -118,7 +119,8 @@ of the variables, also with \code{standardized}, so items with different scales 
 of freedom, and the p-values. If the set has different parameters or does not include all groups, the
 tooltip lists what is held equal.
 \item \strong{Thin gray dashed lines} without a value are all other parameters: fixed ones, free ones, and
-equal ones without a test. The numbers in the circles of residual variances stay those of the model.
+equal ones without a test. Numbers inside nodes, such as residual variances in
+their circles, stay those of the model; the text below the diagram says so.
 }
 
 Intercepts and variances have a line only if they are drawn, with \code{intercepts = TRUE} and
@@ -154,8 +156,8 @@ is no control for the ones that are not significant.
 \item \emph{Model}: \emph{Faded} makes the lines of the model pale and dashed and removes their values, so that they cannot be
 confused with the added lines. They then have one width and do not show the size of the estimates. \emph{Hide} removes
 the lines too.
-With both, the nodes of residuals and intercepts get pale and lose their values. They stay, because added lines
-can end there.
+With both, the nodes of residuals and intercepts get pale and lose their values, but keep their labels
+(\code{part_labels}). They stay, because added lines can end there.
 \item \emph{Added lines}: the modification indices (\emph{MI}), the standardized EPC (\emph{Std. EPC}), the tests of the equal
 parameters (\emph{Constraints}), or \emph{None} for the diagram of \code{\link[=plot_cfa]{plot_cfa()}}. The constraints are shown on the
 lines of the model, so \emph{Model} has no effect on them.
@@ -169,7 +171,12 @@ and there is no choice for the model.
 The controls also work with the keyboard (Tab, then the arrow keys). They change neither the
 places of the variables, the zoom, the shown group nor what was edited with the mouse. Values that would overlap
 move apart along their lines, first those that are not significant, so a value can be at another place in another
-view. The added lines can be edited like those of the model.
+view. The added lines can be edited like those of the model, also with the panel \emph{Override global settings} (see
+\code{\link[=plot_cfa]{plot_cfa()}}).
+
+Changes of single elements come before the global settings. Only \emph{Faded} and \emph{Constraints} keep their own colors,
+widths and opacity of the lines of the model; yours come back with the other views. A value that you have hidden
+is hidden in all views.
 
 The buttons are those of \code{\link[=plot_cfa]{plot_cfa()}}. \emph{Center} fits the view to what is shown, without hidden lines. \emph{SVG} saves
 what is shown, without the text below. The \emph{R code} contains the edited lines of both kinds, but not the choices

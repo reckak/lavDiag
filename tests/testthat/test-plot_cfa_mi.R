@@ -158,6 +158,11 @@ test_that("the nodes and the lines of the model are those of plot_cfa()", {
     same <- setdiff(names(e0), "smooth")
     expect_equal(e1[same], e0[same], ignore_attr = TRUE)
   }
+  # The text below the view of the constraints names the nodes with estimates
+  numbers <- function(...) pm_data(pm_plot("equal", variances = "nodes", intercepts = TRUE, ...)[[1]])$constraints$caption
+  expect_match(numbers(), "Numbers in circles: estimates", fixed = TRUE)
+  expect_match(numbers(value_place = "node"), "Numbers in circles and triangles: estimates", fixed = TRUE)
+  expect_no_match(numbers(value_place = "line"), "Numbers in")
   # `covariances` is about the model only
   expect_true("~~" %in% pm_edges(with)$op)
   expect_false("~~" %in% pm_edges(with, "model")$op)
@@ -177,8 +182,11 @@ test_that("stars, intervals and their level are those of plot_cfa(), only for th
   expect_no_match(stats::na.omit(e$ct_label), "[*[]")
   expect_match(pm_data(mi)$caption, "<br>Values of the model: \\* .* 90% confidence interval$")
   expect_no_match(pm_data(mi)$constraints$caption, "Brackets")
-  # The size of the values is that of all lines
-  expect_identical(unique(as.data.frame(pm_plot("cfa", value_size = 18)[[1]]$x$edges)$font.size), 18)
+  # Size and angle of the values are those of all lines
+  w <- pm_plot("cfa", value_size = 18, value_angle = "along", grid = c(step = 10))[[1]]
+  expect_identical(unique(as.data.frame(w$x$edges)$font.size), 18)
+  expect_identical(w$jsHooks$render[[2]]$data$values$value_angle, "along")
+  expect_identical(w$jsHooks$render[[2]]$data$grid$step, 10)
 })
 
 test_that("alpha sets the significance in both views and leaves the intervals", {
@@ -323,7 +331,7 @@ test_that("the caption explains the lines and names what is significant but not 
 
 test_that("a layout can contain lines of the indices", {
   edges <- data.frame(edge = c("x7 ~~ x1", "x7~~x1 [MI]", "visual =~ x9", "speed ~ visual"),
-                      curvature = c(0.1, 0.2, 0.3, 0.4))
+                      curvature = c(0.1, 0.2, 0.3, 0.4), color = c(NA, "red", "blue", NA))
   w <- plot_cfa_mi(pm_fit("sem"), layout = list(type = "tree", edges = edges))[[1]]
   edits <- w$jsHooks$render[[2]]$data$edits
   # x1 ~~ x7 is in the model with the value 0: without the mark, it is the line of the model. A
@@ -331,6 +339,7 @@ test_that("a layout can contain lines of the indices", {
   expect_identical(vapply(edits, function(e) paste(e$from, e$op, e$to, e$layer), ""),
                    c("x1 ~~ x7 ", "x1 ~~ x7 mi", "visual =~ x9 mi", "visual ~ speed "))
   expect_equal(vapply(edits, `[[`, 0, "curvature"), c(-0.1, -0.2, 0.3, 0.4))
+  expect_identical(lapply(edits, `[[`, "color"), list(NULL, "#FF0000", "#0000FF", NULL))
   # The code of the buttons gets the names that need the mark
   both <- c(w$jsHooks$render[[length(w$jsHooks$render)]]$data$both)
   expect_setequal(both, c("x1 ~~ x7", "x2 ~ ageyr", "speed =~ x7", "speed =~ x8"))
@@ -431,7 +440,7 @@ test_that("sets in one group and of different size: names, conversion, and varia
   expect_match(e["x1 ~~ x1", "ct_title"], "Held equal: x1 ~~ x1, x2 ~~ x2, x3 ~~ x3<br>", fixed = TRUE)
   expect_match(e["x1 ~~ x1", "ct_title"], sprintf("\u03c7\u00b2\u00a0=\u00a0%.2f, <i>df</i>\u00a0=\u00a02", tab$x2[row["c"]]), fixed = TRUE)
   expect_match(e["x1 ~~ x1", "ct_title"], sprintf("1-<i>df</i>\u00a0\u03c7\u00b2\u00a0=\u00a0%.2f", df1[row["c"]]), fixed = TRUE)
-  expect_match(pm_data(w)$constraints$caption, "score statistic, converted to 1 df (same p-value)", fixed = TRUE)
+  expect_match(pm_data(w)$constraints$caption, "score statistic, converted to 1 df (same <i>p</i>-value)", fixed = TRUE)
   expect_no_match(pm_data(pm_plot("equal")[[1]])$constraints$caption, "converted")
 })
 

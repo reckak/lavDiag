@@ -13,16 +13,21 @@
 #' @param main  Character title shown above the network, as plain text.
 #' @param fit_arcs Fit the view to arcs, loops and hidden nodes too? By default with the columns
 #'   of .set_curvature() and .add_parts(), with values of two lines or of another size, which can
-#'   be wider than the variables, and with given sizes of the nodes.
+#'   be wider than the variables or are turned, and with given sizes of the nodes.
 #' @param edits Edits of the edges from `.edits_data()`, or `NULL`.
+#' @param has_looks Was the look of nodes changed by hand (`.override_data()`)?
+#' @param values Style, background and angle of the values on the lines (`.check_value_look()`).
+#' @param grid Units of the grid (`.check_grid()`).
 #' @return htmlwidget (visNetwork)
 #' @noRd
 #' @keywords internal
 .vis_network <- function(nodes, edges, main,
                          fit_arcs = any(c("smooth.roundness", "selfReference.size", "font.size") %in%
-                                          names(edges)) || !is.null(edits) ||
-                           any(grepl("\n", edges$label, fixed = TRUE)) || "width" %in% names(nodes),
-                         edits = NULL) {
+                                          names(edges)) || !is.null(edits) || has_looks ||
+                           any(grepl("\n", edges$label, fixed = TRUE)) || "width" %in% names(nodes) ||
+                           values$value_angle != 0,
+                         edits = NULL, has_looks = FALSE, values = .check_value_look("plain", 1, 0),
+                         grid = c(step = 25, major = 4)) {
   has_xy <- all(c("x","y") %in% names(nodes)) &&
     all(is.finite(nodes$x)) && all(is.finite(nodes$y))
 
@@ -66,6 +71,8 @@
   angles <- if ("selfReference.size" %in% names(edges)) .loop_angles()
   g |>
     htmlwidgets::onRender(.js_edge_tooltips()) |>
-    htmlwidgets::onRender(.js_edit_edges(), data = list(angles = angles, edits = edits)) |>
+    htmlwidgets::onRender(.js_edit_edges(), data = list(
+      angles = angles, edits = edits, values = values, grid = as.list(grid)
+    )) |>
     htmlwidgets::onRender(.js_edit_nodes())
 }

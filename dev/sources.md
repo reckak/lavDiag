@@ -2105,7 +2105,7 @@ Synthesis of sections F1 to F3 for `person_fit()`, with the formulas and open qu
 - **File:** `sources/person_fit_distances/yuan_2010_diagnosis_two_scatter_plots.pdf`
 - **Citation:** Yuan, K.-H., & Hayashi, K. (2010). Fitting data to model: Structural equation modeling diagnosis using two scatter plots. *Psychological Methods, 15*(4), 335–351. https://doi.org/10.1037/a0020140
 - **Type & length:** Journal article (method and two real-data illustrations; no simulation study); 17 PDF pages (pp. 335–351; PDF page = printed page − 334).
-- **Used in:** planned person-fit function: the optional plot of residual distance against factor-score distance, its cut-off lines, and the extension to structural models.
+- **Used in:** `person_fit()` (residual distance, `.person_fit_distance()`) and `person_fit_plot(type = "scatter")` (plot 1 with p-values instead of distances; distance of the factor scores, `.person_fit_extreme()`).
 - **What to find here:**
   - Plot 1: d_r (vertical) against d_f (horizontal) with .01 chi critical lines; four quadrants: normal cases, good leverage, outliers, bad leverage (both) (p. 339).
   - Plot 2: ordered d_r against quantiles of chi with p − q df; potential outliers are read as isolated clusters, not only as points over a line (p. 340).

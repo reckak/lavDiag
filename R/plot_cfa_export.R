@@ -1,8 +1,9 @@
 # The layout of plot_cfa() as a list: a layout that was edited in the browser, written as R code by
 # the button of `export = TRUE`, and read again by the argument `layout`.
 #   type   layout that was edited: "tree", "circle", "auto" or "table" (coordinates from `nodes`)
-#   nodes  data frame: id, x, y
-#   edges  data frame: edge, and any of curvature, skew, label, angle, from_angle, to_angle
+#   nodes  data frame: id, x, y, and any of the columns for the look of single nodes
+#   edges  data frame: edge, and any of curvature, skew, label, angle, from_angle, to_angle and of the columns for the
+#          look of single lines (`.override_columns`)
 # Parameters have their names in lavaan syntax: "x1 ~~ x2", "f =~ x1", "y ~ x", "x1 ~1". In `nodes`,
 # "x1 ~~ x1" is the residual and "x1 ~1" the intercept of x1. In plot_cfa_mi(), `edges` can also name
 # lines of the modification indices. A parameter that is in the model, e.g. with a fixed value, can
@@ -31,11 +32,15 @@
     d <- layout[[part]]
     if (is.null(d)) d <- data.frame()
     if (!is.data.frame(d)) rlang::abort(paste0("`layout$", part, "` must be a data frame."))
+    looks <- .override_columns[[part]]
+    # A look needs no place
+    if (any(looks %in% names(d)) && !any(needed %in% names(d))) d[needed] <- rep(NA_real_, nrow(d))
     absent <- if (ncol(d) > 0L) setdiff(c(name, needed), names(d))
-    unknown <- setdiff(names(d), c(name, columns))
+    unknown <- setdiff(names(d), c(name, columns, looks))
     if (length(absent) > 0L || length(unknown) > 0L) {
       rlang::abort(paste0(
-        "`layout$", part, "` must have the columns ", toString(c(name, columns)), ".",
+        "`layout$", part, "` must have the columns ", toString(c(name, needed)), " and can have ",
+        toString(c(setdiff(columns, needed), looks)), ".",
         if (length(absent) > 0L) paste0(" Missing: ", toString(absent), "."),
         if (length(unknown) > 0L) paste0(" Unknown: ", toString(unknown), ".")
       ))
@@ -51,15 +56,23 @@
         rlang::abort(paste0("The column ", column, " of `layout$", part, "` must contain numbers."))
       }
       limit <- if (is.null(limits[[column]])) c(-Inf, Inf) else limits[[column]]
-      if (any(is.infinite(value) | value < limit[1] | value > limit[2], na.rm = TRUE) ||
-          (column %in% needed && anyNA(value))) {
+      if (any(is.infinite(value) | value < limit[1] | value > limit[2], na.rm = TRUE)) {
         rlang::abort(paste0(
           "The column ", column, " of `layout$", part, "` must contain finite numbers",
-          if (is.finite(limit[1])) paste0(" from ", limit[1], " to ", limit[2]),
-          if (column %in% needed) " without missing values", "."
+          if (is.finite(limit[1])) paste0(" from ", limit[1], " to ", limit[2]), "."
         ))
       }
       out[[column]] <- as.numeric(value)
+    }
+    # Without both, a node stays at its default place
+    half <- rowSums(is.na(out[needed]))
+    if (any(half > 0L & half < length(needed))) {
+      rlang::abort(paste0("The columns ", .and_list(needed), " of `layout$", part, "` must have missing values in ",
+                          "the same rows."))
+    }
+    for (column in looks) {
+      value <- if (column %in% names(d)) d[[column]] else rep(NA, nrow(out))
+      out[[column]] <- .check_override(value, column, part, out$name)
     }
     out
   }
@@ -79,13 +92,15 @@
 #' @param ids Names of all variables of the model.
 #' @param pe Table of `parameter_estimates()`.
 #' @param mi Table of `modification_indices()`, or `NULL` in `plot_cfa()`.
+#' @param place Result of `.check_value_place()`.
 #' @return List with `variables` (`id`, `x`, `y`), `attached` (`id`, `op` with `"~~"` or `"~1"`,
-#'   `x`, `y`) and `edits` (`from`, `op`, `to` as in the edges of the diagram, `curvature`, `skew`,
-#'   `label`, `angle` in radians, `from_angle` and `to_angle` in degrees, and `layer`: `"mi"` for a line of
-#'   a modification index, else `NA`).
+#'   `x`, `y`), both only with nodes that have a place, `overrides` (`.match_overrides()`) and `edits` (`from`,
+#'   `op`, `to` as in the edges of the diagram, `curvature`, `skew`, `label`, `angle` in radians, `from_angle`
+#'   and `to_angle` in degrees, the columns of `.override_columns$edges`, and `layer`: `"mi"` for a
+#'   line of a modification index, else `NA`).
 #' @noRd
 #' @keywords internal
-.match_layout <- function(layout, ids, pe, mi = NULL) {
+.match_layout <- function(layout, ids, pe, mi = NULL, place) {
   squash <- function(x) gsub("[[:space:]]+", "", x)
   known <- pe[pe$op %in% c("=~", "<~", "~", "~~", "~1"), c("lhs", "op", "rhs")]
   known <- as.data.frame(dplyr::distinct(known))
@@ -134,6 +149,10 @@
   variables <- tibble::tibble(id = ids[variable], x = nodes$x, y = nodes$y)[!is.na(variable), ]
   parts <- tibble::tibble(id = known$lhs[attached], op = known$op[attached],
                           x = nodes$x, y = nodes$y)[!is.na(attached), ]
+  variables <- variables[!is.na(variables$x), ]
+  parts     <- parts[!is.na(parts$x), ]
+  overrides <- .match_overrides(nodes, dplyr::coalesce(ids[variable], known$lhs[attached]),
+                                ifelse(is.na(variable), known$op[attached], ""), place)
 
   edges$lhs <- known$lhs[row]
   edges$op  <- known$op[row]
@@ -160,19 +179,21 @@
     from = ifelse(against, edges$rhs, edges$lhs), op = edges$op,
     to = ifelse(against | edges$op == "~1", edges$lhs, edges$rhs),
     curvature = edges$curvature, skew = edges$skew, label = edges$label, angle = edges$angle * pi / 180,
-    from_angle = edges$from_angle, to_angle = edges$to_angle, layer = edges$layer
+    from_angle = edges$from_angle, to_angle = edges$to_angle, edges[.override_columns$edges], layer = edges$layer
   )
   # A variance is a loop, or a line from the residual to the variable
   variance  <- edits$op == "~~" & edits$from == edits$to
-  residuals <- edits[variance & !(is.na(edits$curvature) & is.na(edits$skew)), ]
+  residuals <- edits[variance, ]
   residuals$op    <- rep("residual", nrow(residuals))
-  residuals$label <- residuals$angle <- rep(NA_real_, nrow(residuals))
+  residuals$angle <- rep(NA_real_, nrow(residuals))
   edits$curvature[variance] <- edits$skew[variance] <- edits$label[variance] <- NA
   edits$angle[!variance]    <- NA
   edits <- dplyr::bind_rows(edits, residuals)
-  given <- !is.na(edits[c("curvature", "skew", "label", "angle", "from_angle", "to_angle")])
-  edits <- edits[rowSums(given) > 0L, ]
-  list(variables = variables, attached = parts, edits = edits)
+  # Without a value on the arrow
+  empty <- edits$op %in% c("residual", "~1")[place[c("residual", "intercept")] == "node"]
+  for (column in c("label", .value_columns)) edits[[column]][empty] <- NA
+  edits <- edits[rowSums(!is.na(edits[setdiff(names(edits), c("from", "op", "to", "layer"))])) > 0L, ]
+  list(variables = variables, attached = parts, overrides = overrides, edits = edits)
 }
 
 #' Move the nodes to the places of a layout list
@@ -181,20 +202,20 @@
 #' were when the diagram was edited. Attached nodes without a place follow their variable.
 #' @param nodes Nodes of all groups with coordinates.
 #' @param given List from `.match_layout()`.
+#' @param shifts List from `.override_shifts()`, for attached nodes without a place.
 #' @noRd
 #' @keywords internal
-.move_nodes <- function(nodes, given) {
+.move_nodes <- function(nodes, given, shifts = list(x = 0, y = 0)) {
   owner <- if ("attached_to" %in% names(nodes)) nodes$attached_to else NA_character_
   owner <- dplyr::coalesce(owner, nodes$id)
   row <- match(owner, given$variables$id)
   first <- match(owner, nodes$id)
   dx <- given$variables$x[row] - nodes$x[first]
   dy <- given$variables$y[row] - nodes$y[first]
-  nodes$x <- nodes$x + ifelse(is.na(dx), 0, dx)
-  nodes$y <- nodes$y + ifelse(is.na(dy), 0, dy)
+  nodes$x <- nodes$x + ifelse(is.na(dx), 0, dx) + shifts$x
+  nodes$y <- nodes$y + ifelse(is.na(dy), 0, dy) + shifts$y
 
-  op  <- ifelse(nodes$id == owner, "", ifelse(nodes$shape == "triangle", "~1", "~~"))
-  row <- match(paste(owner, op, sep = "\r"),
+  row <- match(paste(owner, .node_op(nodes), sep = "\r"),
                paste(given$attached$id, given$attached$op, sep = "\r"))
   nodes$x <- dplyr::coalesce(given$attached$x[row], nodes$x)
   nodes$y <- dplyr::coalesce(given$attached$y[row], nodes$y)
@@ -213,6 +234,7 @@
   lapply(seq_len(nrow(edits)), function(i) {
     edit <- as.list(edits[i, ])
     if (!is.na(edit$angle)) edit$angle <- .loop_angle(edit$angle, edit$from %in% latent)
+    if (!edit$value_angle %in% c("along", NA)) edit$value_angle <- as.numeric(edit$value_angle)
     edit[!vapply(edit, is.na, logical(1))]
   })
 }
@@ -222,8 +244,9 @@
 #' The grid itself is part of `.js_edit_nodes()`. It is off at first.
 #'
 #' The code contains the type of the layout, the positions of all variables (also those of other
-#' groups), attached nodes that are not at their default place next to the variable, and the
-#' edges that were edited. The third argument in JavaScript has `type`, `placed`, the names of the
+#' groups), attached nodes that are not at their default place next to the variable (`net.lavDiagHome` of
+#' `.js_override()`), the looks that were changed by hand, and the edges that were edited. The third argument in
+#' JavaScript has `type`, `placed`, the names of the
 #' attached nodes whose place came from the argument `layout`, and `label`, the label of the group for
 #' the name of the SVG file (empty with one group; with tabs, it is that of the shown group). In
 #' `plot_cfa_mi()` it also has `both`, the names of the lines of modification indices whose parameter
@@ -237,7 +260,7 @@
 #' @keywords internal
 .js_export <- function() {
   "function(el, x, data) {
-    var graph = document.getElementById('graph' + el.id), net = graph.chart, home = {};
+    var graph = document.getElementById('graph' + el.id), net = graph.chart, home = net.lavDiagHome;
 
     function attached(node) {
       return node.attached_to + (node.shape === 'triangle' ? ' ~1' : ' ~~ ' + node.attached_to);
@@ -246,16 +269,23 @@
       var at = net.body.nodes[node.id], to = net.body.nodes[node.attached_to];
       return {x: at.x - to.x, y: at.y - to.y};
     }
-    net.body.data.nodes.forEach(function(node) {
-      if (node.attached_to) home[node.id] = offset(node);
-    });
-
     // R code
     function string(text) {
-      return '\"' + String(text).replace(/\\\\/g, '\\\\\\\\').replace(/\"/g, '\\\\\"') + '\"';
+      return '\"' + String(text).replace(/\\\\/g, '\\\\\\\\').replace(/\"/g, '\\\\\"').replace(/\\n/g, '\\\\n')
+        .replace(/\\t/g, '\\\\t') + '\"';
     }
     function number(value) {
       return value === undefined ? 'NA' : String(Math.round(value * 1000) / 1000 || 0);
+    }
+    function any(value) {
+      return typeof value === 'string' ? string(value) : typeof value === 'boolean' ? String(value).toUpperCase() :
+        number(value);
+    }
+    // Only the columns that have a value in at least one row
+    function columns(names, rows) {
+      return names.filter(function(name) {
+        return rows.some(function(row) { return row[name] !== undefined; });
+      }).map(function(name) { return column(name, rows.map(function(row) { return any(row[name]); })); });
     }
     function column(name, values) {
       var start = '    ' + name + ' = c(', indent = ' '.repeat(start.length), lines = [], line = start;
@@ -274,35 +304,31 @@
     }
 
     function code() {
-      var nodes = [], edges = [], edits = net.lavDiagEdits;
+      var nodes = [], edges = [], edits = net.lavDiagEdits,
+          looks = ['color', 'width', 'opacity', 'font_size', 'font_style', 'background', 'value_angle', 'value'];
       net.body.data.nodes.forEach(function(node) {
-        var at = net.body.nodes[node.id], now;
-        if (!node.attached_to) {
-          nodes.push({id: node.id, x: at.x, y: at.y});
-          return;
-        }
-        now = offset(node);
-        if (data.placed.indexOf(attached(node)) >= 0 ||
-            Math.hypot(now.x - home[node.id].x, now.y - home[node.id].y) > 0.5) {
-          nodes.push({id: attached(node), x: at.x, y: at.y});
-        }
+        var at = net.body.nodes[node.id], now = node.attached_to && offset(node), look = net.lavDiagLooks[node.id],
+            isMoved = !now || data.placed.indexOf(attached(node)) >= 0 ||
+              // More than what is rounded before a drawing
+              Math.hypot(now.x - home[node.id].x, now.y - home[node.id].y) > 0.75;
+        // At its default place, a residual or an intercept has no coordinates
+        if (isMoved || look) nodes.push(Object.assign({}, look, {
+          id: now ? attached(node) : node.id, x: isMoved ? at.x : undefined, y: isMoved ? at.y : undefined
+        }));
       });
       Object.keys(edits).forEach(function(key) {
-        var edit = edits[key], ends = JSON.parse(key), from = ends[0], op = ends[1], to = ends[2],
-            isIndex = ends[3] === 'mi',
+        var edit = edits[key], isIndex = JSON.parse(key)[3] === 'mi',
             row = {
-              edge: op === '~1' ? to + ' ~1' : op === 'residual' ? to + ' ~~ ' + to :
-                op === '~' || op === '<~' ? to + ' ' + op + ' ' + from : from + ' ' + op + ' ' + to,
-              label: edit.label,
+              edge: net.lavDiagName(key), label: edit.label,
               curvature: edit.smooth &&
                 edit.smooth.roundness * (edit.smooth.type === 'curvedCCW' ? -1 : 1),
               skew: edit.skew || undefined,
               angle: edit.angle === undefined ? undefined :
                 (Math.round(edit.angle * 180 / Math.PI) % 360 + 360) % 360,
-              from_angle: edit.from_angle,
-              to_angle: edit.to_angle
+              from_angle: edit.from_angle, to_angle: edit.to_angle
             },
             same;
+        looks.forEach(function(name) { row[name] = edit[name]; });
         if (isIndex && data.both.indexOf(row.edge) >= 0) row.edge += ' [MI]';
         same = edges.find(function(other) { return other.edge === row.edge; });
         // The loop and the residual of a variable that is exogenous in one group only
@@ -311,26 +337,24 @@
             same.curvature = row.curvature;
             same.skew = row.skew;
           }
-          if (same.angle === undefined) same.angle = row.angle;
+          ['angle', 'label'].concat(looks).forEach(function(name) {
+            if (same[name] === undefined) same[name] = row[name];
+          });
         } else {
           edges.push(row);
         }
       });
 
       var parts = ['  type = ' + string(data.type)];
-      parts.push(table('nodes', [
-        column('id', nodes.map(function(node) { return string(node.id); })),
-        column('x', nodes.map(function(node) { return String(Math.round(node.x) || 0); })),
-        column('y', nodes.map(function(node) { return String(Math.round(node.y) || 0); }))
-      ]));
+      nodes.forEach(function(node) {
+        if (node.x !== undefined) node.x = Math.round(node.x);
+        if (node.y !== undefined) node.y = Math.round(node.y);
+      });
+      parts.push(table('nodes', columns(['id', 'x', 'y', 'label', 'shape', 'width', 'height', 'font_size', 'font_color',
+                                         'font_style', 'border_width', 'fill', 'border'], nodes)));
       if (edges.length) {
-        parts.push(table('edges', [
-          column('edge', edges.map(function(edge) { return string(edge.edge); }))
-        ].concat(['curvature', 'skew', 'label', 'angle', 'from_angle', 'to_angle'].filter(function(name) {
-          return edges.some(function(edge) { return edge[name] !== undefined; });
-        }).map(function(name) {
-          return column(name, edges.map(function(edge) { return number(edge[name]); }));
-        }))));
+        parts.push(table('edges', columns(['edge', 'curvature', 'skew', 'label', 'angle', 'from_angle', 'to_angle']
+          .concat(looks), edges)));
       }
       return '# Use it with: ' + (data.both ? 'plot_cfa_mi' : 'plot_cfa') +
         '(..., layout = my_layout)\\n' +
@@ -375,7 +399,9 @@
     [grid, save, open].forEach(function(item) { bar.appendChild(item); });
     el.appendChild(panel);
 
-    function toggle(show) {
+    function toggle(show, keepsFocus) {
+      // The code would not follow further changes
+      if (show) net.lavDiagStopEditing();
       panel.style.display = show ? 'flex' : 'none';
       open.setAttribute('aria-expanded', String(show));
       status.textContent = '';
@@ -387,7 +413,7 @@
         text.focus();
         text.select();
         text.scrollTop = 0;
-      } else {
+      } else if (!keepsFocus) {
         open.focus();
       }
     }
@@ -409,6 +435,8 @@
       grid.textContent = 'Show grid: ' + (net.lavDiagGrid ? 'on' : 'off');
       net.redraw();
     });
+    // Covers the elements that are to be changed
+    net.lavDiagHideCode = function() { if (panel.style.display !== 'none') toggle(false, true); };
     save.addEventListener('click', function() {
       var title = document.getElementById('title' + el.id).textContent,
           tab = el.querySelector('.lavdiag-tabs button[aria-selected=true]'),

@@ -1,25 +1,28 @@
-# Interactive versions of hopper_plot(), modification_plot(), constraint_plot() and resid_qq() ----
+# Interactive versions of hopper_plot(), modification_plot(), constraint_plot(), resid_qq() and
+# person_fit_plot()
 #
 # The plot is the same ggplot as without `interactive`; only the layer of the points is another
 # one. The functions add a column `tooltip` (HTML) to the data of the points if `interactive` is
 # TRUE, .plot_points() then draws them with 'ggiraph', and .plot_widget() turns the plot into an
 # HTML widget. 'ggiraph' is in Suggests, so no other code may call it.
+# In person_fit_plot() with `type = "detail"` and `"overview"` the tooltips belong to whole rows and tiles:
+# .person_fit_hover() puts invisible rectangles on top of the finished plot. `"scatter"` has points.
 
 # Arguments ----------------------------------------------------------------------------------
 
 #' Check `interactive` and `labels`, and that 'ggiraph' is there
 #'
 #' To be called with the other checks of the arguments, before anything that takes time.
-#' @param fit A fitted `lavaan` object.
+#' @param fit,warn See `.plot_item_labels()`.
 #' @param interactive,labels Arguments of the same name of the plot functions. `labels` is not
 #'   looked at without `interactive`.
 #' @return Result of `.plot_item_labels()`, or `NULL` without `interactive`.
 #' @keywords internal
 #' @noRd
-.plot_check_interactive <- function(fit, interactive, labels) {
+.plot_check_interactive <- function(fit, interactive, labels, warn = TRUE) {
   .check_flag(interactive, "interactive")
   if (!interactive) return(NULL)
-  labels <- .plot_item_labels(fit, labels)
+  labels <- .plot_item_labels(fit, labels, warn)
   rlang::check_installed("ggiraph", reason = "for plots with `interactive = TRUE`.")
   labels
 }
@@ -29,13 +32,14 @@
 #' haven and labelled store the label of a column in its attribute `label`. Columns with value
 #' labels also have the attribute `labels`, which a partial match would return instead. lavaan
 #' keeps neither of them in the fitted model.
-#' @param fit A fitted `lavaan` object.
+#' @param fit A fitted `lavaan` object, or the names of its variables.
 #' @param labels `NULL`, a data frame or a named character vector; anything else is an error.
+#' @param warn `FALSE` for no warning if no variable has a label.
 #' @return Named character vector with the variables of the model that have a label, or `NULL`
 #'   (with a warning unless `labels` is `NULL`) if there is none.
 #' @keywords internal
 #' @noRd
-.plot_item_labels <- function(fit, labels) {
+.plot_item_labels <- function(fit, labels, warn = TRUE) {
   if (is.null(labels)) return(NULL)
   if (is.data.frame(labels)) {
     labels <- vapply(as.list(labels), function(x) {
@@ -49,14 +53,37 @@
       "character vector with the names of the variables as names, each at most once."
     ))
   }
-  known  <- c(lavaan::lavNames(fit, "ov"), lavaan::lavNames(fit, "lv"))
+  known  <- if (is.character(fit)) fit else c(lavaan::lavNames(fit, "ov"), lavaan::lavNames(fit, "lv"))
   labels <- labels[names(labels) %in% known & !is.na(labels) & nzchar(trimws(labels))]
   if (length(labels)) return(labels)
-  rlang::warn(paste0(
-    "`labels` has no label for any variable of the model; the tooltips show the names only. ",
-    "In a data frame, the labels must be in the attribute \"label\" of the columns."
-  ))
+  if (warn) {
+    rlang::warn(paste0(
+      "`labels` has no label for any variable of the model; the tooltips show the names only. ",
+      "In a data frame, the labels must be in the attribute \"label\" of the columns."
+    ))
+  }
   NULL
+}
+
+#' Labels of the categories, with the value labels of a data frame
+#'
+#' haven stores value labels in the attribute `labels` of a column, a vector with the codes as values and
+#' the labels as names, often for some codes only.
+#' @param labels Argument of person_fit_plot().
+#' @param levels Codes or labels of the categories in the model, a named list with one element per ordinal item.
+#' @return `levels`, in which value labels have replaced the codes that have one.
+#' @keywords internal
+#' @noRd
+.plot_value_labels <- function(labels, levels) {
+  if (!is.data.frame(labels)) return(levels)
+  for (item in names(levels)) {
+    values <- attr(labels[[item]], "labels", exact = TRUE)
+    if (is.null(names(values))) next
+    label <- names(values)[match(levels[[item]], as.character(unclass(values)))]
+    has   <- !is.na(label) & nzchar(trimws(label))
+    levels[[item]][has] <- label[has]
+  }
+  levels
 }
 
 # Text of the tooltips -----------------------------------------------------------------------
@@ -115,7 +142,7 @@
 #'
 #' Every symbol stays together with its value when the browser wraps the line (no-break spaces).
 #' @param ... Character vectors with the formatted values, named by their symbols. `NULL` and `NA`
-#'   are left out. A value that starts with `<` or `[` has no equals sign.
+#'   are left out. A value that starts with `<`, `>` or `[` has no equals sign.
 #' @return Character vector of HTML with italic symbols (`.symbol_italic`), `NA` where no value is
 #'   left, with the attribute `symbols`: the symbols with a value. `NULL` if all values are `NULL`.
 #' @keywords internal
@@ -125,13 +152,30 @@
   values <- values[!vapply(values, function(x) is.null(x) || all(is.na(x)), NA)]
   if (!length(values)) return(NULL)
   html <- Map(function(symbol, value) {
-    sign   <- ifelse(grepl("^[<[]", value), " ", " = ")
+    sign   <- ifelse(grepl("^[<>[]", value), " ", " = ")
     symbol <- gsub(paste0("(", .symbol_italic, ")"), "<i>\\1</i>", .escape_html(symbol),
                    perl = TRUE)
     ifelse(is.na(value), NA_character_,
            gsub(" ", "\u00a0", paste0(symbol, sign, .escape_html(value)), fixed = TRUE))
   }, names(values), values)
   structure(.paste_rows(html, ", "), symbols = names(values))
+}
+
+#' Line with a test statistic, its degrees of freedom and its p-values
+#' @param before Text before the statistics, or `NULL`.
+#' @param symbol Symbol of the statistic.
+#' @param value,df,p,p_adj Numeric vectors. `p_adj` is `NULL` without a correction.
+#' @return See `.tooltip_line()`; `NA` for points without any of the values, `NULL` if there is none at all.
+#' @keywords internal
+#' @noRd
+.tooltip_statistics <- function(before, symbol, value, df, p, p_adj = NULL) {
+  df <- ifelse(is.na(value), NA, ifelse(df == round(df), as.character(round(df)), .fnum(df, 2)))
+  line <- do.call(.tooltip_line, c(
+    stats::setNames(list(.fnum(value, 2)), symbol),
+    list(df = df, p = .tooltip_p(p), "adj. p" = if (!is.null(p_adj)) .tooltip_p(p_adj))
+  ))
+  if (is.null(line)) return(NULL)
+  structure(ifelse(is.na(line), NA, paste0(before, line)), symbols = attr(line, "symbols"))
 }
 
 #' Explanation of the symbols in the tooltips, for the text below the plot
@@ -348,20 +392,13 @@
   free <- !is.null(tests$asked)
   # Names in full
   row_name <- .ct_row_labels(tests, NULL, n = Inf)[df$row]
-  statistics <- function(symbol, before, x2, df, p, p_adj) {
-    df <- ifelse(is.na(x2), NA, ifelse(df == round(df), as.character(round(df)), .fnum(df, 2)))
-    line <- do.call(.tooltip_line, c(
-      stats::setNames(list(.fnum(x2, 2)), symbol),
-      list(df = df, p = .tooltip_p(p), "adj. p" = if (p_adjust != "none") .tooltip_p(p_adj))
-    ))
-    if (is.null(line)) return(NULL)
-    structure(ifelse(is.na(line), NA, paste0(before, line)), symbols = attr(line, "symbols"))
-  }
+  adjusted <- function(p) if (p_adjust != "none") p
   # Without a line break inside of the names of the statistics
   lines <- list(
-    statistics("\u03c7\u00b2", if (refit) "Score test: ", tab$x2, tab$df, tab$p_value, tab$p_adjusted),
-    if (refit) statistics("\u0394\u03c7\u00b2", "Refitted: ", tab$x2_refit, tests$df_refit[df$row],
-                          tab$p_refit, tab$p_refit_adjusted)
+    .tooltip_statistics(if (refit) "Score test: ", "\u03c7\u00b2", tab$x2, tab$df, tab$p_value,
+                        adjusted(tab$p_adjusted)),
+    if (refit) .tooltip_statistics("Refitted: ", "\u0394\u03c7\u00b2", tab$x2_refit, tests$df_refit[df$row],
+                                   tab$p_refit, adjusted(tab$p_refit_adjusted))
   )
 
   if (y == "x2") {
@@ -428,20 +465,251 @@
   )
 }
 
+#' Tooltips of person_fit_plot() with `type = "detail"` and `"overview"`
+#' @param cells Result of `.person_fit_plot_cells()`.
+#' @param type,level,range Arguments of [person_fit_plot()].
+#' @param labels Result of `.plot_item_labels()`.
+#' @param levels Labels of the categories in the model, which the x axis can show.
+#' @param categories Result of `.plot_value_labels()`.
+#' @return See `.plot_tooltip()`.
+#' @keywords internal
+#' @noRd
+.person_fit_tooltip <- function(cells, type, level, range, labels, levels, categories) {
+  # The same decimals for all numbers of a continuous item: those of the tiles, and two digits for the SD
+  digits <- pmax(.person_fit_plot_digits(cells),
+                 stats::ave(1 - floor(log10(cells$sd)), cells$item, FUN = max))
+  digits[cells$ordinal] <- 2
+  number <- function(x) sub("^-", "\u2013", .person_fit_plot_number(x, digits))
+  answer <- number(cells$answer)
+  if (type == "detail") {
+    lines <- list(
+      ifelse(cells$ordinal, NA, .person_fit_tooltip_answer(answer, expected = number(cells$expected))),
+      .person_fit_tooltip_tails(cells),
+      .person_fit_tooltip_categories(cells, level, range, levels, categories)
+    )
+  } else {
+    answer <- ifelse(cells$ordinal, .person_fit_plot_numbers(cells)$answer, answer)
+    label  <- mapply(function(item, k) if (is.na(k)) NA_character_ else categories[[item]][k],
+                     cells$item, cells$category)
+    difference <- cells$answer - cells$expected
+    in_sds     <- paste0(" (", .fnum(difference / cells$sd), "\u00a0<i>SD</i>s)")
+    lines <- list(
+      .person_fit_tooltip_answer(answer, .person_fit_tooltip_label(answer, label),
+                                 number(cells$expected), number(cells$sd)),
+      ifelse(is.na(difference), NA, paste0(.tooltip_line(Difference = number(difference)), in_sds))
+    )
+  }
+  .plot_tooltip(paste0("Person ", cells$.rid, ", ", cells$item), list(cells$item), labels,
+                if (!anyNA(cells$.group)) cells$.group, lines)
+}
+
+#' Line with the answer and the expected answer
+#' @param answer,expected,sd Formatted numbers; `answer` is `NA` if there is none, `sd` can be `NULL`.
+#' @param label Text after the answer, HTML.
+#' @return Character vector of HTML.
+#' @keywords internal
+#' @noRd
+.person_fit_tooltip_answer <- function(answer, label = "", expected, sd = NULL) {
+  paste0(ifelse(is.na(answer), "No answer", paste0(.tooltip_line(Observed = answer), label)), ", ",
+         .tooltip_line(expected = expected, SD = sd))
+}
+
+#' Label of a category in parentheses, if it says something else than what is shown
+#' @param shown What the plot shows for the categories.
+#' @param label Their labels, or `NA`.
+#' @return Character vector of HTML, `""` for no label.
+#' @keywords internal
+#' @noRd
+.person_fit_tooltip_label <- function(shown, label) {
+  ifelse(is.na(label) | label == shown, "", .escape_html(paste0(" (", label, ")")))
+}
+
+#' Format probabilities as percentages with one decimal
+#' @keywords internal
+#' @noRd
+.tooltip_percent <- function(p) {
+  ifelse(p < 0.001, "< 0.1%", ifelse(p > 0.999, "> 99.9%", paste0(.fnum(100 * p, 1), "%")))
+}
+
+#' Line with the probabilities of a lower and a higher answer to continuous items
+#' @inheritParams .person_fit_tooltip
+#' @return Character vector of HTML, the smaller probability in bold; `NA` for ordinal items and without an
+#'   answer.
+#' @keywords internal
+#' @noRd
+.person_fit_tooltip_tails <- function(cells) {
+  out <- rep(NA_character_, nrow(cells))
+  i   <- which(!cells$ordinal & !is.na(cells$answer))
+  if (!length(i)) return(out)
+  tail <- function(lower) {
+    mapply(function(d, y) sum(d$w * stats::pnorm(y, d$m, d$s, lower.tail = lower)), cells$dist[i], cells$answer[i])
+  }
+  bold   <- function(x, which) ifelse(which, paste0("<b>", x, "</b>"), x)
+  lower  <- tail(TRUE)
+  higher <- tail(FALSE)
+  out[i] <- paste0(bold(.tooltip_line("P(lower)" = .tooltip_percent(lower)), lower < higher), ", ",
+                   bold(.tooltip_line("P(higher)" = .tooltip_percent(higher)), lower >= higher))
+  out
+}
+
+#' Lines with the probabilities of the categories and the range of the expected answers
+#' @inheritParams .person_fit_tooltip
+#' @return Character vector of HTML, the observed category in bold; `NA` for continuous items.
+#' @keywords internal
+#' @noRd
+.person_fit_tooltip_categories <- function(cells, level, range, levels, categories) {
+  axis <- .person_fit_plot_categories(cells[cells$ordinal, ], levels)
+  name <- paste0(if (range == "central") "Central ", format(100 * level), "% range: ")
+  vapply(seq_len(nrow(cells)), function(i) {
+    cell <- cells[i, ]
+    if (!cell$ordinal) return(NA_character_)
+    p     <- cell$dist[[1L]]$p
+    shown <- axis[seq_along(p)]
+    lines <- paste0(.escape_html(shown), .person_fit_tooltip_label(shown, categories[[cell$item]]), ":\u00a0",
+                    gsub(" ", "\u00a0", .escape_html(.tooltip_percent(p)), fixed = TRUE))
+    own <- cell$category
+    if (!is.na(own)) lines[own] <- paste0("<b>", lines[own], "</b>")
+    ends <- .escape_html(shown[unique(c(cell$from, cell$to))])
+    paste(c(if (is.na(own)) "No answer", lines, paste0(name, paste(ends, collapse = " to "))), collapse = "<br>")
+  }, "")
+}
+
+#' Explanation of the tooltips of `.person_fit_tooltip()`, for the text below the plot
+#' @param ordinal Logical vector: is the item ordinal?
+#' @param type Argument of [person_fit_plot()].
+#' @return Single string.
+#' @keywords internal
+#' @noRd
+.person_fit_glossary <- function(ordinal, type) {
+  text <- if (type == "overview") {
+    paste("expected, SD = mean and standard deviation of the answer under the model,",
+          "given the other answers of the person")
+  } else {
+    paste(c(
+      if (any(ordinal)) {
+        paste0("probabilities of the answers", if (!all(ordinal)) " to ordinal items", ", the observed one in bold")
+      },
+      if (!all(ordinal)) {
+        c("expected = mean of the answers under the model",
+          "P(lower), P(higher) = probability of a lower or higher answer, the smaller one in bold")
+      }
+    ), collapse = "; ")
+  }
+  paste0("Tooltips: ", gsub(" = ", "\u00a0= ", text, fixed = TRUE))
+}
+
+#' Tooltips of person_fit_plot() with `type = "scatter"`
+#' @param data Result of `.person_fit_scatter_data()`.
+#' @param model Attribute `lavdiag_person_fit_model` of the result of [person_fit()].
+#' @param p_adjust Method of the correction, see [person_fit()].
+#' @param labels Result of `.plot_item_labels()`.
+#' @return See `.plot_tooltip()`.
+#' @keywords internal
+#' @noRd
+.person_fit_scatter_tooltip <- function(data, model, p_adjust, labels) {
+  # Scores minus the mean of the group, in SDs of the factor in the group; Phi can also have second-order factors.
+  # A factor without loadings in the group of a person has no scores there: NA
+  factors <- .person_fit_scatter_factors(model)
+  sds <- do.call(rbind, Map(function(extreme, par) {
+    scores <- extreme$scores
+    scores <- scores / rep(sqrt(diag(par$Phi)[match(colnames(scores), colnames(par$Phi))]), each = nrow(scores))
+    scores[, match(factors, colnames(scores)), drop = FALSE]
+  }, model$extreme, model$par))
+  sds  <- sds[match(data$.rid, unlist(model$rid)), , drop = FALSE]
+  none <- is.na(sds)
+  # Not by .tooltip_line(): the name of a factor is no symbol, also if it is "p" or "z"
+  each <- lapply(seq_along(factors), function(k) {
+    ifelse(none[, k], NA, paste0(.escape_html(factors[k]), "\u00a0=\u00a0", .fnum(sds[, k], 2)))
+  })
+  each   <- .paste_rows(each, ", ")
+  scores <- structure(ifelse(is.na(each), NA, paste0("<i>SD</i>s from the mean: ", each)), symbols = "SD")
+  .plot_tooltip(
+    heading   = paste("Person", data$.rid),
+    variables = lapply(seq_along(factors), function(k) ifelse(none[, k], NA, factors[k])),
+    labels    = labels,
+    group     = if (!anyNA(data$.group)) data$.group,
+    lines     = list(
+      .tooltip_statistics("Answers: ", "d\u00b2", data$d2, data$df, data$p_value,
+                          if (p_adjust != "none") data$p_adjusted),
+      .tooltip_statistics("Factor scores: ", "d\u00b2", data$scores_d2, data$scores_df, data$scores_p),
+      scores
+    )
+  )
+}
+
+#' Explanation of the tooltips of `.person_fit_scatter_tooltip()`, for the text below the plot
+#' @param tooltip Result of `.person_fit_scatter_tooltip()`.
+#' @param p_adjust Method of the correction, see [person_fit()].
+#' @return Single string.
+#' @keywords internal
+#' @noRd
+.person_fit_scatter_glossary <- function(tooltip, p_adjust) {
+  .tooltip_glossary(tooltip, p_adjust, more = c(
+    "d\u00b2" = "squared distance of the answers from the model, and of the factor scores from the mean",
+    "df" = "mean of d\u00b2 if the model is correct",
+    "SD" = "standard deviation of the factor"
+  ))
+}
+
 # Drawing --------------------------------------------------------------------------------------
 
 #' Layer of points, with tooltips if the data have them
 #' @param data Data of the points. A column `tooltip` makes them interactive.
 #' @param mapping Aesthetics in addition to those of the plot.
 #' @param ... Fixed aesthetics.
+#' @param rows Which rows of `data` the layer shows, a logical vector. `NULL` for a layer with the data of the plot.
+#' @param hover CSS of a point under the cursor, in addition to that of `.plot_widget()`.
 #' @return A layer.
 #' @keywords internal
 #' @noRd
-.plot_points <- function(data, mapping = ggplot2::aes(), ...) {
-  if (!"tooltip" %in% names(data)) return(ggplot2::geom_point(mapping, ...))
+.plot_points <- function(data, mapping = ggplot2::aes(), ..., rows = NULL, hover = NULL) {
+  shown <- if (!is.null(rows)) data[rows, ]
+  if (!"tooltip" %in% names(data)) return(ggplot2::geom_point(mapping, shown, ...))
   # `data_id` is the number of the row: points with the same id would react together
   mapping[c("tooltip", "data_id")] <- ggplot2::aes(.data$tooltip, seq_along(.data$tooltip))
-  ggiraph::geom_point_interactive(mapping, hover_nearest = TRUE, ...)
+  # That of the row in `data`, because another layer can show the other rows
+  if (!is.null(rows)) mapping$data_id <- which(rows)
+  if (!is.null(hover)) mapping$hover_css <- hover
+  ggiraph::geom_point_interactive(mapping, shown, hover_nearest = TRUE, ...)
+}
+
+#' Tooltips for the rows or tiles of person_fit_plot()
+#'
+#' A layer of invisible rectangles, one per item. It is the last one, because anything above it would hide it
+#' from the mouse. The filling must not be fully transparent: the mouse ignores elements without a filling.
+#' @param p Finished plot. Its data have one row per person and item.
+#' @param tooltip Result of `.person_fit_tooltip()`, in the order of these rows.
+#' @param type,probability Arguments of [person_fit_plot()].
+#' @return `p` with the layer.
+#' @keywords internal
+#' @noRd
+.person_fit_hover <- function(p, tooltip, type, probability) {
+  data <- p$data
+  data$tooltip <- tooltip
+  data$id      <- seq_along(tooltip)
+  if (type == "overview") {
+    # The size of the visible tiles
+    return(p + ggiraph::geom_tile_interactive(
+      ggplot2::aes(tooltip = .data$tooltip, data_id = .data$id), data = data,
+      width = 0.96, height = 0.92, fill = "#FFFFFF01"
+    ))
+  }
+  # The part of a rectangle that is below the line of the item. Tiles and strips are centered on it. Bars reach
+  # up to 0.6 above it, their points are 0.21 below it. The points of the curves are on it and need room for
+  # their lower half; the tip of a curve that is higher than 0.8 therefore belongs to the item above
+  kind    <- as.character(data$kind)
+  ordinal <- kind == "Ordinal items"
+  below   <- ifelse(ordinal, if (probability == "height") 0.4 else 0.5, if (probability == "color") 0.5 else 0.2)
+  # Infinite limits do not change the scale
+  lowest  <- data$row == stats::ave(data$row, kind, FUN = min)
+  highest <- data$row == stats::ave(data$row, kind, FUN = max)
+  data$ymin <- ifelse(lowest, -Inf, data$row - below)
+  data$ymax <- ifelse(highest, Inf, data$row + 1 - below)
+  p + ggiraph::geom_rect_interactive(
+    ggplot2::aes(xmin = -Inf, xmax = Inf, ymin = .data$ymin, ymax = .data$ymax,
+                 tooltip = .data$tooltip, data_id = .data$id),
+    data = data, fill = "#FFFFFF01"
+  )
 }
 
 #' Turn a plot with interactive points into an HTML widget
@@ -455,14 +723,19 @@
 #' therefore limited by the height of the window, which keeps the aspect ratio. The browser applies
 #' the limit again when the window changes its size. ggiraph removes `width` and `height` of the
 #' element, but not `max-width`. The 55 pixels are the padding above and below (10 each) and the
-#' toolbar (33), rounded up. The minimum keeps the plot visible in a very low window.
+#' toolbar (33), rounded up. The minimum keeps the plot visible in a very low window, and a high plot
+#' legible.
 #' @param p A ggplot object.
 #' @param n_panels Number of panels.
+#' @param size Width and height in inches.
+#' @param hover CSS of the element under the cursor.
+#' @param min_ppi Lowest width in pixels per inch of the width of the plot, or `NULL` for 200 pixels.
 #' @return A `girafe` object.
 #' @keywords internal
 #' @noRd
-.plot_widget <- function(p, n_panels) {
-  size <- if (!isTRUE(getOption("knitr.in.progress"))) .plot_widget_size(n_panels)
+.plot_widget <- function(p, n_panels, size = .plot_widget_size(n_panels), hover = "stroke-width:3px;",
+                         min_ppi = NULL) {
+  if (isTRUE(getOption("knitr.in.progress"))) size <- NULL
   w <- withr::with_preserve_seed(ggiraph::girafe(
     ggobj      = p,
     width_svg  = size[1],
@@ -472,7 +745,7 @@
         "max-width:26em;padding:6px 8px;border-radius:3px;background:#222222;color:white;",
         "font-family:sans-serif;font-size:13px;line-height:1.35;"
       )),
-      ggiraph::opts_hover(css = "stroke-width:3px;", nearest_distance = 20),
+      ggiraph::opts_hover(css = hover, nearest_distance = 20),
       ggiraph::opts_selection(type = "none"),
       ggiraph::opts_zoom(max = 5),
       # In a row of its own below the plot. A floating toolbar covers points or labels of
@@ -483,10 +756,14 @@
       htmlwidgets::sizingPolicy(padding = 10, knitr.figure = TRUE, browser.fill = FALSE)
     )
   ))
+  min_width <- if (is.null(min_ppi)) 200 else {
+    # The size of a chunk is known to ggiraph only, which writes it into the SVG with 72 units per inch
+    round(min_ppi / 72 * as.numeric(sub(".*? viewBox='0 0 ([0-9.]+) .*", "\\1", w$x$html)))
+  }
   # x.ratio: width / height of the plot
   htmlwidgets::onRender(w, paste0(
     "function(el, x) {",
-    " el.style.maxWidth = 'max(200px, calc((100vh - 55px) * ' + x.ratio + '))'; }"
+    " el.style.maxWidth = 'max(", min_width, "px, calc((100vh - 55px) * ' + x.ratio + '))'; }"
   ))
 }
 
@@ -498,4 +775,32 @@
 .plot_widget_size <- function(n_panels) {
   dims <- ggplot2::wrap_dims(n_panels)   # rows, columns
   c(max(8, 2 + 4 * dims[2]), 1.5 + 3.5 * dims[1])
+}
+
+#' Width and height of the widget of person_fit_plot() in inches
+#'
+#' Rows and tiles have a fixed size, so that they stay legible with many items or persons.
+#' @param cells Result of `.person_fit_plot_cells()`.
+#' @param labels Labels of the persons in the overview.
+#' @param type,probability Arguments of [person_fit_plot()].
+#' @return Numeric vector with the width and the height.
+#' @keywords internal
+#' @noRd
+.person_fit_widget_size <- function(cells, labels, type, probability) {
+  n_persons <- length(unique(cells$.rid))
+  items     <- unique(cells$item)
+  if (type == "overview") {
+    # Labels of the persons and of the items, which can be turned; legend, caption
+    return(c(max(8, 0.55 * length(items) + 0.08 * max(nchar(labels)) + 1.8),
+             max(4, 0.3 * n_persons + 0.08 * max(nchar(items)) + 1.6)))
+  }
+  ordinal <- cells$ordinal[match(items, cells$item)]
+  both    <- length(unique(ordinal)) == 2L
+  n_col   <- .person_fit_plot_columns(n_persons, both)
+  n_row   <- ceiling(n_persons * (1 + both) / n_col)
+  # All panels are as high as the one that needs most; at least 1.2 inches
+  panel   <- max(1.2, sum(ordinal) * if (probability == "height") 0.32 else 0.24,
+                 sum(!ordinal) * if (probability == "color") 0.24 else 0.32)
+  # Two columns have 9.5 inches. More of them get less room each, or the text is too small in a usual window
+  c(max(8, 5.5 + 2 * n_col), n_row * (panel + 0.8) + 1.4)
 }

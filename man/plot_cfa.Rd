@@ -23,8 +23,14 @@ plot_cfa(
   ci = FALSE,
   level = 0.95,
   value_size = 14,
+  value_style = "plain",
+  value_background = 1,
+  value_angle = 0,
+  value_place = c(residual = "node", intercept = "line"),
+  part_labels = c(residual = "e", intercept = "1"),
   node_labels = NULL,
-  node_style = NULL
+  node_style = NULL,
+  grid = c(step = 25, major = 4)
 )
 }
 \arguments{
@@ -91,17 +97,41 @@ operators as in \code{stars}, e.g. \code{"=~"} for the loadings only.}
 
 \item{value_size}{Font size of the values on lines, loops and arrows of intercepts, a positive number.
 Default \code{14}; the names of observed variables have the size 30. It grows and shrinks with the
-diagram. The numbers in the circles of residual variances do not change.}
+diagram. Numbers inside nodes (\code{value_place}) do not change.}
+
+\item{value_style}{Font style of these values: \code{"plain"} (default), \code{"bold"}, \code{"italic"} or \code{"bold.italic"}.}
+
+\item{value_background}{Opacity of the white background of these values, from 0 (none) to 1 (opaque, default).}
+
+\item{value_angle}{Angle of these values: a number of degrees from -180 to 180, counterclockwise (default \code{0},
+horizontal), or \code{"along"} for values that are parallel to their lines. The text is never upside down, so its
+direction does not show the direction of the arrow. See \emph{Look of the values}.}
+
+\item{value_place}{Where the values of residual variances (\code{variances = "nodes"}) and of intercepts are: \code{"node"}, inside
+their nodes, or \code{"line"}, on their arrows. One value for both, or a vector with the names \code{residual} and/or
+\code{intercept}; what is not named keeps its default. Default \code{c(residual = "node", intercept = "line")}. See
+\emph{Variances, covariances and intercepts}.}
+
+\item{part_labels}{What is in these nodes if the value is on the arrow: a vector or list with the names \code{residual}
+and/or \code{intercept}, each one text for all nodes, or a function that turns the names of their variables into texts,
+e.g. \code{list(residual = function(x) paste0("e~", seq_along(x), "~"), intercept = "")}. What is not named keeps its
+default, \code{c(residual = "e", intercept = "1")}; \code{""} is an empty node. The marks are those of \code{node_labels}.
+Labels for nodes that contain their value are ignored with a warning.}
 
 \item{node_labels}{Own labels of the variables: \code{NULL} (default, abbreviated names), a named character vector
 or list, e.g. \code{c(visual = "Visual ability", x1 = "Cubes")}, or a function that turns the names into labels,
-e.g. \code{toupper}. Variables that are not named keep the default; unknown names are ignored with a warning. See
+e.g. \code{toupper}. They can contain \verb{*italic*}, \verb{**bold**}, \verb{~subscript~} and \verb{^superscript^}. Variables that are not named keep the default; unknown names are ignored with a warning. See
 \emph{Look of the variables}.}
 
 \item{node_style}{Shape, size, font and colors of the variables, residuals and intercepts: \code{NULL} (default) or
 a list with any of the elements \code{latent}, \code{observed}, \code{residual} and \code{intercept}, each a list with any of
-\code{shape}, \code{width}, \code{height}, \code{font_size}, \code{font_color}, \code{border_width}, \code{fill} and \code{border}. See \emph{Look of the
-variables}.}
+\code{shape}, \code{width}, \code{height}, \code{font_size}, \code{font_color}, \code{font_style}, \code{border_width}, \code{fill} and \code{border}. See
+\emph{Look of the variables}.}
+
+\item{grid}{Units of the grid that the button \emph{Show grid} shows: a vector with \code{step}, the distance of its lines in
+units of the diagram, and/or \code{major}, how many of these small units make a large one (every \code{major}-th line is
+darker). Whole numbers of at least 1; what is not named keeps its default, \code{c(step = 25, major = 4)}. Without
+effect with \code{export = FALSE}.}
 }
 \value{
 A list of \pkg{visNetwork} \code{htmlwidget}s:
@@ -130,7 +160,7 @@ from the indicators of a composite (formative factor, \code{<~}) to the composit
 and from predictors to outcomes; covariances have two arrowheads. Edge thickness and opacity show the size of the
 displayed estimate, see \emph{Size of the estimates}. Tooltips on edges display parameter estimates,
 confidence intervals, and significance tests. Tooltips on nodes summarize
-residual variances, intercepts, thresholds (if categorical), and optionally
+variances (residual variances of endogenous variables), intercepts, thresholds (if categorical), and optionally
 \eqn{R^2} values. Confidence intervals, standard errors and tests are left out where
 lavaan gives none, for example with \code{se = "none"} or in a model that is not identified.
 
@@ -196,8 +226,34 @@ too, which helps with short lines that are mostly covered by their value. Where 
 together, or on very short lines, only the ends of the selected line can be dragged. A double click restores a line.
 On a touch screen, tap a line to select it before you drag it.
 
-As with moved variables, these changes are only in the displayed diagram, and a new call of
+The color, width and value of a line can be changed too, see \emph{Changing the look of single elements}.
+
+As with moved variables, all changes with the mouse are only in the displayed diagram, and a new call of
 \code{plot_cfa()} starts again, unless you save them.
+}
+
+\section{Changing the look of single elements}{
+
+A click on a variable, a residual, an intercept or a line opens the panel \emph{Override global settings}, whose fields
+change this element at once. An empty field stands for the setting of all elements of the kind, which it shows in
+gray; \emph{Reset} empties all of them.
+\itemize{
+\item Variables: label, shape, width, height, font, border and fill, as in \emph{Look of the variables}. Residuals and
+intercepts have the same fields, as far as \code{node_style} allows them, and a label if their value is on the
+line (\code{value_place}). Select several nodes with Shift to change them together, except for the label. The panel
+opens when you release the key.
+\item Lines, loops and the arrows of residuals and intercepts: color, width, opacity (0 to 1), and the value, if the
+line has one: size and style of the font, background and angle as in \emph{Look of the values}, and whether it is
+shown. The button \emph{along} turns it along its line. The number itself is the estimate and cannot be changed, neither on a line nor in a node.
+}
+
+If the size of a variable changes, the font adapts, unless you set its size, and its residual, intercept and loop
+follow the border. Other variables stay where they are. A double click on a line restores its look too. The changes
+hold for all groups of \code{groups = "tabs"}.
+
+A click on an empty place, \emph{Close} or Escape closes the panel. In the fields for numbers, the arrow keys change the
+value. With \code{export = FALSE}, there is no panel, because its changes could not be saved, and a click on a node
+only highlights it. Changes in a list given as \code{layout} are shown in any case.
 }
 
 \section{Buttons, and saving an edited diagram}{
@@ -208,7 +264,9 @@ follows changes of the window size until you move or zoom it.
 
 The other three buttons are left out with \code{export = FALSE}.
 
-\emph{Show grid} turns a grid behind the diagram on and off. Its lines are 25 units apart, every fourth one darker.
+\emph{Show grid} turns a grid behind the diagram on and off. By default, its lines are 25 units apart, every
+fourth one darker; the argument \code{grid} changes both. Lines that would be too close to each other at a low zoom are
+not drawn, but things still snap to them.
 While it is shown, what you move snaps to it, and everything else stays:
 \itemize{
 \item Variables snap to the lines of the grid. Selected nodes keep their distances when they are moved together.
@@ -230,12 +288,16 @@ diagram in a web browser.
 
 \emph{R code} shows the current layout as R code. Copy it to your
 script and draw the diagram with \code{layout = my_layout}. Keep the other arguments of the call, also
-\code{node_labels} and \code{node_style}, which are not part of the code. The code is a list with these elements, all of them optional:
+\code{node_labels}, \code{node_style}, \code{value_place} and \code{part_labels}, which are not part of the code. The code is a list with these elements, all of them optional:
 \itemize{
 \item \code{type}: the layout to start from, \code{"tree"}, \code{"circle"}, \code{"auto"}, or \code{"table"} if \code{nodes}
 contains all variables. Without it, the default layout is used.
 \item \code{nodes}: a data frame with \code{id}, \code{x} and \code{y}. Besides the variables, \code{id} can be a residual, e.g.
-\code{"x1 ~~ x1"}, or an intercept, e.g. \code{"x1 ~1"}. Without a row, these follow their variable.
+\code{"x1 ~~ x1"}, or an intercept, e.g. \code{"x1 ~1"}. Without a row, or with \code{NA} as \code{x} and \code{y}, a variable stays at its
+default place, and a residual or an intercept follows its variable. Further columns change the look of single
+nodes: \code{label} (with Markdown as in \code{node_labels}), and \code{shape}, \code{width}, \code{height}, \code{font_size}, \code{font_color},
+\code{font_style}, \code{border_width}, \code{fill} and \code{border} with the meaning that they have in \code{node_style}. If you give any of them, \code{x} and \code{y} can be left out. \code{NA} stands
+for the global setting.
 \item \code{edges}: a data frame with \code{edge}, the parameter in the syntax of lavaan (\code{"f =~ x1"},
 \code{"y ~ x"}, \code{"x1 ~~ x2"}), and any of these columns, where \code{NA} stands for the default:
 \itemize{
@@ -247,7 +309,8 @@ and a half times as high.
 -0.5 and 0.5, the curve is pulled to the place above the start or the end, further out beyond it.
 The default 0 is a symmetric curve. Without effect on straight lines.
 \item \code{label}, the position of the value on the visible part of the line, from 0 (start) to 1
-(end). The default 0.5 is its middle.
+(end). The default 0.5 is its middle. The arrow of a residual or an intercept (\code{"x1 ~~ x1"}, \code{"x1 ~1"}) starts
+at its node. Without effect on loops.
 \item \code{angle} of the loop of a variance (\code{"x1 ~~ x1"}) in degrees: 0 is right of the variable, 90
 above it.
 \item \code{from_angle} and \code{to_angle}: the places where the line starts and ends on the borders of its variables, in
@@ -257,19 +320,30 @@ the upper right corner of a box, whatever its width and height are. A line start
 the variable that is named first in a covariance. If a covariance ends at a residual, the angle is that at
 the circle of the residual. For variances and intercepts, both columns are ignored with a warning. The
 curvature is measured between these places.
+\item \code{color}, \code{width} and \code{opacity} (0 to 1) of the line.
+\item \code{font_size}, \code{font_style}, \code{background} (0 to 1) and \code{value_angle} of the value, with the meaning of the
+arguments \code{value_size}, \code{value_style}, \code{value_background} and \code{value_angle}. The column \code{value_angle} can
+contain numbers and \code{"along"}; \code{angle} is that of a loop. \code{value = FALSE} hides the value.
 }
 }
 
 The list can be written or changed by hand, and used for a similar model: names that the model
-does not have are ignored with a warning.
+does not have are ignored with a warning. The same holds for columns that a residual or an intercept cannot have, such as
+the label of a residual whose value is in the node.
 }
 
 \section{Look of the variables}{
 
 \code{node_labels} replaces the abbreviated names in the diagram. These labels are never abbreviated, and
-\code{"\\n"} starts a new line. They are plain text, not HTML. The tooltips, the text below the diagram, the R code
+\code{"\\n"} starts a new line. The tooltips, the text below the diagram, the R code
 of the layout and all warnings keep the names of the model. A function gets the names of all variables, latent
 and observed, and returns their labels, e.g. \code{toupper}.
+
+These labels, those of \code{part_labels}, and those that you type in the panel or give in a list for \code{layout}, can contain a few marks of
+Markdown: \verb{*italic*}, \verb{**bold**}, \verb{***both***}, \verb{~subscript~} and \verb{^superscript^}, also one inside another, as in
+\code{"**F~1~**"}. Subscripts and superscripts contain no spaces. A mark without a partner is shown as it is, e.g. in
+\code{"a * b"}. A backslash before \code{*}, \code{~} or \code{^} shows this character; in R code, type it twice, e.g. \code{"p\\\\*"}. Other
+Markdown and HTML are plain text. The abbreviated names have no marks.
 
 \code{node_style} is a list with the elements \code{latent}, \code{observed}, \code{residual} (with \code{variances = "nodes"})
 and \code{intercept} (with \code{intercepts = TRUE}). Each of them is a list with any of these elements; all others keep
@@ -278,23 +352,29 @@ the usual look:
 \item \code{shape}: \code{"circle"}, \code{"ellipse"} or \code{"box"}. Latent variables and residuals are circles, observed variables
 are boxes. Intercepts are always triangles.
 \item \code{width}, \code{height}: the drawn size without the border, in the units of the diagram. The lines of the grid
-are 25 units apart. A circle has one size, given by either of them. Triangles have only a \code{width}.
-\item \code{font_size}, \code{font_color}: not for intercepts, which have no text.
+are 25 units apart by default. A circle has one size, given by either of them. Triangles have only a \code{width}.
+\item \code{font_size}, \code{font_color}, \code{font_style}: without effect in empty nodes (\code{part_labels}). The style is \code{"plain"}, \code{"bold"},
+\code{"italic"} or \code{"bold.italic"}. Marks in a label add to it: \verb{*x*} stays italic in an italic label.
 \item \code{border_width}: by default 1.5. Like all borders, it has the same width on the screen at every zoom. 0 draws no
 border.
 \item \code{fill}, \code{border}: colors, by default white and black. All colors can be colors of R or hexadecimal codes;
 transparency is ignored.
 }
 
+What was changed for a single element, by hand or in a list given as \code{layout}, comes before \code{node_labels},
+\code{node_style}, \code{colors}, \code{scale_lines} and the arguments for the values, and these before the usual look. The tree and the circle make
+room for large nodes only if \code{node_style} or \code{node_labels} makes them large.
+
 Default sizes (width x height):\tabular{lllll}{
     \tab circle \tab ellipse \tab box \tab largest font \cr
    \code{latent} \tab 88 \tab 120 x 70 \tab 100 x 60 \tab 40 \cr
    \code{observed} \tab 70 \tab 120 x 60 \tab grows with the text \tab 30 \cr
-   \code{residual} \tab grows with the text \tab 60 x 36 \tab grows with the text \tab 16 \cr
+   \code{residual} with its value \tab grows with the text \tab 60 x 36 \tab grows with the text \tab 16 \cr
+   \code{residual} with a label \tab 42 \tab 60 x 36 \tab 42 x 26 \tab 20 \cr
 }
 
 
-Triangles are 37 units wide. If only one of \code{width} and \code{height} is given, the other one keeps its default. A
+Triangles are 37 units wide with a largest font of 16, or 63 units with a font of 13 if they contain the value. If only one of \code{width} and \code{height} is given, the other one keeps its default. A
 box of an observed variable with a given width has at least the usual height of 40.
 
 In nodes with a fixed size, the font is as large as the text allows, up to the largest font in the table. With
@@ -330,15 +410,34 @@ Both can be limited to some kinds of parameters, e.g. \verb{stars = c("=~", "~")
 another kind then has no stars, however small its p-value is. The text below the
 diagram then names the kinds that have them. The tooltips do not depend on this choice.
 
-Fixed parameters have neither stars nor an interval. The circles of residual variances
-(\code{variances = "nodes"}) have no room for them; their tooltips show the interval and the p-value.
+Fixed parameters have neither stars nor an interval. Values inside nodes have no room for them: by default those of
+residual variances (\code{variances = "nodes"}), and those of intercepts with \code{value_place = "node"}. The tooltips show
+the interval and the p-value. With \code{value_place = c(residual = "line")}, the values of residual variances are on their
+arrows and have both.
 Intervals need space, so \code{layout = "tree"} suits them better than \code{"auto"}, and arrows of intercepts can
 be longer than without them. Values that still overlap can be moved with the mouse.
 
 If the values are too small to read, for example in a small window, use a larger \code{value_size}. The
 variables keep their distances, so there is not always room for large values. With intervals, this happens between
 neighboring loadings of the tree as soon as the values are larger than the default; \code{direction = "right"}
-has room for them. The numbers in the circles of residual variances keep their size.
+has room for them. Numbers inside nodes keep their size.
+}
+
+\section{Look of the values}{
+
+These arguments apply to all values on lines, loops and arrows of intercepts, and of residuals if \code{value_place} puts
+their values there. Single ones can be changed in the panel \emph{Override global settings}.
+\itemize{
+\item \code{value_size} and \code{value_style}: size and style of the font.
+\item \code{value_background}: the opacity of the white background, which hides the line behind the number. With 0, there is
+none, and the line runs through the number.
+\item \code{value_angle}: 0 is horizontal, and positive numbers turn the values counterclockwise. \code{"along"} makes each value
+parallel to its line at the place where it is, also when the line or the value is moved. It is never upside
+down, so its direction does not show the direction of the arrow. Beside a vertical line, it reads from bottom to
+top. Loops stay horizontal with \code{"along"}.
+}
+
+Values that would overlap move apart whatever their angle and background are.
 }
 
 \section{Curvature}{
@@ -360,7 +459,8 @@ between its ends.
 
 \section{Variances, covariances and intercepts}{
 
-The tooltips of the variables always show their (residual) variances and intercepts. Three
+The tooltips of the variables always show their variances (\emph{Var}), or residual variances (\emph{Resid. Var}) if they are
+endogenous, and their intercepts. Three
 arguments control what is drawn:
 \itemize{
 \item \code{variances = "loops"} draws each variance as a double-headed arrow from the variable to
@@ -371,11 +471,20 @@ Residual covariances then connect the circles; an end without a circle stays at 
 variable.
 \item \code{covariances = FALSE} leaves out the covariances between different variables. The positions
 and widths of everything else stay the same.
-\item \code{intercepts = TRUE} draws intercepts and means as triangles; the value is on the arrow.
+\item \code{intercepts = TRUE} draws intercepts and means as triangles that contain "1"; the value is on the arrow by
+default.
 Intercepts that the model fixes to 0, such as the means of factors in most models and the
 intercepts of ordinal items, are not drawn. The thresholds of ordinal items are only in the
 tooltips. The model needs a mean structure.
 }
+
+\code{value_place} says where the values of these nodes are: \code{"node"}, inside the circle or triangle, or \code{"line"}, on the
+arrow. On the arrow, a value is like those of all other lines, with stars, interval, the look from the arguments for
+values, and a place that can be moved. The nodes then contain the text from \code{part_labels}: by default the traditional
+"e" and "1", or nothing with \code{""}. It can be one text for all nodes, or a function that gets the names of the variables
+whose residuals (or intercepts) are drawn, observed ones first, each in the order of the model, and returns one text
+for each. The function gets the names of all groups together, so the labels are the same in all of them.
+Both arguments have no effect without the nodes.
 
 All values follow \code{standardized}. The arrows of variances and intercepts have a constant
 width and are always black.
@@ -424,8 +533,8 @@ plot_cfa(fit, standardized = "std.all", stars = TRUE, ci = TRUE, level = 0.9, va
          direction = "right", scale_lines = c("~~" = "none"))
 
 # Move variables and lines with the mouse, then save the diagram with the button "SVG", or its
-# layout with the button "R code"
-plot_cfa(fit)
+# layout with the button "R code". The button "Show grid" shows a finer grid here
+plot_cfa(fit, grid = c(step = 10, major = 5))
 
 # The saved code, here shortened to what was changed
 my_layout <- list(
@@ -435,13 +544,26 @@ my_layout <- list(
 )
 plot_cfa(fit, layout = my_layout)
 
+# Another look for one factor and one line, as saved after changes in the panel
+my_layout <- list(
+  nodes = data.frame(id = "visual", label = "Visual\nability", shape = "ellipse", width = 150,
+                     fill = "lightsteelblue"),
+  edges = data.frame(edge = "visual =~ x2", color = "firebrick", width = 6, opacity = 1,
+                     font_style = "bold", value_angle = "along")
+)
+plot_cfa(fit, layout = my_layout)
+
 # Own labels; "\n" starts a new line
 plot_cfa(fit, node_labels = c(visual = "Visual\nability", x1 = "Cubes", x2 = "Paper\nfolding"))
+
+# Bold and italic text, subscripts and superscripts; bold values along their lines
+plot_cfa(fit, node_labels = c(visual = "**F~1~**", textual = "*Verbal*\nability", x1 = "x~1~^2^"),
+         value_style = "bold", value_angle = "along", value_background = 0.6)
 
 # Names in capital letters, factors as colored ellipses, smaller boxes with a wide border
 plot_cfa(fit, node_labels = toupper, node_style = list(
   latent   = list(shape = "ellipse", width = 140, height = 70, fill = "lightsteelblue"),
-  observed = list(font_size = 20, border_width = 3)
+  observed = list(font_size = 20, font_style = "italic", border_width = 3)
 ))
 
 # Complete path diagram with residual variances and intercepts
@@ -451,6 +573,14 @@ fit <- lavaan::cfa(
   meanstructure = TRUE
 )
 plot_cfa(fit, variances = "nodes", intercepts = TRUE)
+
+# The traditional form: "e" and "1" in the nodes, all values on the arrows, also with stars
+plot_cfa(fit, variances = "nodes", intercepts = TRUE, value_place = "line", stars = TRUE)
+
+# Residuals with numbers as subscripts, and the values of the intercepts in the triangles
+plot_cfa(fit, variances = "nodes", intercepts = TRUE,
+         value_place = c(residual = "line", intercept = "node"),
+         part_labels = list(residual = function(x) paste0("*e*~", seq_along(x), "~")))
 
 # Two groups in one diagram, with a tab for each group
 fit <- lavaan::cfa(

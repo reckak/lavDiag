@@ -49,9 +49,11 @@
 #' Everything that the distances of a group need and that does not depend on the answers
 #'
 #' @param par Parameters of the group (`.pv_group_params()`).
-#' @return List with `L`, `Theta`, `center` (mu), `df` (all items answered) and `ordinal` (is any
-#'   item ordinal?). With ordinal items also `k` (number of factors in `L`), `B`, `A`, `W`,
-#'   `P_inv`, `nodes` (`.person_fit_nodes()`) and `items` (`.person_fit_item()`, one per item).
+#' @return List with `L`, `Theta`, `center` (mu), `df` (all items answered), `ordinal` (is any
+#'   item ordinal?), and `Phi` and `S` for `.person_fit_extreme()`: the covariance matrix of the factors in
+#'   `L`, and that of the items with the larger variances of the ordinal ones (person_fit_extreme.R). With
+#'   ordinal items also `k` (number of factors in `L`), `B`, `A`, `W`, `P_inv`, `nodes`
+#'   (`.person_fit_nodes()`) and `items` (`.person_fit_item()`, one per item).
 #' @noRd
 #' @keywords internal
 .person_fit_model <- function(par) {
@@ -59,8 +61,11 @@
   L      <- par$L[, used, drop = FALSE]
   center <- par$nu + drop(par$L %*% par$alpha)
   B      <- .person_fit_root(L, par$Theta)
+  Phi    <- par$Phi[used, used, drop = FALSE]
+  S      <- unname(L %*% tcrossprod(Phi, L) + par$Theta)
+  for (j in which(par$ord)) S[j, j] <- S[j, j] / .person_fit_kept((par$tau[[j]] - center[j]) / sqrt(S[j, j]))
   mod    <- list(L = L, Theta = par$Theta, center = unname(center), df = ncol(B),
-                 ordinal = any(par$ord))
+                 ordinal = any(par$ord), Phi = Phi, S = S)
   if (!mod$ordinal) return(mod)
 
   err <- .person_fit_split_errors(par$Theta)

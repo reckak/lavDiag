@@ -74,11 +74,12 @@
 #' @param nodes Nodes with `attached_to`, if there are residuals or intercepts.
 #' @param constraints List from `.mi_constraints()`.
 #' @param group_labels Labels of the groups; the edges have their numbers.
+#' @param numbers Shapes of the nodes with values, empty if there are none.
 #' @return List with `edges` and `data`, the part of the data for `.js_mi()` that depends on
 #'   what is drawn: `tests` (are there any?) and `caption` (HTML).
 #' @keywords internal
 #' @noRd
-.mi_add_constraints <- function(edges, nodes, constraints, group_labels) {
+.mi_add_constraints <- function(edges, nodes, constraints, group_labels, numbers) {
   lines <- constraints$lines
   key   <- function(...) paste(..., sep = "\r")
   # The parameter of an edge, also if it ends at a residual or begins at an intercept
@@ -119,10 +120,7 @@
   edges$ct_significant <- significant[row]
   list(edges = edges, data = list(
     tests   = any(drawn) && !all(is.na(significant)),
-    caption = .mi_constraints_caption(
-      constraints, drawn,
-      residuals = setdiff(nodes$shape[!is.na(attached)], "triangle")
-    )
+    caption = .mi_constraints_caption(constraints, drawn, numbers = numbers)
   ))
 }
 
@@ -147,11 +145,11 @@
 
 #' Text below the diagram for the view of the equality constraints
 #' @inheritParams .mi_constraints_not_drawn
-#' @param residuals Shape of the nodes with residual variances, empty if there are none.
+#' @param numbers Shapes of the nodes with values, empty if there are none.
 #' @return HTML, see `.mi_caption_html()`.
 #' @keywords internal
 #' @noRd
-.mi_constraints_caption <- function(constraints, drawn, residuals) {
+.mi_constraints_caption <- function(constraints, drawn, numbers) {
   test   <- constraints$test
   tested <- !all(is.na(test$significant))
   # Without a line, the text is about all tests
@@ -163,13 +161,10 @@
       "Equal parameters: value expected if their set were free, ", .mi_sign_html("Positive", "higher"),
       " or ", .mi_sign_html("Negative", "lower"), " than the common estimate", only,
       if (tested) paste0(". Width: ", .ct_statistic(test, refit = FALSE),
-                         if (test$converted) ", converted to 1 df (same p-value)"),
+                         if (test$converted) ", converted to 1 df (same <i>p</i>-value)"),
       if (tested) ". Value: expected minus common, in the units of the variables",
       ". Gray dashed lines: all other parameters",
-      if (length(residuals) > 0L) {
-        paste0(". Numbers in ", c(circle = "circles", ellipse = "ellipses", box = "boxes")[[residuals[1]]],
-               ": estimates of the model")
-      }
+      if (length(numbers) > 0L) paste0(". Numbers in ", .shape_names(numbers), ": estimates of the model")
     )
   } else {
     paste0("No line of this diagram belongs to a tested set of equal parameters", only)

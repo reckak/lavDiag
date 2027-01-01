@@ -18,10 +18,11 @@
 #' not in the shown group are hidden, so they keep a position and move with their variable.
 #' @param nodes,edges Lists with one data frame per group.
 #' @param titles,labels Title of the diagram and label of the tab for each group.
-#' @param edits Edits of the edges from `.edits_data()`, or `NULL`.
+#' @param edits,values,grid See `.vis_network()`.
 #' @noRd
 #' @keywords internal
-.vis_tabs <- function(nodes, edges, titles, labels, edits = NULL) {
+.vis_tabs <- function(nodes, edges, titles, labels, edits = NULL, values = .check_value_look("plain", 1, 0),
+                      grid = c(step = 25, major = 4)) {
   all_nodes <- dplyr::bind_rows(nodes)
   all_nodes <- all_nodes[!duplicated(all_nodes$id), ]
   all_nodes$hidden <- !all_nodes$id %in% nodes[[1]]$id
@@ -32,7 +33,7 @@
     list(label = labels[g], title = titles[g],
          nodes = columns(nodes[[g]]), edges = columns(edges[[g]]))
   })
-  .vis_network(all_nodes, edges[[1]], titles[1], fit_arcs = TRUE, edits = edits) |>
+  .vis_network(all_nodes, edges[[1]], titles[1], fit_arcs = TRUE, edits = edits, values = values, grid = grid) |>
     htmlwidgets::onRender(.js_tabs(), data = data)
 }
 
@@ -79,9 +80,7 @@
     function show(index) {
       if (index === active) return;
       active = index;
-      // Ends the highlighting of a clicked node, which visNetwork keeps in the data
-      graph.myclick({nodes: []});
-      net.unselectAll();
+      net.lavDiagCalm();
       net.body.emitter.emit('hidePopup');
       net.lavDiagDrag = null;
 
@@ -89,15 +88,11 @@
           group = groups[index], place = {};
       nodes.getIds().forEach(function(id) { place[id] = {x: at[id].x, y: at[id].y}; });
       edges.clear();
-      // With the state of the controls of .js_mi()
-      function shown(item, change) { return change ? change(item) : item; }
-      nodes.update(nodes.getIds().map(function(id) {
-        return Object.assign({}, shown(group.nodes[id] || {id: id}, net.lavDiagShownNode), place[id],
-                             {hidden: !group.nodes[id]});
+      // With what was changed by hand and the state of the controls of .js_mi()
+      net.lavDiagSetNodes(nodes.getIds().map(function(id) {
+        return Object.assign({}, net.lavDiagNode(group.nodes[id] || {id: id}), place[id], {hidden: !group.nodes[id]});
       }));
-      edges.add(group.edges.map(function(edge) {
-        return shown(net.lavDiagEdited(edge), net.lavDiagShown);
-      }));
+      edges.add(group.edges.map(net.lavDiagLine));
       Object.keys(place).forEach(function(id) {
         at[id].x = place[id].x;
         at[id].y = place[id].y;
