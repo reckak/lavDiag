@@ -92,14 +92,15 @@
 #' @param ids Names of all variables of the model.
 #' @param pe Table of `parameter_estimates()`.
 #' @param mi Table of `modification_indices()`, or `NULL` in `plot_cfa()`.
+#' @param place Result of `.check_value_place()`.
 #' @return List with `variables` (`id`, `x`, `y`), `attached` (`id`, `op` with `"~~"` or `"~1"`,
 #'   `x`, `y`), both only with nodes that have a place, `overrides` (`.match_overrides()`) and `edits` (`from`,
 #'   `op`, `to` as in the edges of the diagram, `curvature`, `skew`, `label`, `angle` in radians, `from_angle`
-#'   and `to_angle` in degrees, `color`, `width`, `opacity`, `font_size`, `value`, and `layer`: `"mi"` for a
+#'   and `to_angle` in degrees, the columns of `.override_columns$edges`, and `layer`: `"mi"` for a
 #'   line of a modification index, else `NA`).
 #' @noRd
 #' @keywords internal
-.match_layout <- function(layout, ids, pe, mi = NULL) {
+.match_layout <- function(layout, ids, pe, mi = NULL, place) {
   squash <- function(x) gsub("[[:space:]]+", "", x)
   known <- pe[pe$op %in% c("=~", "<~", "~", "~~", "~1"), c("lhs", "op", "rhs")]
   known <- as.data.frame(dplyr::distinct(known))
@@ -151,7 +152,7 @@
   variables <- variables[!is.na(variables$x), ]
   parts     <- parts[!is.na(parts$x), ]
   overrides <- .match_overrides(nodes, dplyr::coalesce(ids[variable], known$lhs[attached]),
-                                ifelse(is.na(variable), known$op[attached], ""))
+                                ifelse(is.na(variable), known$op[attached], ""), place)
 
   edges$lhs <- known$lhs[row]
   edges$op  <- known$op[row]
@@ -184,11 +185,13 @@
   variance  <- edits$op == "~~" & edits$from == edits$to
   residuals <- edits[variance, ]
   residuals$op    <- rep("residual", nrow(residuals))
-  residuals$label <- residuals$angle <- residuals$font_size <- rep(NA_real_, nrow(residuals))
-  residuals$value <- rep(NA, nrow(residuals))
+  residuals$angle <- rep(NA_real_, nrow(residuals))
   edits$curvature[variance] <- edits$skew[variance] <- edits$label[variance] <- NA
   edits$angle[!variance]    <- NA
   edits <- dplyr::bind_rows(edits, residuals)
+  # Without a value on the arrow
+  empty <- edits$op %in% c("residual", "~1")[place[c("residual", "intercept")] == "node"]
+  for (column in c("label", .value_columns)) edits[[column]][empty] <- NA
   edits <- edits[rowSums(!is.na(edits[setdiff(names(edits), c("from", "op", "to", "layer"))])) > 0L, ]
   list(variables = variables, attached = parts, overrides = overrides, edits = edits)
 }
@@ -231,6 +234,7 @@
   lapply(seq_len(nrow(edits)), function(i) {
     edit <- as.list(edits[i, ])
     if (!is.na(edit$angle)) edit$angle <- .loop_angle(edit$angle, edit$from %in% latent)
+    if (!edit$value_angle %in% c("along", NA)) edit$value_angle <- as.numeric(edit$value_angle)
     edit[!vapply(edit, is.na, logical(1))]
   })
 }
@@ -300,7 +304,8 @@
     }
 
     function code() {
-      var nodes = [], edges = [], edits = net.lavDiagEdits;
+      var nodes = [], edges = [], edits = net.lavDiagEdits,
+          looks = ['color', 'width', 'opacity', 'font_size', 'font_style', 'background', 'value_angle', 'value'];
       net.body.data.nodes.forEach(function(node) {
         var at = net.body.nodes[node.id], now = node.attached_to && offset(node), look = net.lavDiagLooks[node.id],
             isMoved = !now || data.placed.indexOf(attached(node)) >= 0 ||
@@ -320,10 +325,10 @@
               skew: edit.skew || undefined,
               angle: edit.angle === undefined ? undefined :
                 (Math.round(edit.angle * 180 / Math.PI) % 360 + 360) % 360,
-              from_angle: edit.from_angle, to_angle: edit.to_angle, color: edit.color, width: edit.width,
-              opacity: edit.opacity, font_size: edit.font_size, value: edit.value
+              from_angle: edit.from_angle, to_angle: edit.to_angle
             },
             same;
+        looks.forEach(function(name) { row[name] = edit[name]; });
         if (isIndex && data.both.indexOf(row.edge) >= 0) row.edge += ' [MI]';
         same = edges.find(function(other) { return other.edge === row.edge; });
         // The loop and the residual of a variable that is exogenous in one group only
@@ -332,7 +337,7 @@
             same.curvature = row.curvature;
             same.skew = row.skew;
           }
-          ['angle', 'color', 'width', 'opacity', 'font_size', 'value'].forEach(function(name) {
+          ['angle', 'label'].concat(looks).forEach(function(name) {
             if (same[name] === undefined) same[name] = row[name];
           });
         } else {
@@ -346,10 +351,10 @@
         if (node.y !== undefined) node.y = Math.round(node.y);
       });
       parts.push(table('nodes', columns(['id', 'x', 'y', 'label', 'shape', 'width', 'height', 'font_size', 'font_color',
-                                         'border_width', 'fill', 'border'], nodes)));
+                                         'font_style', 'border_width', 'fill', 'border'], nodes)));
       if (edges.length) {
-        parts.push(table('edges', columns(['edge', 'curvature', 'skew', 'label', 'angle', 'from_angle', 'to_angle',
-                                           'color', 'width', 'opacity', 'font_size', 'value'], edges)));
+        parts.push(table('edges', columns(['edge', 'curvature', 'skew', 'label', 'angle', 'from_angle', 'to_angle']
+          .concat(looks), edges)));
       }
       return '# Use it with: ' + (data.both ? 'plot_cfa_mi' : 'plot_cfa') +
         '(..., layout = my_layout)\\n' +
@@ -394,7 +399,7 @@
     [grid, save, open].forEach(function(item) { bar.appendChild(item); });
     el.appendChild(panel);
 
-    function toggle(show) {
+    function toggle(show, keepsFocus) {
       // The code would not follow further changes
       if (show) net.lavDiagStopEditing();
       panel.style.display = show ? 'flex' : 'none';
@@ -408,7 +413,7 @@
         text.focus();
         text.select();
         text.scrollTop = 0;
-      } else {
+      } else if (!keepsFocus) {
         open.focus();
       }
     }
@@ -431,7 +436,7 @@
       net.redraw();
     });
     // Covers the elements that are to be changed
-    net.lavDiagHideCode = function() { if (panel.style.display !== 'none') toggle(false); };
+    net.lavDiagHideCode = function() { if (panel.style.display !== 'none') toggle(false, true); };
     save.addEventListener('click', function() {
       var title = document.getElementById('title' + el.id).textContent,
           tab = el.querySelector('.lavdiag-tabs button[aria-selected=true]'),

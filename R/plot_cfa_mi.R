@@ -49,7 +49,8 @@
 #'   of freedom, and the p-values. If the set has different parameters or does not include all groups, the
 #'   tooltip lists what is held equal.
 #' * **Thin gray dashed lines** without a value are all other parameters: fixed ones, free ones, and
-#'   equal ones without a test. The numbers in the circles of residual variances stay those of the model.
+#'   equal ones without a test. Numbers inside nodes, such as residual variances in
+#'   their circles, stay those of the model; the text below the diagram says so.
 #'
 #' Intercepts and variances have a line only if they are drawn, with `intercepts = TRUE` and
 #' `variances = "loops"` or `"nodes"`. Thresholds and response scales have none. The text below the diagram
@@ -78,8 +79,8 @@
 #' * *Model*: *Faded* makes the lines of the model pale and dashed and removes their values, so that they cannot be
 #'   confused with the added lines. They then have one width and do not show the size of the estimates. *Hide* removes
 #'   the lines too.
-#'   With both, the nodes of residuals and intercepts get pale and lose their values. They stay, because added lines
-#'   can end there.
+#'   With both, the nodes of residuals and intercepts get pale and lose their values, but keep their labels
+#'   (`part_labels`). They stay, because added lines can end there.
 #' * *Added lines*: the modification indices (*MI*), the standardized EPC (*Std. EPC*), the tests of the equal
 #'   parameters (*Constraints*), or *None* for the diagram of [plot_cfa()]. The constraints are shown on the
 #'   lines of the model, so *Model* has no effect on them.
@@ -153,10 +154,11 @@
 #'   constraints the argument has no effect.
 #' @param ... Arguments of [plot_cfa()], with their names: `standardized`, `include_r2`, `layout`,
 #'   `direction`, `curvature`, `variances`, `covariances`, `intercepts`, `groups`, `colors`, `export`,
-#'   `scale_lines`, `stars`, `star_levels`, `ci`, `value_size`, `node_labels` and `node_style`. They have the
-#'   same defaults and the same meaning as there. `scale_lines`, `stars` and `ci` (also with operators, e.g. `ci = "=~"`) apply only
-#'   to the lines of the model, `value_size` to the values of all lines in every view. `curvature` also applies to the
-#'   covariances among the added lines. `covariances = FALSE` leaves out only those of the model; use
+#'   `scale_lines`, `stars`, `star_levels`, `ci`, `value_size`, `value_style`, `value_background`, `value_angle`,
+#'   `value_place`, `part_labels`, `node_labels`, `node_style` and `grid`. They have the same defaults and the same meaning as there. `scale_lines`,
+#'   `stars` and `ci` (also with operators, e.g. `ci = "=~"`) apply only to the lines of the model, `value_size`,
+#'   `value_style`, `value_background` and `value_angle` to the values of all lines in every view. `curvature` also
+#'   applies to the covariances among the added lines. `covariances = FALSE` leaves out only those of the model; use
 #'   `op` to choose the added lines.
 #'
 #' @return A list of \pkg{visNetwork} `htmlwidget`s, as from [plot_cfa()]: one per group, or a single

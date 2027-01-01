@@ -4,6 +4,9 @@
 #         "residual"  residual variance as a node
 #         "intercept" intercept as a triangular node
 #   id    the variable
+# `.label_parts()` adds
+#   on_line  is the value on the line (always for loops), or in the node?
+#   text     what is in the node
 
 #' Variances and intercepts to be drawn
 #'
@@ -22,15 +25,8 @@
   out$name <- character()
 
   if (variances != "none") {
-    v <- pe[pe$op == "~~" & pe$lhs == pe$rhs, ]
-    # Endogenous in its group: an indicator, or the outcome of a regression
-    endogenous <- c(
-      key(pe$group, pe$rhs)[pe$op == "=~"],
-      key(pe$group, pe$lhs)[pe$op == "~"]
-    )
-    is_residual <- key(v$group, v$lhs) %in% endogenous
-    v$part <- ifelse(is_residual & variances == "nodes", "residual", "loop")
-    v$name <- ifelse(is_residual, "Resid. Var", "Var")
+    v <- .named_variances(pe)
+    v$part <- ifelse(v$name == "Resid. Var" & variances == "nodes", "residual", "loop")
     out <- v
   }
   if (!is.null(zero)) {
@@ -43,6 +39,22 @@
   tibble::as_tibble(out) |>
     dplyr::select("group", id = "lhs", "part", "name",
                   "est", "ci.lower", "ci.upper", "se", "z", "pvalue")
+}
+
+#' Variances with their names
+#'
+#' A variable is endogenous in a group, so that its variance is a residual variance, if it is an indicator there or the
+#' outcome of a regression.
+#' @param pe Table of `parameter_estimates()` with the column `group`.
+#' @return The rows of the variances with the column `name`: `"Resid. Var"` or `"Var"`.
+#' @noRd
+#' @keywords internal
+.named_variances <- function(pe) {
+  key <- function(group, id) paste(group, id, sep = "\r")
+  endogenous <- c(key(pe$group, pe$rhs)[pe$op == "=~"], key(pe$group, pe$lhs)[pe$op == "~"])
+  out <- pe[pe$op == "~~" & pe$lhs == pe$rhs, ]
+  out$name <- ifelse(key(out$group, out$lhs) %in% endogenous, "Resid. Var", "Var")
+  out
 }
 
 #' Intercepts and means that the model fixes to 0
@@ -65,7 +77,11 @@
 #' of the variable (`side_x`, `side_y` of the layout), so that they stay clear of the edges, of
 #' the other variables and of each other; without obstacles they are symmetric.
 #'
-#' @param parts Tibble from `.diagram_parts()`.
+#' With values on the arrows of residuals, a variable can have two of them next to each other. Their rectangles, arrows and
+#' nodes must then keep clear of each other and of everything else (`depth()`), and the arrow of a residual can be
+#' longer than usual, so that its value is further out than that of the intercept.
+#'
+#' @param parts Tibble from `.label_parts()`.
 #' @param coords Layout from `.compute_layout()`.
 #' @param lines Points on the edges that are drawn (`.edge_points()`).
 #' @param fixed Result of an earlier call, whose places for the variances are kept: the
@@ -74,6 +90,7 @@
 #'   wide, so the value of an intercept is further out than that of a loop, not beside it.
 #' @param value_size Font size of the values. Values larger than 14 get more room.
 #' @param sizes List from `.part_sizes()`. Larger residuals and intercepts are further out.
+#' @param has_stars Can the values have stars?
 #' @param arc_ends Boxes at the middle of whose free side arcs end (trees to the right or left). Their loops are above or
 #'   below them, and the arrows of residuals and intercepts end beside the middle.
 #' @return Tibble with `id`, `part`, `x`, `y` and `angle` (radians, counterclockwise from the
@@ -81,7 +98,9 @@
 #' @noRd
 #' @keywords internal
 .place_parts <- function(parts, coords, lines, fixed = NULL, wide = FALSE, value_size = 14,
-                         sizes = .part_sizes(list(), character()), arc_ends = character()) {
+                         sizes = .part_sizes(list(), parts), arc_ends = character(), has_stars = FALSE) {
+  on_line <- vapply(c(residual = "residual", intercept = "intercept"),
+                    function(part) any(parts$on_line[parts$part == part]), NA)
   kinds <- lapply(split(parts$part, factor(parts$id, levels = coords$id)), unique)
   coords <- as.list(coords)
   labels <- as.list(lines[lines$t == 0.5, c("x", "y")])
@@ -99,6 +118,56 @@
   more   <- max(value_size / 14, 1) - 1
   higher <- more * if (wide) 28 else 14
   wider  <- more * if (wide) 86 else 45
+
+  # Half the size of the values, and how far the middle of a node is behind the end of its arrow
+  value_half <- .value_half(wide, has_stars, value_size)
+  value_x <- value_half[1]
+  value_y <- value_half[2]
+  behind  <- c(residual = 21, intercept = 16) + larger[c("residual", "intercept")]
+  values  <- list(x = numeric(), y = numeric())
+  points  <- lines
+  # How far rectangles around points overlap, in the direction in which it is less. One row per point of `a`
+  depth <- function(a, b, half_x, half_y) {
+    across <- function(u, v, half) rep(rep_len(half, length(v)), each = length(u)) - abs(outer(u, v, "-"))
+    pmax(pmin(across(a$x, b$x, half_x), across(a$y, b$y, half_y)), 0)
+  }
+  # Points on the arrow of a part, as shares of the way between the borders
+  arrow_points <- function(k, cand, share) {
+    list(x = coords$x[k] + cand$dir_x * (cand$border + share * cand$length),
+         y = coords$y[k] + cand$dir_y * (cand$border + share * cand$length))
+  }
+  # Cost of the candidates of a part next to everything that has its place already
+  crowded <- function(k, cand, next_to) {
+    one  <- function(half_x, half_y, b) rowSums(depth(cand$value, b, half_x, half_y))
+    most <- function(m) if (ncol(m) > 0L) apply(m, 1L, max) else 0
+    shares <- seq(0.1, 1, by = 0.15)
+    out <- if (length(values$x) == 0L) 0 else {
+      rowSums(depth(cand, values, value_x + cand$size + 3, value_y + cand$size + 3)) +
+        Reduce(pmax, lapply(shares, function(share) {
+          most(depth(arrow_points(k, cand, share), values, value_x + 3, value_y + 3))
+        }))
+    }
+    if (is.null(cand$value)) return(3 * out)
+    others <- list(x = coords$x[-k], y = coords$y[-k])
+    nodes  <- list(x = c(taken$x, next_to$x), y = c(taken$y, next_to$y))
+    radius_of <- c(taken$radius, rep(radius[["residual"]], length(next_to$x))) - 6
+    3 * (out + one(half_x[-k] + value_x + 4, half_y[-k] + value_y + 4, others) +
+           one(radius_of + value_x, radius_of + value_y, nodes) +
+           one(2 * value_x + 4, 2 * value_y + 4, values) +
+           most(depth(cand$value, points, value_x + 3, value_y + 3)))
+  }
+  # Cost of each pair of candidates for the residual (or loop) and the intercept of a variable
+  close_pairs <- function(k, a, b) {
+    out <- 0
+    if (!is.null(a$value) && !is.null(b$value)) out <- depth(a$value, b$value, 2 * value_x + 4, 2 * value_y + 4)
+    for (share in seq(0.1, 1, by = 0.15)) {
+      if (!is.null(a$value)) out <- out + depth(a$value, arrow_points(k, b, share), value_x + 3, value_y + 3)
+      if (!is.null(b$value)) out <- out + depth(arrow_points(k, a, share), b$value, value_x + 3, value_y + 3)
+    }
+    if (!is.null(a$value)) out <- out + depth(a$value, b, value_x + b$size + 3, value_y + b$size + 3)
+    if (!is.null(b$value)) out <- out + depth(a, b$value, value_x + a$size + 3, value_y + a$size + 3)
+    3 * out
+  }
 
   # Residuals that get their place later. Nodes of the usual size leave enough room without this
   usual_x <- ifelse(coords$latent, .node_defaults$latent$half[1], .node_defaults$observed$half[1])
@@ -126,6 +195,18 @@
     border <- .border_distance(coords$shape[k], half_x[k], half_y[k], dir_x, dir_y)
 
     candidates <- function(part) {
+      # Longer arrows, if the values of the residual and the intercept would be next to each other
+      longer <- if (part == "residual" && on_line[["residual"]] && on_line[["intercept"]] && "intercept" %in% kind) {
+        rep(c(0, 1, 2) * (2 * value_y + 6), each = length(degrees))
+      } else {
+        0
+      }
+      i <- rep_len(seq_along(degrees), max(length(longer), length(degrees)))
+      degrees <- degrees[i]
+      a       <- a[i]
+      dir_x   <- dir_x[i]
+      dir_y   <- dir_y[i]
+      border  <- border[i]
       # The value of an intercept is in the middle of its arrow. It needs more space if the
       # arrow is flat.
       out <- far[[part]] + larger[[part]]
@@ -133,11 +214,13 @@
         res <- sizes$residual
         out <- far[[part]] + pmax(0, .border_distance(res$shape, res$half_x, res$half_y, dir_x, dir_y) - 21)
       }
+      if (part != "loop" && on_line[[part]]) {
+        out <- out + (if (wide) 60 else 20) * abs(dir_x) + wider * abs(dir_x) + higher * abs(dir_y) + longer
+      }
       if (part == "intercept") {
-        out <- out + (if (wide) 60 else 20) * abs(dir_x) + wider * abs(dir_x) + higher * abs(dir_y)
         # Behind the value of the loop; if the free side is to the right or left, they are above each other
         if ("loop" %in% kind) out <- out + ((if (wide) 55 else 0) + 2 * higher) * abs(s[2])
-      } else if (part == "residual" && "intercept" %in% kind) {
+      } else if (part == "residual" && "intercept" %in% kind && on_line[["intercept"]]) {
         # Behind the value of the intercept
         out <- out + 1.6 * higher * abs(dir_y)
       }
@@ -161,22 +244,43 @@
         at_middle <- if (part == "loop") abs(degrees) < 90 else border * abs(sin(a)) < 12
         cost[at_middle] <- cost[at_middle] + 1000
       }
-      list(x = x, y = y, cost = cost + 0.15 * abs(degrees))
+      cand <- list(x = x, y = y, cost = cost + 0.15 * abs(degrees) + 0.1 * longer, dir_x = dir_x, dir_y = dir_y)
+      if (!on_line[["residual"]]) return(cand)
+      # The visible part of the arrow, and the value in its middle
+      cand$border <- border
+      cand$size   <- if (part == "loop") 0 else behind[[part]]
+      cand$length <- if (part == "loop") 0 * border else out - behind[[part]]
+      if (part == "loop") {
+        # As far out as loopValueAt() of .js_edit_edges() puts it
+        by <- border + pmax(28, if (wide) 18 + value_x * abs(dir_x) + value_y * abs(dir_y) else 0)
+        cand$value <- list(x = coords$x[k] + dir_x * by, y = coords$y[k] + dir_y * by)
+      } else if (on_line[[part]]) {
+        cand$value <- arrow_points(k, cand, 0.5)
+      }
+      cand$cost <- cand$cost + crowded(k, cand, next_to)
+      cand
     }
     add <- function(part, cand, i) {
       loop <- part == "loop"
       placed[[length(placed) + 1L]] <<- tibble::tibble(
-        id = coords$id[k], part = part, choice = i, angle = atan2(-dir_y[i], dir_x[i]),
+        id = coords$id[k], part = part, choice = i, angle = atan2(-cand$dir_y[i], cand$dir_x[i]),
         x = if (loop) coords$x[k] else cand$x[i], y = if (loop) coords$y[k] else cand$y[i]
       )
       taken <<- list(x = c(taken$x, cand$x[i]), y = c(taken$y, cand$y[i]),
                      radius = c(taken$radius, radius[[part]]))
+      if (!is.null(cand$value)) {
+        values <<- list(x = c(values$x, cand$value$x[i]), y = c(values$y, cand$value$y[i]))
+      }
       if (loop) return(invisible())
       # The node and its arrow are obstacles for the parts of the next variables
       w <- c(0.8, 0.6, 1)
       arrow <- list(x = coords$x[k] + w * (cand$x[i] - coords$x[k]),
                     y = coords$y[k] + w * (cand$y[i] - coords$y[k]))
       lines  <<- list(x = c(lines$x, arrow$x), y = c(lines$y, arrow$y))
+      if (!is.null(cand$border)) for (share in seq(0.1, 1, by = 0.1)) {
+        at <- arrow_points(k, lapply(cand, function(v) if (length(v) > 1L && is.numeric(v)) v[i] else v), share)
+        points <<- list(x = c(points$x, at$x), y = c(points$y, at$y))
+      }
       labels <<- list(x = c(labels$x, arrow$x[-1]), y = c(labels$y, arrow$y[-1]))
     }
 
@@ -198,9 +302,11 @@
       need <- need + 0.6 * (larger[[first]] + larger[["intercept"]])
       side <- function(x, y) .border_distance("box", x, y, s[1], s[2]) + far[[first]]
       need <- need * side(usual_x[k], usual_y[k]) / side(half_x[k], half_y[k])
+      first_degrees <- rep_len(degrees, length(one$cost))
       cost <- outer(one$cost, two$cost, "+") +
-        2 * pmax(0, need - outer(degrees, degrees, function(i, j) j - i)) +
-        0.1 * abs(outer(degrees, degrees, "+"))
+        2 * pmax(0, need - outer(first_degrees, degrees, function(i, j) j - i)) +
+        0.1 * abs(outer(first_degrees, degrees, "+"))
+      if (on_line[["residual"]]) cost <- cost + close_pairs(k, one, two)
       best <- arrayInd(which.min(cost), dim(cost))
       add(first, one, best[1])
       add("intercept", two, best[2])
@@ -272,7 +378,7 @@
 #' Add variances and intercepts to the nodes and edges
 #'
 #' @param nodes,edges Nodes with coordinates, and edges after `.set_curvature()`.
-#' @param parts Tibble from `.diagram_parts()`.
+#' @param parts Tibble from `.label_parts()`.
 #' @param curve Function that sets the curvature of edges for given coordinates of their ends.
 #' @param arc_ends Variables at whose free side other lines will end (`.mi_arc_ends()`).
 #' @param style List from `.check_node_style()`.
@@ -282,10 +388,9 @@
 #' @noRd
 #' @keywords internal
 .add_parts <- function(nodes, edges, parts, coords, latent, curve, wide = FALSE,
-                       value_size = 14, style = list(), arc_ends = character()) {
+                       value_size = 14, style = list(), arc_ends = character(), has_stars = FALSE) {
   parts$node  <- .part_ids(parts$part, parts$id, coords$id)
-  parts$label <- .fnum(parts$est)
-  sizes <- .part_sizes(style, parts$label[parts$part == "residual"])
+  sizes <- .part_sizes(style, parts)
   parts$title <- .estimate_title(parts, parts$name)
 
   key   <- function(group, id) paste(group, id, sep = "\r")
@@ -312,7 +417,7 @@
                      .arc_starts(coords[coords$id %in% arc_ends, ]))
   }
   places <- .place_parts(parts, coords, points(once & !moved), wide = wide, value_size = value_size,
-                         sizes = sizes, arc_ends = arc_ends)
+                         sizes = sizes, arc_ends = arc_ends, has_stars = has_stars)
   if (any(moved)) {
     residual <- dplyr::left_join(residual, places[places$part == "residual", ], by = "id")
     start[!is.na(from), ] <- residual[from[!is.na(from)], c("x", "y")]
@@ -323,7 +428,7 @@
     # Residuals have no fixed ends
     if ("side_end" %in% names(edges)) edges <- .add_side_ends(edges, coords)
     places <- .place_parts(parts, coords, points(once), fixed = places, wide = wide,
-                           value_size = value_size, sizes = sizes, arc_ends = arc_ends)
+                           value_size = value_size, sizes = sizes, arc_ends = arc_ends, has_stars = has_stars)
   }
 
   parts <- dplyr::left_join(parts, places, by = c("id", "part"))
@@ -343,8 +448,7 @@
       smooth = FALSE,
       width  = 1.5,
       `color.opacity` = 0.7,
-      # The value of a residual variance is in its node
-      label  = ifelse(.data$part == "residual", NA_character_, .data$label),
+      label  = ifelse(.data$on_line, .fnum(.data$est), NA_character_),
       title  = .data$title
     )
   if (any(loop)) {
@@ -375,7 +479,7 @@
       group = .data$group,
       id = .data$node,
       latent = FALSE,
-      label = ifelse(is_int[!loop], "", .data$label),
+      label = .data$text,
       shape = ifelse(is_int[!loop], "triangle", "circle"),
       size  = ifelse(is_int[!loop], 16, NA),
       `font.size` = 16L,
@@ -387,14 +491,22 @@
       attached_to = parts$id[!loop]
     )
   if (nrow(new_nodes) > 0L) {
-    if (length(style) > 0L) {
+    on_line <- parts$on_line[!loop]
+    is_int  <- is_int[!loop]
+    # Without changes, the data of the diagram stay what they were
+    if (length(style) > 0L || any(on_line != is_int) || any(nzchar(new_nodes$label[is_int]))) {
+      kind  <- ifelse(is_int, "intercept", "residual")
       looks <- .node_looks("residual", new_nodes$label, style$residual)
-      is_int <- is_int[!loop]
-      new_nodes$shape[!is_int] <- looks$shape[!is_int]
-      new_nodes$font.size <- ifelse(is_int, 16, looks$font)
+      for (k in unique(kind)) {
+        here <- kind == k
+        looks[here, ] <- .node_looks(.part_kind(k, on_line[here][1]), new_nodes$label[here], style[[k]], on_line[here])
+      }
+      new_nodes$shape <- looks$shape
+      new_nodes$font.size <- looks$font
+      # vis.js draws a triangle 2.3 times as wide as its size
+      new_nodes$size[is_int] <- looks$width[is_int] / 2.3
       looks[is_int, c("width", "height")] <- NA
-      if (!is.null(style$intercept$width)) new_nodes$size[is_int] <- style$intercept$width / 2.3
-      new_nodes <- .add_style(new_nodes, ifelse(is_int, "intercept", "residual"), looks, style)
+      new_nodes <- .add_style(new_nodes, kind, looks, style)
     }
     nodes <- dplyr::bind_rows(nodes, new_nodes)
   }

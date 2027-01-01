@@ -14,7 +14,7 @@
 #' value, color and dashes. Dashed lines are always those of the model without results: when it is faded, and beside
 #' the constraints. They have one width and one opacity, because they only show where the lines of the model are.
 #' `net.lavDiagShownNode()` does it for residuals and intercepts, which stay when the lines of the model are faded
-#' or hidden, because added lines can end there; they get pale and lose their value.
+#' or hidden, because added lines can end there; they get pale and lose their value, but not a label (`part_labels`).
 #' `net.lavDiagLine()` and `net.lavDiagNode()` of `.js_override()` call them, also for another group (`.js_tabs()`),
 #' and add what was changed by hand. Nothing else changes, so positions, zoom and edits with the mouse
 #' stay, and only values that overlap can move. The look of the model from R is kept in the data as `lavDiagModel`.
@@ -102,7 +102,8 @@
       return Object.assign({}, node, {
         lavDiagModel: own,
         color: isPale ? {background: paler(own.color.background), border: paler(own.color.border)} : own.color,
-        font: Object.assign({}, own.font, {color: isPale ? 'rgba(0, 0, 0, 0)' : own.font.color || '#343434'})
+        font: Object.assign({}, own.font, {color: !isPale ? own.font.color || '#343434' :
+          net.lavDiagHasLabel(node) ? paler(own.font.color || '#343434') : 'rgba(0, 0, 0, 0)'})
       });
     };
     // A residual or intercept gets the tooltip of its line, which is the same in the other views.

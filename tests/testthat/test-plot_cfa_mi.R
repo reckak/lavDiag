@@ -158,6 +158,11 @@ test_that("the nodes and the lines of the model are those of plot_cfa()", {
     same <- setdiff(names(e0), "smooth")
     expect_equal(e1[same], e0[same], ignore_attr = TRUE)
   }
+  # The text below the view of the constraints names the nodes with estimates
+  numbers <- function(...) pm_data(pm_plot("equal", variances = "nodes", intercepts = TRUE, ...)[[1]])$constraints$caption
+  expect_match(numbers(), "Numbers in circles: estimates", fixed = TRUE)
+  expect_match(numbers(value_place = "node"), "Numbers in circles and triangles: estimates", fixed = TRUE)
+  expect_no_match(numbers(value_place = "line", part_labels = c(intercept = "1")), "Numbers in")
   # `covariances` is about the model only
   expect_true("~~" %in% pm_edges(with)$op)
   expect_false("~~" %in% pm_edges(with, "model")$op)
@@ -177,8 +182,11 @@ test_that("stars, intervals and their level are those of plot_cfa(), only for th
   expect_no_match(stats::na.omit(e$ct_label), "[*[]")
   expect_match(pm_data(mi)$caption, "<br>Values of the model: \\* .* 90% confidence interval$")
   expect_no_match(pm_data(mi)$constraints$caption, "Brackets")
-  # The size of the values is that of all lines
-  expect_identical(unique(as.data.frame(pm_plot("cfa", value_size = 18)[[1]]$x$edges)$font.size), 18)
+  # Size and angle of the values are those of all lines
+  w <- pm_plot("cfa", value_size = 18, value_angle = "along", grid = c(step = 10))[[1]]
+  expect_identical(unique(as.data.frame(w$x$edges)$font.size), 18)
+  expect_identical(w$jsHooks$render[[2]]$data$values$value_angle, "along")
+  expect_identical(w$jsHooks$render[[2]]$data$grid$step, 10)
 })
 
 test_that("alpha sets the significance in both views and leaves the intervals", {

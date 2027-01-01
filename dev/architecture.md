@@ -223,7 +223,7 @@ Two patterns recur everywhere:
 | `resid_reference()` | `resid_reference.R` | `resid_reference_helpers.R` (`.hopper_reference()`), `.is_single_group()` | tibble | `test-resid_reference.R`, `test-resid_reference_helpers.R` |
 | `parameter_estimates()` | `parameter_estimates.R` | | data frame in the style of `lavaan::parameterEstimates()` | `test-parameter_estimates.R` |
 | `compare_fit()` | `compare_fit.R` | `compare_fit_helpers.R`, `.assert_lavaan_fit()`, `resid_cor()`, `.resid_cor_table()` | tibble | `test-compare_fit.R` |
-| `plot_cfa()` | `plot_cfa.R` | `parameter_estimates()`, `.fnum()`, `.ci()`, `.rescale()`, `compute_xy.R`, `plot_cfa_helpers.R`, `plot_cfa_attached.R`, `plot_cfa_edit.R`, `plot_cfa_ends.R`, `plot_cfa_nodes.R`, `plot_cfa_override.R`, `plot_cfa_export.R`, `plot_cfa_svg.R`, `plot_cfa_tabs.R`, `.generate_node_labels()`, `.vis_network()` | list of visNetwork widgets, one per group, or one for all groups (`groups = "tabs"`) | `test-plot_cfa.R` |
+| `plot_cfa()` | `plot_cfa.R` | `parameter_estimates()`, `.fnum()`, `.ci()`, `.rescale()`, `compute_xy.R`, `plot_cfa_helpers.R`, `plot_cfa_attached.R`, `plot_cfa_edit.R`, `plot_cfa_ends.R`, `plot_cfa_nodes.R`, `plot_cfa_override.R`, `plot_cfa_style.R`, `plot_cfa_text.R`, `plot_cfa_values.R`, `plot_cfa_export.R`, `plot_cfa_svg.R`, `plot_cfa_tabs.R`, `.generate_node_labels()`, `.vis_network()` | list of visNetwork widgets, one per group, or one for all groups (`groups = "tabs"`) | `test-plot_cfa.R` |
 | `plot_cfa_mi()` | `plot_cfa_mi.R` | `modification_indices()`, `.mi_check_rows()`, `.plot_cfa()`, `plot_cfa_mi_helpers.R`, `plot_cfa_mi_constraints.R`, `.ct_tests()`, `.ct_plot_test()`, `.ct_plot_epv()`, `.mi_tooltip()`, `.ct_tooltip()`, `.tooltip_glossary()`, `.plot_significant()`, `.plot_points_caption()` | as `plot_cfa()` | `test-plot_cfa_mi.R` |
 
 Shared internal helpers:
@@ -1505,8 +1505,10 @@ in the diagram" below.
 5. `.diagram_parts()` (`plot_cfa_attached.R`) lists the variances and intercepts to be drawn as
    "parts": `loop`, `residual` or `intercept`, one row per group. `<~` does not make a variable
    endogenous: a composite is an exact weighted sum, and its `~~` is a variance unless it is also the
-   outcome of a regression. Intercepts fixed to 0 are found in
-   the parameter table (`.zero_intercepts()`). The tree makes room for the parts in step 2; the other
+   outcome of a regression. `.named_variances()` has this rule, also for the tooltips of the variables (*Var* or
+   *Resid. Var*). Intercepts fixed to 0 are found in
+   the parameter table (`.zero_intercepts()`). `.label_parts()` (`plot_cfa_text.R`) adds from `value_place` and
+   `part_labels` whether the value is on the line (`on_line`) and what is in the node (`text`). The tree makes room for the parts in step 2; the other
    layouts do not depend on them. `.add_parts()` adds them to the nodes and edges:
    - `.place_parts()` searches the places within 90 degrees around the free side of the variable, away
      from edges, labels and other nodes, the same in all groups. It runs twice if there are
@@ -1514,6 +1516,13 @@ in the diagram" below.
      Where arcs end at the side of a box (`arc_ends`, in `plot_cfa_mi()` also those of the indices, `.mi_arc_ends()`), the
      loop is in the middle above or below the box, and other arrows keep 12 units from the middle of the side. This is
      the only way in which the indices change something of the model.
+   - With values on the arrows of residuals, a variable can have two of them next to each other. `.place_parts()` then
+     also compares the rectangles of all values, nodes and arrows (`crowded()`, `close_pairs()`), and tries longer
+     arrows for the residuals. `.layout_tree()` gives the items more distance (`.value_half()` is the size of the values) and the
+     rows too. Without them, nothing of this runs, so the default places are those from before.
+   - The line of a residual has a missing `label` if its value is in the node, and so has that of an intercept. Everything
+     about values goes by this: `.value_op()` turns `"residual"` into `"~~"` for stars and intervals, `numbers` in
+     `.plot_cfa()` are the shapes of nodes with values for the texts below the diagram.
    - Residual covariances get the ids of the residual nodes as ends. Their curvature is set again for
      the new ends; component and row are still those of the variables.
    - `.loop_angle()` avoids angles at which vis.js draws the arrowheads of a loop in the wrong place.
@@ -1601,8 +1610,11 @@ in the diagram" below.
      the order of the calls matters. For the grid, it passes on the event with the pointer at the
      place that belongs to the snapped node; vis.js and `.js_drag_attached()` then move everything by
      the same way. Lines, their ends and values snap in `move()` of `.js_edit_edges()` (`bendToGrid()`, `shareOnGrid()`,
-     `angleAt()` with the distance of the grid). They have the same form in `net.lavDiagEdits` as without the
+     `angleAt()` with the distance of the grid, `net.lavDiagGridStep`). They have the same form in `net.lavDiagEdits` as without the
      grid; its three decimals keep them within 1 unit of it. The grid and the outlines are left out while `net.lavDiagSaving` is set.
+     The units are the argument `grid`, in the data of `.js_edit_edges()`. Thin lines less than 5 pixels apart are left out, and of
+     the dark ones as many as needed. The stops without the grid are 5 or 6 pixels wide at any step, so with a
+     small step they win close to them.
    - `.js_resize()`, `.js_node_sizes()`, `.js_fit_arcs()`, `.js_drag_attached()`, `.js_edge_tooltips()`, `.js_edit_edges()`,
      `.js_edit_nodes()` and `.js_svg()` use internals of vis.js 9.1.0 (`body.nodes`, `body.edges`, `body.eventListeners`,
      `body.view`, `canvas`, `renderer`, `edgeType`, `labelModule`, `drawLabel`, `_getViaCoordinates`, `getArrowData`, `fromPoint`, `getFormattingValues`, `popupTimer`, `interactionHandler`, `selectionHandler`). Check them when visNetwork moves to another version.
@@ -1663,10 +1675,38 @@ default.
   hides it or a node (`hiddenByNodes()`), because a value on a node is drawn behind it. Then follow a white border that
   touches a text, a place outside 15% to 85% of the line, and arrowheads. If a value still loses text, `makeWay()`
   moves up to two others that are not more important.
+- **Turned values.** With `"along"`, the angle depends on the place (`turnAt()`), so each candidate has its own. Common
+  areas are those of the turned rectangles. The background does not count: the border is the same at any opacity.
 - **Drawing.** vis.js draws the arrowheads after the nodes, edge by edge, and a value follows those of its own edge. Values
   that have moved are drawn after the last edge (`late`), because dense places are full of arrowheads, and so are those
   that the user placed. A value that touches a node is drawn behind it, except one that the user placed and whose middle
   is outside: at 0.1 or 0.9 of a short line, the node would cut it off.
+
+### Text: styles, Markdown, background and angle
+
+`plot_cfa_text.R`, entry 97.
+
+- **Markdown.** The data have the source text of own labels. `.parse_label()` and `.js_parse_label()` are the same parser;
+  change both. In R it is used for the widths (`.line_widths()`) and the padding (`.pad_lines()`), with `own` for the
+  labels to which it applies. In the browser, a label is an own one if its node is in `own` of `.override_data()` or has a
+  label by hand, so abbreviated names are never parsed.
+- **Widths.** Bold text counts 1.1 times as wide (`.bold_width`), sub- and superscripts 0.7 times (`.script_size`), in
+  `.line_widths()` and `lineWidths()` alike.
+- **Drawing.** `.js_label_text()` replaces `_processLabelText()` and `_drawBackground()` of the `labelModule` of each node
+  (in `.js_override()`) and edge (`describe()` in `.js_edit_edges()`). It gives vis.js lines of blocks with their own font and
+  `vadjust`; a text without style and marks goes through vis.js as before. The recorder of `.js_svg()` gets the same calls,
+  so each block is a `<text>` of the SVG.
+- **Where the settings are.** The style of a node is `font.style` in its data, a column that exists only if `node_style`
+  has it. vis.js keeps unknown options of the font. The look of the values is not in the data of the edges, but in
+  `net.lavDiagValues` (`.check_value_look()`, all lines) and `net.lavDiagEdits` (single lines, with the names of the columns
+  `font_style`, `background` and `value_angle`). `net.lavDiagValueLook(key)` joins them.
+- **Background.** At 1, vis.js draws its opaque rectangle and the white outline of the letters. Below, there is one
+  rectangle of the size of both and no outline.
+- **Angle.** `drawTurned()` turns the canvas around the middle of the value and lets vis.js draw as usual, so `getSize()`
+  stays the rectangle before the turn. `edge.lavDiagTurn` is the angle of the last drawing. Do not use `getSize()` for
+  the place of a value: `net.lavDiagBoxes` (`.js_value_boxes()`, set by `.js_edge_tooltips()`) has the turned rectangle and
+  everything that compares it with points, nodes and other values. Without an angle, `covers()` and `overlap()` use the
+  same formulas as before. `.js_fit_arcs()` turns its estimated room, with the direction between the ends for `"along"`.
 
 ### Ends of the lines
 
@@ -1717,10 +1757,15 @@ can also have a fixed place, an angle in degrees in the node scaled to a square 
 assume that latent variables are circles or that nodes have a certain size.
 
 - **One table.** `.node_defaults` has the usual shapes, sizes and fonts. `.node_looks()` applies the style of one
-  kind of nodes (`latent`, `observed`, `residual`) to labels and returns `shape`, `width`, `height` (`NA` where the
+  kind of nodes to labels and returns `shape`, `width`, `height` (`NA` where the
   node grows with its text), `font`, `half_x` and `half_y`. The last two are half the size for the layouts,
   estimated from the widths of the characters where the node grows. With an abbreviated label and without a style,
   they are the usual sizes (boxes of 100 x 40), whatever the label is, so the default places do not depend on it.
+  Residuals and intercepts have two rows each, with the value in the node or on the line; `.part_kind()` gives the name.
+  The sizes of `residual_label` are all fixed, so the places do not depend on the label either.
+- **Text in triangles.** vis.js puts it below. `.js_triangle_text()` (`plot_cfa_text.R`) wraps `draw()` of every node and
+  draws it inside, at the same distance from all three sides; the triangle branch of `.label_font()` and `labelFont()` is the same
+  geometry. The bounding box leaves the text out.
 - **Layout.** `.compute_layout()` gets the table of the variables and returns it with the coordinates, so
   `.place_parts()` and `.set_curvature()` find it there. `.part_sizes()` gives the size of residuals and
   intercepts, one for all. In the tree, `distances()` gives each pair of neighbors at least the usual distance, and
@@ -1744,14 +1789,17 @@ assume that latent variables are circles or that nodes have a certain size.
 
 ### Look of single elements (*Override global settings*)
 
-`plot_cfa_override.R`, entry 95. The button *Edit* and the panel are in every diagram, also with `export = FALSE`.
+`plot_cfa_override.R`, entries 95 and 97. The panel (`.js_override_panel()`) is in every diagram unless `export = FALSE`
+(`panel` of `.override_data()`). The changes from a list are applied in any case.
 `.js_override()` is an `onRender()` call after `.js_tabs()` and `.js_caption()` and before `.js_mi()`.
 
 - **Where the changes are.** `net.lavDiagLooks` has those of nodes by their id, and `net.lavDiagEdits` those of lines
   beside their form. The names are those of the columns in `.override_columns`. The data of the widget keep the global
-  look; `.override_data()` and `.edits_data()` pass the changes from a list, and the browser applies them like changes
+  look; `labels` of `.override_data()` are the kinds of nodes that have a label and not their value
+  (`net.lavDiagHasLabel()`): only these labels can be changed, have Markdown and stay in faded views. `.override_data()` and `.edits_data()` pass the changes from a list, and the browser applies them like changes
   with the panel. Without changes, the call has only what the browser needs to compute sizes: `.node_defaults`,
-  `.character_widths`, the names with own labels and the sizes from `node_style`.
+  `.character_widths`, the names with own labels and the sizes from `node_style`. Its `defaults` have only the rows for the chosen
+  places of the values.
 - **One way to the data.** `net.lavDiagNode()` and `net.lavDiagLine()` turn an item of the data into the one that is
   shown: global look (`lavDiagBase`, `lavDiagPlain`), form (`net.lavDiagEdited()`), state of the controls
   (`net.lavDiagShown()`, `net.lavDiagShownNode()`), changes by hand. They can be applied again to their result. The
@@ -1768,13 +1816,16 @@ assume that latent variables are circles or that nodes have a certain size.
 - **Ends at the sides** (`side_end`) hold only while the node is a box. A node that becomes a box keeps the usual
   ends.
 - **Variances.** The loop (`~~`) and the arrow of the residual (`residual`) have two keys but are one parameter in the
-  R code, so `net.lavDiagRestyle()` changes both.
+  R code, so `net.lavDiagRestyle()` changes both. Columns about the value are left out for a line without one
+  (`hasValue()`, `.match_layout()`).
 - **Highlighting.** visNetwork greys all other nodes after a click and keeps their colors in the data. Every change
   ends this first (`myclick()`). While the panel is open (`net.lavDiagIsEditing`), `net.lavDiagCalm()` leaves the
   nodes selected, and they have the outline of `.js_edit_nodes()`. The SVG is drawn without a selection, because
   vis.js draws selected nodes above the others.
-- **What is chosen** is not always what vis.js has selected: after a drag of another node, the highlighted one stays
-  chosen. The panel selects it again when it opens.
+- **When the panel opens.** At every click on an element, and after a selection with Shift: `mark()` of `.js_edit_nodes()`
+  emits `lavDiagMarked`, and the panel waits until the key is released. A drag emits nothing. Only an open panel has
+  chosen elements. For 300 ms, as long as vis.js waits for the second click of a double click, the panel lets
+  clicks pass through to the canvas.
 
 ### Modification indices in the diagram (`plot_cfa_mi()`)
 
@@ -1813,8 +1864,8 @@ Significance in both views uses `alpha`; `level` goes to `.mi_tooltip()` and `.p
   `"values"`). `net.lavDiagShown()` derives `hidden`, `width`, `label` and color of an edge from it, and
   `net.lavDiagShownNode()` color and font of residuals and intercepts, which get pale when the model is faded or
   hidden. `.js_tabs()` applies both to a new group. The look from R is kept in the data of edges and nodes as
-  `lavDiagModel`. The number of a residual becomes transparent and is not removed, because its circle has the size of
-  the text. vis.js ignores an empty label and keeps the old one, so `net.lavDiagSetLines()` removes it from the options
+  `lavDiagModel`. The number in a node becomes transparent and is not removed, because a circle has the size of
+  the text; a label gets pale like the border. vis.js ignores an empty label and keeps the old one, so `net.lavDiagSetLines()` removes it from the options
   of the edge first. `.js_fit_arcs()` gets the lines of all states
   through `net.lavDiagGroups`, so a refit in any view leaves room for all of them. Controls and caption
   make the graph lower, so the canvas is resized and the view fitted once more after all

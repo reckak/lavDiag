@@ -19,7 +19,7 @@
 #' and from predictors to outcomes; covariances have two arrowheads. Edge thickness and opacity show the size of the
 #' displayed estimate, see *Size of the estimates*. Tooltips on edges display parameter estimates,
 #' confidence intervals, and significance tests. Tooltips on nodes summarize
-#' residual variances, intercepts, thresholds (if categorical), and optionally
+#' variances (residual variances of endogenous variables), intercepts, thresholds (if categorical), and optionally
 #' \eqn{R^2} values. Confidence intervals, standard errors and tests are left out where
 #' lavaan gives none, for example with \code{se = "none"} or in a model that is not identified.
 #'
@@ -84,20 +84,24 @@
 #' `plot_cfa()` starts again, unless you save them.
 #'
 #' @section Changing the look of single elements:
-#' A click on a variable, a residual, an intercept or a line shows the button *Edit* beside it. It opens the panel
-#' *Override global settings*, whose fields change this element at once. An empty field stands for the setting of all
-#' elements of the kind, which it shows in gray; *Reset* empties all of them.
+#' A click on a variable, a residual, an intercept or a line opens the panel *Override global settings*, whose fields
+#' change this element at once. An empty field stands for the setting of all elements of the kind, which it shows in
+#' gray; *Reset* empties all of them.
 #' * Variables: label, shape, width, height, font, border and fill, as in *Look of the variables*. Residuals and
-#'   intercepts have the same fields, as far as `node_style` allows them. Select several nodes with Shift to change
-#'   them together, except for the label.
-#' * Lines, loops and the arrows of residuals and intercepts: color, width, opacity (0 to 1), and the font size of the
-#'   value, which can also be hidden. The number itself is the estimate and cannot be changed.
+#'   intercepts have the same fields, as far as `node_style` allows them, and a label if their value is on the
+#'   line (`value_place`). Select several nodes with Shift to change them together, except for the label. The panel
+#'   opens when you release the key.
+#' * Lines, loops and the arrows of residuals and intercepts: color, width, opacity (0 to 1), and the value, if the
+#'   line has one: size and style of the font, background and angle as in *Look of the values*, and whether it is
+#'   shown. The button *along* turns it along its line. The number itself is the estimate and cannot be changed, neither on a line nor in a node.
 #'
 #' If the size of a variable changes, the font adapts, unless you set its size, and its residual, intercept and loop
 #' follow the border. Other variables stay where they are. A double click on a line restores its look too. The changes
 #' hold for all groups of `groups = "tabs"`.
 #'
-#' Escape closes the panel. In the fields for numbers, the arrow keys change the value.
+#' A click on an empty place, *Close* or Escape closes the panel. In the fields for numbers, the arrow keys change the
+#' value. With `export = FALSE`, there is no panel, because its changes could not be saved, and a click on a node
+#' only highlights it. Changes in a list given as `layout` are shown in any case.
 #'
 #' @section Buttons, and saving an edited diagram:
 #' *Center* centers the diagram and zooms so that everything that is shown just fits into the window, also after
@@ -106,7 +110,9 @@
 #'
 #' The other three buttons are left out with `export = FALSE`.
 #'
-#' *Show grid* turns a grid behind the diagram on and off. Its lines are 25 units apart, every fourth one darker.
+#' *Show grid* turns a grid behind the diagram on and off. By default, its lines are 25 units apart, every
+#' fourth one darker; the argument `grid` changes both. Lines that would be too close to each other at a low zoom are
+#' not drawn, but things still snap to them.
 #' While it is shown, what you move snaps to it, and everything else stays:
 #' * Variables snap to the lines of the grid. Selected nodes keep their distances when they are moved together.
 #' * The middle of a symmetric curve snaps to the next line of the grid, so several arcs can get the same height. If the
@@ -126,14 +132,14 @@
 #'
 #' *R code* shows the current layout as R code. Copy it to your
 #' script and draw the diagram with `layout = my_layout`. Keep the other arguments of the call, also
-#' `node_labels` and `node_style`, which are not part of the code. The code is a list with these elements, all of them optional:
+#' `node_labels`, `node_style`, `value_place` and `part_labels`, which are not part of the code. The code is a list with these elements, all of them optional:
 #' * `type`: the layout to start from, `"tree"`, `"circle"`, `"auto"`, or `"table"` if `nodes`
 #'   contains all variables. Without it, the default layout is used.
 #' * `nodes`: a data frame with `id`, `x` and `y`. Besides the variables, `id` can be a residual, e.g.
 #'   `"x1 ~~ x1"`, or an intercept, e.g. `"x1 ~1"`. Without a row, or with `NA` as `x` and `y`, a variable stays at its
 #'   default place, and a residual or an intercept follows its variable. Further columns change the look of single
-#'   nodes: `label`, and `shape`, `width`, `height`, `font_size`, `font_color`, `border_width`, `fill` and `border` with
-#'   the meaning that they have in `node_style`. If you give any of them, `x` and `y` can be left out. `NA` stands
+#'   nodes: `label` (with Markdown as in `node_labels`), and `shape`, `width`, `height`, `font_size`, `font_color`,
+#'   `font_style`, `border_width`, `fill` and `border` with the meaning that they have in `node_style`. If you give any of them, `x` and `y` can be left out. `NA` stands
 #'   for the global setting.
 #' * `edges`: a data frame with `edge`, the parameter in the syntax of lavaan (`"f =~ x1"`,
 #'   `"y ~ x"`, `"x1 ~~ x2"`), and any of these columns, where `NA` stands for the default:
@@ -145,7 +151,8 @@
 #'       -0.5 and 0.5, the curve is pulled to the place above the start or the end, further out beyond it.
 #'       The default 0 is a symmetric curve. Without effect on straight lines.
 #'     * `label`, the position of the value on the visible part of the line, from 0 (start) to 1
-#'       (end). The default 0.5 is its middle.
+#'       (end). The default 0.5 is its middle. The arrow of a residual or an intercept (`"x1 ~~ x1"`, `"x1 ~1"`) starts
+#'       at its node. Without effect on loops.
 #'     * `angle` of the loop of a variance (`"x1 ~~ x1"`) in degrees: 0 is right of the variable, 90
 #'       above it.
 #'     * `from_angle` and `to_angle`: the places where the line starts and ends on the borders of its variables, in
@@ -155,17 +162,26 @@
 #'       the variable that is named first in a covariance. If a covariance ends at a residual, the angle is that at
 #'       the circle of the residual. For variances and intercepts, both columns are ignored with a warning. The
 #'       curvature is measured between these places.
-#'     * `color`, `width`, `opacity` (0 to 1) and `font_size` of the value. `value = FALSE` hides the value.
+#'     * `color`, `width` and `opacity` (0 to 1) of the line.
+#'     * `font_size`, `font_style`, `background` (0 to 1) and `value_angle` of the value, with the meaning of the
+#'       arguments `value_size`, `value_style`, `value_background` and `value_angle`. The column `value_angle` can
+#'       contain numbers and `"along"`; `angle` is that of a loop. `value = FALSE` hides the value.
 #'
 #' The list can be written or changed by hand, and used for a similar model: names that the model
 #' does not have are ignored with a warning. The same holds for columns that a residual or an intercept cannot have, such as
-#' the label of a residual.
+#' the label of a residual whose value is in the node.
 #'
 #' @section Look of the variables:
 #' `node_labels` replaces the abbreviated names in the diagram. These labels are never abbreviated, and
-#' `"\n"` starts a new line. They are plain text, not HTML. The tooltips, the text below the diagram, the R code
+#' `"\n"` starts a new line. The tooltips, the text below the diagram, the R code
 #' of the layout and all warnings keep the names of the model. A function gets the names of all variables, latent
 #' and observed, and returns their labels, e.g. `toupper`.
+#'
+#' These labels, those of `part_labels`, and those that you type in the panel or give in a list for `layout`, can contain a few marks of
+#' Markdown: `*italic*`, `**bold**`, `***both***`, `~subscript~` and `^superscript^`, also one inside another, as in
+#' `"**F~1~**"`. Subscripts and superscripts contain no spaces. A mark without a partner is shown as it is, e.g. in
+#' `"a * b"`. A backslash before `*`, `~` or `^` shows this character; in R code, type it twice, e.g. `"p\\*"`. Other
+#' Markdown and HTML are plain text. The abbreviated names have no marks.
 #'
 #' `node_style` is a list with the elements `latent`, `observed`, `residual` (with `variances = "nodes"`)
 #' and `intercept` (with `intercepts = TRUE`). Each of them is a list with any of these elements; all others keep
@@ -173,15 +189,17 @@
 #' * `shape`: `"circle"`, `"ellipse"` or `"box"`. Latent variables and residuals are circles, observed variables
 #'   are boxes. Intercepts are always triangles.
 #' * `width`, `height`: the drawn size without the border, in the units of the diagram. The lines of the grid
-#'   are 25 units apart. A circle has one size, given by either of them. Triangles have only a `width`.
-#' * `font_size`, `font_color`: not for intercepts, which have no text.
+#'   are 25 units apart by default. A circle has one size, given by either of them. Triangles have only a `width`.
+#' * `font_size`, `font_color`, `font_style`: for intercepts only visible if their triangles have a text (`value_place`,
+#'   `part_labels`). The style is `"plain"`, `"bold"`,
+#'   `"italic"` or `"bold.italic"`. Marks in a label add to it: `*x*` stays italic in an italic label.
 #' * `border_width`: by default 1.5. Like all borders, it has the same width on the screen at every zoom. 0 draws no
 #'   border.
 #' * `fill`, `border`: colors, by default white and black. All colors can be colors of R or hexadecimal codes;
 #'   transparency is ignored.
 #'
 #' What was changed for a single element, by hand or in a list given as `layout`, comes before `node_labels`,
-#' `node_style`, `colors`, `scale_lines` and `value_size`, and these before the usual look. The tree and the circle make
+#' `node_style`, `colors`, `scale_lines` and the arguments for the values, and these before the usual look. The tree and the circle make
 #' room for large nodes only if `node_style` or `node_labels` makes them large.
 #'
 #' Default sizes (width x height):
@@ -190,9 +208,10 @@
 #' |:--|:--|:--|:--|:--|
 #' | `latent` | 88 | 120 x 70 | 100 x 60 | 40 |
 #' | `observed` | 70 | 120 x 60 | grows with the text | 30 |
-#' | `residual` | grows with the text | 60 x 36 | grows with the text | 16 |
+#' | `residual` with its value | grows with the text | 60 x 36 | grows with the text | 16 |
+#' | `residual` with a label | 42 | 60 x 36 | 42 x 26 | 20 |
 #'
-#' Triangles are 37 units wide. If only one of `width` and `height` is given, the other one keeps its default. A
+#' Triangles are 37 units wide with a largest font of 16, or 63 units with a font of 13 if they contain the value. If only one of `width` and `height` is given, the other one keeps its default. A
 #' box of an observed variable with a given width has at least the usual height of 40.
 #'
 #' In nodes with a fixed size, the font is as large as the text allows, up to the largest font in the table. With
@@ -224,15 +243,30 @@
 #' another kind then has no stars, however small its p-value is. The text below the
 #' diagram then names the kinds that have them. The tooltips do not depend on this choice.
 #'
-#' Fixed parameters have neither stars nor an interval. The circles of residual variances
-#' (`variances = "nodes"`) have no room for them; their tooltips show the interval and the p-value.
+#' Fixed parameters have neither stars nor an interval. Values inside nodes have no room for them: by default those of
+#' residual variances (`variances = "nodes"`), and those of intercepts with `value_place = "node"`. The tooltips show
+#' the interval and the p-value. With `value_place = c(residual = "line")`, the values of residual variances are on their
+#' arrows and have both.
 #' Intervals need space, so `layout = "tree"` suits them better than `"auto"`, and arrows of intercepts can
 #' be longer than without them. Values that still overlap can be moved with the mouse.
 #'
 #' If the values are too small to read, for example in a small window, use a larger `value_size`. The
 #' variables keep their distances, so there is not always room for large values. With intervals, this happens between
 #' neighboring loadings of the tree as soon as the values are larger than the default; `direction = "right"`
-#' has room for them. The numbers in the circles of residual variances keep their size.
+#' has room for them. Numbers inside nodes keep their size.
+#'
+#' @section Look of the values:
+#' These arguments apply to all values on lines, loops and arrows of intercepts, and of residuals if `value_place` puts
+#' their values there. Single ones can be changed in the panel *Override global settings*.
+#' * `value_size` and `value_style`: size and style of the font.
+#' * `value_background`: the opacity of the white background, which hides the line behind the number. With 0, there is
+#'   none, and the line runs through the number.
+#' * `value_angle`: 0 is horizontal, and positive numbers turn the values counterclockwise. `"along"` makes each value
+#'   parallel to its line at the place where it is, also when the line or the value is moved. It is never upside
+#'   down, so its direction does not show the direction of the arrow. Beside a vertical line, it reads from bottom to
+#'   top. Loops stay horizontal with `"along"`.
+#'
+#' Values that would overlap move apart whatever their angle and background are.
 #'
 #' @section Curvature:
 #' In the tree, covariances and regressions between variables of the same row are arcs with the
@@ -250,7 +284,8 @@
 #' between its ends.
 #'
 #' @section Variances, covariances and intercepts:
-#' The tooltips of the variables always show their (residual) variances and intercepts. Three
+#' The tooltips of the variables always show their variances (*Var*), or residual variances (*Resid. Var*) if they are
+#' endogenous, and their intercepts. Three
 #' arguments control what is drawn:
 #' * `variances = "loops"` draws each variance as a double-headed arrow from the variable to
 #'   itself. `variances = "nodes"` draws residual variances as circles that contain the value,
@@ -260,10 +295,18 @@
 #'   variable.
 #' * `covariances = FALSE` leaves out the covariances between different variables. The positions
 #'   and widths of everything else stay the same.
-#' * `intercepts = TRUE` draws intercepts and means as triangles; the value is on the arrow.
+#' * `intercepts = TRUE` draws intercepts and means as triangles; the value is on the arrow by default.
 #'   Intercepts that the model fixes to 0, such as the means of factors in most models and the
 #'   intercepts of ordinal items, are not drawn. The thresholds of ordinal items are only in the
 #'   tooltips. The model needs a mean structure.
+#'
+#' `value_place` says where the values of these nodes are: `"node"`, inside the circle or triangle, or `"line"`, on the
+#' arrow. On the arrow, a value is like those of all other lines, with stars, interval, the look from the arguments for
+#' values, and a place that can be moved. The nodes then contain the text from `part_labels`, such as the traditional
+#' "e" and "1", or nothing. It can be one text for all nodes, or a function that gets the names of the variables
+#' whose residuals (or intercepts) are drawn, observed ones first, each in the order of the model, and returns one text
+#' for each. The function gets the names of all groups together, so the labels are the same in all of them.
+#' Both arguments have no effect without the nodes.
 #'
 #' All values follow `standardized`. The arrows of variances and intercepts have a constant
 #' width and are always black.
@@ -326,15 +369,33 @@
 #' @param level Confidence level of the intervals, on the lines and in the tooltips. Default `0.95`.
 #' @param value_size Font size of the values on lines, loops and arrows of intercepts, a positive number.
 #'   Default `14`; the names of observed variables have the size 30. It grows and shrinks with the
-#'   diagram. The numbers in the circles of residual variances do not change.
+#'   diagram. Numbers inside nodes (`value_place`) do not change.
+#' @param value_style Font style of these values: `"plain"` (default), `"bold"`, `"italic"` or `"bold.italic"`.
+#' @param value_background Opacity of the white background of these values, from 0 (none) to 1 (opaque, default).
+#' @param value_angle Angle of these values: a number of degrees from -180 to 180, counterclockwise (default `0`,
+#'   horizontal), or `"along"` for values that are parallel to their lines. The text is never upside down, so its
+#'   direction does not show the direction of the arrow. See *Look of the values*.
+#' @param value_place Where the values of residual variances (`variances = "nodes"`) and of intercepts are: `"node"`, inside
+#'   their nodes, or `"line"`, on their arrows. One value for both, or a vector with the names `residual` and/or
+#'   `intercept`; what is not named keeps its default. Default `c(residual = "node", intercept = "line")`. See
+#'   *Variances, covariances and intercepts*.
+#' @param part_labels What is in these nodes if the value is on the arrow: a vector or list with the names `residual`
+#'   and/or `intercept`, each one text for all nodes, or a function that turns the names of their variables into texts,
+#'   e.g. `list(residual = function(x) paste0("e~", seq_along(x), "~"), intercept = "1")`. What is not named keeps its
+#'   default, `c(residual = "e", intercept = "")`; `""` is an empty node. The marks are those of `node_labels`.
+#'   Labels for nodes that contain their value are ignored with a warning.
 #' @param node_labels Own labels of the variables: `NULL` (default, abbreviated names), a named character vector
 #'   or list, e.g. `c(visual = "Visual ability", x1 = "Cubes")`, or a function that turns the names into labels,
-#'   e.g. `toupper`. Variables that are not named keep the default; unknown names are ignored with a warning. See
+#'   e.g. `toupper`. They can contain `*italic*`, `**bold**`, `~subscript~` and `^superscript^`. Variables that are not named keep the default; unknown names are ignored with a warning. See
 #'   *Look of the variables*.
 #' @param node_style Shape, size, font and colors of the variables, residuals and intercepts: `NULL` (default) or
 #'   a list with any of the elements `latent`, `observed`, `residual` and `intercept`, each a list with any of
-#'   `shape`, `width`, `height`, `font_size`, `font_color`, `border_width`, `fill` and `border`. See *Look of the
-#'   variables*.
+#'   `shape`, `width`, `height`, `font_size`, `font_color`, `font_style`, `border_width`, `fill` and `border`. See
+#'   *Look of the variables*.
+#' @param grid Units of the grid that the button *Show grid* shows: a vector with `step`, the distance of its lines in
+#'   units of the diagram, and/or `major`, how many of these small units make a large one (every `major`-th line is
+#'   darker). Whole numbers of at least 1; what is not named keeps its default, `c(step = 25, major = 4)`. Without
+#'   effect with `export = FALSE`.
 #'
 #' @return
 #' A list of \pkg{visNetwork} \code{htmlwidget}s:
@@ -377,8 +438,8 @@
 #'          direction = "right", scale_lines = c("~~" = "none"))
 #'
 #' # Move variables and lines with the mouse, then save the diagram with the button "SVG", or its
-#' # layout with the button "R code"
-#' plot_cfa(fit)
+#' # layout with the button "R code". The button "Show grid" shows a finer grid here
+#' plot_cfa(fit, grid = c(step = 10, major = 5))
 #'
 #' # The saved code, here shortened to what was changed
 #' my_layout <- list(
@@ -388,21 +449,26 @@
 #' )
 #' plot_cfa(fit, layout = my_layout)
 #'
-#' # Another look for one factor and one line, as saved after a click on them and on "Edit"
+#' # Another look for one factor and one line, as saved after changes in the panel
 #' my_layout <- list(
 #'   nodes = data.frame(id = "visual", label = "Visual\nability", shape = "ellipse", width = 150,
 #'                      fill = "lightsteelblue"),
-#'   edges = data.frame(edge = "visual =~ x2", color = "firebrick", width = 6, opacity = 1)
+#'   edges = data.frame(edge = "visual =~ x2", color = "firebrick", width = 6, opacity = 1,
+#'                      font_style = "bold", value_angle = "along")
 #' )
 #' plot_cfa(fit, layout = my_layout)
 #'
 #' # Own labels; "\n" starts a new line
 #' plot_cfa(fit, node_labels = c(visual = "Visual\nability", x1 = "Cubes", x2 = "Paper\nfolding"))
 #'
+#' # Bold and italic text, subscripts and superscripts; bold values along their lines
+#' plot_cfa(fit, node_labels = c(visual = "**F~1~**", textual = "*Verbal*\nability", x1 = "x~1~^2^"),
+#'          value_style = "bold", value_angle = "along", value_background = 0.6)
+#'
 #' # Names in capital letters, factors as colored ellipses, smaller boxes with a wide border
 #' plot_cfa(fit, node_labels = toupper, node_style = list(
 #'   latent   = list(shape = "ellipse", width = 140, height = 70, fill = "lightsteelblue"),
-#'   observed = list(font_size = 20, border_width = 3)
+#'   observed = list(font_size = 20, font_style = "italic", border_width = 3)
 #' ))
 #'
 #' # Complete path diagram with residual variances and intercepts
@@ -412,6 +478,15 @@
 #'   meanstructure = TRUE
 #' )
 #' plot_cfa(fit, variances = "nodes", intercepts = TRUE)
+#'
+#' # The traditional form: "e" and "1" in the nodes, all values on the arrows, also with stars
+#' plot_cfa(fit, variances = "nodes", intercepts = TRUE, value_place = "line",
+#'          part_labels = c(residual = "e", intercept = "1"), stars = TRUE)
+#'
+#' # Residuals with numbers as subscripts, and the values of the intercepts in the triangles
+#' plot_cfa(fit, variances = "nodes", intercepts = TRUE,
+#'          value_place = c(residual = "line", intercept = "node"),
+#'          part_labels = list(residual = function(x) paste0("*e*~", seq_along(x), "~")))
 #'
 #' # Two groups in one diagram, with a tab for each group
 #' fit <- lavaan::cfa(
@@ -441,23 +516,32 @@ plot_cfa <- function(fit,
                      ci = FALSE,
                      level = 0.95,
                      value_size = 14,
+                     value_style = "plain",
+                     value_background = 1,
+                     value_angle = 0,
+                     value_place = c(residual = "node", intercept = "line"),
+                     part_labels = c(residual = "e", intercept = ""),
                      node_labels = NULL,
-                     node_style = NULL) {
+                     node_style = NULL,
+                     grid = c(step = 25, major = 4)) {
   .plot_cfa(fit, standardized = standardized, include_r2 = include_r2, layout = layout,
             direction = direction, curvature = curvature, variances = variances,
             covariances = covariances, intercepts = intercepts, groups = groups,
             colors = colors, export = export, scale_lines = scale_lines, stars = stars,
             star_levels = star_levels, ci = ci, level = level, value_size = value_size,
-            node_labels = node_labels, node_style = node_style,
-            layout_given = !missing(layout), direction_given = !missing(direction))
+            value_style = value_style, value_background = value_background, value_angle = value_angle,
+            value_place = value_place, part_labels = part_labels,
+            node_labels = node_labels, node_style = node_style, grid = grid,
+            layout_given = !missing(layout), direction_given = !missing(direction),
+            labels_given = !missing(part_labels))
 }
 
 #' Diagrams of plot_cfa() and plot_cfa_mi()
 #'
-#' @param fit,standardized,include_r2,layout,direction,curvature,variances,covariances,intercepts,groups,colors,export,scale_lines,stars,star_levels,ci,level,value_size,node_labels,node_style
+#' @param fit,standardized,include_r2,layout,direction,curvature,variances,covariances,intercepts,groups,colors,export,scale_lines,stars,star_levels,ci,level,value_size,value_style,value_background,value_angle,value_place,part_labels,node_labels,node_style,grid
 #'   Arguments of [plot_cfa()], with the same defaults: `plot_cfa_mi()` passes on only those that
 #'   the user gives.
-#' @param layout_given,direction_given Did the user give these arguments?
+#' @param layout_given,direction_given,labels_given Did the user give these arguments?
 #' @param mi Result of `.mi_layer()`: the lines of the modification indices and the tests of the
 #'   equality constraints, or `NULL` for `plot_cfa()`.
 #' @return See [plot_cfa()].
@@ -481,14 +565,22 @@ plot_cfa <- function(fit,
                       ci = FALSE,
                       level = 0.95,
                       value_size = 14,
+                      value_style = "plain",
+                      value_background = 1,
+                      value_angle = 0,
+                      value_place = c(residual = "node", intercept = "line"),
+                      part_labels = c(residual = "e", intercept = ""),
                       node_labels = NULL,
                       node_style = NULL,
+                      grid = c(step = 25, major = 4),
                       layout_given = !missing(layout),
                       direction_given = !missing(direction),
+                      labels_given = !missing(part_labels),
                       mi = NULL) {
   # Before anything is assigned to `layout` and `direction`
   force(layout_given)
   force(direction_given)
+  force(labels_given)
 
   # -- Basic checks ------------------------------------------------------------
   if (!inherits(fit, "lavaan")) {
@@ -539,7 +631,11 @@ plot_cfa <- function(fit,
   ci <- .check_ops(ci, "ci")
   .mi_check_share(level, "level")
   .check_value_size(value_size)
+  value_look <- .check_value_look(value_style, value_background, value_angle)
+  value_place <- .check_value_place(value_place)
+  part_labels <- .check_part_labels(part_labels, labels_given)
   node_style <- .check_node_style(node_style)
+  grid <- .check_grid(grid)
 
   # -- Model info --------------------------------------------------------------
   info <- model_info(fit)
@@ -577,7 +673,7 @@ plot_cfa <- function(fit,
   extras <- .value_extras(pe, stars, star_levels, ci)
 
   if (!is.null(given)) {
-    given <- .match_layout(given, c(info$latent_variables, info$observed_variables), pe, mi$table)
+    given <- .match_layout(given, c(info$latent_variables, info$observed_variables), pe, mi$table, value_place)
     .check_override_circles(given$overrides, info$latent_variables, node_style)
   }
 
@@ -631,10 +727,9 @@ plot_cfa <- function(fit,
   }
 
   # -- (Residual) variances ----------------------------------------------------
-  sigma <- pe |>
-    dplyr::filter(.data$op == "~~", .data$lhs == .data$rhs) |>
+  sigma <- .named_variances(pe) |>
     dplyr::mutate(sigma = stringr::str_c(
-      "<i>(Resid.) Var</i> = ", .est_ci(.data$est, .data$ci.lower, .data$ci.upper)
+      "<i>", .data$name, "</i> = ", .est_ci(.data$est, .data$ci.lower, .data$ci.upper)
     )) |>
     dplyr::select("group", id = "lhs", "sigma")
 
@@ -745,7 +840,8 @@ plot_cfa <- function(fit,
     pe,
     variances = variances,
     zero      = if (intercepts && has_intercepts) .zero_intercepts(fit)
-  )
+  ) |>
+    .label_parts(value_place, part_labels, c(info$observed_variables, info$latent_variables))
 
   # -- Layout: one for all panels, from the edges of all groups -----------------
   coords <- .compute_layout(
@@ -756,8 +852,9 @@ plot_cfa <- function(fit,
     direction = direction,
     parts     = parts,
     looks     = looks,
-    sizes     = .part_sizes(node_style, .fnum(parts$est[parts$part == "residual"])),
-    has_wide  = .has_wide_parts(parts, extras)
+    sizes     = .part_sizes(node_style, parts),
+    has_wide  = .has_wide_parts(parts, extras),
+    value_half = .value_half(.has_wide_parts(parts, extras), length(extras$stars) > 0L, value_size)
   )
   nodes <- dplyr::left_join(nodes, coords[c("id", "x", "y")], by = "id")
 
@@ -775,15 +872,18 @@ plot_cfa <- function(fit,
     full  <- .add_parts(nodes, edges, parts, coords, info$latent_variables, curve,
                         wide = .has_wide_parts(parts, extras), value_size = value_size,
                         style = node_style,
-                        arc_ends = if (side_ends && !is.null(mi$lines)) .mi_arc_ends(mi$lines, parts, coords))
+                        arc_ends = if (side_ends && !is.null(mi$lines)) .mi_arc_ends(mi$lines, parts, coords),
+                        has_stars = length(extras$stars) > 0L)
     nodes <- full$nodes
     edges <- full$edges
   }
-  # The values of residual variances are in their nodes, which have no room for more
+  # Shapes of the nodes with values, which have no room for more
+  op <- .node_op(nodes)
+  numbers <- unique(nodes$shape[op %in% c("~~", "~1")[value_place == "node"]])
   caption <- NULL
   if (!is.null(extras)) {
     edges$label <- .extend_values(edges, extras)
-    caption <- .extras_caption(edges, extras, level)
+    caption <- .extras_caption(edges, extras, level, numbers)
   }
   # From the default places, like the arcs of the model; only loops and intercepts depend on them
   mi_edges <- if (!is.null(mi$lines)) {
@@ -793,7 +893,7 @@ plot_cfa <- function(fit,
   if (side_ends && !is.null(mi_edges)) mi_edges <- .add_side_ends(mi_edges, coords)
   if (!is.null(given)) {
     nodes <- .move_nodes(nodes, given,
-                         .override_shifts(nodes, given$overrides, looks, names(own_labels), node_style))
+                         .override_shifts(nodes, given$overrides, looks, names(own_labels), node_style, value_place))
   }
   edits <- if (!is.null(given)) .edits_data(given$edits, info$latent_variables)
 
@@ -808,7 +908,7 @@ plot_cfa <- function(fit,
     mi$data$caption <- paste0(mi$data$caption, "<br>Values of the model: ", caption)
   }
   if (!is.null(mi$constraints)) {
-    equal <- .mi_add_constraints(edges, nodes, mi$constraints, info$group_labels)
+    equal <- .mi_add_constraints(edges, nodes, mi$constraints, info$group_labels, numbers)
     edges <- equal$edges
     mi$data$constraints <- c(list(index = !is.null(mi$lines)), equal$data)
   }
@@ -850,15 +950,17 @@ plot_cfa <- function(fit,
     dplyr::ungroup()
 
   # -- Build and return all panels --------------------------------------------
-  overrides <- .override_data(given$overrides, nodes, names(own_labels), node_style)
+  overrides <- .override_data(given$overrides, nodes, names(own_labels), node_style, value_place,
+                              panel = export)
   if (groups == "tabs" && !isTRUE(info$is_single_group)) {
     widgets <- list(.vis_tabs(
       nested$nodes, nested$edges,
-      titles = nested$main, labels = info$group_labels[nested$group], edits = edits
+      titles = nested$main, labels = info$group_labels[nested$group], edits = edits,
+      values = value_look, grid = grid
     ))
   } else {
     widgets <- purrr::pmap(nested[c("nodes","edges","main")], .vis_network, edits = edits,
-                           has_looks = length(overrides$looks) > 0L)
+                           has_looks = length(overrides$looks) > 0L, values = value_look, grid = grid)
   }
   if (is.null(mi) && !is.null(caption)) {
     widgets <- lapply(widgets, htmlwidgets::onRender, .js_caption(), data = list(caption = caption))
