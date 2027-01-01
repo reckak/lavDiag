@@ -10,6 +10,7 @@
 #' `constraint_tests()` does not support some models that can be drawn. They get a warning with the reason
 #' and a diagram without this view.
 #' @param fit,op,p_adjust,alpha Arguments of [plot_cfa_mi()], checked.
+#' @param numbers List from `.check_numbers()`.
 #' @return `NULL` if the model has no equality constraints or none with a test, otherwise a list:
 #'   - `tests`, `test`: results of `.ct_tests()` and `.ct_plot_test()`;
 #'   - `lines`: one row per parameter of a set with expected values, see `.ct_plot_epv()`, with
@@ -18,7 +19,7 @@
 #'   - `op`, `p_adjust`, `alpha`: the arguments, for the text below the diagram.
 #' @keywords internal
 #' @noRd
-.mi_constraints <- function(fit, op, p_adjust, alpha) {
+.mi_constraints <- function(fit, op, p_adjust, alpha, numbers) {
   pt <- lavaan::parTable(fit)
   # lavaan keeps equalities in rows of their own or as equal numbers, see .ct_constraints()
   if (!any(pt$op == "==") && !anyDuplicated(pt$free[pt$free > 0L])) return(NULL)
@@ -39,7 +40,8 @@
   lines$statistic  <- (if (test$converted) test$one_df else test$x2)[lines$row]
   if (test$converted) lines$one_df <- lines$statistic
   lines$held_equal <- .mi_set_names(tests, groups)[lines$row]
-  tooltip <- .ct_tooltip(lines, tests, test, "epv", p_adjust, refit = FALSE, labels = NULL)
+  tooltip <- .ct_tooltip(lines, tests, test, "epv", p_adjust, refit = FALSE, labels = NULL,
+                         digits = numbers$digits)
   lines$title <- as.character(tooltip)
   list(tests = tests, test = test, lines = lines,
        glossary = .tooltip_glossary(tooltip, p_adjust, .ct_glossary(tests, refit = FALSE)),
@@ -74,12 +76,14 @@
 #' @param nodes Nodes with `attached_to`, if there are residuals or intercepts.
 #' @param constraints List from `.mi_constraints()`.
 #' @param group_labels Labels of the groups; the edges have their numbers.
-#' @param numbers Shapes of the nodes with values, empty if there are none.
+#' @param shapes Shapes of the nodes with values, empty if there are none.
+#' @param numbers List from `.check_numbers()`. The values have one significant digit more than `digits`, because
+#'   their size depends on the units of the variables.
 #' @return List with `edges` and `data`, the part of the data for `.js_mi()` that depends on
 #'   what is drawn: `tests` (are there any?) and `caption` (HTML).
 #' @keywords internal
 #' @noRd
-.mi_add_constraints <- function(edges, nodes, constraints, group_labels, numbers) {
+.mi_add_constraints <- function(edges, nodes, constraints, group_labels, shapes, numbers) {
   lines <- constraints$lines
   key   <- function(...) paste(..., sep = "\r")
   # The parameter of an edge, also if it ends at a residual or begins at an intercept
@@ -108,7 +112,9 @@
   lines$width   <- if (largest > 0) 1 + 4 * lines$statistic / largest else 2.5
   lines$opacity <- ifelse(is.na(significant), 0.5, ifelse(significant, 1, 0.35))
   lines$color   <- unname(.sign_colours[ifelse(lines$height < 0, "Negative", "Positive")])
-  lines$value   <- paste0(ifelse(lines$height > 0, "+", ""), .tooltip_signif(lines$height))
+  lines$value   <- .value_text(
+    paste0(ifelse(lines$height > 0, "+", ""), .tooltip_signif(lines$height, numbers$digits + 1L)), lines$op, numbers
+  )
   shown <- function(which) ifelse(significant %in% which, lines$value, NA_character_)
 
   edges$ct_width       <- lines$width[row]
@@ -120,7 +126,7 @@
   edges$ct_significant <- significant[row]
   list(edges = edges, data = list(
     tests   = any(drawn) && !all(is.na(significant)),
-    caption = .mi_constraints_caption(constraints, drawn, numbers = numbers)
+    caption = .mi_constraints_caption(constraints, drawn, shapes)
   ))
 }
 
@@ -145,11 +151,11 @@
 
 #' Text below the diagram for the view of the equality constraints
 #' @inheritParams .mi_constraints_not_drawn
-#' @param numbers Shapes of the nodes with values, empty if there are none.
+#' @param shapes Shapes of the nodes with values, empty if there are none.
 #' @return HTML, see `.mi_caption_html()`.
 #' @keywords internal
 #' @noRd
-.mi_constraints_caption <- function(constraints, drawn, numbers) {
+.mi_constraints_caption <- function(constraints, drawn, shapes) {
   test   <- constraints$test
   tested <- !all(is.na(test$significant))
   # Without a line, the text is about all tests
@@ -164,7 +170,7 @@
                          if (test$converted) ", converted to 1 df (same <i>p</i>-value)"),
       if (tested) ". Value: expected minus common, in the units of the variables",
       ". Gray dashed lines: all other parameters",
-      if (length(numbers) > 0L) paste0(". Numbers in ", .shape_names(numbers), ": estimates of the model")
+      if (length(shapes) > 0L) paste0(". Numbers in ", .shape_names(shapes), ": estimates of the model")
     )
   } else {
     paste0("No line of this diagram belongs to a tested set of equal parameters", only)

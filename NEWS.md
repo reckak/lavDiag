@@ -276,6 +276,10 @@
   parameters that get them, e.g. `stars = c("=~", "~"), ci = "=~"`.
 * New argument `value_size`: the font size of the values on the lines, e.g. for small windows. In
   `plot_cfa_mi()` it applies to the values of the added lines too.
+* New arguments `digits`, the number of decimal places in the diagram (0 to 4, default 2), and `drop_leading_zero`, which writes
+  `.56` instead of `0.56`, for all numbers or by operator, e.g. `drop_leading_zero = c("=~", "~~")`. They
+  apply to values on lines and in nodes, to confidence intervals, and in `plot_cfa_mi()` to the added lines. Tooltips have at
+  least two decimal places and keep the zero.
 * New arguments for the same values, also in both functions: `value_style` (`"bold"`, `"italic"` or `"bold.italic"`),
   `value_background`, the opacity of the white background, from 1 (opaque, as before) to 0 (none), and `value_angle`, an
   angle in degrees or `"along"` for values that are parallel to their lines and never upside down.

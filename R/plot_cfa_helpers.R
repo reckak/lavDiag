@@ -151,7 +151,7 @@
 # Kinds of parameters that have a value on a line
 .value_ops <- c("=~", "<~", "~", "~~", "~1")
 
-#' Check `stars` or `ci` of plot_cfa()
+#' Check `stars`, `ci` or `drop_leading_zero` of plot_cfa()
 #'
 #' @param x `TRUE`, `FALSE` or operators.
 #' @param name Name of the argument.
@@ -169,6 +169,42 @@
   }
   unique(x)
 }
+
+#' Check `digits` and `drop_leading_zero` of plot_cfa()
+#'
+#' With more than four decimal places, the layouts would have too little room for values and nodes.
+#' @return List with `digits`, `no_zero`, the operators of the values without the zero, and `tooltip`, the decimal
+#'   places of estimates in tooltips.
+#' @noRd
+#' @keywords internal
+.check_numbers <- function(digits, drop_leading_zero) {
+  if (!is.numeric(digits) || length(digits) != 1L || !digits %in% 0:4) {
+    rlang::abort("`digits` must be one whole number from 0 to 4.")
+  }
+  list(digits = as.integer(digits), no_zero = .check_ops(drop_leading_zero, "drop_leading_zero"),
+       tooltip = max(2L, as.integer(digits)))
+}
+
+#' Numbers in the diagram
+#'
+#' @param x Numeric vector, or numbers that are text already.
+#' @param op Operators of their parameters, one or one for each.
+#' @param numbers List from `.check_numbers()`.
+#' @return Character vector, `NA` for missing numbers. A zero before the decimal point is left out if the user wants
+#'   it for the operator, but not in 0 itself.
+#' @noRd
+#' @keywords internal
+.value_text <- function(x, op, numbers) {
+  if (is.numeric(x)) x <- .fnum(x, numbers$digits)
+  ifelse(rep_len(op %in% numbers$no_zero, length(x)), sub("^([+\u2013]?)0\\.", "\\1.", x), x)
+}
+
+#' How many decimal places more than usual are there?
+#'
+#' The distances and sizes of the diagram are made for two decimal places. They grow with more, but fewer change nothing.
+#' @noRd
+#' @keywords internal
+.longer_by <- function(digits) max(0, digits - 2)
 
 #' Check `value_size` of plot_cfa()
 #' @noRd
@@ -451,8 +487,8 @@
 #' Estimate with its confidence interval, or alone where there is no interval
 #' @noRd
 #' @keywords internal
-.est_ci <- function(est, lower, upper) {
-  dplyr::coalesce(.ci(est, lower, upper), .fnum(est))
+.est_ci <- function(est, lower, upper, digits) {
+  dplyr::coalesce(.ci(est, lower, upper, digits), .fnum(est, digits))
 }
 
 #' Tooltip of a parameter
@@ -461,15 +497,16 @@
 #' lavaan gives them. Fixed parameters have no test and a standard error of 0 or none.
 #' @param d Data frame with `est`, `ci.lower`, `ci.upper`, `se`, `z` and `pvalue`.
 #' @param name Name of the parameter, one or one per row.
+#' @param digits Decimal places of the estimate and the interval. Standard errors have one more.
 #' @return Character vector (HTML); `NA` without an estimate.
 #' @noRd
 #' @keywords internal
-.estimate_title <- function(d, name) {
+.estimate_title <- function(d, name, digits) {
   has_se   <- !is.na(d$se) & d$se > 0
   has_test <- !is.na(d$z) & !is.na(d$pvalue)
   title <- paste0(
-    "<i>", name, "</i> = ", .est_ci(d$est, d$ci.lower, d$ci.upper),
-    ifelse(has_se, paste0("<br><i>SE</i> = ", .fnum(d$se, digits = 3)), ""),
+    "<i>", name, "</i> = ", .est_ci(d$est, d$ci.lower, d$ci.upper, digits),
+    ifelse(has_se, paste0("<br><i>SE</i> = ", .fnum(d$se, digits = digits + 1)), ""),
     ifelse(has_test, paste0("<br><i>z</i> = ", .fnum(d$z), ", <i>p </i>",
                             .fnum(d$pvalue, pvalue = TRUE)), "")
   )
@@ -539,10 +576,13 @@
 #' @param wide Do they have a second line with the confidence interval?
 #' @param has_stars Can they have stars?
 #' @param value_size Size of their font.
+#' @param digits Decimal places.
 #' @noRd
 #' @keywords internal
-.value_half <- function(wide = FALSE, has_stars = FALSE, value_size = 14) {
-  c(if (wide) 45 else if (has_stars) 24 else 16, if (wide) 15 else 8) * value_size / 14
+.value_half <- function(wide = FALSE, has_stars = FALSE, value_size = 14, digits = 2L) {
+  # A digit is 8 units wide, and an interval has two numbers
+  x <- (if (wide) 45 else if (has_stars) 24 else 16) + (if (wide) 8 else 4) * .longer_by(digits)
+  c(x, if (wide) 15 else 8) * value_size / 14
 }
 
 #' Operators of the values on the lines
@@ -559,17 +599,16 @@
 #' The interval is a second line of the value.
 #' @param edges Edges with `label` and the columns of the estimates.
 #' @param extras List from `.value_extras()`.
+#' @param numbers List from `.check_numbers()`.
 #' @return Labels of the edges; those without a value stay `NA`.
 #' @noRd
 #' @keywords internal
-.extend_values <- function(edges, extras) {
+.extend_values <- function(edges, extras, numbers) {
   shown <- .shown_extras(edges, extras)
   below <- rowSums(outer(edges$pvalue, extras$star_levels, "<"))
   stars <- strrep("*", ifelse(shown$stars, below, 0))
-  interval <- ifelse(
-    shown$ci,
-    paste0("\n[", .fnum(edges$ci.lower), ", ", .fnum(edges$ci.upper), "]"), ""
-  )
+  limit <- function(x) .value_text(x, .value_op(edges), numbers)
+  interval <- ifelse(shown$ci, paste0("\n[", limit(edges$ci.lower), ", ", limit(edges$ci.upper), "]"), "")
   ifelse(is.na(edges$label), NA_character_, paste0(edges$label, stars, interval))
 }
 

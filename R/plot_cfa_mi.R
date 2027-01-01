@@ -20,6 +20,9 @@
 #'   standardized EPC, `delta`, the power and the decision. The text below the diagram explains the
 #'   abbreviations.
 #'
+#' `digits` sets the decimal places of the indices and standardized changes too. The values of the view *Constraints* depend on the
+#' units of the variables, so they have one significant digit more than `digits`, by default three.
+#'
 #' The widths of all groups are on one scale, separate from that of the model. The added lines change
 #' neither the places of the variables nor the lines of the model, except that in trees to the right or left, loops
 #' and intercepts make room for the added arcs. Several lines between the same
@@ -154,9 +157,10 @@
 #'   constraints the argument has no effect.
 #' @param ... Arguments of [plot_cfa()], with their names: `standardized`, `include_r2`, `layout`,
 #'   `direction`, `curvature`, `variances`, `covariances`, `intercepts`, `groups`, `colors`, `export`,
-#'   `scale_lines`, `stars`, `star_levels`, `ci`, `value_size`, `value_style`, `value_background`, `value_angle`,
+#'   `scale_lines`, `stars`, `star_levels`, `ci`, `digits`, `drop_leading_zero`, `value_size`, `value_style`, `value_background`, `value_angle`,
 #'   `value_place`, `part_labels`, `node_labels`, `node_style` and `grid`. They have the same defaults and the same meaning as there. `scale_lines`,
-#'   `stars` and `ci` (also with operators, e.g. `ci = "=~"`) apply only to the lines of the model, `value_size`,
+#'   `stars` and `ci` (also with operators, e.g. `ci = "=~"`) apply only to the lines of the model, `digits`,
+#'   `drop_leading_zero` (by the operator of the line), `value_size`,
 #'   `value_style`, `value_background` and `value_angle` to the values of all lines in every view. `curvature` also
 #'   applies to the covariances among the added lines. `covariances = FALSE` leaves out only those of the model; use
 #'   `op` to choose the added lines.
@@ -220,16 +224,18 @@ plot_cfa_mi <- function(fit, y = c("mi", "epc"), op = NULL, p_adjust = "holm", l
   .assert_lavaan_fit(fit)
   y <- match.arg(y)
   .check_flag(constraints, "constraints")
-  .mi_check_dots(names(list(...)), ...length())
+  dots <- list(...)
+  .mi_check_dots(names(dots), length(dots))
+  numbers <- .check_numbers(dots[["digits"]] %||% 2, dots[["drop_leading_zero"]] %||% FALSE)
 
   tab <- modification_indices(fit, op = op, p_adjust = p_adjust, level = level, alpha = alpha,
                               delta = delta)
   # The abbreviations that modification_indices() accepted
   p_adjust <- match.arg(p_adjust, stats::p.adjust.methods)
-  constraints <- if (constraints) .mi_constraints(fit, op, p_adjust, alpha)
+  constraints <- if (constraints) .mi_constraints(fit, op, p_adjust, alpha, numbers)
   if (is.null(constraints)) .mi_check_rows(tab, op)
   .plot_cfa(fit, ..., level = level,
-            mi = .mi_layer(tab, y, op, p_adjust, level, alpha, constraints))
+            mi = .mi_layer(tab, y, op, p_adjust, level, alpha, numbers, constraints))
 }
 
 #' Check the names of the arguments that plot_cfa_mi() passes on

@@ -22,6 +22,8 @@ plot_cfa(
   star_levels = c(0.05, 0.01, 0.001),
   ci = FALSE,
   level = 0.95,
+  digits = 2,
+  drop_leading_zero = FALSE,
   value_size = 14,
   value_style = "plain",
   value_background = 1,
@@ -94,6 +96,13 @@ gets one star for each level that its p-value is below. Default \code{c(0.05, 0.
 operators as in \code{stars}, e.g. \code{"=~"} for the loadings only.}
 
 \item{level}{Confidence level of the intervals, on the lines and in the tooltips. Default \code{0.95}.}
+
+\item{digits}{Number of decimal places of the numbers in the diagram, from 0 to 4. Default \code{2}. The tooltips have at
+least two. See \emph{Decimal places}.}
+
+\item{drop_leading_zero}{Leave out the zero before the decimal point, e.g. \code{.56} instead of \code{0.56}? \code{FALSE}
+(default), \code{TRUE}, or a vector of operators as in \code{stars}; \code{"~~"} includes all (residual) variances, also in
+their nodes. See \emph{Decimal places}.}
 
 \item{value_size}{Font size of the values on lines, loops and arrows of intercepts, a positive number.
 Default \code{14}; the names of observed variables have the size 30. It grows and shrinks with the
@@ -374,7 +383,8 @@ Default sizes (width x height):\tabular{lllll}{
 }
 
 
-Triangles are 37 units wide with a largest font of 16, or 63 units with a font of 13 if they contain the value. If only one of \code{width} and \code{height} is given, the other one keeps its default. A
+Triangles are 37 units wide with a largest font of 16, or 63 units with a font of 13 if they contain the value.
+With more than two decimal places (\code{digits}), ellipses and triangles with a value are wider: by 10 and 8 units for each. If only one of \code{width} and \code{height} is given, the other one keeps its default. A
 box of an observed variable with a given width has at least the usual height of 40.
 
 In nodes with a fixed size, the font is as large as the text allows, up to the largest font in the table. With
@@ -421,6 +431,18 @@ If the values are too small to read, for example in a small window, use a larger
 variables keep their distances, so there is not always room for large values. With intervals, this happens between
 neighboring loadings of the tree as soon as the values are larger than the default; \code{direction = "right"}
 has room for them. Numbers inside nodes keep their size.
+}
+
+\section{Decimal places}{
+
+\code{digits} applies to all numbers in the diagram: estimates and intervals on lines, loops and arrows, and values in
+nodes. The tree makes room for more than two decimal places. The tooltips show as many, but at least two.
+
+\code{drop_leading_zero} leaves out the zero before the decimal point, so that 0.56 becomes .56 and -0.25
+becomes -.25. In APA style, this is customary for statistics that cannot be larger than 1 in absolute value, such as
+correlations, and usual for standardized loadings. Raw estimates keep the zero. With
+\code{standardized = "std.all"}, for example, \code{drop_leading_zero = c("=~", "~~")} applies to loadings, (residual)
+variances and covariances, but not to intercepts. The tooltips always keep the zero.
 }
 
 \section{Look of the values}{
@@ -576,6 +598,9 @@ plot_cfa(fit, variances = "nodes", intercepts = TRUE)
 
 # The traditional form: "e" and "1" in the nodes, all values on the arrows, also with stars
 plot_cfa(fit, variances = "nodes", intercepts = TRUE, value_place = "line", stars = TRUE)
+
+# Standardized estimates with three decimal places and without the zero before the point
+plot_cfa(fit, standardized = "std.all", ci = "=~", digits = 3, drop_leading_zero = c("=~", "~~"))
 
 # Residuals with numbers as subscripts, and the values of the intercepts in the triangles
 plot_cfa(fit, variances = "nodes", intercepts = TRUE,

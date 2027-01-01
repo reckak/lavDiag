@@ -1588,7 +1588,7 @@ in the diagram" below.
      a common pattern of the intercepts. `.layout_tree()` gives the items more distance (`.value_half()` is the size of the values) and the
      rows too. Without them, nothing of this runs, so the default places are those from before.
    - The line of a residual has a missing `label` if its value is in the node, and so has that of an intercept. Everything
-     about values goes by this: `.value_op()` turns `"residual"` into `"~~"` for stars and intervals, `numbers` in
+     about values goes by this: `.value_op()` turns `"residual"` into `"~~"` for stars and intervals, `with_value` in
      `.plot_cfa()` are the shapes of nodes with values for the texts below the diagram.
    - Residual covariances get the ids of the residual nodes as ends. Their curvature is set again for
      the new ends; component and row are still those of the variables.
@@ -1830,6 +1830,13 @@ assume that latent variables are circles or that nodes have a certain size.
   they are the usual sizes (boxes of 100 x 40), whatever the label is, so the default places do not depend on it.
   Residuals and intercepts have two rows each, with the value in the node or on the line; `.part_kind()` gives the name.
   The sizes of `residual_label` are all fixed, so the places do not depend on the label either.
+- **Decimal places.** `.check_numbers()` turns `digits` and `drop_leading_zero` into the list `numbers`, which all functions
+  that write numbers get; `numbers$tooltip` are the decimal places in tooltips. `.value_text()` is the only function that
+  writes values of the diagram, by the operator of the parameter; `.fnum()` itself knows nothing of this. More than two
+  decimal places (`.longer_by()`) make values wider in `.value_half()`, and residuals and triangles with values in `.node_default()`, which everything asks
+  instead of `.node_defaults`. The tree then has larger distances, arcs beside residuals are higher, and `loopValueAt()` keeps values of loops out of the
+  variable (`is_long` in the data of `.js_edit_edges()`). Fewer than two change no place. For a residual whose size is changed by hand, `number` of
+  `.override_data()` is the text that stands for all values (`'0.00'` without it), the same as in `.override_shifts()`.
 - **Text in triangles.** vis.js puts it below. `.js_triangle_text()` (`plot_cfa_text.R`) wraps `draw()` of every node and
   draws it inside, at the same distance from all three sides; the triangle branch of `.label_font()` and `labelFont()` is the same
   geometry. The bounding box leaves the text out.

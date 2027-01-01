@@ -116,6 +116,13 @@ test_that("y = \"epc\" starts with the standardized change", {
   expect_identical(epc$width, mi$epc_width)
   expect_identical(epc$label, mi$epc_label)
   expect_identical(pm_data(pm_plot("cfa", y = "epc")[[1]])$y, "epc")
+  # Another number of decimal places, and covariances without the zero before the point
+  other <- pm_edges(pm_plot("cfa", digits = 3, drop_leading_zero = "~~")[[1]])
+  ref <- pm_lavaan(pm_fit("cfa"))[rownames(other), ]
+  value <- sub("-", "\u2013", sub("-0.000", "0.000", sprintf("%.3f", ref$sepc.all), fixed = TRUE))
+  value <- ifelse(ref$op == "~~", sub("0.", ".", value, fixed = TRUE), value)
+  expect_identical(dplyr::coalesce(other$epc_label, other$epc_weak_label), value)
+  expect_match(other["visual =~ x9", "title"], sprintf("MI\u00a0=\u00a0%.3f", ref["visual =~ x9", "mi"]), fixed = TRUE)
   # Covariances with x1, whose variance is 0, have no standardized change
   e <- pm_edges(plot_cfa_mi(pm_fit("variance"), y = "epc")[[1]])
   ref <- pm_lavaan(pm_fit("variance"))[rownames(e), ]

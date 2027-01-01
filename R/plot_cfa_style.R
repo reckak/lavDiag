@@ -22,6 +22,27 @@
   intercept_value = list(shape = "triangle", font = 13L, half = c(31.4, 31.4), sizes = list(triangle = c(62.8, NA)))
 )
 
+#' Usual look of a kind of nodes
+#'
+#' Nodes that contain a value are wider with more decimal places. The triangle grows so much that its font stays.
+#' @param kind One of the names of `.node_defaults`.
+#' @param digits Decimal places of the values.
+#' @noRd
+#' @keywords internal
+.node_default <- function(kind, digits = 2L) {
+  out  <- .node_defaults[[kind]]
+  more <- .longer_by(digits)
+  if (more > 0 && kind == "residual") {
+    out$half <- out$half + 5 * more
+    out$sizes$ellipse[1] <- out$sizes$ellipse[1] + 10 * more
+  }
+  if (more > 0 && kind == "intercept_value") {
+    out$half <- out$half + 4 * more
+    out$sizes$triangle[1] <- out$sizes$triangle[1] + 8 * more
+  }
+  out
+}
+
 #' Name in `.node_defaults` of a residual or intercept
 #' @param kind `"residual"` or `"intercept"`; others are returned as they are.
 #' @param on_line Is the value on the line? One or one for each of `kind`.
@@ -233,13 +254,14 @@
 #' @param label Labels of the nodes.
 #' @param style Element of the list from `.check_node_style()`, or `NULL`.
 #' @param own Is the label one of `node_labels` or `part_labels`? Only these can have Markdown.
+#' @param digits Decimal places of values in nodes.
 #' @return Tibble with `shape`, `width` and `height` (`NA` where the node grows with its label), `font`, and
 #'   `half_x` and `half_y`: half the width and height for the layouts, estimated where the node grows. `drawn_x` is
 #'   half the width with which the browser will draw the node, also with an abbreviated label.
 #' @noRd
 #' @keywords internal
-.node_looks <- function(kind, label, style = NULL, own = rep(FALSE, length(label))) {
-  usual  <- .node_defaults[[kind]]
+.node_looks <- function(kind, label, style = NULL, own = rep(FALSE, length(label)), digits = 2L) {
+  usual  <- .node_default(kind, digits)
   shape  <- style$shape %||% usual$shape
   width  <- style$width %||% usual$sizes[[shape]][1]
   height <- style$height %||% usual$sizes[[shape]][2]
@@ -342,21 +364,25 @@
 #'
 #' @param style List from `.check_node_style()`.
 #' @param parts Tibble from `.label_parts()`.
+#' @param digits Decimal places of values in nodes.
 #' @return List with `residual` (`shape`, `half_x`, `half_y`) and `intercept` (half the width that is added
 #'   to the usual one).
 #' @noRd
 #' @keywords internal
-.part_sizes <- function(style, parts) {
+.part_sizes <- function(style, parts, digits = 2L) {
   size <- style$residual[intersect(names(style$residual), c("shape", "width", "height", "font_size"))]
-  residual <- list(shape = "circle", half_x = 21, half_y = 21)
   is_residual <- parts$part == "residual"
+  kind  <- .part_kind("residual", all(parts$on_line[is_residual]))
+  usual <- .node_default(kind, digits)$half
+  residual <- list(shape = "circle", half_x = usual[1], half_y = usual[2])
   texts <- parts$text[is_residual]
   if (length(size) > 0L && length(texts) > 0L) {
-    looks <- .node_looks(.part_kind("residual", parts$on_line[is_residual][1]), texts,
-                         c(size, style$residual["font_style"]), own = rep(TRUE, length(texts)))
+    looks <- .node_looks(kind, texts, c(size, style$residual["font_style"]), own = rep(TRUE, length(texts)),
+                         digits = digits)
     residual <- list(shape = looks$shape[1], half_x = max(looks$half_x), half_y = max(looks$half_y))
   }
-  usual <- .node_defaults[[.part_kind("intercept", all(parts$on_line[parts$part == "intercept"]))]]$sizes$triangle[1]
+  kind  <- .part_kind("intercept", all(parts$on_line[parts$part == "intercept"]))
+  usual <- .node_default(kind, digits)$sizes$triangle[1]
   list(residual = residual,
        intercept = max(0, (style$intercept$width %||% usual) / 2 - .node_defaults$intercept$half[1]))
 }

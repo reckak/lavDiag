@@ -89,12 +89,14 @@
 #' @param place Result of `.check_value_place()`.
 #' @param labels Result of `.check_part_labels()`.
 #' @param variables Names of all variables in this order.
+#' @param numbers List from `.check_numbers()`.
 #' @return `parts` with the columns `on_line`, is the value on the line, and `text`, `NA` for loops.
 #' @noRd
 #' @keywords internal
-.label_parts <- function(parts, place, labels, variables) {
+.label_parts <- function(parts, place, labels, variables, numbers) {
   parts$on_line <- parts$part == "loop" | place[parts$part] %in% "line"
-  parts$text    <- ifelse(parts$part == "loop", NA_character_, .fnum(parts$est))
+  parts$text    <- ifelse(parts$part == "loop", NA_character_,
+                          .value_text(parts$est, ifelse(parts$part == "intercept", "~1", "~~"), numbers))
   for (part in names(place)) {
     here <- parts$part == part
     if (!any(here)) next

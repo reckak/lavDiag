@@ -706,6 +706,10 @@ test_that("invalid arguments are errors", {
   for (bad in list(0, Inf, NA_real_, c(10, 12), "14")) {
     expect_error(plot_cfa(fit, value_size = bad), "`value_size` must be")
   }
+  for (bad in list(5, -1, 1.5, NA_real_, c(1, 2), "2", NULL)) {
+    expect_error(plot_cfa(fit, digits = bad), "`digits` must be .* 0 to 4")
+  }
+  expect_error(plot_cfa(fit, drop_leading_zero = "yes"), "`drop_leading_zero` must be .*\"~~\"")
   expect_error(plot_cfa(fit, value_style = "slanted"), "`value_style` must be .*\"bold.italic\"")
   for (bad in list(1.1, -0.1, NA_real_, c(0, 1), TRUE)) {
     expect_error(plot_cfa(fit, value_background = bad), "`value_background` must be")
@@ -1015,11 +1019,14 @@ test_that("value_size is the font size of all values, and the default adds nothi
 })
 
 # Values that the lines should have, from a table of lavaan, with the names "from op to". Only free
-# parameters have a standard error above 0.
-pc_values <- function(tab, levels = c(0.05, 0.01, 0.001)) {
+# parameters have a standard error above 0. `no_zero` are the operators without the zero before the point.
+pc_values <- function(tab, levels = c(0.05, 0.01, 0.001), digits = 2, no_zero = character()) {
   if (!is.null(tab$est.std)) tab$est <- tab$est.std
-  number <- function(x) sub("-", "\u2013", sprintf("%.2f", x))
   tab <- tab[tab$op %in% c("=~", "~", "~~"), ]
+  number <- function(x) {
+    out <- sub("-", "\u2013", sprintf("%.*f", digits, x))
+    ifelse(tab$op %in% no_zero & abs(x) < 1, sub("0.", ".", out, fixed = TRUE), out)
+  }
   tested <- !is.na(tab$se) & tab$se > 0
   stars <- vapply(tab$pvalue, function(p) strrep("*", sum(p < levels, na.rm = TRUE)), "")
   out <- paste0(number(tab$est), stars, ifelse(
@@ -1075,6 +1082,47 @@ test_that("value_place moves the values of residuals and intercepts, and part_la
   n <- pc_nodes(draw(value_place = "node", node_style = list(intercept = list(font_size = 11, font_color = "red", width = 92))))
   expect_equal(c(unique(n[int$from, "font.size"]), unique(n[int$from, "size"])), c(11, 40))
   expect_identical(unique(n[int$from, "font.color"]), "#FF0000")
+})
+
+test_that("digits and drop_leading_zero change the numbers of the diagram", {
+  numbers <- .check_numbers(2, "~~")
+  expect_identical(.value_text(c(0.56, -0.25, 1, 10.5, 0, -0.001, 1e5, NA), "~~", numbers),
+                   c(".56", "\u2013.25", "1.00", "10.50", ".00", ".00", "100000.00", NA))
+  expect_identical(.value_text(c(0.56, 0.56), c("~~", "=~"), numbers), c(".56", "0.56"))
+  expect_identical(.value_text(c(0.4, -0.4, 12.6), "~~", .check_numbers(0, TRUE)), c("0", "0", "13"))
+  # Estimates and intervals of lavaan, also on the arrows of residuals. Tooltips keep the zero
+  tab <- lavaan::parameterEstimates(pc_fit("sem"))
+  draw <- function(digits, ...) {
+    pc_plot("sem", variances = "nodes", intercepts = TRUE, digits = digits, drop_leading_zero = "~~", ...)
+  }
+  w <- draw(4, value_place = "line", stars = TRUE, ci = TRUE)
+  e <- pc_edges(w)
+  e <- e[e$op != "~1", ]
+  ref <- pc_values(tab, digits = 4, no_zero = "~~")
+  names <- ifelse(e$op == "residual", paste(e$to, "~~", e$to), gsub("residual:", "", rownames(e)))
+  expect_identical(e$label, unname(ref[names]))
+  x2 <- tab[tab$op == "=~" & tab$rhs == "x2", ]
+  expect_match(e["visual =~ x2", "title"], fixed = TRUE, sprintf(
+    "%.4f [%.4f, %.4f]<br><i>SE</i> = %.5f<br>", x2$est, x2$ci.lower, x2$ci.upper, x2$se
+  ))
+
+  skip_on_cran()
+  # In nodes, which are larger with more decimal places; the tooltips have at least two
+  size <- function(w) {
+    hooks <- w[[1]]$jsHooks$render
+    hooks[[which(vapply(hooks, function(h) identical(c(h$code), .js_override()), NA))]]$data$defaults
+  }
+  est <- pc_lavaan(tab, "~1")
+  for (digits in c(1, 4)) {
+    w <- draw(digits, value_place = "node")
+    n <- pc_nodes(w)
+    int <- n[n$shape %in% "triangle", ]
+    expect_identical(int$label, .fnum(unname(est[int$attached_to]), digits))
+    expect_match(n$label[n$attached_to %in% "x1"][1], if (digits == 4) "^\\.\\d{4}$" else "^\\.\\d$")
+    expect_match(n["x1", "title"], if (digits == 4) "Var</i> = 0\\.\\d{4} \\[" else "Var</i> = 0\\.\\d{2} \\[")
+    expect_equal(unique(2.3 * int$size), if (digits == 4) 78.8 else 62.8)
+    expect_equal(size(w)$residual$half, if (digits == 4) c(31, 31) else c(21, 21))
+  }
 })
 
 test_that("stars and intervals are those of lavaan for the displayed estimates", {
