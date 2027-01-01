@@ -2120,17 +2120,22 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
     to 20. Triangles with a value are 63 units wide instead of 37, with a font up to 13, so that -12.34 is legible.
   - The text in a triangle has the same distance from all three sides. vis.js would draw it below the triangle.
   - Functions get the names of observed variables first, then the latent ones.
-  - Residuals whose value is on the arrow can have longer arrows than their neighbors, so that the values do not overlap.
+  - With the values of residuals on the arrows, all variables of a row of the tree with the same kinds of nodes have them in
+    the same directions and distances, as in drawings by hand. Before, each variable got the best place for itself, which
+    looked disordered with intervals (changed after a review of the first version). Only a variable where the
+    common pattern overlaps something, such as an arc, has its own. With intervals in trees down and up, the residual is straight below the
+    item with a longer arrow, and the intercept beside it, which needs less width than both side by side.
   - In the faded and hidden views of `plot_cfa_mi()`, labels get pale and values disappear.
   - The arrow of a node that contains the value has no fields about the value in the panel, and such columns are ignored.
 - **Evidence:** `test-plot_cfa.R` compares the values, stars and intervals on the arrows and the numbers in the triangles with
   lavaan, and checks labels, sizes, warnings, `layout` and distances; `test-plot_cfa_mi.R` checks the texts below the diagram.
   The data of 322 calls without the new arguments were identical to those before, and so were the first drawing and the SVG of eight
   diagrams. In headless Chrome, all four combinations of places were measured with four models (one with two groups), without
-  stars, with stars, and with stars and intervals: 192 trees in the four directions. With both values on the arrows, nothing
-  overlapped; with values of intercepts in the triangles, only the value of one loop touched the square around its circle by 2
-  units. In the other two layouts, which make no room, there were 62 overlaps in 96 diagrams, 21 of them in the 24 with the default
-  places. Panel, dragging, double click, tabs, the views of `plot_cfa_mi()` and a variance that is a loop in one group and a residual in
+  stars, with stars, and with stars and intervals: 192 trees in the four directions, also for lines
+  behind nodes. In the 96 with the values of residuals on the arrows, all items of a tree had one pattern, and the only overlap was an arc
+  between factors that crosses the circle of a residual by 10 units, in two trees with intervals. With both values in the nodes,
+  arcs and a loop touched the squares around nodes by 2 to 5 units. In the other two layouts, which make no room, there were 71 overlaps
+  in 96 diagrams, 25 of them in the 24 with the default places. `test-plot_cfa.R` checks the common patterns and their coordinates. Panel, dragging, double click, tabs, the views of `plot_cfa_mi()` and a variance that is a loop in one group and a residual in
   the other were tried with real mouse and keyboard input; two edited diagrams had the same SVG when drawn from their R code.
   Canvas and SVG did not differ visibly in three diagrams. The sizes of R and the browser were the same for 1,344
   combinations. The scripts are not in the repository. Other browsers were not tried.

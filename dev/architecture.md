@@ -1571,8 +1571,13 @@ in the diagram" below.
      loop is in the middle above or below the box, and other arrows keep 12 units from the middle of the side. This is
      the only way in which the indices change something of the model.
    - With values on the arrows of residuals, a variable can have two of them next to each other. `.place_parts()` then
-     also compares the rectangles of all values, nodes and arrows (`crowded()`, `close_pairs()`), and tries longer
-     arrows for the residuals. `.layout_tree()` gives the items more distance (`.value_half()` is the size of the values) and the
+     also compares the rectangles of all values, nodes and arrows (`crowded()`, `clash()`, `overlap_of()`), and tries longer
+     arrows for the residuals. In the tree, `place_row()` gives all variables of a row with the same kinds of parts one
+     pattern, a pair of numbers of the same candidates: first as few variables as possible that it makes overlap
+     something, then the lowest sum of the costs. Overlaps between two variables of the row depend only on their
+     distance, so they are computed once per distance (`between()`). Variables that cannot have the pattern get their own places last
+     (`place_one()` with `like`). If arcs move to the residuals, the second run keeps the variances and looks for
+     a common pattern of the intercepts. `.layout_tree()` gives the items more distance (`.value_half()` is the size of the values) and the
      rows too. Without them, nothing of this runs, so the default places are those from before.
    - The line of a residual has a missing `label` if its value is in the node, and so has that of an intercept. Everything
      about values goes by this: `.value_op()` turns `"residual"` into `"~~"` for stars and intervals, `numbers` in

@@ -1196,6 +1196,24 @@ test_that("attached nodes in the tree are on the free side and do not overlap", 
     expect_gt(min(apart[upper.tri(apart)]), 1)
     expect_gt(min(stats::dist(a[c("x", "y")])), 42)
   }
+  # All items have the same pattern, also with residual covariances and with intervals: then, residuals are straight
+  # below the items in the tree down, and the values of both are above each other in that to the left
+  offsets <- function(name, ids, ...) {
+    n <- pc_nodes(pc_plot(name, variances = "nodes", intercepts = TRUE, value_place = "line", ...))
+    a <- n[n$attached_to %in% ids, ]
+    unique(round(data.frame(x = a$x - n[a$attached_to, "x"], y = a$y - n[a$attached_to, "y"],
+                            sides = ifelse(a$shape == "circle", 0, 3)), 6))
+  }
+  down <- offsets("cfa", pc_items, ci = TRUE)
+  expect_identical(nrow(down), 2L)
+  expect_equal(unlist(down[down$sides == 0, ]), c(x = 0, y = 185, sides = 0))
+  expect_gt(down$x[down$sides == 3], 60)
+  left <- offsets("cfa", pc_items, ci = TRUE, direction = "left")
+  expect_identical(nrow(left), 2L)
+  expect_equal(c(diff(left$x), sum(left$y)), c(0, 0))
+  expect_identical(nrow(offsets("cfa", pc_items, stars = TRUE)), 2L)
+  # The factors of a row too
+  expect_identical(nrow(offsets("second", c("visual", "textual", "speed"), ci = TRUE)), 1L)
 })
 
 test_that("only attached nodes need the handlers for dragging, and their ids are unique", {
