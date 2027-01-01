@@ -1,0 +1,122 @@
+# Checks behind dev/research_notes/score_precision.md: published values computed again, and the relations between the
+# definitions. Run from the root of the repository: Rscript dev/research_notes/score_precision_checks.R
+# Every check stops with an error if it fails. Takes a few seconds.
+
+q <- seq(-6, 6, length.out = 481)
+w <- dnorm(q)
+w <- w / sum(w)
+
+# Category probabilities of a graded item at the values x, and their derivatives; `cdf` with loading-like slope a. The
+# differences are taken in the tail where the probabilities are small, because 1 - 1 would give categories without probability.
+graded <- function(x, a, b, cdf = pnorm, pdf = dnorm) {
+  z <- outer(x, b, function(x, b) a * (x - b))
+  k <- seq_len(length(b) + 1)
+  between <- function(m) m[, k, drop = FALSE] - m[, k + 1, drop = FALSE]
+  lower <- cbind(Inf, z, -Inf)[, k + 1, drop = FALSE] > 0
+  p <- between(cbind(1, cdf(z), 0))
+  p[lower] <- -between(cbind(0, cdf(-z), 1))[lower]
+  list(p = p, d = between(cbind(0, a * pdf(z), 0)))
+}
+# The same for a standardized loading and thresholds (factor variance 1, delta parameterization)
+probit_items <- function(x, lambda, tau) {
+  lapply(lambda, function(l) graded(x, l / sqrt(1 - l^2), tau / l))
+}
+# Distribution of the sum score given the factor and its derivative: recursion of Thissen et al. (1995), eq. 16
+sum_score <- function(items) {
+  f <- matrix(1, nrow(items[[1]]$p), 1)
+  g <- 0 * f
+  for (it in items) {
+    F <- G <- matrix(0, nrow(f), ncol(f) + ncol(it$p) - 1)
+    for (k in seq_len(ncol(it$p))) {
+      i <- seq_len(ncol(f)) + k - 1
+      F[, i] <- F[, i] + f * it$p[, k]
+      G[, i] <- G[, i] + g * it$p[, k] + f * it$d[, k]
+    }
+    f <- F
+    g <- G
+  }
+  list(f = f, g = g)
+}
+# Expected sum, its slope and conditional variance; the three informations
+precision <- function(items) {
+  s <- function(m) drop(m %*% (seq_len(ncol(m)) - 1))
+  s2 <- function(m) drop(m %*% (seq_len(ncol(m)) - 1)^2)
+  add <- function(fun) Reduce(`+`, lapply(items, fun))
+  D <- sum_score(items)
+  slope <- add(function(i) s(i$d))
+  var <- add(function(i) s2(i$p) - s(i$p)^2)
+  data.frame(
+    expected = add(function(i) s(i$p)), var = var,
+    ratio = slope^2 / var,                                   # Lord (1980), eq. 5-13; Nicewander (2018), eq. 10
+    fisher_sum = rowSums(D$g^2 / D$f),                       # Samejima (1969), eq. 6-28
+    test = add(function(i) rowSums(i$d^2 / i$p))             # Samejima (1969), eq. 6-8
+  )
+}
+marginal <- function(pr) {                                   # Wang et al. (2000), eqs. 8 and 10
+  vt <- sum(w * pr$expected^2) - sum(w * pr$expected)^2
+  vt / (vt + sum(w * pr$var))
+}
+
+# 1. Thissen et al. (1995), Table 3: EAP and posterior SD for each sum score (logistic items, no constant 1.7)
+it <- Map(function(a, b) graded(q, a, b, plogis, dlogis), c(1.87, 2.66, 1.24),
+          list(c(.65, 1.97, 3.14), c(.12, 1.57, 2.69), c(.08, 2.03, 4.30)))
+L <- sum_score(it)$f * w
+eap <- colSums(L * q) / colSums(L)
+sd <- sqrt(colSums(L * q^2) / colSums(L) - eap^2)
+stopifnot(abs(eap - c(-.88, -.18, .33, .74, 1.12, 1.48, 1.84, 2.21, 2.62, 2.99)) < .011,
+          abs(sd - c(.70, .61, .57, .55, .54, .54, .54, .54, .56, .56)) < .014)
+cat("1. Thissen et al., Table 3: reproduced\n")
+
+# 2. Green & Yang (2009), eq. 21 against the average conditional variance, and two values of their Table 1
+green <- function(lambda, tau) {
+  cov_sum <- function(r) {                                   # eq. 14: sum of bivariate normal probabilities
+    z <- seq(-9, 9, length.out = 4001)
+    phi2 <- function(t, u) integrate(function(z) dnorm(z) * pnorm((u - r * z) / sqrt(1 - r^2)), -9, t, rel.tol = 1e-9)$value
+    sum(outer(tau, tau, Vectorize(phi2))) - sum(pnorm(tau))^2
+  }
+  R <- tcrossprod(lambda)
+  C <- length(tau)
+  num <- apply(R, 1:2, cov_sum)
+  v <- C^2 - sum((2 * seq_len(C) - 1) * pnorm(tau)) - (C - sum(pnorm(tau)))^2  # eq. 20
+  sum(num) / (sum(num) - sum(diag(num)) + length(lambda) * v)
+}
+designs <- list(binary = list(rep(.8, 4), 0), uniform = list(rep(.8, 4), qnorm(1:4 / 5)),
+                example = list(c(.8, .75, .7, .65, .6, .55), c(0, .6, 1.2, 1.8)))
+rel <- sapply(designs, function(d) c(eq21 = green(d[[1]], d[[2]]), average = marginal(precision(probit_items(q, d[[1]], d[[2]])))))
+print(round(rel, 4))
+stopifnot(abs(rel["eq21", ] - rel["average", ]) < 1e-4, abs(rel["eq21", 1:2] - c(.760, .850)) < .0006)
+cat("2. Green & Yang, eq. 21 = 1 - average conditional variance / variance; Table 1 reproduced\n")
+
+# 3. slope^2 / variance <= Fisher information of the sum <= test information
+x <- -2:3
+pr <- precision(probit_items(x, designs$example[[1]], designs$example[[2]]))
+print(round(cbind(factor = x, pr), 3))
+set.seed(1)
+for (i in 1:300) {
+  z <- precision(probit_items(seq(-2, 2, .5), runif(6, .3, .9), sort(rnorm(4))))
+  stopifnot(z$ratio <= z$fisher_sum * (1 + 1e-6), z$fisher_sum <= z$test * (1 + 1e-6))
+}
+cat("3. The order of the three informations holds in 300 random tests\n")
+
+# 4. The mean of the conditional reliabilities I / (I + 1) is not the marginal reliability
+pq <- precision(probit_items(q, designs$example[[1]], designs$example[[2]]))
+cat(sprintf("4. Sum score: marginal %.3f, mean of I/(I+1) %.3f, mean of 1 - CSEM^2/variance %.3f\n", marginal(pq),
+            sum(w * pq$ratio / (pq$ratio + 1)),
+            { vx <- sum(w * pq$var) + sum(w * pq$expected^2) - sum(w * pq$expected)^2; sum(w * (1 - pq$var / vx)) }))
+
+# 5. Unbiased score with error variance 1 / I, factor variance 1: squared correlation with the factor
+set.seed(1)
+eta <- rnorm(1e6)
+for (I in c(.5, 1, 3, 10)) {
+  r2 <- cor(eta, eta + rnorm(1e6, 0, 1 / sqrt(I)))^2
+  cat(sprintf("5. I = %4.1f: squared correlation %.3f, I/(I+1) %.3f, (I-1)/I %.3f\n", I, r2, I / (I + 1), (I - 1) / I))
+  stopifnot(abs(r2 - I / (I + 1)) < .005)
+}
+
+# 6. Continuous items: the SE of Bartlett scores in lavaan is 1 / sqrt(lambda' Theta^-1 lambda)
+fit <- lavaan::cfa("f =~ x1 + x2 + x3 + x4", lavaan::HolzingerSwineford1939)
+est <- lavaan::lavInspect(fit, "est")
+info <- drop(t(est$lambda) %*% solve(est$theta) %*% est$lambda)
+se <- unlist(attr(lavaan::lavPredict(fit, method = "Bartlett", se = "standard"), "se"))[1]
+stopifnot(abs(se - 1 / sqrt(info)) < 1e-6)
+cat(sprintf("6. Continuous items: SE of lavaan %.4f = 1 / sqrt(information) %.4f\n", se, 1 / sqrt(info)))

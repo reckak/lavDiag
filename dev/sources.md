@@ -1,7 +1,7 @@
 # lavDiag reference sources
 
 Map of methodological articles, textbooks, and technical documentation stored
-in subfolders of `sources/` (216 indexed PDFs). The `sources/` directory is listed in
+in subfolders of `sources/` (231 indexed PDFs). The `sources/` directory is listed in
 `.gitignore` and `.Rbuildignore`, so copyrighted PDFs and large books stay out
 of Git and out of built package tarballs, while this index stays tracked in the
 repository.
@@ -14,7 +14,7 @@ section; the quick lookup below names it under every topic.
 | Section | Folder | Contents |
 |---|---|---|
 | A | `sources/sem_measurement_models/` | SEM foundations, `lavaan`, and ordinal/mixed measurement models |
-| B | `sources/factor_scores/` | Factor scores, plausible values, and regression with factor scores |
+| B | `sources/factor_scores/` | Factor scores, plausible values, regression with factor scores, and the precision of factor and sum scores |
 | C | `sources/item_curves_gam/` | GAMs, nonparametric item curves, and separation |
 | D1 | `sources/local_fit_sem/` | Residuals, size of misfit and local fit in SEM |
 | D2 | `sources/local_dependence_irt/` | Local dependence and residuals in IRT |
@@ -38,7 +38,8 @@ section; the quick lookup below names it under every topic.
 - **One copy:** Store a file once, in the folder of the section that fits best. Look for duplicates by DOI and title: copies
   downloaded at different times differ in their hashes because of watermarks.
 - **Relevance:** The first line of an entry grades the work for the topic of its section: core, context or not relevant, the
-  last with the reason. What the grades mean is in `dev/research_notes/README.md`. So far only section D4 is graded.
+  last with the reason. What the grades mean is in `dev/research_notes/README.md`. So far section D4 is graded, and in
+  section B the works on the precision of scores.
 - **Breakdown:** A work is described in one place only. Once it has its breakdown in the document of its topic, a link to it
   replaces the lines "What to find here" and "Key sections".
 - **Finding a file:** File names are unique across the folders. Only the *File* lines of this map give a path;
@@ -77,6 +78,7 @@ section; the quick lookup below names it under every topic.
 | CFA–IRT equivalence (2PL / GRM conversions, scaling constant $D = 1.702$, limited- vs. full-information estimation) | Kamata & Bauer (2008), Forero & Maydeu-Olivares (2009), Muthén & Asparouhov (2002), Chalmers (2012, `mirt`) |
 | Factor scores (ML/Bartlett, Regression, MAP/EBM, posterior $p(\eta_i \mid y_i)$, SE caveats, missing data, indeterminacy): `factor_scores()`, `plausible_values()` | Muthén (1998–2004, App. 11), Estabrook & Neale (2013), Grice (2001), Skrondal & Laake (2001) |
 | Plausible values: meaning, combining results over the sets, drawing them for ordinal items: `plausible_values()`, `item_data(scores = "pv")` | von Davier et al. (2009), Albert & Chib (1993, data augmentation), Chalmers & Ng (2017, statistics of item fit) |
+| Precision of factor scores and sum scores at a value of the factor: information, conditional standard error, conditional reliability; reliability of sum scores of ordinal items (planned function) | Samejima (1969), Lord (1980, ch. 5), Nicewander (2018, 2019), Green & Yang (2009), Wang et al. (2000), Thissen et al. (1995), Raju et al. (2007), Kim (2012), Sung & Liu (2026), Cheng & Yuan (2010); document: `dev/research_notes/score_precision.md` |
 | Correlation-/moment-preserving factor scores (`factor_scores(transform = TRUE)`) | ten Berge et al. (1999), Grice (2001) |
 | Regression with estimated factor scores (attenuation, consistency, nonlinear/GLM caution): `item_data()` | Skrondal & Laake (2001), Estabrook & Neale (2013) |
 | Empirical GAM curves (`mgcv::gam`, thin-plate splines, basis dimension `k`, `edf`, REML/LAML, link-scale SEs & Bayesian CIs): `item_data()`, `item_plot()` | Wood (2017, 2nd ed.), Wood (2006, 1st ed.), Wood, Pya & Säfken (2016) |
@@ -311,7 +313,7 @@ Folder: `sources/sem_measurement_models/`
 
 ---
 
-## B. Factor scores and regression with factor scores
+## B. Factor scores, regression with factor scores, and the precision of scores
 
 Folder: `sources/factor_scores/`
 
@@ -402,6 +404,86 @@ Folder: `sources/factor_scores/`
   - Residuals for outliers use the posterior of the answer minus its fitted probability, not the latent responses (p. 677, Fig. 7).
   - Limits: regression with observed predictors, not factor models; no item fit; convergence is said to depend on the application (p. 670).
 - **Key sections / equations / pages:** Gibbs sampler (Sec. 2, pp. 670–671); binary (Eqs. 3–6, p. 671); t link (pp. 671–672); ordered (Eqs. 15–18, p. 673); residuals (pp. 670, 677).
+
+### [x] Samejima (1969) — Information of graded items
+- **Relevance:** core: information of ordinal items, and what a sum loses.
+- **File:** `sources/factor_scores/samejima_1969_latent_ability_graded_scores.pdf`
+- **Citation:** Samejima, F. (1969). Estimation of latent ability using a response pattern of graded scores. *Psychometrika, 34*(S1), 1–97 (Psychometric Monograph No. 17). https://doi.org/10.1007/BF03372160 (not printed in the PDF)
+- **Type & length:** Monograph; 98 PDF pages (printed page = PDF page − 2).
+- **Used in:** planned function for the precision of scores.
+- **Breakdown:** [score_precision.md](research_notes/score_precision.md#samejima-1969)
+
+### [x] Lord (1980) — Information of a score
+- **Relevance:** core (chapter 5): information of sum scores and its upper limit. The other chapters have not been read.
+- **File:** `sources/factor_scores/lord_1980_applications_item_response_theory.pdf`
+- **Citation:** Lord, F. M. (1980). *Applications of item response theory to practical testing problems*. Lawrence Erlbaum.
+- **Type & length:** Book; 296 PDF pages (in chapter 5 printed page = PDF page − 18); a scan, so formulas have to be read as images.
+- **Used in:** planned function for the precision of scores.
+- **Breakdown:** [score_precision.md](research_notes/score_precision.md#lord-1980)
+
+### [x] Nicewander (2018) — Conditional reliability from information
+- **Relevance:** core: conditional reliability of sum scores and factor scores.
+- **File:** `sources/factor_scores/nicewander_2018_conditional_reliability_coefficients.pdf`
+- **Citation:** Nicewander, W. A. (2018). Conditional reliability coefficients for test scores. *Psychological Methods, 23*(2), 351–362. https://doi.org/10.1037/met0000132
+- **Type & length:** Journal article; 12 PDF pages (pp. 351–362). Eq. 31 is not usable, see the document.
+- **Used in:** planned function for the precision of scores.
+- **Breakdown:** [score_precision.md](research_notes/score_precision.md#nicewander-2018)
+
+### [x] Nicewander (2019) — Why the error in points is not enough
+- **Relevance:** core: the standard error in points misleads at the ends of the scale.
+- **File:** `sources/factor_scores/nicewander_2019_conditional_precision_test_scores.pdf`
+- **Citation:** Nicewander, W. A. (2019). Conditional precision of measurement for test scores: Are conditional standard errors sufficient? *Educational and Psychological Measurement, 79*(1), 5–18. https://doi.org/10.1177/0013164418758373
+- **Type & length:** Journal article; 14 PDF pages (pp. 5–18).
+- **Used in:** planned function for the precision of scores.
+- **Breakdown:** [score_precision.md](research_notes/score_precision.md#nicewander-2019)
+
+### [x] Green & Yang (2009) — Reliability of the sum of ordinal items
+- **Relevance:** core: reliability of sum scores from thresholds and loadings.
+- **File:** `sources/factor_scores/green_2009_reliability_summed_scores_sem.pdf`
+- **Citation:** Green, S. B., & Yang, Y. (2009). Reliability of summed item scores using structural equation modeling: An alternative to coefficient alpha. *Psychometrika, 74*(1), 155–167. https://doi.org/10.1007/s11336-008-9099-3
+- **Type & length:** Journal article; 13 PDF pages (pp. 155–167).
+- **Used in:** planned function for the precision of scores.
+- **Breakdown:** [score_precision.md](research_notes/score_precision.md#green--yang-2009)
+
+### [x] Wang, Kolen & Harris (2000) — Error of sum scores with several categories
+- **Relevance:** core: conditional error and reliability of sum scores.
+- **File:** `sources/factor_scores/wang_2000_scale_scores_polytomous_irt.pdf`
+- **Citation:** Wang, T., Kolen, M. J., & Harris, D. J. (2000). Psychometric properties of scale scores and performance levels for performance assessments using polytomous IRT. *Journal of Educational Measurement, 37*(2), 141–162. https://doi.org/10.1111/j.1745-3984.2000.tb01080.x (not printed in the PDF)
+- **Type & length:** Journal article; 23 PDF pages (a cover page and pp. 141–162).
+- **Used in:** planned function for the precision of scores.
+- **Breakdown:** [score_precision.md](research_notes/score_precision.md#wang-kolen--harris-2000)
+
+### [x] Thissen et al. (1995) — Factor scores for sum scores
+- **Relevance:** context: distribution of the sum score given the factor, and a factor score for every sum.
+- **File:** `sources/factor_scores/thissen_1995_irt_summed_scores_ordered_responses.pdf`
+- **Citation:** Thissen, D., Pommerich, M., Billeaud, K., & Williams, V. S. L. (1995). Item response theory for scores on tests including polytomous items with ordered responses. *Applied Psychological Measurement, 19*(1), 39–49. https://doi.org/10.1177/014662169501900105 (not printed in the PDF)
+- **Type & length:** Journal article; 11 PDF pages (pp. 39–49).
+- **Used in:** planned function for the precision of scores.
+- **Breakdown:** [score_precision.md](research_notes/score_precision.md#thissen-et-al-1995)
+
+### [x] Raju et al. (2007) — Conditional reliability by the variance of the group
+- **Relevance:** context: the second definition of conditional reliability.
+- **File:** `sources/factor_scores/raju_2007_standardized_conditional_sem.pdf`
+- **Citation:** Raju, N. S., Price, L. R., Oshima, T. C., & Nering, M. L. (2007). Standardized conditional *SEM*: A case for conditional reliability. *Applied Psychological Measurement, 31*(3), 169–180. https://doi.org/10.1177/0146621606291569
+- **Type & length:** Journal article; 12 PDF pages (pp. 169–180).
+- **Used in:** planned function for the precision of scores.
+- **Breakdown:** [score_precision.md](research_notes/score_precision.md#raju-et-al-2007)
+
+### [x] Kim (2012) — Two reliabilities of ability estimates
+- **Relevance:** context: reliability of factor scores as a whole.
+- **File:** `sources/factor_scores/kim_2012_reliability_irt_ability_estimates.pdf`
+- **Citation:** Kim, S. (2012). A note on the reliability coefficients for item response model-based ability estimates. *Psychometrika, 77*(1), 153–162. https://doi.org/10.1007/s11336-011-9238-0
+- **Type & length:** Journal article; 11 PDF pages (pp. 153–162 and a page on reproduction).
+- **Used in:** planned function for the precision of scores.
+- **Breakdown:** [score_precision.md](research_notes/score_precision.md#kim-2012)
+
+### [x] Sung & Liu (2026) — Standard errors of reliability coefficients
+- **Relevance:** context: definitions of the reliability of a score and of a latent variable.
+- **File:** `sources/factor_scores/sung_2026_standard_errors_irt_reliability.pdf`
+- **Citation:** Sung, Y., & Liu, Y. (2026). Asymptotic standard errors for reliability coefficients in item response theory. *British Journal of Mathematical and Statistical Psychology, 79*(3), 702–719. https://doi.org/10.1111/bmsp.70047 (Crossref). The PDF is the preprint, arXiv:2503.22924v3.
+- **Type & length:** Preprint with supplement; 51 PDF pages.
+- **Used in:** planned function for the precision of scores.
+- **Breakdown:** [score_precision.md](research_notes/score_precision.md#sung--liu-2026)
 
 ---
 
@@ -2951,6 +3033,14 @@ reasons rest on titles, abstracts and the citing works. References checked with 
 - **Crişan, D. R., Tendeiro, J. N., & Meijer, R. R. (2017).** Investigating the practical consequences of model misfit in unidimensional IRT models. *Applied Psychological Measurement, 41*(6), 439–455. https://doi.org/10.1177/0146621617695522. Free.
 - **Köhler, C., & Hartig, J. (2017).** Practical significance of item misfit in educational assessments. *Applied Psychological Measurement, 41*(5), 388–400. https://doi.org/10.1177/0146621617692978. Free.
 - **Liu, Y., & Sriutaisuk, S. (2020).** Evaluation of model fit in structural equation models with ordinal missing data: An examination of the D₂ method. *Structural Equation Modeling, 27*(4), 561–583. https://doi.org/10.1080/10705511.2019.1662307. *(Multiple imputation instead of pairwise WLSMV.)*
+
+**On the precision of scores.** None has been read; checked with Crossref on 2027-01-02. Needed only for the extensions named in
+`dev/research_notes/score_precision.md`, "What no work answers".
+
+- **Mellenbergh, G. J. (1996).** Measurement precision in test score and item response models. *Psychological Methods, 1*(3), 293–299. https://doi.org/10.1037/1082-989X.1.3.293. *(Precision at a value and in a population; by its title perhaps also for continuous items.)*
+- **Cheng, Y., Yuan, K.-H., & Liu, C. (2012).** Comparison of reliability measures under factor analysis and item response theory. *Educational and Psychological Measurement, 72*(1), 52–67. https://doi.org/10.1177/0013164411407315. *(Connects the reliability of continuous and ordinal items.)*
+- **Yang, J. S., Hansen, M., & Cai, L. (2012).** Characterizing sources of uncertainty in item response theory scale scores. *Educational and Psychological Measurement, 72*(2), 264–290. https://doi.org/10.1177/0013164411410056. *(Uncertainty of the item parameters in the scores.)*
+- **Liu, Y., Pek, J., & Maydeu-Olivares, A. (2025).** Understanding measurement precision from a regression perspective. *Psychological Methods*. Advance online publication. https://doi.org/10.1037/met0000763. *(The frame for both kinds of reliability that Sung & Liu, 2026, use.)*
 
 Candidates on person fit, with reasons and priorities: `dev/research_notes/person_fit.md`,
 "Works not yet in `sources/`".
