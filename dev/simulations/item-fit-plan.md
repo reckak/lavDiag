@@ -2,31 +2,32 @@
 
 Developer material, not part of the built package (`dev/` is in `.Rbuildignore`).
 
-**Status:** proposals of 2027-01-01, written at the maintainer's request. Study 1 is approved; only its pilot has run. Its
-design is in `item-fit-confirm/README.md`; the others get a directory and a full design when it is their turn. The gaps are
-those of our own studies; those of the literature are in `../research_notes/item_fit.md`, "What no work answers".
+**Status:** proposals of 2027-01-01, written at the maintainer's request. Study 1 has run; its results are in
+`item-fit-confirm/README.md`, and the maintainer decides what follows from them. The others get a directory and a full design
+when it is their turn. The gaps are those of our own studies; those of the literature are in `../research_notes/item_fit.md`,
+"What no work answers".
 
 ## What our studies cover
 
 "Present test": Q1 over 5 plausible values with refitted datasets, as in `item_fit()`. Sources: `item-fit-reference/`,
-`item-fit-missing/`, `item-fit-statistics/`.
+`item-fit-missing/`, `item-fit-statistics/`, and since study 1 `item-fit-confirm/`.
 
 | Situation | Present test | `chi_post`, `max20` |
 |---|---|---|
-| Items per factor | 4, 6, 12; 3 with three factors | 4, 6, 12 |
-| Factors | one; three that correlate .3 | one |
+| Items per factor | 4, 6, 12; 3 and 4 with three factors | 4, 6, 12; 4 with three factors |
+| Factors | one; three that correlate .3 or .5 | one; three that correlate .5 |
 | Groups | two with equal parameters, 6 items | none |
-| Cases | 300 and 1000; two groups: 600 and 1000 | 300 and 1000 |
+| Cases | 200, 300, 500 and 1000; two groups: 600 and 1000 | 200, 300, 500 and 1000 |
 | Types of items | continuous; 2, 3 and 5 categories, also skewed | the same |
-| Items of a scale | the same thresholds in all items, loadings in increasing order | the same |
+| Items of a scale | the same or different thresholds, loadings in increasing or in no order | the same |
 | Continuous and ordinal items together | none | none |
-| Missing values | 15 and 30% completely at random, or at random given another item; one factor, continuous or three categories | none |
-| Kinds of misfit | quadratic, ceiling, cubic, wave, omitted cross-loading | quadratic, ceiling, cubic, wave |
-| ... with a reference that real data have | quadratic, ceiling, omitted cross-loading | `chi_post`: quadratic and ceiling; `max20`: none |
-| Size of the misfit | one per kind, from .06 to .53 SD of the item (`item-fit-confirm/sizes.csv`) | the same |
+| Missing values | 15 and 30% completely at random, or at random given another item; one factor, continuous or three categories | a pilot with three categories (`item-fit-confirm/pilot_mar.csv`) |
+| Kinds of misfit | quadratic, ceiling, cubic, S-curve, wave, omitted cross-loading | quadratic, ceiling, cubic, S-curve, wave |
+| ... with a reference that real data have | quadratic, ceiling, S-curve, wave, omitted cross-loading | quadratic, ceiling, S-curve, wave |
+| Size of the misfit | one per kind, from .06 to .53 SD of the item (`item-fit-confirm/sizes.csv`); .10 for four kinds | the same, and .05 and .15 for four kinds |
 | Misfitting items | one; two in one condition | the same |
-| Which item misfits | the last one, with the highest loading (.8) | the same |
-| Shape of the factor | normal; skewness 1 and 2 | the same, and an adjustment that costs power |
+| Which item misfits | the last one, with the highest loading (.8); the second or third one, with a loading of .5 or .8 | the same |
+| Shape of the factor | normal; skewness 1 and 2 | normal; skewness 1, 1.57 and 2, with and without an adjustment |
 | Errors | normal; heavy tails, skewed, one correlated pair | the same |
 | Ordinal answers analysed as continuous | none | none |
 | Careless persons | none | none |
@@ -35,18 +36,27 @@ those of our own studies; those of the literature are in `../research_notes/item
 
 | | Study | Gap | Decides | Computing |
 |---|---|---|---|---|
-| 1 | Choosing the statistic, with a faster p-value | no realistic reference for `max20`, one factor, equal thresholds, 300 cases and more; no cheap remedy for a skewed factor | the statistic, the reference and the adjustment for skewness in `item_fit()` | about 170 processor hours |
+| 1 | Choosing the statistic, with a faster p-value (**finished**) | no realistic reference for `max20`, one factor, equal thresholds, 300 cases and more; no cheap remedy for a skewed factor | the statistic, the reference and the adjustment for skewness in `item_fit()` | 145 processor hours |
 | 2 | Wrong assumptions | other shapes of the factor, ordinal answers as continuous, careless persons, uneven residual variance | when `item_fit()` has to warn | about 40 |
 | 3 | Models of our users | several factors, groups, mixed items, cross-loadings, correlated errors | how an item is judged in a model with several factors | about 60 |
 | 4 | Missing data | none with the new statistics; the present test fails for ordinal items and data missing at random | whether the new test keeps its level there | about 40 |
 | 5 | Kinds, number and size of the misfits | one size, the strongest item, at most two bad items, at most 1000 cases | advice for users: what the test finds, what to do with several flagged items, which size matters | about 40 |
 
-**Order.** Study 1 comes first, because it fixes the statistic and, if the fast p-value works, makes the others cheap. Then the
+**Result of study 1** (`item-fit-confirm/README.md`, "Results" and "What follows"): one of the two candidates replaces the present
+test, with the fast p-value and without an adjustment for skewness. The choice between the two is close; the study recommends
+`chi_post`. The maintainer has not decided yet.
+
+**Order.** Study 1 came first, because it fixes the statistic and, with the fast p-value, makes the others cheap. Next the
 new test goes into the package. Studies 3 and 4 run with the finished function, so that they check the code as well, as
 `person-fit-function/` did for `person_fit()`; the function is released only after them, because `item_fit()` accepts such
 models and data today. Studies 2 and 5 can follow later; their results go to warnings and to the help page. Studies 3 and 4 can
 run at the same time, and so can 2 and 5. All of them compute both candidates: this costs next to nothing, and if the chosen
-statistic fails somewhere, the other one can replace it without a new run.
+statistic fails somewhere, the other one can replace it without a new run. They also report how often Holm's correction, the
+default of `item_fit()`, leaves an item that follows the model rejected: study 1 found that a test can keep the level of .05 and
+still fail there.
+
+**Proposed after study 1:** question 1 of study 2, the estimated distribution of the factor, moves forward and runs together with
+studies 3 and 4. A skewed factor is the largest error that is left, and the adjustment of study 1 did not solve it.
 
 All studies use the sizes of misfit, the thresholds and the loadings of study 1, unless stated otherwise, and its rule for the
 level: the aim is .075 in every cell, up to .10 is tolerated and named, and .04 to .06 on average. The costs of studies 2 to 5
@@ -55,15 +65,18 @@ times as high, and the designs would have to shrink.
 
 ### 2. Wrong assumptions
 
-**What we know.** A skewed factor is the largest known error of all tests. Study 1 tries an adjustment that is exact only for a
-small skewness. In its pilot it sufficed for a skewness of 1, but not of 1.57 or 2 (`item-fit-confirm/pilot_skew.csv`). Heavy
-tails or skewness of the errors and one correlated pair of errors matter little, except for the tails with 4 items and 1000 cases
-(`item-fit-statistics/README.md`, "Factor or errors that are not normal").
+**What we know.** A skewed factor is the largest known error of all tests. Study 1 tried an adjustment that is exact only for a
+small skewness. With skewness 1 and no misfitting item it lowers the rate of the items that follow the model from .39 to .06
+(`chi_post`) and from .32 to .07 (`max20`) on average. But in the worst cell, with continuous items and 1000 cases, it is still .11
+and .20, and .26 and .28 if another item has a ceiling. With a skewness of 1.57 it is .29 and .35 on average
+(`item-fit-confirm/README.md`, "A skewed factor"). Heavy tails or skewness of the errors and one correlated pair of errors matter
+little, except for the tails with 4 items and 1000 cases (`item-fit-statistics/README.md`, "Factor or errors that are not
+normal").
 
 **Questions**
 
-1. Strong skewness: does it help to estimate the distribution of the factor together with the curves of its items, as in Woods &
-   Thissen (2006), before the residuals are computed?
+1. Skewness of 1 and more: does it help to estimate the distribution of the factor together with the curves of its items, as in
+   Woods & Thissen (2006), before the residuals are computed?
 2. Does the test, adjusted for skewness, keep its level if the factor is not normal in another way?
 3. What does it say if answers with 5 or 7 categories are analysed as continuous, as is common?
 4. What do 5 or 10% careless persons do to the items that follow the model?
@@ -73,7 +86,7 @@ tails or skewness of the errors and one correlated pair of errors matter little,
 
 | Part | Conditions |
 |---|---|
-| Factor | skewness 1.57 and 2; the flat mixture of Woods & Thissen (2006, p. 288); heavy tails; a mixture with many persons at the bottom, as with symptoms |
+| Factor | skewness 1, 1.57 and 2; the flat mixture of Woods & Thissen (2006, p. 288); heavy tails; a mixture with many persons at the bottom, as with symptoms |
 | Cause or item | a normal factor with all items curved in the same way, which looks the same as a skewed factor, or with half of them |
 | Categories as continuous | 5 and 7 categories, symmetric, skewed, and one skewed item among symmetric ones, fitted with ML |
 | Careless persons | 5 and 10% answer at random |

@@ -2,9 +2,10 @@
 
 Developer material, not part of the built package (`dev/` is in `.Rbuildignore`).
 
-**Status: programmed and checked, the run on GitHub is under way.** On 2027-01-01 the maintainer agreed to compare `max20` and
-`chi_post` with the present test and to try a faster p-value, approved the design below and set the two limits of rule 1. The
-studies planned after this one are in `../item-fit-plan.md`.
+**Status: finished; the maintainer has not decided yet, and nothing is implemented.** On 2027-01-01 the maintainer agreed
+to compare `max20` and `chi_post` with the present test and to try a faster p-value, approved the design below and set the
+two limits of rule 1. The study ran on GitHub on the same day. The studies planned after this one are in
+`../item-fit-plan.md`.
 
 ## Questions
 
@@ -16,9 +17,21 @@ studies planned after this one are in `../item-fit-plan.md`.
 3. **Should the test be adjusted for the skewness of the factor?** With a skewed factor all statistics flag many items that follow
    the model. The fast p-value can take the skewness out at no cost of time.
 
-All are answered on new data and in situations that the earlier studies left out: 200 cases, items with different thresholds and
-in no order of their loadings, a misfitting item with a low loading, three factors, and misfits that have the same size for all
-types of items.
+**Answers** (details in "Results" and "What follows"):
+
+1. **Both candidates are clearly better than the present test, and the choice between them is close.** With N = 500 and a
+   misfit of .10 SD `chi_post` finds the misfitting item in .242 of the datasets, `max20` in .225 and the present test in
+   .137. By the letter of the rules below this difference does not count, and `max20` is taken because it always agrees
+   with the plot. But with p-values that hold for Holm's correction as well, the difference is .024 and counts. So the
+   maintainer decides; recommended is `chi_post`.
+2. **Yes.** The fast p-value keeps the level of .05 in all 32 situations (at most .061), finds at least as much as the
+   second fit and takes seconds.
+3. **No, only a warning.** With a factor of skewness 1 `chi_post` flags .38 and `max20` .32 of the items that follow the
+   model, with the adjustment .07 and .08. But in the worst situation it is still .26 and .28, where .10 was the limit.
+
+All were studied on new data and in situations that the earlier studies left out: 200 cases, items with different
+thresholds and in no order of their loadings, a misfitting item with a low loading, three factors, and misfits that have
+the same size for all types of items.
 
 ## A p-value without a second fit
 
@@ -175,10 +188,211 @@ separately.
 
 ### Cost
 
-Seconds per dataset, measured on one computer with nine processes at a time: 0.3 to 19 for the fast p-values, 9 to 53 for 99
-second fits, and up to 154 with `item_fit()` in the ordinal cells with three factors. Estimated processor hours on GitHub: part A
-73, part B 54, part C 40 and part D 38, together about 205 in 156 jobs of at most 45 minutes. With 20 jobs of 4 processors at a
-time, this takes about three hours.
+The run took 145 processor hours on GitHub (`timing.csv`: part A 59.3, part B 46.5, part C 21.3, part D 18.2) in 156 jobs.
+With 20 jobs of 4 processors at a time this was 2 hours and 41 minutes.
+
+## Results
+
+Run on GitHub on 2027-01-01 (runs 53179211207, 53179222743, 53179235519 and 53179248712, commit 41db0e1, R 4.6.2, lavaan
+0.7-4, Linux). Of the 240,560 datasets, 874 could not be analysed (`failures.csv`): 612 improper solutions, 260 with a
+category that nobody chose, and 2 in which the fast p-value failed (see "Limits"). In no condition were more than 14%
+lost. The tables were computed again from the files of the single datasets with separate code, and the rules with a second
+script; both agree.
+
+"Rate" is the share of items with p <= .05. All rates are means over the cells named.
+
+### Level (rule 1, part A)
+
+Items of the correct model (`results_partA/rates.csv`, `rules.csv`):
+
+| Test | mean of 32 cells | lowest cell | highest cell | rule 1 |
+|---|---|---|---|---|
+| `max20`, fast p-value | .051 | .043 | .061 (12 items, two categories, N = 200) | keeps |
+| `chi_post`, fast p-value | .050 | .041 | .057 (4 items, three categories, N = 200) | keeps |
+| `max20`, second fit | .034 | .006 (4 items, two categories, N = 200) | .050 | out: the mean is below .04 |
+| `chi_post`, second fit | .043 | .034 | .058 | keeps |
+| present test, second fit (24 cells with one factor) | .049 | .035 | .062 | keeps |
+
+**No test exceeds the strict limit of .075 in any cell**, so there is no cell to name. The standard error of a cell is at
+most .005 with the fast p-value (1000 datasets) and .007 with the second fit (300). With the adjustment for skewness the
+rates stay between .031 and .063. Single items of a cell are slightly higher with `max20`: up to .08 for items with
+loading .8 among 12 items of two or three categories (own calculation from the files of the single datasets; `chi_post` at
+most .07).
+
+### The fast p-value (rule 2, parts A and B)
+
+- It finds more than the second fit, not less: `chi_post` .242 against .227, `max20` .225 against .185. So **rule 2
+  chooses the fast p-value for both.**
+- In part B the p-values of `chi_post` with both references correlate by .97 and lead to the same decision for .95 of the
+  items with misfit and .98 of the others. For `max20` it is .92, .91 and .97 (`results_partB/agree.csv`).
+- `max20` gains .07 with three categories and .04 with five, but .01 with continuous items. With ordinal items its second
+  fit is too strict: at N = 200 it rejects .013 to .035 of the items of correct models, with continuous ones .040.
+- The estimates are the probable reason. Those of WLSMV carry more error than those of ML, and this error makes the
+  residuals of the outer bins vary more from one simulated dataset to the next. The projection removes it (inference). The
+  fast p-value is not too liberal when an item misfits: in three cells of part B it finds .36 of the quadratic items; if
+  the projected statistic gets a reference of its own from 99 refitted datasets, .34, and the two p-values correlate by
+  .99. The second fit of the study finds .21 there (`after_refit.csv`).
+- Time per dataset, with one process and everything included: .1 to 1.9 seconds (medians of the cells of parts C and D),
+  against 5 to 103 seconds with 99 second fits (part B). With 200 cases and two categories the second fit also had to draw
+  up to 20 datasets per 99 again, because they could not be used (`results_partA/timing.csv`).
+
+### The statistic (rule 3, part B)
+
+Rate of the misfitting item, size .10, N = 500, mean over 96 cells (`results_partB/rates.csv`):
+
+| | present test | `chi_post` | `max20` |
+|---|---|---|---|
+| quadratic | .26 | .47 | .39 |
+| ceiling | .14 | .25 | .23 |
+| S-curve | .10 | .17 | .20 |
+| wave | .05 | .07 | .08 |
+| **all four** | **.137** | **.242** | **.225** |
+| 4 / 6 / 12 items | .10 / .12 / .23 | .18 / .23 / .34 | .17 / .23 / .32 |
+| three factors with 4 items each | .10 | .21 | .19 |
+| continuous / 3 / 5 categories | .19 / .10 / .12 | .29 / .20 / .24 | .25 / .20 / .22 |
+| loading .5 / .8 | .14 / .14 | .23 / .25 | .19 / .26 |
+| items that follow the model | .05 | .05 | .05 |
+
+- Both candidates find more than the present test in each of the four kinds.
+- `chi_post` leads by .017 (standard error .004, paired within datasets), which is less than .02. So **rule 3 chooses
+  `max20`**, but only just; see "After the run". In part C, with other sizes and numbers of cases, the lead is .004
+  (standard error .001).
+- `chi_post` is better if the curve bends in one direction, `max20` if it bends in two.
+- In single cells a candidate can find less than the present test: `max20` in 12 of 96, by .12 at most (quadratic item
+  with loading .8 among 12 continuous items), `chi_post` in 5, by .03 at most.
+
+### A skewed factor (rule 4, parts A, C and D)
+
+Adjustment made never / always / only if the test of the skewness rejects (`rules.csv`, `results_partD/rates.csv`):
+
+| | `max20` | `chi_post` | limit |
+|---|---|---|---|
+| items that follow the model, skewness 1, mean of 72 cells | .317 / .083 / .086 | .383 / .071 / .075 | .075 |
+| ... largest cell without a misfitting item | .76 / .20 / .20 | .84 / .11 / .11 | .10 |
+| ... largest cell with a ceiling in one item | .74 / .28 / .28 | .82 / .26 / .26 | .10 |
+| power with a normal factor (part C) | .224 / .207 / .208 | .227 / .207 / .208 | .05 less |
+| items that follow the model, mixture with skewness 1.57 | .61 / .35 / .35 | .61 / .29 / .29 | |
+| normal factor, two quadratic items: these two | .42 / .26 / .28 | .49 / .30 / .33 | |
+| ... the items that follow the model | .06 / .09 / .07 | .06 / .10 / .08 | |
+
+- **Neither way passes, for neither statistic.** So by rule 4 `item_fit()` makes no adjustment and only warns when the
+  test of the skewness rejects.
+- The adjustment removes most of the false alarms, but not enough. It fails with continuous items: these are 13 of the 14
+  cells above .10 of `max20`, always adjusted, and 8 of the 10 of `chi_post`. With ordinal items and without a misfitting
+  item the largest cells are .08 and .07.
+- Without an adjustment the false alarms grow with the number of cases: with skewness 1 and no misfitting item `max20`
+  flags .14, .30 and .52 with N = 200, 500 and 1000, `chi_post` .18, .38 and .60.
+- The test of the skewness works as a warning. It rejects for .050 of the normal factors with a correct model (.037 to
+  .065 by cell), and for .78, .95 and .99 of the factors with skewness 1 at N = 200, 500 and 1000. It can also react to a
+  single misfitting item: in the models with one factor it rejects in .36 of the datasets with a quadratic item of size
+  .15 and N = 1000, in .21 with a ceiling and in .05 with an S-curve or a wave (`results_partC/rates.csv`).
+
+### What the test finds (part C)
+
+Rate of the misfitting item, `chi_post` / `max20` with the fast p-value, mean over 4 models, 4 types of items and 2 loadings
+(`results_partC/rates.csv`; no correction for several items). The size is the distance between the curve of the item and the
+curve of the model in SDs of the item:
+
+| Size | N | quadratic | ceiling | S-curve | wave |
+|---|---|---|---|---|---|
+| .05 | 200 | .09 / .09 | .05 / .05 | .06 / .06 | .05 / .05 |
+| .05 | 500 | .15 / .13 | .06 / .07 | .07 / .08 | .06 / .06 |
+| .05 | 1000 | .22 / .19 | .09 / .10 | .11 / .12 | .06 / .06 |
+| .10 | 200 | .21 / .18 | .11 / .10 | .08 / .11 | .06 / .07 |
+| .10 | 500 | .41 / .35 | .23 / .21 | .14 / .17 | .07 / .08 |
+| .10 | 1000 | .66 / .58 | .39 / .37 | .25 / .31 | .09 / .10 |
+| .15 | 200 | .39 / .33 | .25 / .20 | .14 / .18 | .07 / .07 |
+| .15 | 500 | .69 / .63 | .52 / .46 | .26 / .31 | .09 / .12 |
+| .15 | 1000 | .88 / .84 | .74 / .70 | .43 / .51 | .14 / .17 |
+
+- With 200 cases the test finds little, and a misfit of size .05 is hardly found even with 1000. A result that is not
+  significant therefore says little in small samples.
+- Waves are hardly found at all. The answers to a few items do not place a person precisely enough to show them (inference).
+- More items help: for size .15 and N = 500 `chi_post` finds .30, .37 and .54 with 4, 6 and 12 items. So do more
+  categories: .19, .33 and .47 with two, three and five, and .51 with continuous items. `max20` differs from these rates
+  by .02 at most.
+
+### After the run: p-values that also hold for Holm's correction
+
+Unless told otherwise, `item_fit()` corrects its p-values by Holm's method. The smallest of J p-values then has to be
+below .05 / J, so a test can keep the level of .05 and still fail after the correction. The rules do not cover this.
+`after_run.R` checked it when the results above were known.
+
+- **`chi_post` keeps the level after the correction** (`after_holm.csv`): at least one item that follows the model is
+  rejected in .047 of the datasets of part A, in no cell in more than .064.
+- **`max20` does not, in long scales of items with few categories:** .136 and .125 with 12 items of two and three
+  categories and N = 200, .090 and .082 with N = 1000. In the other 28 cells it is at most .066.
+- The normal draws are the reason. Only few cases contribute to the outer bins, and the sums of ordinal items with a high
+  loading are skewed there. With sums of the right shape the level holds, still without a second fit. Two ways were tried:
+  - sums of 999 simulated datasets: .031 to .048 in the three cells tried, but up to 30 seconds per dataset
+    (`after_sums.csv`);
+  - sums of N cases, drawn with replacement from the 20,000 cases that are simulated anyway: .034 to .054 in six cells,
+    and 0.1 to 5.5 seconds per dataset (`after_draws.csv`).
+- **With such p-values rule 3 turns to `chi_post`.** In part B `max20` then finds .218 and `chi_post` .243. The difference
+  is .024 (standard error .004) and no longer below .02.
+- The correction costs much power: after it `max20` finds .066 and `chi_post` .086 of the misfitting items of part B
+  (drawn sums). The present test cannot be compared here: with 99 second fits its smallest p-value is .01, which is too
+  large after the correction in scales of more than four items. (`item_fit()` itself uses more second fits for them.)
+
+## What follows
+
+Nothing is implemented; the maintainer decides.
+
+**Settled by the rules:** one of the two candidates replaces the present test, its p-value needs no second fit, and there
+is no adjustment for skewness, only a warning.
+
+**Open: which of the two.** The rules point to `max20`, by a small margin and with p-values from normal draws. These fail
+after Holm's correction, which is the default of `item_fit()`. With p-values that hold there, the same rule points to
+`chi_post`, again by a small margin.
+
+| | `chi_post` | `max20` |
+|---|---|---|
+| finds in part B, p-values from drawn sums | .243 | .218 |
+| ... after Holm's correction | .086 | .066 |
+| is better for | curves that bend in one direction (quadratic, ceiling) | S-curves |
+| finds less than the present test | in 5 of 96 cells, by .03 at most | in 14 of 96 cells, by .12 at most |
+| level after Holm's correction | kept with normal draws | needs drawn sums |
+| test and plot (own calculation from the files of the single datasets) | say the same for .96 of the items that follow the model and .89 of those with misfit | always say the same |
+| support in the literature (`dev/research_notes/item_fit.md`) | its type is the best studied one | only for single points of the curve |
+
+**Recommended: `chi_post`** (Claude's recommendation). It finds more, above all of the misfits that are the most likely
+ones in questionnaires (answers that stop at the end of the scale; inference), it needs the simplest p-value, and it has
+no weak spot in the 32 situations of part A. Its price: the band of `item_fit_plot()` belongs to the largest deviation, so
+the plot can differ from the test for some items, as it does now (`dev/decisions.md`, entry 64).
+
+Then, for `item_fit()`:
+
+1. the test of the chosen statistic with the fast p-value, instead of Q1 over 5 plausible values with a second fit;
+2. a test of the skewness of every factor, and a warning if it rejects;
+3. a help page that says what the test finds with how many cases (part C), and that it flags many items that follow the
+   model if the factor is skewed.
+
+Before a release the new test has to be programmed for the models that are left out here (see "Limits") and checked there:
+studies 3 and 4 of `../item-fit-plan.md`.
+
+**What neither candidate solves is the skewed factor.** Both are more sensitive to it than the present test: with skewness
+1 they flag .36 (`chi_post`) and .33 (`max20`) of the items that follow the model, the present test .19
+(`../item-fit-statistics/README.md`). Therefore it is also proposed to move question 1 of study 2, an estimated
+distribution of the factor, forward.
+
+## Limits
+
+- **Models:** every item has one factor, and every factor at least four items. No groups, no equality constraints, no
+  cross-loadings, no correlated errors, no continuous and ordinal items together. Complete data; missing values only in
+  the pilot. The fast p-value is programmed for these models only.
+- At most 1000 cases, one misfitting item (two in one condition of part D), and misfits up to .15 SD.
+- The p-values from drawn sums ("After the run") were checked in six situations with a correct model and in part B, not in
+  parts C and D.
+- The standard error of a single rate of part B is up to .065 (60 datasets), of part C up to .05 (100). Compare means, not
+  single cells.
+- **Nearly improper solutions:** in two datasets of part C (three factors, two categories, N = 200) one item had a loading
+  of almost 1 and a residual variance below .0001. The scores of the parameters then depend on each other, and the fast
+  p-value cannot be computed. A function for users needs a message for this case.
+- With the second fit `max20` is computed from the mean residuals of the bins, with the fast p-value from their sums. The
+  two are not exactly the same statistic.
+- `chi_post` and the present test with the second fit use the code of `../item-fit-statistics/`, which does not leave out
+  bins in which the answer is certain. In a check this changed the p-value of at most 7 of about 1500 items (4 items, N =
+  200), towards less power.
 
 ## Files
 
@@ -193,6 +407,13 @@ time, this takes about three hours.
 | `summarise.R` | tables of one part; its header explains the columns |
 | `rules.R` | numbers of the rules and the decision that follows from them |
 | `check_study.R` | checks of these scripts: seeds, plan, data, sizes, second fit against a plain loop, summary and rules with made-up results |
+| `results_partA/` to `results_partD/` | tables of the stored run: `rates.csv`, `agree.csv` (parts A and B), `rmsd.csv`, `timing.csv`, `failures.csv` |
+| `rules.csv` | the numbers of the rules |
+| `after_run.R`, `after_*.csv` | checks made after the run: Holm's correction (`holm`), p-values from the sums of 999 simulated datasets (`sums`) and from drawn sums (`draws`), the fast p-value against its own refitted reference (`refit`) |
+
+The files with the results of single datasets (`results_part*/chunks/*.rds`) are not tracked (`dev/decisions.md`, entry
+24). Those of the stored run are in `simulation-results/item-fit-confirm/` of the main checkout; `summarise.R` and the
+part `holm` of `after_run.R` read them.
 
 ## Run
 
@@ -203,10 +424,13 @@ Rscript dev/simulations/item-fit-confirm/sizes.R
 SIM_WORKERS=4 Rscript dev/simulations/item-fit-confirm/pilot.R same      # kinds, mar, three, skew; `same` needs the stored results of part 2
 ```
 
-The study runs on GitHub, one run per part. `datasets` and `chunk` must be given, because their defaults belong to another study:
+The study ran on GitHub, one run per part. `datasets` and `chunk` must be given, because their defaults belong to another
+study:
 
 ```sh
 gh workflow run item-fit-study.yaml --ref <branch> -f study=item-fit-confirm -f cells='^A_' -f datasets=1000 -f chunk=auto -f lavaan=cran -f out=results_partA
 # the same with ^B_ and results_partB, ^C_ and results_partC, ^D_ and results_partD
 Rscript dev/simulations/item-fit-confirm/rules.R                         # when the tables of all parts are in place
+SIM_ROOT=<directory with results_partA/chunks, ...> Rscript dev/simulations/item-fit-confirm/after_run.R holm
+SIM_WORKERS=5 Rscript dev/simulations/item-fit-confirm/after_run.R refit                  # and sums, draws
 ```
