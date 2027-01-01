@@ -2,9 +2,9 @@
 
 Developer material, not part of the built package (`dev/` is in `.Rbuildignore`).
 
-**Status:** proposals of 2027-01-01, written at the maintainer's request. Only the pilot of study 1 has run. Its design is in
-`item-fit-confirm/README.md`; the others get a directory and a full design when it is their turn. The gaps are those of our own
-studies; those of the literature are in `../research_notes/item_fit.md`, "What no work answers".
+**Status:** proposals of 2027-01-01, written at the maintainer's request. Study 1 is approved; only its pilot has run. Its
+design is in `item-fit-confirm/README.md`; the others get a directory and a full design when it is their turn. The gaps are
+those of our own studies; those of the literature are in `../research_notes/item_fit.md`, "What no work answers".
 
 ## What our studies cover
 
@@ -43,13 +43,15 @@ studies; those of the literature are in `../research_notes/item_fit.md`, "What n
 
 **Order.** Study 1 comes first, because it fixes the statistic and, if the fast p-value works, makes the others cheap. Then the
 new test goes into the package. Studies 3 and 4 run with the finished function, so that they check the code as well, as
-`person-fit-function/` did for `person_fit()`; the function is released only after them, because `item_fit()` accepts such models
-and data today. Studies 2 and 5 can follow later; their results go to warnings and to the help page.
+`person-fit-function/` did for `person_fit()`; the function is released only after them, because `item_fit()` accepts such
+models and data today. Studies 2 and 5 can follow later; their results go to warnings and to the help page. Studies 3 and 4 can
+run at the same time, and so can 2 and 5. All of them compute both candidates: this costs next to nothing, and if the chosen
+statistic fails somewhere, the other one can replace it without a new run.
 
 All studies use the sizes of misfit, the thresholds and the loadings of study 1, unless stated otherwise, and its rule for the
-level: at most .075 in every cell and .04 to .06 on average. The costs of studies 2 to 5 are rough and assume the fast p-value,
-which takes up to a few seconds per dataset. With a second fit they would be 10 to 100 times as high, and the designs would have
-to shrink.
+level: the aim is .075 in every cell, up to .10 is tolerated and named, and .04 to .06 on average. The costs of studies 2 to 5
+are rough and assume the fast p-value, which takes up to a few seconds per dataset. With a second fit they would be 10 to 100
+times as high, and the designs would have to shrink.
 
 ### 2. Wrong assumptions
 

@@ -136,8 +136,9 @@ Fixed on 2027-01-01, before the works were compared. They hold for the condition
 Why .10 and not .075 excludes a method: about half of the studies have only 100 replications. With so few, a test with a level of
 exactly .05 exceeds .075 for a single item in 13% of the cases and .10 in 1% (own calculation). The limits .025 to .075 are the
 "liberal" criterion of Bradley (1978), cited and used by Monroe (2021, p. 385) and Chalmers & Ng (2017, p. 380, both checked). For
-the test that the package finally offers, .075 is the limit: with a level of .10, at least one of 10 items that fit would be rejected
-in 65% of the scales instead of 40% (own calculation, independent items, no correction).
+the test that the package finally offers, .075 in every condition is the aim, and up to .10 is tolerated with a note (the
+maintainer, 2027-01-01). The reason for the aim: with a level of .10, at least one of 10 items that fit would be rejected in 65%
+of the scales instead of 40% (own calculation, independent items, no correction).
 
 ## Names of the statistics
 

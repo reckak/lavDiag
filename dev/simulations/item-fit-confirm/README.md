@@ -2,9 +2,9 @@
 
 Developer material, not part of the built package (`dev/` is in `.Rbuildignore`).
 
-**Status: planned.** The maintainer agreed on 2027-01-01 to compare `max20` and `chi_post` with the present test and to try a
-faster p-value. The design below waits for their approval. Only the pilot has run. The studies planned after this one are in
-`../item-fit-plan.md`.
+**Status: approved, not run yet.** On 2027-01-01 the maintainer agreed to compare `max20` and `chi_post` with the present test
+and to try a faster p-value, approved the design below and set the two limits of rule 1. Only the pilot has run. The studies
+planned after this one are in `../item-fit-plan.md`.
 
 ## Questions
 
@@ -124,7 +124,9 @@ rejects:
   .06 to .53 on this scale, and more than .50 for the wave in ordinal items (`sizes.csv`), so that the kinds of misfit could not
   be compared with each other.
 - **Kinds of misfit of one item:** `quadratic` (bends in one direction), `ceiling` (flat above a point), `scurve` (flattens at
-  both ends), `wave`. With a loading of .5, a ceiling cannot reach the size .15 for most ordinal items; such cells are left out.
+  both ends), `wave`. The item is the second one (loading .5) or the third one (.8), with three factors of the first factor.
+  With a loading of .5, a ceiling cannot reach the size .15 for items with two or three categories; these cells are left out.
+- **Skewed factor:** with three factors all three are skewed and still correlate .5 (transformed normal variables).
 - **Fits:** ML with a mean structure for continuous items, WLSMV for ordinal ones, `std.lv = TRUE`.
 
 ### Parts
@@ -136,20 +138,23 @@ rejects:
 | C, map of the power | What can be found with how many cases, and what does the adjustment cost? | 4 models x 4 types x 4 kinds x sizes .05, .10, .15 x loading .5 or .8 x N = 200, 500, 1000: at most 1152 | 100 | `norm`, with and without the adjustment |
 | D, skewed factor | Does the adjustment keep the level, and what does it do if two items misfit? | 4 models x `cont`, `ord3v`, `ord5v` x N = 200, 500, 1000 x skewness 1 (chi-square) or 1.57 (mixture of Woods & Thissen, 2006, p. 288) x no misfit or a ceiling of size .10 in an item with loading .8: 144; in addition a normal factor and two quadratic items of size .10: 36 | 200 | `norm`, with and without the adjustment |
 
-- `norm` takes the covariance matrix from 20,000 simulated cases and its p-values from 10,000 draws.
+- `norm` takes the covariance matrix from 20,000 simulated cases and its p-values from 10,000 draws, `sim` uses 99 datasets.
+- With the second fit, `max20` is standardized with the mean and the SD of every bin over the 99 datasets and the observed one.
 - `pv5`, the present test, is computed with the second fit. In the cells with three factors it is `item_fit()` itself, and in part
   B only, because its level with three factors is known (`../item-fit-reference/`).
 - `cvm_post` and the RMSD are computed as well, for information and for the later choice of a size.
 
 ### Rules, fixed before the run
 
-1. **Level** (part A): a test, i.e. a statistic with a reference, passes if its rate is at most .075 in every cell and .04 to .06
-   on average. (Limits of `dev/research_notes/item_fit.md`, "Criteria", for the test that the package offers.)
+1. **Level** (part A): the aim for a test, i.e. a statistic with a reference, is a rate of at most .075 in every cell. Up to .10
+   is tolerated: the test passes, and the cells above .075 are named with the result. With more than .10 in a cell it is out.
+   The mean over the cells has to be .04 to .06.
 2. **Reference:** the fast p-value replaces the second fit if it passes rule 1 and its mean power in part B is at most .02 lower.
    If it fails only for 200 cases or only with 4 items, the maintainer decides.
-3. **Statistic:** among the candidates that pass, the one with the higher mean power in part B, with the reference from rule 2. If
-   they differ by less than .02, `max20`, because then the test always agrees with the plot. A candidate is out if, on
-   average over the designs, it finds less than the present test in one of the four kinds of misfit.
+3. **Statistic:** among the candidates that pass, the one with the higher mean power in part B, with the reference from rule 2.
+   If they differ by less than .02, `max20`, because then the test always agrees with the plot. A candidate is out if, on
+   average over the designs, it finds less than the present test in one of the four kinds of misfit. If the winner is above .075
+   in a cell and the other one is not, the maintainer decides.
 4. **Skewed factor:** the adjustment can be made always, or only if the test of the skewness rejects at .05. A way passes if it
    flags, with skewness 1, at most .10 of the items that follow the model in every cell and .075 on average (part D), passes rule
    1 with a normal factor, and costs at most .05 of mean power there (part C). If both pass, the one with more power is taken. If

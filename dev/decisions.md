@@ -2747,6 +2747,9 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
 - **Why:** both rest on the posterior distribution of the factor. In the literature and in our own study such statistics
   find more items with misfit than the others at the same level. The test with `max20` rejects exactly if the curve of the
   item leaves the band of its plot. `chi_post` belongs to the type of statistic that is studied best.
+- **Limits for the level:** of the items that follow the model, a test at .05 should reject at most .075 in every
+  situation. Up to .10 is tolerated and reported with the situation; above .10 the test is out. The mean over the
+  situations is .04 to .06.
 - **Alternatives:**
   - `cvm_post`, cumulated residuals: as strong as `chi_post`, but harder to explain, and no plot shows it;
   - the other families of statistics: reasons in `dev/research_notes/item_fit.md`, "Why not the other families", and
@@ -2756,8 +2759,9 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
   candidates are level (`dev/simulations/item-fit-confirm/pilot_kinds.csv`).
 - **Evidence:** `dev/research_notes/item_fit.md`, "Shortlist"; `dev/simulations/item-fit-statistics/results_part1/p1_rates.csv` and
   `p1_unplanned.csv`, `results_part2/p2_rates.csv`.
-- **Decided by:** the maintainer (the two candidates, the faster p-value, and that further methods wait until the package
-  is more mature); the reasons and the list of postponed methods are Claude's.
+- **Decided by:** the maintainer (the two candidates, the faster p-value, the two limits for the level, the design of the
+  study, and that further methods wait until the package is more mature); the reasons and the list of postponed methods
+  are Claude's.
 
 ## Fit of single persons
 
