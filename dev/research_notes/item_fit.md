@@ -12,7 +12,9 @@ a wrong range or a comparison turned round. Those that were found are corrected.
 compared with its PDF, and every breakdown says in its last line what was compared. "(inference)" marks conclusions that no work
 states.
 
-**State.** The literature is worked through. The maintainer has not chosen a statistic yet.
+**State.** The literature is worked through. On 2027-01-01 the maintainer chose two candidates, `max20` and `chi_post`. A
+[simulation study](../simulations/item-fit-confirm/README.md) decides between them and the present test. So far only its
+[pilot](../simulations/item-fit-confirm/README.md#pilot) has run.
 
 ## In short
 
@@ -20,11 +22,13 @@ states.
    posterior distribution instead of using one estimated score. In the seven works that compare `X2*`, `RMSD` or `Wald` with
    `S-X2` and in which both keep their level, they have more power in 254 of 291 pairs of conditions, the same in 27 and less in
    10; an eighth work finds no gain with 10 items (Chon et al., 2010). In our study they find the misfitting item in .59 to .69 of
-   the datasets and the present test in .34, at the same level.
+   the datasets and the present test in .34, at the same level. The highest rate, that of `max20`, was too optimistic (see
+   "Shortlist").
 2. **The p-value has to come from datasets that are simulated from the fitted model and fitted again.** This reference kept the
    level of every statistic it was used with. Without the second fit most tests are far too strict. References without simulation
-   exist, but only for maximum likelihood and for items with categories. A shortcut that saves the second fit is known in theory
-   (Robins et al., 2000), but nobody has tried it for items.
+   exist, but only for maximum likelihood and for items with categories. A shortcut that saves the second fit (Robins et al.,
+   2000) is tried for items by none of these works. In our pilot it kept the level and led to the same decision for .98 of the
+   items.
 3. **One test, one size and one plot are enough.** The best candidates are close to each other and rest on the same residuals, so
    a second test would mostly repeat the first and tempt users to pick the result they like.
 4. **Two things break every test in short scales:** a factor that is not normal, and other items that misfit. A flag is relative
@@ -36,7 +40,8 @@ states.
 ## What to use when
 
 Basis: L+ = several works, L = one or two works, O = our studies, i = inference. Numbers without a source are means over the
-designs of our study, in the order present test / `chi_post` / `max20`, at the exact level of .05.
+designs of our study, in the order present test / `chi_post` / `max20`, at the exact level of .05. Those of `max20` are too
+favourable for ordinal items (see "Shortlist", "After the pilot").
 
 | Situation | What is known | What follows | Basis |
 |---|---|---|---|
@@ -52,7 +57,7 @@ designs of our study, in the order present test / `chi_post` / `max20`, at the e
 | **Several factors** | `S-X2` with the sum over all factors rejects too often, up to .21 in scales like ours and .72 elsewhere. Our study of the present test with three factors keeps the level | Judge an item on the posterior distribution of its own factor, taken from the whole model. Not studied with the new statistics | L+, O, i |
 | **Several groups** | One work, on size only. The present test keeps its level with two groups and equal loadings; a misfit in one group is then flagged in the other as well | Test the configural model first | O |
 | **Missing data** | Sum scores fail: `S-X2` rejects .11 and .16 of good items with 10 and 20% missing, 10 items (Zhang & Wang, 2022). `Wald` keeps its level with half of the answers missing at random (Kondratek, 2022). The present test keeps it too, except with ordinal items, data missing at random and N = 1,000 (.08) | Use the answers that are there, and put the same gaps into the simulated datasets | L, O |
-| **Factor not normal** | Good items are rejected, more with larger N and fewer items: `S-X2` .21 to .71 with 10 items and skewness 1.6 (Monroe, 2021); our study with skewness 1: .19 / .36 / .33 | Warn. If many items are flagged in the same way, suspect the factor first | L+, O |
+| **Factor not normal** | Good items are rejected, more with larger N and fewer items: `S-X2` .21 to .71 with 10 items and skewness 1.6 (Monroe, 2021); our study with skewness 1: .19 / .36 / .33 | Warn. If many items are flagged in the same way, suspect the factor first. An adjustment for skewness is being studied | L+, O |
 | **Several items misfit** | Good items are flagged, bad ones are missed. The misfitting item has the smallest p-value in .71 to .75 of our datasets | Handle the worst item, fit the model again, test again | L+, O, i |
 | **ML or WLSMV** | All references without simulation need the likelihood | The simulated reference works for both | O, i |
 
@@ -67,7 +72,7 @@ Five roles need an answer. The test is the open choice; for the others the evide
 | Role | Proposal | Why |
 |---|---|---|
 | Test | one of the three candidates below | |
-| Reference | datasets simulated from the model and fitted again, as now | The only one that kept the level of every statistic. It makes the test slow: 25 to 407 seconds per dataset with 6 and 12 ordinal items (`dev/decisions.md`, "Open questions"). A shortcut is worth a study, see "Reference distribution" |
+| Reference | datasets simulated from the model and fitted again, as now | The only one that kept the level of every statistic. It makes the test slow: 25 to 407 seconds per dataset with 6 and 12 ordinal items (`dev/decisions.md`, "Open questions"). The shortcut of our pilot needs seconds and is being studied, see "Reference distribution" |
 | Size | `RMSD` from the posterior distribution, shown next to its value under the model | No common limit holds: the value of an item that fits depends on N and on the number of items. The simulated datasets give the comparison for free (inference) |
 | Plot | curve of the item with a simultaneous band from the same simulated datasets | It is the only form in which plot and test can agree |
 | Warning | a check whether the factor looks normal, from the same simulated datasets | The largest threat to all candidates. New, needs a study |
@@ -82,14 +87,17 @@ continuous, ordinal and mixed items, several factors, groups and missing data.
 | Power, four forms of misfit (now .34) | .59 | .62 | .69 |
 | with 4 / 6 / 12 items (now .17 / .30 / .54) | .46 / .58 / .75 | .50 / .61 / .75 | .58 / .70 / .79 |
 | weakest form of misfit | cubic .41, wave .49 | cubic .45, wave .57 | cubic .49, quadratic .62 |
+| Power in the pilot, N = 300, with a reference that real data have (with that of the rows above) | .48 (.50) | – | .47 (.58) |
 | Largest loss against the present test in one of 120 cells | .03 | .05 | .05 |
 | Support in the literature | the best of all: seven core works on its type `X2*`, one of them with rates from refitted datasets | none for items | only for single points of the curve (Haberman et al., 2013) |
 | Agreement with the plot | close, not exact | none: the plot does not show cumulated residuals | exact: an item is flagged if and only if its curve leaves the band |
-| Reservation | sums over bins, so a narrow deviation is diluted | harder to explain to users | chosen after the results were known; new data have to confirm it |
+| Reservation | sums over bins, so a narrow deviation is diluted | harder to explain to users | chosen after the results were known; its lead vanished in the pilot |
 
-**Proposal (inference):** confirm `max20` on new data, with `chi_post` as the fallback. `max20` is the strongest in our study and
-the only one that cannot contradict the plot. If it does not keep its level up to .075 or loses its advantage, `chi_post` is the
-safe choice, because its type is the best studied one. `cvm_post` has no advantage over both that a user would see.
+**After the pilot.** The powers above rest on critical values of the true model, which nobody has who analyses real data. They
+were too favourable for `max20`. With a reference from the fitted model the two candidates are level: `chi_post` finds more curves
+that bend in one direction (.68 against .59 for `quadratic` and `ceiling`), `max20` more waves (.42 against .31). For `chi_post`
+speaks that its type is the best studied one, for `max20` that it cannot contradict the plot. The simulation study decides; its
+rules prefer `max20` if both are equal. `cvm_post` has no advantage over both that a user would see (inference).
 
 **Why not the other families.** "Scales like ours" are those with at most 12 items per factor and N from 200 to 1,000.
 
@@ -270,7 +278,11 @@ items and N from 200 on (Liao et al., 2025).
 
 For `item_fit()` the projection could be combined with simulated datasets instead of the normal distribution. It should work with
 WLSMV as well, because a projected residual does not react to the error of any consistent estimate (inference from Theorem 3, pp.
-1151–1152). Nobody has tried this, least of all for short scales.
+1151–1152). None of the works tries this. In our [pilot](../simulations/item-fit-confirm/README.md#pilot) with 4 and 6 items and N
+= 300, `chi_post` rejected .049 of the items of correct models with this reference and .043 with the second fit, and the decision
+was the same for .98 of them, with ML and with WLSMV. Two things may explain why it works better here than in Haberman et al.
+(2013): the sums over whole bins instead of single points, and a covariance matrix from simulated cases (inference). The
+simulation study tests it with fewer cases, several factors and thresholds that differ.
 
 **Without simulation.** `Wald`, `tails`, `IM`, `S-R2` and `LI` keep their level (.037 to .080) because their covariance matrix or
 df allow for the estimated parameters. All of them are derived for maximum likelihood and for items with categories. For WLSMV and
@@ -323,6 +335,10 @@ slopes of binary items are too low by .14 to .24 and the thresholds of easy item
 - The skewness of the factor is easy to see in the simulated datasets: in a trial with skewness 1 and N = 1,000 the matching score
   of the data lay 6 to 11 standard deviations from that of the simulated ones. This is the basis for the warning in the shortlist
   (inference).
+- With the fast p-value the adjustment comes from thousands of simulated cases instead of 99 datasets. In the
+  [pilot](../simulations/item-fit-confirm/README.md#pilot) it brought the rate of good items with skewness 1 and N = 1,000 from
+  .57 down to .07 (`chi_post`). With a normal factor and N = 300 it cost .05 of power, and .04 if it was made only after a
+  significant test of the skewness. It does not suffice for a skewness of 1.57 (.36 instead of .71).
 
 **Factor or items?** In a factor model a skewed factor cannot be told from the same curvature in all items (Molenaar et al., 2010;
 Smits et al., 2016). Woods & Thissen (2006, p. 281) say the same of binary items. If all items of a factor deviate in the same
@@ -458,10 +474,10 @@ every bad item weighs more.
 
 ## What no work answers
 
-This is what a simulation has to fill in before a statistic is chosen for good.
+This is what a simulation has to fill in before a statistic is chosen for good. Which planned study answers what is in
+[item-fit-plan.md](../simulations/item-fit-plan.md).
 
-1. **Does `max20` hold on new data?** It was chosen after the results were known. Level and power with refitted datasets, against
-   `chi_post`, `cvm_post` and the present test.
+1. **`max20` or `chi_post`?** Level and power on new data, with a reference that real data have, against the present test.
 2. **Several factors with 3 to 5 items each**, the usual model of our users, and N = 200 to 300.
 3. **Thresholds and loadings that differ between the items of a scale.** All own studies of ordinal items used equal thresholds,
    which hides a part of the problem with a skewed factor.
@@ -473,7 +489,7 @@ This is what a simulation has to fill in before a statistic is chosen for good.
 7. **The number of simulated datasets:** 99 against 199 or 499, above all for `max20`, whose standard errors come from the same
    datasets.
 8. **Models with continuous and ordinal items together.**
-9. **A faster reference:** the two shortcuts of Robins et al. (2000) against the second fit, with ML and WLSMV.
+9. **A faster reference:** the projection of Robins et al. (2000) against the second fit, beyond the conditions of our pilot.
 10. **A residual variance that changes with the factor** (continuous items). No test of a single item has been studied.
 
 ## The numbers of the works

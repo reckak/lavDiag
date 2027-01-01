@@ -48,7 +48,7 @@ mindmap
 
 | Topic | What we want to know | Functions | Works (section of the map) | Document | State |
 |---|---|---|---|---|---|
-| Fit of single items | Which statistic finds an item that does not follow the model, with which reference, and which one suits which situation? | `item_fit()`, `item_fit_plot()` | 63 (D4) | [item_fit.md](item_fit.md) | literature worked through; the choice of the statistic and a simulation study are open |
+| Fit of single items | Which statistic finds an item that does not follow the model, with which reference, and which one suits which situation? | `item_fit()`, `item_fit_plot()` | 63 (D4) | [item_fit.md](item_fit.md) | literature worked through; two candidates chosen, a [simulation study](../simulations/item-fit-confirm/README.md) decides between them |
 | Simulated references, envelopes, many tests at once | How many simulated datasets does a test need, how is a band built, and how are many tests corrected? | `resid_reference()`, `resid_qq()`, all tests | 24 (E1, E2) | – | not started |
 | Residual correlations and local dependence | Which residuals show where a model misfits, and when is a residual large? | `hopper_plot()`, `resid_cor()` | 31 (D1, D2) | older notes on one question, whether our band is new: [folder](Novost%20p%C3%A1su%20pro%20rezidu%C3%A1ln%C3%AD%20korelace/) | not started |
 | Cumulated and generalized residuals | Can residuals be tested without forming groups? | `hopper_plot()`, `item_plot()`, `item_fit()` | 12 (D3) | – | not started |
@@ -198,5 +198,20 @@ into the document of the topic. Then correct the synthesis, the map of the evide
 
 ## Methods postponed
 
-Methods that looked useful but were not chosen, with the reason and the condition for coming back to them. Nothing yet; the
-list starts with the choice for the fit of single items.
+Methods that looked useful but were not chosen, with the reason and the condition for coming back to them.
+
+### Fit of single items
+
+Decided on 2027-01-01 (`dev/decisions.md`, entry 101). The evidence is in [item_fit.md](item_fit.md), "Why not the other families".
+
+| Method | Why postponed | Come back to it if |
+|---|---|---|
+| Cumulated residuals (`cvm_post`) | as strong as `chi_post`, but harder to explain, and no plot shows them | neither candidate passes the simulation study |
+| Wald test of the curve (Kondratek, 2022; Liao et al., 2025) | p-values without simulation, but for maximum likelihood, and studied from 10 binary items on | computing time stays a problem |
+| Score tests of one item (`tails`, Ranger & Kuhn, 2012; `LM`, Glas, 1999) | need a new derivation for WLSMV; `LM` flags many good items next to bad ones | users need a test of one kind of misfit, such as a limit at the ends of the curve |
+| Smooth tests (`S2` to `S234`) | weak for waves | a skewed factor cannot be handled in another way |
+| Kernel smoothing (`RISE`) and curves of splines | need a bandwidth or a penalty, without a gain in short scales | the plot needs a smoothed curve |
+| `S-X2` and its relatives | categories only, no missing data, too many rejections with several factors | never as the default; they stay the yardstick in simulations |
+| Posterior predictive checks | too strict, and they need draws of the parameters | lavDiag supports Bayesian fits |
+| Items with an outlying RMSD (von Davier & Bezirhan, 2023) | made for tests with many items | users have scales of 30 items and more |
+| Test of the residual variance (Hessen & Dolan, 2009) | another misfit than that of the curve, for continuous items only | the test of the curve is finished |

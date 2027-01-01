@@ -2,8 +2,8 @@
 
 Developer material, not part of the built package (`dev/` is in `.Rbuildignore`).
 
-**Status:** run on 2026-12-31 and 2027-01-01; the results are below. The maintainer has not decided yet what follows from them
-(`dev/decisions.md`, "Open questions").
+**Status:** run on 2026-12-31 and 2027-01-01; the results are below. Two candidates for a new test follow from them
+(`dev/decisions.md`, entry 101); the study `../item-fit-confirm/` decides between them and the present test.
 
 ## Question
 
@@ -236,6 +236,13 @@ band would always agree with the test. `max20_a` is the same after the regressio
 
 The statistic was chosen with these data, so new data have to confirm it. Its level and power with 99 refitted datasets are not
 known, because the simulated datasets of part 2 were not stored.
+
+**Added on 2027-01-01:** the critical values of the true model are too favourable for `max20`. In the pilot of
+`../item-fit-confirm/`, whose reference comes from the fitted model, it finds the misfitting item about as often as
+`chi_post` (.47 and .48 with N = 300; with the critical values of the true model .58 and .50 in the same designs). The reason
+is given there. Part 1 is slightly too favourable for the other statistics from the posterior distribution as well, but only
+with ordinal items: in the conditions that both parts share (`quadratic` and `ceiling`) they have .03 to .06 less power in
+part 2. For the current statistic the two parts agree.
 
 ## How to run
 
