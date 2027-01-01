@@ -5,8 +5,8 @@
 # one. The functions add a column `tooltip` (HTML) to the data of the points if `interactive` is
 # TRUE, .plot_points() then draws them with 'ggiraph', and .plot_widget() turns the plot into an
 # HTML widget. 'ggiraph' is in Suggests, so no other code may call it.
-# In person_fit_plot() the tooltips belong to whole rows and tiles: .person_fit_hover() puts invisible
-# rectangles on top of the finished plot.
+# In person_fit_plot() with `type = "detail"` and `"overview"` the tooltips belong to whole rows and tiles:
+# .person_fit_hover() puts invisible rectangles on top of the finished plot. `"scatter"` has points.
 
 # Arguments ----------------------------------------------------------------------------------
 
@@ -159,6 +159,23 @@
            gsub(" ", "\u00a0", paste0(symbol, sign, .escape_html(value)), fixed = TRUE))
   }, names(values), values)
   structure(.paste_rows(html, ", "), symbols = names(values))
+}
+
+#' Line with a test statistic, its degrees of freedom and its p-values
+#' @param before Text before the statistics, or `NULL`.
+#' @param symbol Symbol of the statistic.
+#' @param value,df,p,p_adj Numeric vectors. `p_adj` is `NULL` without a correction.
+#' @return See `.tooltip_line()`; `NA` for points without any of the values, `NULL` if there is none at all.
+#' @keywords internal
+#' @noRd
+.tooltip_statistics <- function(before, symbol, value, df, p, p_adj = NULL) {
+  df <- ifelse(is.na(value), NA, ifelse(df == round(df), as.character(round(df)), .fnum(df, 2)))
+  line <- do.call(.tooltip_line, c(
+    stats::setNames(list(.fnum(value, 2)), symbol),
+    list(df = df, p = .tooltip_p(p), "adj. p" = if (!is.null(p_adj)) .tooltip_p(p_adj))
+  ))
+  if (is.null(line)) return(NULL)
+  structure(ifelse(is.na(line), NA, paste0(before, line)), symbols = attr(line, "symbols"))
 }
 
 #' Explanation of the symbols in the tooltips, for the text below the plot
@@ -375,20 +392,13 @@
   free <- !is.null(tests$asked)
   # Names in full
   row_name <- .ct_row_labels(tests, NULL, n = Inf)[df$row]
-  statistics <- function(symbol, before, x2, df, p, p_adj) {
-    df <- ifelse(is.na(x2), NA, ifelse(df == round(df), as.character(round(df)), .fnum(df, 2)))
-    line <- do.call(.tooltip_line, c(
-      stats::setNames(list(.fnum(x2, 2)), symbol),
-      list(df = df, p = .tooltip_p(p), "adj. p" = if (p_adjust != "none") .tooltip_p(p_adj))
-    ))
-    if (is.null(line)) return(NULL)
-    structure(ifelse(is.na(line), NA, paste0(before, line)), symbols = attr(line, "symbols"))
-  }
+  adjusted <- function(p) if (p_adjust != "none") p
   # Without a line break inside of the names of the statistics
   lines <- list(
-    statistics("\u03c7\u00b2", if (refit) "Score test: ", tab$x2, tab$df, tab$p_value, tab$p_adjusted),
-    if (refit) statistics("\u0394\u03c7\u00b2", "Refitted: ", tab$x2_refit, tests$df_refit[df$row],
-                          tab$p_refit, tab$p_refit_adjusted)
+    .tooltip_statistics(if (refit) "Score test: ", "\u03c7\u00b2", tab$x2, tab$df, tab$p_value,
+                        adjusted(tab$p_adjusted)),
+    if (refit) .tooltip_statistics("Refitted: ", "\u0394\u03c7\u00b2", tab$x2_refit, tests$df_refit[df$row],
+                                   tab$p_refit, adjusted(tab$p_refit_adjusted))
   )
 
   if (y == "x2") {
@@ -455,7 +465,7 @@
   )
 }
 
-#' Tooltips of person_fit_plot()
+#' Tooltips of person_fit_plot() with `type = "detail"` and `"overview"`
 #' @param cells Result of `.person_fit_plot_cells()`.
 #' @param type,level,range Arguments of [person_fit_plot()].
 #' @param labels Result of `.plot_item_labels()`.
@@ -564,7 +574,7 @@
   }, "")
 }
 
-#' Explanation of the tooltips of person_fit_plot(), for the text below the plot
+#' Explanation of the tooltips of `.person_fit_tooltip()`, for the text below the plot
 #' @param ordinal Logical vector: is the item ordinal?
 #' @param type Argument of [person_fit_plot()].
 #' @return Single string.
@@ -586,6 +596,59 @@
     ), collapse = "; ")
   }
   paste0("Tooltips: ", gsub(" = ", "\u00a0= ", text, fixed = TRUE))
+}
+
+#' Tooltips of person_fit_plot() with `type = "scatter"`
+#' @param data Result of `.person_fit_scatter_data()`.
+#' @param model Attribute `lavdiag_person_fit_model` of the result of [person_fit()].
+#' @param p_adjust Method of the correction, see [person_fit()].
+#' @param labels Result of `.plot_item_labels()`.
+#' @return See `.plot_tooltip()`.
+#' @keywords internal
+#' @noRd
+.person_fit_scatter_tooltip <- function(data, model, p_adjust, labels) {
+  # Scores minus the mean of the group, in SDs of the factor in the group; Phi can also have second-order factors.
+  # A factor without loadings in the group of a person has no scores there: NA
+  factors <- .person_fit_scatter_factors(model)
+  sds <- do.call(rbind, Map(function(extreme, par) {
+    scores <- extreme$scores
+    scores <- scores / rep(sqrt(diag(par$Phi)[match(colnames(scores), colnames(par$Phi))]), each = nrow(scores))
+    scores[, match(factors, colnames(scores)), drop = FALSE]
+  }, model$extreme, model$par))
+  sds  <- sds[match(data$.rid, unlist(model$rid)), , drop = FALSE]
+  none <- is.na(sds)
+  # Not by .tooltip_line(): the name of a factor is no symbol, also if it is "p" or "z"
+  each <- lapply(seq_along(factors), function(k) {
+    ifelse(none[, k], NA, paste0(.escape_html(factors[k]), "\u00a0=\u00a0", .fnum(sds[, k], 2)))
+  })
+  each   <- .paste_rows(each, ", ")
+  scores <- structure(ifelse(is.na(each), NA, paste0("<i>SD</i>s from the mean: ", each)), symbols = "SD")
+  .plot_tooltip(
+    heading   = paste("Person", data$.rid),
+    variables = lapply(seq_along(factors), function(k) ifelse(none[, k], NA, factors[k])),
+    labels    = labels,
+    group     = if (!anyNA(data$.group)) data$.group,
+    lines     = list(
+      .tooltip_statistics("Answers: ", "d\u00b2", data$d2, data$df, data$p_value,
+                          if (p_adjust != "none") data$p_adjusted),
+      .tooltip_statistics("Factor scores: ", "d\u00b2", data$scores_d2, data$scores_df, data$scores_p),
+      scores
+    )
+  )
+}
+
+#' Explanation of the tooltips of `.person_fit_scatter_tooltip()`, for the text below the plot
+#' @param tooltip Result of `.person_fit_scatter_tooltip()`.
+#' @param p_adjust Method of the correction, see [person_fit()].
+#' @return Single string.
+#' @keywords internal
+#' @noRd
+.person_fit_scatter_glossary <- function(tooltip, p_adjust) {
+  .tooltip_glossary(tooltip, p_adjust, more = c(
+    "d\u00b2" = "squared distance of the answers from the model, and of the factor scores from the mean",
+    "df" = "mean of d\u00b2 if the model is correct",
+    "SD" = "standard deviation of the factor"
+  ))
 }
 
 # Drawing --------------------------------------------------------------------------------------

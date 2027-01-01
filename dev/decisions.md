@@ -3172,6 +3172,60 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
 - **Decided by:** the maintainer: the content and the wording of the tooltips and the labels of the categories. The
   details: the implementer.
 
+### 96. `person_fit_plot(type = "scatter")`: unusual answers against extreme factor scores, one point per person
+
+- **Date:** 2026-12-31; the maintainer approved the drawings on 2027-01-01.
+- **Decision:** a third type shows every tested person as a point, after the first scatter plot of Yuan & Hayashi (2010,
+  pp. 338-339).
+  - Vertical: how unusual the answers are, the p-value of `person_fit()`. Horizontal: how far the factor scores are from the
+    mean of the person's group, over all factors at once, also as a p-value. Both positions are quantiles of the normal
+    distribution, `qnorm(1 - p)`; the axes show p-values.
+  - Dashed lines at `1 - level` on both axes divide the plot into four fields: ordinary persons, unusual answers only, extreme
+    scores only, and both. Extreme scores are no misfit. The caption and the help page say so.
+  - The 10 persons with the smallest p-values of the answers are named by their row; `n` and `persons` name others, and
+    everybody stays in the plot. A model with several groups has one panel per group.
+  - In the interactive version (entry 94) every point has a tooltip: distance, *df* and p-values of the answers, distance, *df*
+    and p-value of the factor scores, and the scores on the single factors in SDs from the mean.
+- **Why:** the other types show single persons. This one shows all of them and tells whether unusual answers come from persons
+  with ordinary or with extreme scores.
+- **How extreme the scores are:** the squared Mahalanobis distance `f2 = s' V^- s` of the posterior means `s` of the factors,
+  as deviations from the mean, where `V` is the covariance matrix of the scores of persons who answered the same items.
+  - Continuous items: `f2` equals the distance of the Bartlett scores (Yuan & Hayashi, 2010, Eq. 10) and what `d2` leaves of the
+    distance of the answers from their means. It follows chi-square with as many degrees of freedom as the answered items
+    measure factors.
+  - Ordinal and mixed items: in `V` the category of an answer counts as a less reliable indicator, with the share of the variance of
+    the latent response that the category keeps. The p-value compares the person with the simulated persons, whose scores
+    `person_fit()` has anyway.
+- **Alternatives:**
+  - for ordinal items the mean and the covariance matrix of the scores of all simulated persons, as in the first plan. Scores
+    from fewer answers are closer to the mean, so with missing answers this treats persons unequally: with 30% missing, .055 to
+    .144 of the persons with complete answers are extreme at p <= .05, and .017 to .098 of those with two or more missing ones.
+    With the definition above it is .038 to .057 and .044 to .062 (seven scales; the eighth is under *Limits*). With complete
+    answers both definitions agree on all but 0 to 1.6% of the persons;
+  - distances instead of p-values, as Yuan and Hayashi draw them. With missing answers the degrees of freedom differ between
+    persons, and with ordinal items the distribution of the distances is not known;
+  - a QQ plot of the p-values and the influence of single persons on the estimates: not now (the maintainer).
+- **Details of the implementation**, chosen by the implementer:
+  - P-values below 1 / 100,001, the smallest one with the default `n_sim`, are triangles at the end of the axis. The chi-square
+    p-values of continuous items can be so small that they would determine the axis.
+  - The number of a person stays in the field of the person and has a halo in the color of the background, so that no line and no
+    point runs through it. Numbers avoid all points of the field, but among more than 500 only those of the persons with a number:
+    otherwise there is no free place nearby, and with 5000 persons chosen numbers were on top of each other.
+  - The plot shows the p-values without correction and says so if `person_fit()` corrected them. A corrected p-value of 1 for most of
+    the persons would put them all in one line.
+- **Consequences:** the attribute `lavdiag_person_fit_model` has a new element `extreme` with the factor scores of the tested
+  persons, their distances and p-values. The table, the p-values, the messages and the random numbers of `person_fit()` are
+  the same as before. Results of earlier versions have to be computed again for this plot.
+- **Limits:** scales with few items of two categories have few different scores, and the lowest and the highest one are not rare
+  enough to be extreme. With 12 of them on one factor .034 and .037 of the persons are extreme at p <= .05; in the other 17 cells
+  it is .047 to .050. With 9 of them (the eighth scale) and complete answers nobody is extreme. With 30% missing answers,
+  persons with more and with fewer answers are not comparable on this scale: .090 of those with complete answers are extreme,
+  but .015 of those with five or more missing ones. The alternative gives .090 and .000. The help page says so.
+- **Evidence:** `dev/simulations/person-fit-function/extreme_scores.log`; `tests/testthat/test-person_fit.R` compares the values with
+  Bartlett scores of lavaan and with a computation by hand.
+- **Decided by:** the maintainer: the plot, its axes, lines, names, panels and the content of the tooltips. The definition for ordinal
+  items with missing answers: the implementer; the maintainer was told about it with the drawings.
+
 ## Comparison of models
 
 ### 62. `compare_fit()`: one table for several models, with checks that they are comparable
@@ -3382,7 +3436,7 @@ numbers.
   `results_actions_crossload/summary.csv`); with the exact test in at most .18 (`crossload_exact.csv`).
   Another ordering variable has not been studied.
 
-The fit of single persons is tested by `person_fit()` (entries 70 to 77, 79 to 84, 87 and 89 to 92). The literature is summarized in
+The fit of single persons is tested by `person_fit()` (entries 70 to 77, 79 to 84, 87, 89 to 92, 94 and 96). The literature is summarized in
 `dev/research_notes/person_fit.md`; the simulation studies are `dev/simulations/person-fit/` and
 `dev/simulations/person-fit-function/`. "Log" below is `design_checks.log`, and "part 4" is a part, of the first one. Open
 are:

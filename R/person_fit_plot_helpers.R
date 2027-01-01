@@ -1,6 +1,7 @@
 # Internal helpers of person_fit_plot(): persons and items to show, the table that is drawn, the layers of
-# the two types, and the texts. The distributions come from person_fit_expected.R, the answers and
-# the estimates from the attribute `lavdiag_person_fit_model` of the result of person_fit().
+# `type = "detail"` and `"overview"`, and the texts (`"scatter"`: person_fit_plot_scatter.R). The distributions
+# come from person_fit_expected.R, the answers and the estimates from the attribute `lavdiag_person_fit_model` of
+# the result of person_fit().
 
 # Size of the expected answers relative to the answers
 .person_fit_plot_small <- 0.62
@@ -15,10 +16,10 @@
 
 # What is shown -------------------------------------------------------------------------
 
-#' Persons to show, in the order of the panels or rows
+#' Persons to show, in the order of the panels or rows; for `type = "scatter"` those with a number
 #'
 #' @param x,type,persons,n Arguments of person_fit_plot().
-#' @return Rows of `x`. Aborts if `x` cannot be plotted.
+#' @return Rows of `x`, none for `n = 0`, which only `type = "scatter"` allows. Aborts if `x` cannot be plotted.
 #' @noRd
 #' @keywords internal
 .person_fit_plot_rows <- function(x, type, persons, n) {
@@ -34,6 +35,10 @@
   if (anyDuplicated(x$.rid) || !all(x$.rid %in% unlist(model$rid))) {
     rlang::abort("The rows of `x` must be different rows of one result of person_fit().")
   }
+  # Here it does not help to choose persons
+  if (type == "scatter" && all(is.na(x$p_value))) {
+    rlang::abort("There is nothing to plot: nobody in `x` has a p-value.")
+  }
   if (!is.null(persons)) {
     if (!is.null(n)) rlang::abort("Use either `persons` or `n`, not both.")
     if (!is.numeric(persons) || !length(persons) || anyNA(persons) || anyDuplicated(persons)) {
@@ -45,9 +50,10 @@
     }
     return(x[match(persons, x$.rid), ])
   }
-  if (is.null(n)) n <- if (type == "detail") 4 else 20
-  if (!is.numeric(n) || length(n) != 1L || is.na(n) || n < 1 || n != round(n)) {
-    rlang::abort("`n` must be NULL or a single whole number of at least 1.")
+  least <- if (type == "scatter") 0 else 1
+  if (is.null(n)) n <- c(detail = 4, overview = 20, scatter = 10)[[type]]
+  if (!is.numeric(n) || length(n) != 1L || is.na(n) || n < least || n != round(n)) {
+    rlang::abort(paste0("`n` must be NULL or a single whole number of at least ", least, "."))
   }
   x <- x[!is.na(x$p_value), ]
   if (!nrow(x)) {

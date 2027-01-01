@@ -381,6 +381,65 @@ test_that("p is italic in the caption, whose label stays a string", {
   expect_s3_class(pi_caption(hopper_plot(pi_fit("ml"))), "zeroGrob")
 })
 
+test_that("rotated text with italic parts: the horizontal text, turned around its position", {
+  withr::local_pdf(NULL, width = 8, height = 6)
+  label <- "Unusual (p-value),\nsecond line: p < x"
+  # The parts of the text in an element with the angles `rot`, one row per part
+  parts <- function(rot, hjust = 0.3, vjust = 0.8) {
+    n <- length(rot)
+    e <- ggplot2::calc_element("axis.title.x", ggplot2::theme_grey() + ggplot2::theme(
+      axis.title.x = .text_element(.caption_italic)
+    ))
+    g <- ggplot2::element_grob(e, rep(label, n), x = grid::unit(rep(3, n), "inches"),
+                               y = grid::unit(rep(2, n), "inches"), hjust = hjust, vjust = vjust)
+    g <- g$children[[1]]
+    expect_s3_class(g, "lavdiag_text_parts")
+    g$rot <- rot
+    do.call(rbind, lapply(grid::makeContent(g)$children, function(x) {
+      data.frame(text = x$label, x = as.numeric(x$x), y = as.numeric(x$y), rot = x$rot, font = x$gp$font[[1]],
+                 vjust = x$vjust, width = grid::convertWidth(grid::grobWidth(grid::textGrob(x$label, gp = x$gp)),
+                                                             "inches", valueOnly = TRUE))
+    }))
+  }
+  flat <- parts(0)
+  expect_identical(flat$text, c("Unusual (", "p", "-value),", "second line:", "p", "< x"))
+  expect_identical(flat$font, c(1L, 3L, 1L, 1L, 3L, 1L))
+  # Every label of an axis can have its own angle
+  turned <- parts(c(90, 0, -35))
+  same   <- c("text", "font", "vjust", "width")
+  for (i in 1:3) {
+    rot  <- c(90, 0, -35)[i]
+    part <- turned[6 * (i - 1) + 1:6, ]
+    a    <- rot * pi / 180
+    expect_equal(part[same], flat[same], ignore_attr = TRUE)
+    expect_identical(part$rot, rep(rot, 6))
+    expect_equal(part$x, 3 + (flat$x - 3) * cos(a) - (flat$y - 2) * sin(a))
+    expect_equal(part$y, 2 + (flat$x - 3) * sin(a) + (flat$y - 2) * cos(a))
+  }
+
+  # In a plot: angle, position and size of the title are those of ggplot2
+  p <- ggplot2::ggplot() + ggplot2::labs(y = "Unusual answers (p-value)")
+  title <- function(p) {
+    g <- ggplot2::ggplotGrob(p)
+    g$grobs[[which(g$layout$name == "ylab-l")]]
+  }
+  own   <- title(.plot_add_italics(p, "axis.title.y", .caption_italic))
+  plain <- title(p)
+  size  <- function(x) c(grid::convertWidth(sum(x$widths), "inches"), grid::convertHeight(sum(x$heights), "inches"))
+  expect_equal(size(own), size(plain))
+  old   <- plain$children[[1]]
+  drawn <- grid::makeContent(own$children[[1]])$children
+  expect_identical(unique(vapply(drawn, function(x) x$rot, 0)), 90)
+  inches <- function(x, how) how(x, "inches", valueOnly = TRUE)
+  expect_equal(inches(drawn[[1]]$x, grid::convertX), inches(old$x, grid::convertX))
+  # The parts are as long as the whole text, except for the changed font of one letter
+  height <- function(x) inches(grid::grobHeight(x), grid::convertHeight)
+  ends   <- inches(old$y, grid::convertY) + c(-0.5, 0.5) * height(old)
+  last   <- drawn[[length(drawn)]]
+  expect_equal(c(inches(drawn[[1]]$y, grid::convertY), inches(last$y, grid::convertY) + height(last)), ends,
+               tolerance = 0.01)
+})
+
 test_that("the two columns below an interactive plot wrap and do not overlap", {
   withr::local_pdf(NULL, width = 8, height = 5)
   glossary <- paste0("Tooltips: ", strrep("MI = modification index; ", 8), "SE\u00a0= error")
