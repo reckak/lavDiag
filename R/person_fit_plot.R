@@ -56,10 +56,11 @@
 #' * top right: both.
 #'
 #' If all persons follow the model, about 5% of them are above the horizontal line and about 5% to the right of
-#' the vertical one (`level = 0.95`). The numbers are the rows (`.rid`) of the persons with the smallest
-#' p-values of the answers; `n` and `persons` choose others. The p-values are those without correction. The axes
-#' are linear in the quantiles of the normal distribution, so that small p-values are spread out; p-values below
-#' 0.00001 are triangles at the end of the axis.
+#' the vertical one (`level = 0.95`). The persons with the smallest p-values of the answers are red; `n` and
+#' `persons` choose others. Red alone is no sign of misfit: in every sample, somebody has the smallest p-values.
+#' The number next to a red point is the row of the person in the data (`.rid`). The p-values are those without
+#' correction. The axes are linear in the quantiles of the normal distribution, so that small p-values are
+#' spread out; p-values below 0.00001 are triangles at the end of the axis.
 #'
 #' @section Expected answers:
 #' What the model expects for an item comes from the *other* answers of the person, so the answer in question
@@ -137,6 +138,9 @@
 #'   model (`df`) and the p-value, for the answers also the corrected one; and the scores on the single factors
 #'   in standard deviations from the mean.
 #'
+#' With `type = "scatter"`, the numbers of the persons are only in the tooltips; `show_rid = TRUE` also shows those
+#' of the red persons in the plot.
+#'
 #' The text on the left below the plot explains the tooltips. The buttons below it zoom the plot and save it as
 #' a picture. With `type = "detail"` and `"overview"`, the plot gets larger with more items and persons, so you
 #' may have to scroll.
@@ -154,9 +158,9 @@
 #' @param persons `NULL` (default) for the persons with the smallest p-values in `x`, or a vector with the
 #'   numbers of the persons to show (column `.rid`), in the order of the panels or rows. Persons who could not
 #'   be tested are shown only if they are named here. With `type = "scatter"`, everybody who was tested has a
-#'   point, and `persons` and `n` choose whose numbers are shown.
+#'   point, and `persons` and `n` choose who is red.
 #' @param n Number of persons to show if `persons` is `NULL`. The default `NULL` means 4 for `"detail"`, 20 for
-#'   `"overview"` and 10 numbers for `"scatter"`, where 0 shows none. Of persons with the same p-value, those
+#'   `"overview"` and 10 red points for `"scatter"`, where 0 means none. Of persons with the same p-value, those
 #'   with the larger distance come first.
 #' @param items `NULL` (default) for all items, or a character vector with the names of the items to show, in
 #'   this order. The expected answers use all answers in any case. Not for `type = "scatter"`.
@@ -174,6 +178,9 @@
 #' @param show_expected `TRUE` or `FALSE` (default); whether the tiles have the expected answer, in small type.
 #' @param bold_observed `TRUE` or `FALSE` (default); whether the answer is in bold type. No effect without
 #'   `show_observed`.
+#' @param show_rid `TRUE` or `FALSE`; whether the numbers of the red persons (`.rid`) are next to their points. By
+#'   default only in the static version, because the tooltips of the interactive one show the numbers of all
+#'   persons. Only for `type = "scatter"`.
 #' @param title Optional plot title.
 #' @param interactive `FALSE` (default) for a `ggplot2` object, `TRUE` for an HTML widget
 #'   with tooltips, which needs the package ggiraph. See *Interactive version*.
@@ -202,8 +209,8 @@
 #'
 #'   With `type = "scatter"`, `data` has one row per tested person with the columns of `x`, `scores_d2`,
 #'   `scores_df` and `scores_p` (distance of the factor scores, its mean under the model, p-value), `x` and `y`
-#'   (positions of the points), `beyond` (is one of the p-values too small for the axes?) and `label` (the number,
-#'   `NA` for persons without one).
+#'   (positions of the points), `beyond` (is one of the p-values too small for the axes?), `marked` (is the person
+#'   red?) and `label` (the number next to the point, `NA` if there is none).
 #'
 #'   With `interactive = TRUE`, an HTML widget of class `girafe`; see *Interactive version*.
 #'
@@ -248,15 +255,16 @@
 person_fit_plot <- function(x, type = c("detail", "overview", "scatter"), persons = NULL, n = NULL,
                             items = NULL, level = 0.95, range = c("narrowest", "central"),
                             probability = c("auto", "color", "height"), show_observed = TRUE,
-                            show_expected = FALSE, bold_observed = FALSE, title = NULL,
-                            interactive = FALSE, labels = NULL) {
+                            show_expected = FALSE, bold_observed = FALSE, show_rid = !interactive,
+                            title = NULL, interactive = FALSE, labels = NULL) {
   # The arguments that not all types use
   used  <- list(detail   = c("items", "level", "range", "probability"),
                 overview = c("items", "show_observed", "show_expected", "bold_observed"),
-                scatter  = "level")
+                scatter  = c("level", "show_rid"))
   given <- c(items = !missing(items), level = !missing(level), range = !missing(range),
              probability = !missing(probability), show_observed = !missing(show_observed),
-             show_expected = !missing(show_expected), bold_observed = !missing(bold_observed))
+             show_expected = !missing(show_expected), bold_observed = !missing(bold_observed),
+             show_rid = !missing(show_rid))
   type  <- match.arg(type)
   range <- match.arg(range)
   probability <- match.arg(probability)
@@ -264,7 +272,9 @@ person_fit_plot <- function(x, type = c("detail", "overview", "scatter"), person
   .check_flag(show_observed, "show_observed")
   .check_flag(show_expected, "show_expected")
   .check_flag(bold_observed, "bold_observed")
+  # Before `show_rid`, whose default needs it
   .check_flag(interactive, "interactive")
+  .check_flag(show_rid, "show_rid")
   ignored <- setdiff(names(given)[given], used[[type]])
   if (length(ignored)) {
     rlang::warn(paste0("person_fit_plot(): ", paste0("`", ignored, "`", collapse = ", "),
@@ -282,7 +292,7 @@ person_fit_plot <- function(x, type = c("detail", "overview", "scatter"), person
   categories <- if (interactive) .plot_value_labels(labels, model$levels)
   labels <- .plot_check_interactive(known, interactive, labels, warn = identical(categories, model$levels))
   if (type == "scatter") {
-    p <- .person_fit_plot_scatter(x, rows, persons, level, interactive, labels)
+    p <- .person_fit_plot_scatter(x, rows, persons, level, show_rid, interactive, labels)
     if (!is.null(title)) p <- p + ggplot2::labs(title = title)
     return(if (interactive) .plot_widget(p, length(unique(p$data$.gid))) else p)
   }

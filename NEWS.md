@@ -92,8 +92,9 @@
 * `person_fit_plot(type = "scatter")` shows everybody who was tested as a point, after Yuan and Hayashi (2010). The higher
   the point, the more unusual the answers; the further to the right, the more extreme the factor scores, over all factors at
   once. Two dashed lines (`level`) separate persons with unusual answers, persons with extreme scores, which are no misfit,
-  persons with both, and all others. The rows of the 10 persons with the smallest p-values are next to their points; `n` and
-  `persons` choose others.
+  persons with both, and all others. The 10 persons with the smallest p-values are red; `n` and `persons` choose others. Their
+  rows in the data are next to the points in the static version and only in the tooltips of the interactive one; `show_rid`
+  changes this.
 * `person_fit_plot(interactive = TRUE)` returns an HTML widget with tooltips (needs the package ggiraph). They show
   the probability of every category with the observed one in bold or, for continuous items, the observed and the
   expected answer and the probabilities of a lower and a higher one. In the overview they show the difference

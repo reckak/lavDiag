@@ -3225,6 +3225,18 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
   Bartlett scores of lavaan and with a computation by hand.
 - **Decided by:** the maintainer: the plot, its axes, lines, names, panels and the content of the tooltips. The definition for ordinal
   items with missing answers: the implementer; the maintainer was told about it with the drawings.
+- **Added on 2027-01-01**, after the maintainer had seen the finished plot:
+  - Decided by the maintainer: the points of the persons chosen by `n` or `persons` are red. In the interactive version their
+    numbers are not in the plot by default, because the tooltips show them.
+  - Chosen by the implementer: the argument `show_rid = !interactive`, with which the default can be changed. It is not called
+    `show_numbers`, because the numbers in the overview are the answers.
+  - Chosen by the implementer: the red points are opaque and above the others, so no other point hides them. Color is not the only
+    cue, because some people can hardly tell this red from the gray of the points: red points are also larger. A thin ring in the
+    color of the panel separates them where they overlap; without it, two of six chosen persons among 5000 looked like one. The
+    caption explains the red instead of a legend. The data of the plot say in the column `marked` who is red.
+  - Chosen by the implementer: ggrepel gets the drawn size of the points and `force = 5`. With its defaults, a number could hide the
+    red point that it belongs to, in one plot completely (measurements in the pull request).
+  - The help page warns that red alone is no sign of misfit: somebody always has the smallest p-values.
 
 ## Comparison of models
 

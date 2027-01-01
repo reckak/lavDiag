@@ -657,14 +657,20 @@
 #' @param data Data of the points. A column `tooltip` makes them interactive.
 #' @param mapping Aesthetics in addition to those of the plot.
 #' @param ... Fixed aesthetics.
+#' @param rows Which rows of `data` the layer shows, a logical vector. `NULL` for a layer with the data of the plot.
+#' @param hover CSS of a point under the cursor, in addition to that of `.plot_widget()`.
 #' @return A layer.
 #' @keywords internal
 #' @noRd
-.plot_points <- function(data, mapping = ggplot2::aes(), ...) {
-  if (!"tooltip" %in% names(data)) return(ggplot2::geom_point(mapping, ...))
+.plot_points <- function(data, mapping = ggplot2::aes(), ..., rows = NULL, hover = NULL) {
+  shown <- if (!is.null(rows)) data[rows, ]
+  if (!"tooltip" %in% names(data)) return(ggplot2::geom_point(mapping, shown, ...))
   # `data_id` is the number of the row: points with the same id would react together
   mapping[c("tooltip", "data_id")] <- ggplot2::aes(.data$tooltip, seq_along(.data$tooltip))
-  ggiraph::geom_point_interactive(mapping, hover_nearest = TRUE, ...)
+  # That of the row in `data`, because another layer can show the other rows
+  if (!is.null(rows)) mapping$data_id <- which(rows)
+  if (!is.null(hover)) mapping$hover_css <- hover
+  ggiraph::geom_point_interactive(mapping, shown, hover_nearest = TRUE, ...)
 }
 
 #' Tooltips for the rows or tiles of person_fit_plot()

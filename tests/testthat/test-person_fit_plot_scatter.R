@@ -29,20 +29,25 @@ pfs_with <- function(p, scores = NULL) {
 }
 pfs_plot   <- function(...) person_fit_plot(..., type = "scatter")
 pfs_labels <- function(p) p$data$.rid[!is.na(p$data$label)]
-# Ticks of an axis, named by their labels, and what is drawn in the layer with the geom `geom`
+pfs_marked <- function(p) p$data$.rid[p$data$marked]
+# Ticks of an axis, named by their labels, and what is drawn in the first layer with the geom `geom`
 pfs_ticks  <- function(p, axis) {
   at <- ggplot2::ggplot_build(p)$layout$panel_params[[1]][[axis]]
   stats::setNames(at$get_breaks(), at$get_labels())
 }
 pfs_layer  <- function(p, geom) {
-  ggplot2::layer_data(p, which(vapply(p$layers, function(l) inherits(l$geom, geom), NA)))
+  ggplot2::layer_data(p, which(vapply(p$layers, function(l) inherits(l$geom, geom), NA))[1])
 }
+# The red points: the layer above the others
+pfs_red    <- function(p) ggplot2::layer_data(p, 4)
 # The label layers, one per field of the panel, and the labels that each of them shows
 pfs_text   <- function(p) {
   layers <- unname(Filter(function(l) inherits(l$geom, "GeomTextRepel"), p$layers))
   shown  <- lapply(layers, function(l) l$data$label[nzchar(l$data$label)])
   list(layers = layers, shown = shown)
 }
+# The line of the caption about the red points
+pfs_line   <- function(p) grep("Red|Number", strsplit(p$labels$caption, "\n")[[1]], value = TRUE)
 q <- function(p) stats::qnorm(p, lower.tail = FALSE)
 
 # Texts of a plot, with font and angle, in the order of the layout: title of the x axis, of the y axis, caption
@@ -63,19 +68,25 @@ test_that("points: positions, limits and triangles", {
   d   <- p$data
   ext <- attr(res, "lavdiag_person_fit_model")$extreme[[1]]
   expect_identical(d$.rid, res$.rid[-(3:4)])
-  expect_named(d, c(names(res), "scores_d2", "scores_df", "scores_p", "x", "y", "beyond", "label"))
+  expect_named(d, c(names(res), "scores_d2", "scores_df", "scores_p", "x", "y", "beyond", "marked", "label"))
   expect_equal(d$scores_p, ext$p[-(3:4)])
   expect_equal(d$scores_d2, ext$d2[-(3:4)])
   expect_identical(d$scores_df, ext$df[-(3:4)])
   expect_equal(d$y, q(pmin(res$p_value[-(3:4)], 0.999)))
+  # The persons with the smallest p-values are red and on top of the others
   points <- pfs_layer(p, "GeomPoint")
-  expect_equal(points$x, q(pmin(d$scores_p, 0.999)))
+  expect_equal(points$x, q(pmin(d$scores_p, 0.999))[!d$marked])
   expect_identical(unique(points$shape), 19)
+  red <- pfs_red(p)
+  expect_equal(red[c("x", "y")], as.data.frame(d[d$marked, c("x", "y")]), ignore_attr = TRUE)
+  expect_identical(unique(red[c("shape", "fill", "size", "alpha")]),
+                   data.frame(shape = 21, fill = "#E41A1C", size = 3.2, alpha = NA))
   # Smaller and lighter points in a panel with more than 1500 of them
   look <- function(p) unique(unlist(pfs_layer(p, "GeomPoint")[c("size", "alpha")]))
   expect_identical(look(p), c(1.8, 0.6))
   local_mocked_bindings(.person_fit_scatter_points = utils::modifyList(.person_fit_scatter_points, list(many = 298L)))
   expect_identical(look(pfs_plot(res)), c(1.2, 0.35))
+  expect_identical(unique(pfs_red(pfs_plot(res))$size), 2.4)
   expect_match(p$labels$caption, paste0(
     "^Each point is a person. Dashed lines: p = 0.05. By chance, about 5% of the persons are beyond each line.\n",
     "Above the line: the answers do not fit the model.\n"
@@ -83,13 +94,17 @@ test_that("points: positions, limits and triangles", {
   expect_no_match(p$labels$caption, "Triangle|correction")
 
   # The smallest p-value of 100,000 simulated persons is inside of the axis
-  p <- pfs_plot(pfs_with(c(1 / 100001, 1e-6, 0.5, 1), c(0.5, 0.5, 1e-20, 0.01)))
+  four <- pfs_with(c(1 / 100001, 1e-6, 0.5, 1), c(0.5, 0.5, 1e-20, 0.01))
+  p    <- pfs_plot(four, n = 0)
   end <- q(1 / 100001)
   expect_equal(p$data$y[1:4], c(end, end, 0, q(0.999)))
   expect_equal(p$data$x[1:4], c(0, 0, end, q(0.01)))
   expect_identical(which(p$data$beyond), 2:3)
   expect_identical(pfs_layer(p, "GeomPoint")$shape[1:4], c(19, 17, 17, 19))
-  expect_match(p$labels$caption, "\nTriangle: p < 0.00001, beyond the end of the axis.\n", fixed = TRUE)
+  red <- pfs_red(pfs_plot(four, persons = four$.rid[c(3, 1)]))
+  expect_identical(red$shape, c(21, 24))
+  expect_equal(red$x, c(0, end))
+  expect_match(p$labels$caption, "\nTriangle: p < 0.00001, beyond the end of the axis.", fixed = TRUE)
   expect_equal(p$data$scores_p[3], 1e-20)
 })
 
@@ -124,27 +139,39 @@ test_that("ticks are p-values, always with that of the lines", {
   expect_identical(which(p$data$y >= pfs_layer(p, "GeomHline")$yintercept), integer())
 })
 
-test_that("labels: the smallest p-values, `n`, `persons`, persons who were not tested", {
+test_that("red points and numbers: the smallest p-values, `n`, `persons`, `show_rid`, persons who were not tested", {
   skip_on_cran()
   res  <- pfs_res("cont")
   best <- order(res$p_value)
   p    <- pfs_plot(res)
+  expect_identical(pfs_marked(p), sort(best[1:10]))
   expect_identical(pfs_labels(p), sort(best[1:10]))
   expect_identical(p$data$label[!is.na(p$data$label)], as.character(sort(best[1:10])))
   # All label layers together show every person once
   expect_identical(sort(as.integer(unlist(pfs_text(p)$shown))), sort(best[1:10]))
-  expect_match(p$labels$caption, "\nNumbers: rows of the 10 persons with the smallest p-values of the answers.",
-               fixed = TRUE)
+  expect_identical(pfs_line(p), paste("Red: the 10 persons with the smallest p-values of the answers.",
+                                      "Numbers: their rows in the data."))
+  p <- pfs_plot(res, show_rid = FALSE)
+  expect_identical(pfs_marked(p), sort(best[1:10]))
+  expect_identical(p$data$label, rep(NA_character_, 299))
+  expect_length(pfs_text(p)$layers, 0)
+  expect_identical(pfs_line(p), "Red: the 10 persons with the smallest p-values of the answers.")
   p <- pfs_plot(res, n = 1)
+  expect_identical(pfs_marked(p), best[1])
   expect_identical(pfs_labels(p), best[1])
-  expect_match(p$labels$caption, "Number: row of the person with the smallest p-value of the answers.", fixed = TRUE)
+  expect_identical(pfs_line(p), paste("Red: the person with the smallest p-value of the answers.",
+                                      "Number: the row in the data."))
   p <- pfs_plot(res, n = 1000)
   expect_length(pfs_labels(p), 299)
-  expect_match(p$labels$caption, "Numbers: rows of all 299 persons.", fixed = TRUE)
+  expect_identical(nrow(pfs_red(p)), 299L)
+  expect_identical(pfs_line(p), "Red: all 299 persons. Numbers: their rows in the data.")
+  expect_identical(pfs_line(pfs_plot(res[1, ], show_rid = FALSE)), "Red: the person.")
   p <- pfs_plot(res, n = 0)
+  expect_length(pfs_marked(p), 0)
   expect_length(pfs_labels(p), 0)
-  expect_length(pfs_text(p)$layers, 0)
-  expect_no_match(p$labels$caption, "Number")
+  # Lines and the points of everybody
+  expect_length(p$layers, 3)
+  expect_identical(pfs_line(p), character())
   # Of equal p-values, the larger distance
   tied <- pfs_with(rep(1e-9, 3))
   tied$d2[1:3] <- c(100, 300, 200)
@@ -172,15 +199,18 @@ test_that("labels: the smallest p-values, `n`, `persons`, persons who were not t
   })
 
   p <- pfs_plot(res, persons = c(20, 7))
+  expect_identical(pfs_marked(p), c(7L, 20L))
   expect_identical(pfs_labels(p), c(7L, 20L))
   expect_identical(nrow(p$data), 299L)
-  expect_match(p$labels$caption, "Numbers: rows of the 2 chosen persons.", fixed = TRUE)
+  expect_identical(pfs_line(p), "Red: the 2 chosen persons. Numbers: their rows in the data.")
   expect_warning(p <- pfs_plot(res, persons = c(4, 20, 3)), "could not be tested: 4, 3")
+  expect_identical(pfs_marked(p), 20L)
   expect_identical(pfs_labels(p), 20L)
-  expect_match(p$labels$caption, "Number: row of the chosen person.", fixed = TRUE)
+  expect_identical(pfs_line(p), "Red: the chosen person. Number: the row in the data.")
   expect_match(p$labels$caption, "Not shown: 2 persons who could not be tested.", fixed = TRUE)
   expect_warning(p <- pfs_plot(res, persons = 4), "tested: 4")
-  expect_no_match(p$labels$caption, "Number")
+  expect_length(pfs_marked(p), 0)
+  expect_identical(pfs_line(p), character())
 })
 
 test_that("rows of the result and groups: values belong to the right persons", {
@@ -196,7 +226,7 @@ test_that("rows of the result and groups: values belong to the right persons", {
     expect_equal(d$scores_p, full$scores_p[match(x$.rid, full$.rid)])
   }
   # Panels in the order of `.gid`, which is not that of the alphabet
-  p <- pfs_plot(res[301:1, ])
+  p <- pfs_plot(res[301:1, ], n = 0)
   strips <- function(p) unlist(ggplot2::get_strip_labels(p)$facets, use.names = FALSE)
   expect_identical(strips(p), c("Pasteur", "Grant-White"))
   expect_identical(ggplot2::layer_data(p, 3)$PANEL, factor(res$.gid[301:1]))
@@ -216,6 +246,9 @@ test_that("errors", {
   expect_error(pfs_plot(res, n = -1), "`n` must be .* at least 0")
   expect_error(pfs_plot(res, persons = 1, n = 0), "either `persons` or `n`")
   expect_error(pfs_plot(res, persons = 999), "not found.*: 999")
+  expect_error(pfs_plot(res, show_rid = 1), "`show_rid` must be TRUE or FALSE")
+  # Not an error from the default of `show_rid`
+  expect_error(pfs_plot(res, interactive = "yes"), "`interactive` must be TRUE or FALSE")
   attr(res, "lavdiag_person_fit_model")$extreme <- NULL
   expect_error(pfs_plot(res), "Run person_fit\\(\\) again")
   # Arguments of the other types
@@ -234,7 +267,7 @@ test_that("the plot is drawn silently, fits into 7 inches and leaves the random 
   mg$p_value[2:3] <- NA
   set.seed(1)
   before <- .Random.seed
-  plots  <- list(pfs_plot(pfs_res("cont"), n = 0), pfs_plot(mg, level = 0.9999))
+  plots  <- list(pfs_plot(pfs_res("cont"), n = 0), pfs_plot(mg, level = 0.9999), pfs_plot(mg, n = 250))
   expect_identical(.Random.seed, before)
   for (p in plots) {
     expect_silent(ggplot2::ggplotGrob(p))
@@ -258,11 +291,14 @@ test_that("the plot is drawn silently, fits into 7 inches and leaves the random 
   expect_match(lines[1], "p = 0.0001. By chance, about 0.01% of the persons", fixed = TRUE)
   expect_identical(lines[2], "All p-values are before the Holm correction.")
 
-  # The halo of the numbers has the color of the panel in the theme of the session
+  # The halo of the numbers and the ring of the red points have the color of the panel in the theme of the session
   halo <- function(fill) {
     old <- ggplot2::theme_set(ggplot2::theme_grey() + ggplot2::theme(panel.background = fill))
     on.exit(ggplot2::theme_set(old))
-    pfs_text(pfs_plot(pfs_res("cont"), n = 1))$layers[[1]]$aes_params$bg.colour
+    p    <- pfs_plot(pfs_res("cont"), n = 1)
+    halo <- pfs_text(p)$layers[[1]]$aes_params$bg.colour
+    expect_identical(pfs_red(p)$colour, halo)
+    halo
   }
   expect_identical(halo(ggplot2::element_rect(fill = "#112233")), "#112233")
   for (fill in list(ggplot2::element_blank(), ggplot2::element_rect(fill = NA),
@@ -271,19 +307,22 @@ test_that("the plot is drawn silently, fits into 7 inches and leaves the random 
 
 # ---- interactive = TRUE ----------------------------------------------------------
 
-# Tooltips in the order of the points, HTML with ordinary spaces. The browser decodes the text twice before it
-# sets it as HTML
+# Tooltips in the order of the ids, which is that of the persons, HTML with ordinary spaces. The browser decodes
+# the text twice before it sets it as HTML
 pfs_tips <- function(w) {
   testthat::expect_s3_class(w, "girafe")
   html <- enc2utf8(w$x$html)
-  html <- regmatches(html, gregexpr("<(circle|polygon)[^>]* title='[^']*'", html))[[1]]
-  out  <- sub(".* title='([^']*)'$", "\\1", html)
+  html <- regmatches(html, gregexpr("<(circle|polygon)[^>]* title='[^']*'[^>]*", html))[[1]]
+  out  <- sub(".* title='([^']*)'.*", "\\1", html)
   for (i in 1:2) {
     for (e in list(c("&lt;", "<"), c("&gt;", ">"), c("&quot;", "\""), c("&#39;", "'"), c("&amp;", "&"))) {
       out <- gsub(e[1], e[2], out, fixed = TRUE)
     }
   }
-  data.frame(html = gsub("\u00a0", " ", out), raw = out, shape = sub("<([a-z]+) .*", "\\1", html))
+  tips <- data.frame(html = gsub("\u00a0", " ", out), raw = out, shape = sub("<([a-z]+) .*", "\\1", html),
+                     id = as.integer(sub(".* data-id='([0-9]+)'.*", "\\1", html)),
+                     fill = sub(".* fill='([^']*)'.*", "\\1", html))
+  tips[order(tips$id), ]
 }
 
 test_that("tooltips: statistics, scores in SDs of the factor, labels of the factors, groups", {
@@ -298,8 +337,20 @@ test_that("tooltips: statistics, scores in SDs of the factor, labels of the fact
     w <- pfs_plot(res, interactive = TRUE, labels = c(p = "a <b> & \"c\"", x1 = "Visual perception"))
   )
   tips <- pfs_tips(w)
+  # Every person has an id, because points with the same one react together
+  expect_identical(tips$id, 1:301)
   expect_identical(sub("</b>.*", "", tips$html), paste0("<b>Person ", 1:301))
   expect_identical(tips$shape == "polygon", res$.rid == 1L)
+  red <- order(res$p_value)[1:10]
+  expect_identical(which(tips$fill == "#E41A1C"), sort(red))
+  # Under the cursor, a red point gets a red outline, the others keep their color
+  hover <- regmatches(w$x$html, gregexpr("data-id = \"[0-9]+\"\\] \\{[^}]*", w$x$html))[[1]]
+  expect_setequal(hover, paste0("data-id = \"", red, "\"] { stroke:#E41A1C;stroke-width:3px; "))
+  expect_match(w$x$settings$hover$css, "{ stroke-width:3px; }", fixed = TRUE)
+  # The numbers are in the tooltips, and in the plot only with `show_rid` (below)
+  numbers <- function(w) as.integer(unlist(regmatches(w$x$html, gregexpr("(?<=>)[0-9]+(?=</text>)", w$x$html,
+                                                                         perl = TRUE))))
+  expect_length(numbers(w), 0)
 
   number <- function(x) sub("-", "\u2013", sprintf("%.2f", x))
   p_text <- function(p) ifelse(p < 0.001, "&lt; 0.001", sprintf("= %.3f", p))
@@ -357,4 +408,18 @@ test_that("tooltips: statistics, scores in SDs of the factor, labels of the fact
   expect_match(tips$html[1], "^<b>Person 1</b><br>Answers: [^A-Z]*, <i>p</i> = 0.[0-9]{3}<br>Factor scores: ")
   expect_warning(pfs_plot(res, interactive = TRUE, labels = c(a = "b")), "no label for any variable")
   expect_false("tooltip" %in% names(pfs_plot(res, labels = 1)$data))
+
+  # No number covers the center of a red point. In the SVG, a digit is 4.7 wide and 6.1 high
+  who  <- c(10, 28, 64, 150, 172, 219, 240, 275)
+  w    <- pfs_plot(res, persons = who, interactive = TRUE, show_rid = TRUE)
+  expect_setequal(numbers(w), who)
+  find <- function(tag) regmatches(w$x$html, gregexpr(tag, w$x$html))[[1]]
+  at   <- function(tags, name) as.numeric(sub(paste0(".* ", name, "='([0-9.]+)'.*"), "\\1", tags))
+  text <- find("<text[^>]*>[0-9]+</text>")
+  red  <- find("<circle[^>]*fill='#E41A1C'[^>]*")
+  expect_length(red, 8)
+  right  <- outer(at(red, "cx"), at(text, "x"), "-")
+  above  <- -outer(at(red, "cy"), at(text, "y"), "-")
+  digits <- nchar(gsub("<[^>]*>", "", text))[col(right)]
+  expect_false(any(right > 0 & right < 4.7 * digits & above > 0 & above < 6.1))
 })

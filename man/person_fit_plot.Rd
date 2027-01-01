@@ -16,6 +16,7 @@ person_fit_plot(
   show_observed = TRUE,
   show_expected = FALSE,
   bold_observed = FALSE,
+  show_rid = !interactive,
   title = NULL,
   interactive = FALSE,
   labels = NULL
@@ -30,10 +31,10 @@ for one point per person.}
 \item{persons}{\code{NULL} (default) for the persons with the smallest p-values in \code{x}, or a vector with the
 numbers of the persons to show (column \code{.rid}), in the order of the panels or rows. Persons who could not
 be tested are shown only if they are named here. With \code{type = "scatter"}, everybody who was tested has a
-point, and \code{persons} and \code{n} choose whose numbers are shown.}
+point, and \code{persons} and \code{n} choose who is red.}
 
 \item{n}{Number of persons to show if \code{persons} is \code{NULL}. The default \code{NULL} means 4 for \code{"detail"}, 20 for
-\code{"overview"} and 10 numbers for \code{"scatter"}, where 0 shows none. Of persons with the same p-value, those
+\code{"overview"} and 10 red points for \code{"scatter"}, where 0 means none. Of persons with the same p-value, those
 with the larger distance come first.}
 
 \item{items}{\code{NULL} (default) for all items, or a character vector with the names of the items to show, in
@@ -58,6 +59,10 @@ next two arguments are only for \code{type = "overview"}.}
 
 \item{bold_observed}{\code{TRUE} or \code{FALSE} (default); whether the answer is in bold type. No effect without
 \code{show_observed}.}
+
+\item{show_rid}{\code{TRUE} or \code{FALSE}; whether the numbers of the red persons (\code{.rid}) are next to their points. By
+default only in the static version, because the tooltips of the interactive one show the numbers of all
+persons. Only for \code{type = "scatter"}.}
 
 \item{title}{Optional plot title.}
 
@@ -90,8 +95,8 @@ Ordinal answers are numbers as described for \code{"overview"}.
 
 With \code{type = "scatter"}, \code{data} has one row per tested person with the columns of \code{x}, \code{scores_d2},
 \code{scores_df} and \code{scores_p} (distance of the factor scores, its mean under the model, p-value), \code{x} and \code{y}
-(positions of the points), \code{beyond} (is one of the p-values too small for the axes?) and \code{label} (the number,
-\code{NA} for persons without one).
+(positions of the points), \code{beyond} (is one of the p-values too small for the axes?), \code{marked} (is the person
+red?) and \code{label} (the number next to the point, \code{NA} if there is none).
 
 With \code{interactive = TRUE}, an HTML widget of class \code{girafe}; see \emph{Interactive version}.
 }
@@ -157,10 +162,11 @@ somebody has very low or very high scores;
 }
 
 If all persons follow the model, about 5\% of them are above the horizontal line and about 5\% to the right of
-the vertical one (\code{level = 0.95}). The numbers are the rows (\code{.rid}) of the persons with the smallest
-p-values of the answers; \code{n} and \code{persons} choose others. The p-values are those without correction. The axes
-are linear in the quantiles of the normal distribution, so that small p-values are spread out; p-values below
-0.00001 are triangles at the end of the axis.
+the vertical one (\code{level = 0.95}). The persons with the smallest p-values of the answers are red; \code{n} and
+\code{persons} choose others. Red alone is no sign of misfit: in every sample, somebody has the smallest p-values.
+The number next to a red point is the row of the person in the data (\code{.rid}). The p-values are those without
+correction. The axes are linear in the quantiles of the normal distribution, so that small p-values are
+spread out; p-values below 0.00001 are triangles at the end of the axis.
 }
 
 \section{Expected answers}{
@@ -249,6 +255,9 @@ between the two, also in standard deviations;
 model (\code{df}) and the p-value, for the answers also the corrected one; and the scores on the single factors
 in standard deviations from the mean.
 }
+
+With \code{type = "scatter"}, the numbers of the persons are only in the tooltips; \code{show_rid = TRUE} also shows those
+of the red persons in the plot.
 
 The text on the left below the plot explains the tooltips. The buttons below it zoom the plot and save it as
 a picture. With \code{type = "detail"} and \code{"overview"}, the plot gets larger with more items and persons, so you
