@@ -69,13 +69,16 @@ items. An item that is quadratic or has a ceiling (18 designs) is found in .83 o
 **`max20` loses its lead** (`pilot_kinds.csv`). Rate of the misfitting item with the fast p-value, mean over 9 designs with N =
 300. In brackets: the same designs with the critical values of the true model (`../item-fit-statistics/results_part1/`).
 
-| | `chi_post` | `max20` |
-|---|---|---|
-| quadratic | .67 (.69) | .56 (.64) |
-| ceiling | .69 (.71) | .62 (.76) |
-| cubic | .23 (.25) | .27 (.35) |
-| wave | .31 (.36) | .42 (.54) |
-| **all four** | .48 (.50) | .47 (.58) |
+| | `chi_post` | `max20` | present test (`pv5`) |
+|---|---|---|---|
+| quadratic | .67 (.69) | .56 (.64) | (.36) |
+| ceiling | .69 (.71) | .62 (.76) | (.37) |
+| cubic | .23 (.25) | .27 (.35) | (.11) |
+| wave | .31 (.36) | .42 (.54) | (.19) |
+| **all four** | .48 (.50) | .47 (.58) | (.26) |
+
+Both candidates still find almost twice as many as the present test. For that one the two kinds of critical values agree: .37 with
+both in the 18 cells with N = 300 that the two parts of the earlier study share.
 
 The critical values of the true model were too favourable for `max20` if the items are ordinal. A misfitting item gets a smaller
 loading (.67 instead of .80 for a ceiling, 4 items and three categories), and then the residuals in the outer bins vary three to

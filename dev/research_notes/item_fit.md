@@ -87,7 +87,7 @@ continuous, ordinal and mixed items, several factors, groups and missing data.
 | Power, four forms of misfit (now .34) | .59 | .62 | .69 |
 | with 4 / 6 / 12 items (now .17 / .30 / .54) | .46 / .58 / .75 | .50 / .61 / .75 | .58 / .70 / .79 |
 | weakest form of misfit | cubic .41, wave .49 | cubic .45, wave .57 | cubic .49, quadratic .62 |
-| Power in the pilot, N = 300, with a reference that real data have (with that of the rows above) | .48 (.50) | – | .47 (.58) |
+| Power in the pilot, N = 300 (now .26), with a reference that real data have; in brackets with that of the rows above | .48 (.50) | – | .47 (.58) |
 | Largest loss against the present test in one of 120 cells | .03 | .05 | .05 |
 | Support in the literature | the best of all: seven core works on its type `X2*`, one of them with rates from refitted datasets | none for items | only for single points of the curve (Haberman et al., 2013) |
 | Agreement with the plot | close, not exact | none: the plot does not show cumulated residuals | exact: an item is flagged if and only if its curve leaves the band |
