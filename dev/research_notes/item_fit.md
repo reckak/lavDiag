@@ -10,6 +10,56 @@ and one book (Rayner et al., 2009) in part, in December 2026 and January 2027, a
 section D4 and 12 from other sections. Numbers marked (checked) were compared with the PDFs a second time. Before a formula
 goes into code, read it in the article. "(inference)" marks conclusions that no work states.
 
+**Being rewritten.** The review is being turned into the document of its topic by the protocol in [README.md](README.md). New so far are the
+next three sections and the last one, "The works one by one". The text between them is the first review. It still uses works that are
+now graded as not relevant; they will be taken out.
+
+## Criteria for the choice of a statistic
+
+Fixed on 2027-01-01, before the works are compared. They hold for the conditions of our users: 3 to 12 items per factor, N from 200 to
+1,000.
+
+1. **Level** at .05, as the share of items that are rejected although they follow the model:
+
+   | Rate in a condition | Consequence |
+   |---|---|
+   | up to .075 | in order |
+   | .075 to .10 | the method stays, with the note "slightly too liberal" |
+   | above .10 | it does not keep the level in this condition and is out of the choice |
+
+   The mean over the conditions is at most .06. A level that is too low does not exclude a method; it shows as less power.
+2. **Power** within a study is not lower than that of S-X² and of the present test. Forms of misfit that a method does not see are named.
+3. **Scope:** it can be defined for continuous, ordinal and mixed items, several factors, groups and missing data.
+4. **Feasibility:** it works with the estimators of lavaan (ML and WLSMV) and a simulated reference in reasonable time.
+5. **Clarity:** the test and `item_fit_plot()` do not contradict each other.
+
+Why .10 and not .075 excludes a method: about half of the studies have only 100 replications. With so few, a test with a level of
+exactly .05 exceeds .075 for a single item in 13% of the cases and .10 in 1% (own calculation). The limits .025 to .075 are the
+"liberal" criterion of Bradley (1978), cited and used by Monroe (2021, p. 385) and Chalmers & Ng (2017, p. 380, both checked). For
+the test that the package finally offers, .075 is the limit: with a level of .10, at least one of 10 items that fit would be rejected
+in 65% of the scales instead of 40% (own calculation, independent items, no correction).
+
+## Names of the statistics
+
+One name for each statistic, here and in the table of numbers. The works use different names for the same thing.
+
+| Name | What it does | Defined in |
+|---|---|---|
+| `Q1`, `G2` | groups persons by their estimated score; Pearson or likelihood-ratio form | Yen (1981) |
+| `PV-Q1`, `PV-Q1*` | Q1 on plausible values; with a star, the p-value comes from simulated datasets. This is the present test of `item_fit()` | Chalmers & Ng (2017) |
+| `S-X2`, `S-G2` | groups persons by the sum score | Orlando & Thissen (2000); ordinal items: Kang & Chen (2008) |
+| `X2*`, `G2*` | spreads every person over the factor by the posterior distribution, then compares as Q1 does; `chi_post` in our study | Stone (2000) |
+| `RMSD` | mean distance between the curve from posterior weights and the curve of the model; `rmsd_post` in our study | Köhler et al. (2020) |
+| `Wald` | squared differences between these two curves in a few intervals, weighted by their covariance matrix | Kondratek (2022), Liao et al. (2025) |
+| `LM` | score (Lagrange multiplier) test of one item, with score groups | Glas (1999) |
+| `tails` | score test that lets both ends of the curve deviate; called S2 by its authors | Ranger & Kuhn (2012) |
+| `smooth` | score tests for curves of low polynomial order; `S2`, `S23`, `S234` in our study | our study |
+| `IM` | compares two estimates of the information of one item parameter | Ranger & Kuhn (2012) |
+| `RISE` | distance between a kernel-smoothed curve and the curve of the model | Wells & Bolt (2008), Liang et al. (2014) |
+| `Hausman` | compares two estimates of the item parameters | Ranger & Much (2020) |
+| `PPC(...)` | posterior predictive p-value of the statistic in brackets | Sinharay (2006) |
+| `cvm_post`, `max20` | cumulated residuals of the item; largest standardized deviation of its curve | our study |
+
 ## In short
 
 1. **Statistic:** seven articles compare S-X² with statistics that spread every person over the latent variable by the
@@ -290,3 +340,7 @@ literature; its results and open questions are in its `README.md` and in `dev/de
 
 The newest review of the field (Sinharay & Monroe, 2025) treats none of these questions. It names a wrong distribution of the
 latent variable as a danger for tests of items and describes tests of that distribution, but no remedy (pp. 721–722).
+
+## The works one by one
+
+The form of a breakdown is described in [README.md](README.md). So far it has been tried on three core works; the others follow.
