@@ -2165,6 +2165,36 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
 - **Decided by:** the maintainer asked for the argument with these two units; its name and form were chosen by Claude.
 - **See also:** entries 58b and 93.
 
+### 100. `plot_cfa()`, `plot_cfa_mi()`: decimal places, and numbers without the zero before the point
+
+- **Date:** 2027-01-01.
+- **Decision:**
+  - `digits = 2`, a whole number from 0 to 4: the decimal places of all numbers in the diagram, i.e. estimates and intervals on
+    lines, values in nodes, modification indices and standardized changes.
+  - `drop_leading_zero = FALSE`; `TRUE` or a vector of operators, as for `stars` and `ci`. A residual variance belongs to `"~~"`, an
+    intercept to `"~1"`, wherever its value is, and an added line of `plot_cfa_mi()` to its operator.
+  - Tooltips have `digits`, but at least 2, decimal places for estimates and intervals, and one more for standard errors. They always keep the zero;
+    z and p-values do not change.
+  - The values of the view *Constraints* have `digits + 1` significant digits, and `drop_leading_zero` applies by the operator of the
+    line. They are differences in the units of the variables and had three significant digits before.
+    The raw expected changes in the tooltips follow the same rule, with at least three.
+- **Why:** journals ask for two or three decimal places. APA style leaves out the zero for statistics that cannot exceed 1 in absolute
+  value, such as correlations, and it is usual for standardized loadings; raw estimates and intercepts keep it, hence the choice by operator.
+- **Alternatives:** up to 10 decimal places. With 6, there were 64 overlaps in 16 trees with both
+  values in the nodes and without intervals (8 with 2 decimal places), and the numbers are not readable; `parameter_estimates()` has them all. Fixed decimal places for the view *Constraints*:
+  small differences would be 0.00, and the default would change.
+- **Consequences:** with the defaults, the data and the places stay the same. With 3 or 4 decimal places, trees are wider, arcs beside residuals
+  higher, and residuals and triangles that contain values larger. The layouts `"auto"` and `"circle"` make no room. A raw estimate that is exactly 100000
+  is no longer written as 1e+05 on its line.
+- **Evidence:** `test-plot_cfa.R` and `test-plot_cfa_mi.R` compare the numbers with lavaan. The data of 322 calls without the arguments were
+  identical to those before. In headless Chrome, two models in the four directions with values on lines and in nodes, with and without stars and intervals, had
+  54, 56 and 74 overlaps of values, nodes and lines with 2, 3 and 4 decimal places (120 diagrams each); 18 of the 74 were 1 unit between the
+  rectangles around a circle and a triangle. Residuals and triangles whose size was changed in the
+  panel had the same SVG when drawn from their R code, with 2 and 4. The scripts are not in the repository. Other browsers were not tried.
+- **Decided by:** the maintainer asked for both arguments and the default of 2 on 2027-01-01; names, tooltips and scope were chosen by
+  Claude; the maximum, the rule for the view *Constraints* and the sizes by the implementer.
+- **See also:** entries 53, 55, 95 and 98.
+
 ## Modification indices
 
 ### 40. `modification_indices()`: p-values, power and a decision for the modification indices of lavaan

@@ -11,7 +11,7 @@
 #   drawn_x         half the width of the node as it is drawn
 #   beyond          how much further than usual the largest node of the row reaches, on each side of
 #                   the row; 0 in the other layouts
-#   beyond_residual the same for the residuals
+#   beyond_residual the same for the residuals, and for more decimal places of the values on their arcs
 
 #' Coordinates of the variables for one of the layouts of plot_cfa()
 #'
@@ -28,13 +28,17 @@
 #' @param sizes List from `.part_sizes()`.
 #' @param has_wide Do the values of loops have a second line with the confidence interval?
 #' @param value_half Half the width and height of the values (`.value_half()`).
+#' @param longer How many decimal places more than usual do the values have (`.longer_by()`)?
+#' @param wide_paths Do the loadings have intervals?
 #' @noRd
 #' @keywords internal
 .compute_layout <- function(observed, latent, edges, layout, direction = "down", parts = NULL, looks,
-                            sizes, has_wide = FALSE, value_half = .value_half()) {
+                            sizes, has_wide = FALSE, value_half = .value_half(), longer = 0,
+                            wide_paths = FALSE) {
   looks <- looks[c("id", "latent", "shape", "half_x", "half_y", "drawn_x")]
   if (identical(layout, "tree")) {
-    return(.layout_tree(observed, latent, edges, direction, parts, looks, sizes, has_wide, value_half))
+    return(.layout_tree(observed, latent, edges, direction, parts, looks, sizes, has_wide, value_half, longer,
+                        wide_paths))
   }
   xy <- if (is.data.frame(layout)) {
     layout
@@ -124,7 +128,7 @@
 #' @noRd
 #' @keywords internal
 .layout_tree <- function(observed, latent, edges, direction, parts, looks, sizes, has_wide = FALSE,
-                         value_half = .value_half()) {
+                         value_half = .value_half(), longer = 0, wide_paths = FALSE) {
   horizontal <- direction %in% c("down", "up")
   # Half the size of the nodes along the rows, and how much more than usual they need across the rows
   size <- function(half, along) half[[if (along == horizontal) 1L else 2L]]
@@ -160,7 +164,9 @@
       s <- if (any(has("loop")) && any(steps > 1L, na.rm = TRUE)) 180 else 150
       # The nodes are twice as far apart as the values in the middle of their arrows. Intervals are in two rows,
       # past which the arrows have to run
-      if (both) s <- max(s, if (has_wide) 190 else 4 * value_half[1] + 64)
+      # Two longer numbers per interval. Those of neighboring loadings are closer to each other than the items
+      if (wide_paths) s <- s + 26 * longer
+      if (both) s <- max(s, if (has_wide) 190 + 16 * longer else 4 * value_half[1] + 64)
       return(s)
     }
     if (ids[1] %in% latent) return(150)
@@ -245,6 +251,8 @@
   # Items have their free side away from the factors, all others away from the items, except
   # composites with nothing below them
   side <- ifelse(level == 0L | turned, sgn, -sgn)
+  # Arcs that pass beside residuals with a wide value
+  longer_x <- if (horizontal) 0 else (if (has_wide) 8 else 4) * longer
   tibble::tibble(
     id     = names(level),
     x      = unname(if (horizontal) pos else sgn * depth),
@@ -254,7 +262,7 @@
     side_y = unname(if (horizontal) side else 0 * side),
     turned = turned,
     beyond = beyond[level + 1L],
-    beyond_residual = max(0, size(sizes$residual[c("half_x", "half_y")], FALSE) - 21)
+    beyond_residual = max(0, size(sizes$residual[c("half_x", "half_y")], FALSE) - 21) + longer_x
   ) |>
     dplyr::left_join(looks, by = "id")
 }

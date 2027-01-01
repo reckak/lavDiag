@@ -94,6 +94,7 @@
 #' @param value_size Font size of the values. Values larger than 14 get more room.
 #' @param sizes List from `.part_sizes()`. Larger residuals and intercepts are further out.
 #' @param has_stars Can the values have stars?
+#' @param digits Decimal places of the values. With more than two, they get more room.
 #' @param arc_ends Boxes at the middle of whose free side arcs end (trees to the right or left). Their loops are above or
 #'   below them, and the arrows of residuals and intercepts end beside the middle.
 #' @return Tibble with `id`, `part`, `x`, `y` and `angle` (radians, counterclockwise from the
@@ -101,7 +102,7 @@
 #' @noRd
 #' @keywords internal
 .place_parts <- function(parts, coords, lines, fixed = NULL, wide = FALSE, value_size = 14,
-                         sizes = .part_sizes(list(), parts), arc_ends = character(), has_stars = FALSE) {
+                         sizes = .part_sizes(list(), parts), arc_ends = character(), has_stars = FALSE, digits = 2L) {
   on_line <- vapply(c(residual = "residual", intercept = "intercept"),
                     function(part) any(parts$on_line[parts$part == part]), NA)
   kinds <- lapply(split(parts$part, factor(parts$id, levels = coords$id)), unique)
@@ -123,9 +124,13 @@
   wider  <- more * if (wide) 86 else 45
 
   # Half the size of the values, and how far the middle of a node is behind the end of its arrow
-  value_half <- .value_half(wide, has_stars, value_size)
+  value_half <- .value_half(wide, has_stars, value_size, digits)
   value_x <- value_half[1]
   value_y <- value_half[2]
+  # More decimal places than usual make them wider
+  longer_x <- value_x - .value_half(wide, has_stars, value_size)[1]
+  wider    <- wider + 2 * longer_x
+  label_wide <- (if (wide) 2.5 else 1) * value_x / (value_x - longer_x)
   behind  <- c(residual = 21, intercept = 16) + larger[c("residual", "intercept")]
   values  <- list(x = numeric(), y = numeric())
   solids  <- list(x = numeric(), y = numeric(), size = numeric())
@@ -298,7 +303,7 @@
         d_parts <- c(sqrt((taken$x - x[i])^2 + (taken$y - y[i])^2) - taken$radius,
                      sqrt((next_to$x - x[i])^2 + (next_to$y - y[i])^2) - radius[["residual"]])
         d_label <- if (part != "loop") {
-          sqrt(((labels$x - label_x[i]) / if (wide) 2.5 else 1)^2 + (labels$y - label_y[i])^2)
+          sqrt(((labels$x - label_x[i]) / label_wide)^2 + (labels$y - label_y[i])^2)
         }
         max(0, radius[[part]] - d_lines) + 0.5 * max(0, 32 + higher - d_label) +
           2 * sum(pmax(0, radius[[part]] - c(d_nodes, d_parts)))
@@ -321,7 +326,7 @@
       cand$length <- if (part == "loop") 0 * border else rep_len(out - behind[[part]], length(a))
       if (part == "loop") {
         # As far out as loopValueAt() of .js_edit_edges() puts it
-        by <- border + pmax(28, if (wide) 18 + value_x * abs(dir_x) + value_y * abs(dir_y) else 0)
+        by <- border + pmax(28, if (wide || longer_x > 0) 18 + value_x * abs(dir_x) + value_y * abs(dir_y) else 0)
         cand$value <- list(x = coords$x[k] + dir_x * by, y = coords$y[k] + dir_y * by)
       } else if (on_line[[part]]) {
         cand$value <- arrow_points(k, cand, 0.5)
@@ -334,7 +339,7 @@
       beside <- more > 0 && abs(s[2]) < 0.5
       need <- if (first == "loop" && !beside) 55 else 40
       # These degrees are for a variable of the usual size; they are about 1.6 units each
-      need <- need + 0.6 * (larger[[first]] + larger[["intercept"]])
+      need <- need + 0.6 * (larger[[first]] + larger[["intercept"]] + longer_x)
       side <- function(x, y) .border_distance("box", x, y, s[1], s[2]) + far[[first]]
       need * side(usual_x[k], usual_y[k]) / side(half_x[k], half_y[k])
     }
@@ -528,16 +533,18 @@
 #' @param curve Function that sets the curvature of edges for given coordinates of their ends.
 #' @param arc_ends Variables at whose free side other lines will end (`.mi_arc_ends()`).
 #' @param style List from `.check_node_style()`.
+#' @param numbers List from `.check_numbers()`.
 #' @inheritParams .place_parts
 #' @return List with `nodes` and `edges`. Attached nodes have the name of their variable in
 #'   `attached_to`.
 #' @noRd
 #' @keywords internal
 .add_parts <- function(nodes, edges, parts, coords, latent, curve, wide = FALSE,
-                       value_size = 14, style = list(), arc_ends = character(), has_stars = FALSE) {
+                       value_size = 14, style = list(), arc_ends = character(), has_stars = FALSE,
+                       numbers) {
   parts$node  <- .part_ids(parts$part, parts$id, coords$id)
-  sizes <- .part_sizes(style, parts)
-  parts$title <- .estimate_title(parts, parts$name)
+  sizes <- .part_sizes(style, parts, numbers$digits)
+  parts$title <- .estimate_title(parts, parts$name, numbers$tooltip)
 
   key   <- function(group, id) paste(group, id, sep = "\r")
   start <- coords[match(edges$from, coords$id), c("x", "y")]
@@ -563,7 +570,7 @@
                      .arc_starts(coords[coords$id %in% arc_ends, ]))
   }
   places <- .place_parts(parts, coords, points(once & !moved), wide = wide, value_size = value_size,
-                         sizes = sizes, arc_ends = arc_ends, has_stars = has_stars)
+                         sizes = sizes, arc_ends = arc_ends, has_stars = has_stars, digits = numbers$digits)
   if (any(moved)) {
     residual <- dplyr::left_join(residual, places[places$part == "residual", ], by = "id")
     start[!is.na(from), ] <- residual[from[!is.na(from)], c("x", "y")]
@@ -574,7 +581,8 @@
     # Residuals have no fixed ends
     if ("side_end" %in% names(edges)) edges <- .add_side_ends(edges, coords)
     places <- .place_parts(parts, coords, points(once), fixed = places, wide = wide,
-                           value_size = value_size, sizes = sizes, arc_ends = arc_ends, has_stars = has_stars)
+                           value_size = value_size, sizes = sizes, arc_ends = arc_ends, has_stars = has_stars,
+                           digits = numbers$digits)
   }
 
   parts <- dplyr::left_join(parts, places, by = c("id", "part"))
@@ -594,7 +602,7 @@
       smooth = FALSE,
       width  = 1.5,
       `color.opacity` = 0.7,
-      label  = ifelse(.data$on_line, .fnum(.data$est), NA_character_),
+      label  = ifelse(.data$on_line, .value_text(.data$est, ifelse(is_int, "~1", "~~"), numbers), NA_character_),
       title  = .data$title
     )
   if (any(loop)) {
@@ -647,10 +655,11 @@
       }
     } else {
       kind  <- ifelse(is_int, "intercept", "residual")
-      looks <- .node_looks("residual", new_nodes$label, style$residual)
+      looks <- .node_looks("residual", new_nodes$label, style$residual, digits = numbers$digits)
       for (k in unique(kind)) {
         here <- kind == k
-        looks[here, ] <- .node_looks(.part_kind(k, on_line[here][1]), new_nodes$label[here], style[[k]], on_line[here])
+        looks[here, ] <- .node_looks(.part_kind(k, on_line[here][1]), new_nodes$label[here], style[[k]], on_line[here],
+                                     numbers$digits)
       }
       new_nodes$shape <- looks$shape
       new_nodes$font.size <- looks$font

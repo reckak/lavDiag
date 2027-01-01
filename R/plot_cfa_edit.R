@@ -420,12 +420,13 @@
       });
       return sum;
     }
-    // The value of a loop is at its outer end. One that is turned or has an interval, a large font or a small loop
-    // moves further out, where neither the variable nor the arrowheads hide it
+    // The value of a loop is at its outer end. One that is turned or has an interval, more decimal places than usual, a
+    // large font or a small loop moves further out, where neither the variable nor the arrowheads hide it
     function loopValueAt(edge) {
       var circle = edge.edgeType._getCircleData(), angle = edge.options.selfReference.angle, turn = turnAt(edge),
           p = {x: circle[0] + circle[2] * Math.cos(angle), y: circle[1] - circle[2] * Math.sin(angle)};
-      if (edge.labelModule.lineCount > 1 || edge.options.font.size > 14 || edge.options.selfReference.size < 28 || turn) {
+      if (net.lavDiagValues.is_long || edge.labelModule.lineCount > 1 || edge.options.font.size > 14 ||
+           edge.options.selfReference.size < 28 || turn) {
         for (var i = 0; i < 100 && covers(edge, p, edge.from, 18, turn); i++) {
           p = {x: p.x + 2 * Math.cos(angle), y: p.y - 2 * Math.sin(angle)};
         }

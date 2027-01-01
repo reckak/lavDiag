@@ -131,10 +131,11 @@
 #' @param own Names of the variables with a label from `node_labels`.
 #' @param style List from `.check_node_style()`.
 #' @param place Result of `.check_value_place()`.
+#' @param digits Decimal places of the values.
 #' @return List with `x` and `y`, one number per node, 0 for all others.
 #' @noRd
 #' @keywords internal
-.override_shifts <- function(nodes, overrides, looks, own, style, place) {
+.override_shifts <- function(nodes, overrides, looks, own, style, place, digits) {
   out <- list(x = numeric(nrow(nodes)), y = numeric(nrow(nodes)))
   op  <- .node_op(nodes)
   # Distance from the middle to the border of a node, without and with the changes
@@ -146,15 +147,15 @@
     changed <- .override_style(kind, style[[kind]], look)
     usual <- if (op == "") kind else .part_kind(kind, place[[kind]] == "line")
     if (kind == "intercept") {
-      width <- .node_defaults[[usual]]$sizes$triangle[1]
+      width <- .node_default(usual, digits)$sizes$triangle[1]
       return(c(style$intercept$width %||% width, changed$width %||% width) / 2)
     }
     # All numbers in residuals count as equally long. The size of a residual does not depend on another label
-    label <- if (kind == "residual") "0.00" else row$label
+    label <- if (kind == "residual") .fnum(0, digits) else row$label
     new_label <- if (is.na(look$label) || kind == "residual") label else if (row$latent) look$label else .pad_lines(look$label)
     is_own <- kind != "residual" && id %in% own
-    vapply(list(.node_looks(usual, label, style[[kind]], is_own),
-                .node_looks(usual, new_label, changed, is_own || (kind != "residual" && !is.na(look$label)))),
+    vapply(list(.node_looks(usual, label, style[[kind]], is_own, digits),
+                .node_looks(usual, new_label, changed, is_own || (kind != "residual" && !is.na(look$label)), digits)),
            function(n) .border_distance(n$shape, n$half_x, n$half_y, dir[1], dir[2]), numeric(1))
   }
   for (i in which(op != "")) {
@@ -175,14 +176,14 @@
 #'
 #' @param overrides Tibble from `.match_overrides()`, or `NULL`.
 #' @param nodes Nodes of all groups. Residuals and intercepts that are not drawn are left out.
-#' @param own,style,place See `.override_shifts()`.
+#' @param own,style,place,digits See `.override_shifts()`.
 #' @param panel Can the user open the panel?
 #' @return List with `defaults` and `characters`, the sizes and widths of characters that the browser needs to find the
 #'   size of a node as in R; `labels`, which of `"residual"` and `"intercept"` have a label and not their value; `own` and `styles`, what `node_labels` and `node_style` have set; `looks`, one list
-#'   per changed node; and `panel`.
+#'   per changed node; `panel`; and with other decimal places than two `number`, a text as long as usual values.
 #' @noRd
 #' @keywords internal
-.override_data <- function(overrides, nodes, own, style, place, panel = TRUE) {
+.override_data <- function(overrides, nodes, own, style, place, panel = TRUE, digits = 2L) {
   looks <- list()
   if (!is.null(overrides)) {
     owner <- if ("attached_to" %in% names(nodes)) dplyr::coalesce(nodes$attached_to, nodes$id) else nodes$id
@@ -195,12 +196,12 @@
   sizes  <- c("shape", "width", "height", "font_size", "font_style")
   styles <- lapply(style, function(s) s[names(s) %in% sizes])
   kinds  <- c("latent", "observed", "residual", "intercept")
-  list(
-    defaults = stats::setNames(.node_defaults[c(kinds[1:2], .part_kind(names(place), place == "line"))], kinds),
+  c(list(
+    defaults = stats::setNames(lapply(c(kinds[1:2], .part_kind(names(place), place == "line")), .node_default, digits), kinds),
     labels = I(names(place)[place == "line"]),
     characters = list(names = names(.character_widths), widths = unname(.character_widths)),
     own = I(as.character(own)), styles = if (length(styles) > 0L) styles else list(), looks = looks, panel = panel
-  )
+  ), if (digits != 2L) list(number = .fnum(0, digits)))
 }
 
 #' Is a circle given two sizes?
@@ -386,7 +387,7 @@
         return {shape: 'circle', x: half, y: half};
       }
       // All numbers in residuals count as equally long. The size of a residual does not depend on another label
-      if (kind === 'residual') return tools.lookOf(kind, '0.00', tools.styleOf(kind, look), false);
+      if (kind === 'residual') return tools.lookOf(kind, start.number || '0.00', tools.styleOf(kind, look), false);
       return tools.lookOf(kind, labelOf(kind, base, look), tools.styleOf(kind, look), isOwn(item, look));
     }
     function hasSize(look) { return !!look && sizes.some(function(name) { return look[name] !== undefined; }); }

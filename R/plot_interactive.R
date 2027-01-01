@@ -226,20 +226,21 @@
 #'
 #' Each number on its own, because `format()` gives all numbers of a vector the same decimals.
 #' @param x Numeric vector.
-#' @return Character vector with three significant digits, in scientific notation only below
+#' @param digits Number of significant digits.
+#' @return Character vector with these significant digits, in scientific notation only below
 #'   0.0001 and from one million, and with the minus sign of `.fnum()`; `NA` stays.
 #' @keywords internal
 #' @noRd
-.tooltip_signif <- function(x) {
+.tooltip_signif <- function(x, digits = 3L) {
   one <- function(x) {
     if (is.na(x)) return(NA_character_)
-    x <- signif(x, 3)
+    x <- signif(x, digits)
     if (x == 0) return("0")
     if (is.finite(x) && (abs(x) < 1e-4 || abs(x) >= 1e6)) {
-      return(formatC(x, digits = 2, format = "e"))
+      return(formatC(x, digits = digits - 1L, format = "e"))
     }
     # "#" keeps zeros at the end, but also a decimal point without decimals
-    sub("\\.$", "", formatC(x, digits = 3, format = "fg", flag = "#"))
+    sub("\\.$", "", formatC(x, digits = digits, format = "fg", flag = "#"))
   }
   sub("^-", "\u2013", vapply(x, one, "", USE.NAMES = FALSE))
 }
@@ -339,10 +340,14 @@
 #' @param p_adjust,level Arguments of [modification_plot()].
 #' @param labels Result of `.plot_item_labels()`.
 #' @param multi_group `TRUE` to show the group.
+#' @param digits Decimal places of the values on the lines of plot_cfa_mi(). With more than two, the indices and
+#'   changes have more digits than usual, too.
 #' @return See `.plot_tooltip()`.
 #' @keywords internal
 #' @noRd
-.mi_tooltip <- function(df, p_adjust, level, labels, multi_group) {
+.mi_tooltip <- function(df, p_adjust, level, labels, multi_group, digits = 2L) {
+  digits <- max(2L, digits)
+  change <- function(x) .tooltip_signif(x, digits + 1L)
   sepc  <- ifelse(df$lhs == df$rhs, NA_real_, df$sepc_all)
   delta <- vapply(df$delta, function(x) if (is.na(x)) NA_character_ else format(x, nsmall = 2), "")
   # Short forms of the meanings in the help page of modification_indices()
@@ -356,8 +361,7 @@
   decision <- .escape_html(paste("Decision:", unname(decision[df$decision])))
   decision[is.na(df$decision)] <- NA
   epc <- stats::setNames(
-    list(.tooltip_signif(df$epc), .tooltip_signif(df$epc_se),
-         .tooltip_interval(df$epc_lower, df$epc_upper, .tooltip_signif)),
+    list(change(df$epc), change(df$epc_se), .tooltip_interval(df$epc_lower, df$epc_upper, change)),
     c("EPC", "SE", paste0(format(100 * level), "% CI"))
   )
   .plot_tooltip(
@@ -367,11 +371,11 @@
     labels    = labels,
     group     = if (multi_group) df$group,
     lines     = list(
-      .tooltip_line(MI = .fnum(df$mi, 2), "scaled MI" = .fnum(df$mi_scaled, 2)),
+      .tooltip_line(MI = .fnum(df$mi, digits), "scaled MI" = .fnum(df$mi_scaled, digits)),
       .tooltip_line(p = .tooltip_p(df$p_value),
                     "adj. p" = if (p_adjust != "none") .tooltip_p(df$p_adjusted)),
       do.call(.tooltip_line, epc),
-      .tooltip_line("std. EPC" = .fnum(sepc, 3), delta = delta, power = .fnum(df$power, 2)),
+      .tooltip_line("std. EPC" = .fnum(sepc, max(3L, digits)), delta = delta, power = .fnum(df$power, 2)),
       structure(decision, symbols = if (!all(is.na(decision))) "Decision")
     )
   )
@@ -384,10 +388,12 @@
 #' @param tests,test Lists from `.ct_tests()` and `.ct_plot_test()`.
 #' @param y,p_adjust,refit Arguments of [constraint_plot()].
 #' @param labels Result of `.plot_item_labels()`.
+#' @param digits See `.mi_tooltip()`.
 #' @return See `.plot_tooltip()`.
 #' @keywords internal
 #' @noRd
-.ct_tooltip <- function(df, tests, test, y, p_adjust, refit, labels) {
+.ct_tooltip <- function(df, tests, test, y, p_adjust, refit, labels, digits = 2L) {
+  value <- function(x) .tooltip_signif(x, max(2L, digits) + 1L)
   tab  <- tests$table[df$row, ]
   free <- !is.null(tests$asked)
   # Names in full
@@ -435,10 +441,10 @@
           ifelse(is.na(df$held_equal), NA, .escape_html(paste0("Held equal: ", df$held_equal)))
         },
         if (!all(is.na(equal))) equal,
-        .tooltip_line(common = .tooltip_signif(df$common),
-                      expected = .tooltip_signif(df$expected),
-                      refitted = if (refit) .tooltip_signif(df$value),
-                      "diff." = .tooltip_signif(df$height))
+        .tooltip_line(common = value(df$common),
+                      expected = value(df$expected),
+                      refitted = if (refit) value(df$value),
+                      "diff." = value(df$height))
       ),
       lines,
       list(if (!is.null(df[["one_df"]])) .tooltip_line("1-df \u03c7\u00b2" = .fnum(df$one_df, 2)))

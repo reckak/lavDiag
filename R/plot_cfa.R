@@ -210,7 +210,8 @@
 #' | `residual` with its value | grows with the text | 60 x 36 | grows with the text | 16 |
 #' | `residual` with a label | 42 | 60 x 36 | 42 x 26 | 20 |
 #'
-#' Triangles are 37 units wide with a largest font of 16, or 63 units with a font of 13 if they contain the value. If only one of `width` and `height` is given, the other one keeps its default. A
+#' Triangles are 37 units wide with a largest font of 16, or 63 units with a font of 13 if they contain the value.
+#' With more than two decimal places (`digits`), ellipses and triangles with a value are wider: by 10 and 8 units for each. If only one of `width` and `height` is given, the other one keeps its default. A
 #' box of an observed variable with a given width has at least the usual height of 40.
 #'
 #' In nodes with a fixed size, the font is as large as the text allows, up to the largest font in the table. With
@@ -253,6 +254,16 @@
 #' variables keep their distances, so there is not always room for large values. With intervals, this happens between
 #' neighboring loadings of the tree as soon as the values are larger than the default; `direction = "right"`
 #' has room for them. Numbers inside nodes keep their size.
+#'
+#' @section Decimal places:
+#' `digits` applies to all numbers in the diagram: estimates and intervals on lines, loops and arrows, and values in
+#' nodes. The tree makes room for more than two decimal places. The tooltips show as many, but at least two.
+#'
+#' `drop_leading_zero` leaves out the zero before the decimal point, so that 0.56 becomes .56 and -0.25
+#' becomes -.25. In APA style, this is customary for statistics that cannot be larger than 1 in absolute value, such as
+#' correlations, and usual for standardized loadings. Raw estimates keep the zero. With
+#' `standardized = "std.all"`, for example, `drop_leading_zero = c("=~", "~~")` applies to loadings, (residual)
+#' variances and covariances, but not to intercepts. The tooltips always keep the zero.
 #'
 #' @section Look of the values:
 #' These arguments apply to all values on lines, loops and arrows of intercepts, and of residuals if `value_place` puts
@@ -367,6 +378,11 @@
 #' @param ci Show the confidence intervals below the values? `FALSE` (default), `TRUE`, or a vector of
 #'   operators as in `stars`, e.g. `"=~"` for the loadings only.
 #' @param level Confidence level of the intervals, on the lines and in the tooltips. Default `0.95`.
+#' @param digits Number of decimal places of the numbers in the diagram, from 0 to 4. Default `2`. The tooltips have at
+#'   least two. See *Decimal places*.
+#' @param drop_leading_zero Leave out the zero before the decimal point, e.g. `.56` instead of `0.56`? `FALSE`
+#'   (default), `TRUE`, or a vector of operators as in `stars`; `"~~"` includes all (residual) variances, also in
+#'   their nodes. See *Decimal places*.
 #' @param value_size Font size of the values on lines, loops and arrows of intercepts, a positive number.
 #'   Default `14`; the names of observed variables have the size 30. It grows and shrinks with the
 #'   diagram. Numbers inside nodes (`value_place`) do not change.
@@ -482,6 +498,9 @@
 #' # The traditional form: "e" and "1" in the nodes, all values on the arrows, also with stars
 #' plot_cfa(fit, variances = "nodes", intercepts = TRUE, value_place = "line", stars = TRUE)
 #'
+#' # Standardized estimates with three decimal places and without the zero before the point
+#' plot_cfa(fit, standardized = "std.all", ci = "=~", digits = 3, drop_leading_zero = c("=~", "~~"))
+#'
 #' # Residuals with numbers as subscripts, and the values of the intercepts in the triangles
 #' plot_cfa(fit, variances = "nodes", intercepts = TRUE,
 #'          value_place = c(residual = "line", intercept = "node"),
@@ -514,6 +533,8 @@ plot_cfa <- function(fit,
                      star_levels = c(0.05, 0.01, 0.001),
                      ci = FALSE,
                      level = 0.95,
+                     digits = 2,
+                     drop_leading_zero = FALSE,
                      value_size = 14,
                      value_style = "plain",
                      value_background = 1,
@@ -527,7 +548,8 @@ plot_cfa <- function(fit,
             direction = direction, curvature = curvature, variances = variances,
             covariances = covariances, intercepts = intercepts, groups = groups,
             colors = colors, export = export, scale_lines = scale_lines, stars = stars,
-            star_levels = star_levels, ci = ci, level = level, value_size = value_size,
+            star_levels = star_levels, ci = ci, level = level, digits = digits,
+            drop_leading_zero = drop_leading_zero, value_size = value_size,
             value_style = value_style, value_background = value_background, value_angle = value_angle,
             value_place = value_place, part_labels = part_labels,
             node_labels = node_labels, node_style = node_style, grid = grid,
@@ -537,7 +559,7 @@ plot_cfa <- function(fit,
 
 #' Diagrams of plot_cfa() and plot_cfa_mi()
 #'
-#' @param fit,standardized,include_r2,layout,direction,curvature,variances,covariances,intercepts,groups,colors,export,scale_lines,stars,star_levels,ci,level,value_size,value_style,value_background,value_angle,value_place,part_labels,node_labels,node_style,grid
+#' @param fit,standardized,include_r2,layout,direction,curvature,variances,covariances,intercepts,groups,colors,export,scale_lines,stars,star_levels,ci,level,digits,drop_leading_zero,value_size,value_style,value_background,value_angle,value_place,part_labels,node_labels,node_style,grid
 #'   Arguments of [plot_cfa()], with the same defaults: `plot_cfa_mi()` passes on only those that
 #'   the user gives.
 #' @param layout_given,direction_given,labels_given Did the user give these arguments?
@@ -563,6 +585,8 @@ plot_cfa <- function(fit,
                       star_levels = c(0.05, 0.01, 0.001),
                       ci = FALSE,
                       level = 0.95,
+                      digits = 2,
+                      drop_leading_zero = FALSE,
                       value_size = 14,
                       value_style = "plain",
                       value_background = 1,
@@ -629,8 +653,10 @@ plot_cfa <- function(fit,
   star_levels <- .check_star_levels(star_levels)
   ci <- .check_ops(ci, "ci")
   .mi_check_share(level, "level")
+  numbers <- .check_numbers(digits, drop_leading_zero)
   .check_value_size(value_size)
   value_look <- .check_value_look(value_style, value_background, value_angle)
+  if (numbers$digits > 2L) value_look$is_long <- TRUE
   value_place <- .check_value_place(value_place)
   part_labels <- .check_part_labels(part_labels, labels_given)
   node_style <- .check_node_style(node_style)
@@ -684,7 +710,7 @@ plot_cfa <- function(fit,
       dplyr::filter(.data$op == "r2") |>
       dplyr::transmute(group = .data$group,
                        id    = .data$lhs,
-                       r2    = stringr::str_c("<i>R\u00B2</i> = ", .fnum(.data$est))) |>
+                       r2    = stringr::str_c("<i>R\u00B2</i> = ", .fnum(.data$est, numbers$tooltip))) |>
       dplyr::distinct()
   }
 
@@ -728,7 +754,7 @@ plot_cfa <- function(fit,
   # -- (Residual) variances ----------------------------------------------------
   sigma <- .named_variances(pe) |>
     dplyr::mutate(sigma = stringr::str_c(
-      "<i>", .data$name, "</i> = ", .est_ci(.data$est, .data$ci.lower, .data$ci.upper)
+      "<i>", .data$name, "</i> = ", .est_ci(.data$est, .data$ci.lower, .data$ci.upper, numbers$tooltip)
     )) |>
     dplyr::select("group", id = "lhs", "sigma")
 
@@ -738,7 +764,7 @@ plot_cfa <- function(fit,
     nu <- pe |>
       dplyr::filter(.data$op == "~1") |>
       dplyr::mutate(nu = stringr::str_c(
-        "<i>Int</i> = ", .est_ci(.data$est, .data$ci.lower, .data$ci.upper)
+        "<i>Int</i> = ", .est_ci(.data$est, .data$ci.lower, .data$ci.upper, numbers$tooltip)
       )) |>
       dplyr::select("group", id = "lhs", "nu")
   }
@@ -750,7 +776,7 @@ plot_cfa <- function(fit,
       dplyr::filter(.data$op == "|") |>
       dplyr::group_by(.data$group, id = .data$lhs) |>
       dplyr::summarise(
-        tau = stringr::str_c(.fnum(.data$est), collapse = ", "),
+        tau = stringr::str_c(.fnum(.data$est, numbers$tooltip), collapse = ", "),
         .groups = "drop"
       ) |>
       dplyr::mutate(tau = stringr::str_c("Thresholds: ", .data$tau))
@@ -804,15 +830,12 @@ plot_cfa <- function(fit,
       smooth = dplyr::if_else(.data$op == "~~", TRUE, FALSE),
       width  = .rescale(.data$est^2, endpoints = c(1, 5)),
       `color.opacity` = .rescale(.data$width, endpoints = c(0.2, 1)),
-      label  = {
-        z <- round(.data$est, 2)
-        fmt <- format(z, nsmall = 2, trim = TRUE)
-        stringr::str_replace(fmt, "-", "\u2013")
-      },
+      # Estimates that do not exist are shown as such, e.g. standardized ones with a negative variance
+      label  = dplyr::coalesce(.value_text(.data$est, .data$op, numbers), format(.data$est)),
       length = dplyr::if_else(.data$op %in% c("=~", "<~"), 150L, 50L)
     ) |>
     tibble::as_tibble()
-  edges$title <- .estimate_title(edges, "Coef")
+  edges$title <- .estimate_title(edges, "Coef", numbers$tooltip)
   # After the common scale, so that one kind of lines does not change the others
   edges$width[!scale_lines[edges$op] %in% c("both", "width")] <- 2
   edges$`color.opacity`[!scale_lines[edges$op] %in% c("both", "opacity")] <- 1
@@ -840,7 +863,7 @@ plot_cfa <- function(fit,
     variances = variances,
     zero      = if (intercepts && has_intercepts) .zero_intercepts(fit)
   ) |>
-    .label_parts(value_place, part_labels, c(info$observed_variables, info$latent_variables))
+    .label_parts(value_place, part_labels, c(info$observed_variables, info$latent_variables), numbers)
 
   # -- Layout: one for all panels, from the edges of all groups -----------------
   coords <- .compute_layout(
@@ -851,9 +874,11 @@ plot_cfa <- function(fit,
     direction = direction,
     parts     = parts,
     looks     = looks,
-    sizes     = .part_sizes(node_style, parts),
+    sizes     = .part_sizes(node_style, parts, numbers$digits),
     has_wide  = .has_wide_parts(parts, extras),
-    value_half = .value_half(.has_wide_parts(parts, extras), length(extras$stars) > 0L, value_size)
+    value_half = .value_half(.has_wide_parts(parts, extras), length(extras$stars) > 0L, value_size, numbers$digits),
+    longer     = .longer_by(numbers$digits),
+    wide_paths = "=~" %in% extras$ci
   )
   nodes <- dplyr::left_join(nodes, coords[c("id", "x", "y")], by = "id")
 
@@ -872,17 +897,17 @@ plot_cfa <- function(fit,
                         wide = .has_wide_parts(parts, extras), value_size = value_size,
                         style = node_style,
                         arc_ends = if (side_ends && !is.null(mi$lines)) .mi_arc_ends(mi$lines, parts, coords),
-                        has_stars = length(extras$stars) > 0L)
+                        has_stars = length(extras$stars) > 0L, numbers = numbers)
     nodes <- full$nodes
     edges <- full$edges
   }
   # Shapes of the nodes with values, which have no room for more
   op <- .node_op(nodes)
-  numbers <- unique(nodes$shape[op %in% c("~~", "~1")[value_place == "node"]])
+  with_value <- unique(nodes$shape[op %in% c("~~", "~1")[value_place == "node"]])
   caption <- NULL
   if (!is.null(extras)) {
-    edges$label <- .extend_values(edges, extras)
-    caption <- .extras_caption(edges, extras, level, numbers)
+    edges$label <- .extend_values(edges, extras, numbers)
+    caption <- .extras_caption(edges, extras, level, with_value)
   }
   # From the default places, like the arcs of the model; only loops and intercepts depend on them
   mi_edges <- if (!is.null(mi$lines)) {
@@ -892,7 +917,8 @@ plot_cfa <- function(fit,
   if (side_ends && !is.null(mi_edges)) mi_edges <- .add_side_ends(mi_edges, coords)
   if (!is.null(given)) {
     nodes <- .move_nodes(nodes, given,
-                         .override_shifts(nodes, given$overrides, looks, names(own_labels), node_style, value_place))
+                         .override_shifts(nodes, given$overrides, looks, names(own_labels), node_style, value_place,
+                                          numbers$digits))
   }
   edits <- if (!is.null(given)) .edits_data(given$edits, info$latent_variables)
 
@@ -907,7 +933,7 @@ plot_cfa <- function(fit,
     mi$data$caption <- paste0(mi$data$caption, "<br>Values of the model: ", caption)
   }
   if (!is.null(mi$constraints)) {
-    equal <- .mi_add_constraints(edges, nodes, mi$constraints, info$group_labels, numbers)
+    equal <- .mi_add_constraints(edges, nodes, mi$constraints, info$group_labels, with_value, numbers)
     edges <- equal$edges
     mi$data$constraints <- c(list(index = !is.null(mi$lines)), equal$data)
   }
@@ -950,7 +976,7 @@ plot_cfa <- function(fit,
 
   # -- Build and return all panels --------------------------------------------
   overrides <- .override_data(given$overrides, nodes, names(own_labels), node_style, value_place,
-                              panel = export)
+                              panel = export, digits = numbers$digits)
   if (groups == "tabs" && !isTRUE(info$is_single_group)) {
     widgets <- list(.vis_tabs(
       nested$nodes, nested$edges,

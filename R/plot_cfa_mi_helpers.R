@@ -20,6 +20,7 @@
 #' are on one scale for all groups.
 #' @param tab Tibble from [modification_indices()].
 #' @param y,op,p_adjust,level,alpha Arguments of [plot_cfa_mi()].
+#' @param numbers List from `.check_numbers()`.
 #' @param constraints Result of `.mi_constraints()`, or `NULL`. Without it, a table without a line is
 #'   an error.
 #' @return List with
@@ -30,7 +31,7 @@
 #'   - `data`: for `.js_mi()`: `y`, `tests` (are there any?) and `caption` (HTML).
 #' @keywords internal
 #' @noRd
-.mi_layer <- function(tab, y, op, p_adjust, level, alpha, constraints = NULL) {
+.mi_layer <- function(tab, y, op, p_adjust, level, alpha, numbers = .check_numbers(2, FALSE), constraints = NULL) {
   index <- if (.mi_plot_scaled(tab)) tab$mi_scaled else tab$mi
   significant <- rep_len(unname(.plot_significant(tab$p_adjusted, alpha)), nrow(tab))
   drawn <- .mi_is_line(tab) & is.finite(index) & index > .Machine$double.eps
@@ -48,7 +49,9 @@
   }
 
   shown   <- tab[drawn, ]
-  tooltip <- .mi_tooltip(shown, p_adjust, level, labels = NULL, multi_group = "group" %in% names(tab))
+  tooltip <- .mi_tooltip(shown, p_adjust, level, labels = NULL, multi_group = "group" %in% names(tab),
+                         digits = numbers$digits)
+  text    <- function(x) .value_text(x, shown$op, numbers)
   yes     <- significant[drawn] %in% "Yes"
   no      <- significant[drawn] %in% "No"
   width   <- function(x) if (any(is.finite(x))) .rescale(x, c(1, 5)) else rep(NA_real_, length(x))
@@ -58,11 +61,11 @@
     title       = as.character(tooltip),
     mi_width    = width(index[drawn]),
     epc_width   = width(abs(shown$sepc_all)),
-    mi_label    = ifelse(yes, .fnum(index[drawn]), NA_character_),
-    epc_label   = ifelse(yes, .fnum(shown$sepc_all), NA_character_),
+    mi_label    = ifelse(yes, text(index[drawn]), NA_character_),
+    epc_label   = ifelse(yes, text(shown$sepc_all), NA_character_),
     # Shown only on request
-    mi_weak_label  = ifelse(no, .fnum(index[drawn]), NA_character_),
-    epc_weak_label = ifelse(no, .fnum(shown$sepc_all), NA_character_),
+    mi_weak_label  = ifelse(no, text(index[drawn]), NA_character_),
+    epc_weak_label = ifelse(no, text(shown$sepc_all), NA_character_),
     `color.color`   = unname(.sign_colours[ifelse(shown$epc < 0, "Negative", "Positive")]),
     # Without tests, no line is more certain than another one
     `color.opacity` = ifelse(is.na(significant[drawn]), 0.5, ifelse(yes, 1, 0.2))
