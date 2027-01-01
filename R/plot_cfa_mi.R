@@ -5,6 +5,9 @@
 #' model with equal parameters, they also show the tests of these constraints on the lines of the model.
 #' All numbers are those of [modification_indices()] and [constraint_tests()] for the same arguments.
 #'
+#' The values of the model can be edited as in [plot_cfa()], but not the results: indices, standardized changes and the values of the
+#' view *Constraints*, which always shows the estimates in nodes, too.
+#'
 #' @section What the added lines show:
 #' Every added line is a parameter that the model fixes, usually to zero, and that could be freed: a
 #' loading or a regression (one arrowhead) or a covariance (two arrowheads). All added lines are solid.

@@ -228,7 +228,7 @@ Two patterns recur everywhere:
 | `resid_reference()` | `resid_reference.R` | `resid_reference_helpers.R` (`.hopper_reference()`), `.is_single_group()` | tibble | `test-resid_reference.R`, `test-resid_reference_helpers.R` |
 | `parameter_estimates()` | `parameter_estimates.R` | | data frame in the style of `lavaan::parameterEstimates()` | `test-parameter_estimates.R` |
 | `compare_fit()` | `compare_fit.R` | `compare_fit_helpers.R`, `.assert_lavaan_fit()`, `resid_cor()`, `.resid_cor_table()` | tibble | `test-compare_fit.R` |
-| `plot_cfa()` | `plot_cfa.R` | `parameter_estimates()`, `.fnum()`, `.ci()`, `.rescale()`, `compute_xy.R`, `plot_cfa_helpers.R`, `plot_cfa_attached.R`, `plot_cfa_edit.R`, `plot_cfa_ends.R`, `plot_cfa_nodes.R`, `plot_cfa_override.R`, `plot_cfa_style.R`, `plot_cfa_text.R`, `plot_cfa_values.R`, `plot_cfa_export.R`, `plot_cfa_svg.R`, `plot_cfa_tabs.R`, `.generate_node_labels()`, `.vis_network()` | list of visNetwork widgets, one per group, or one for all groups (`groups = "tabs"`) | `test-plot_cfa.R` |
+| `plot_cfa()` | `plot_cfa.R` | `parameter_estimates()`, `.fnum()`, `.ci()`, `.rescale()`, `compute_xy.R`, `plot_cfa_helpers.R`, `plot_cfa_attached.R`, `plot_cfa_edit.R`, `plot_cfa_edited_values.R`, `plot_cfa_ends.R`, `plot_cfa_nodes.R`, `plot_cfa_override.R`, `plot_cfa_style.R`, `plot_cfa_text.R`, `plot_cfa_values.R`, `plot_cfa_export.R`, `plot_cfa_svg.R`, `plot_cfa_tabs.R`, `.generate_node_labels()`, `.vis_network()` | list of visNetwork widgets, one per group, or one for all groups (`groups = "tabs"`) | `test-plot_cfa.R` |
 | `plot_cfa_mi()` | `plot_cfa_mi.R` | `modification_indices()`, `.mi_check_rows()`, `.plot_cfa()`, `plot_cfa_mi_helpers.R`, `plot_cfa_mi_constraints.R`, `.ct_tests()`, `.ct_plot_test()`, `.ct_plot_epv()`, `.mi_tooltip()`, `.ct_tooltip()`, `.tooltip_glossary()`, `.plot_significant()`, `.plot_points_caption()` | as `plot_cfa()` | `test-plot_cfa_mi.R` |
 
 Shared internal helpers:
@@ -1896,6 +1896,16 @@ assume that latent variables are circles or that nodes have a certain size.
   ends this first (`myclick()`). While the panel is open (`net.lavDiagIsEditing`), `net.lavDiagCalm()` leaves the
   nodes selected, and they have the outline of `.js_edit_nodes()`. The SVG is drawn without a selection, because
   vis.js draws selected nodes above the others.
+- **Edited values** (`plot_cfa_edited_values.R`, entry 102). The data keep the estimates; `net.lavDiagTexts` has the texts by the label of
+  the group (`""` for one group, `net.lavDiagGroupNow()` is the one on screen) and the name of the parameter in lavaan syntax,
+  not by the key of a line, so that a text stays when `value_place` changes. `.match_values()` finds the names in the groups, and
+  `.shown_texts()` leaves out what the diagram does not show and what is the same as the value. `net.lavDiagLine()` and
+  `net.lavDiagNode()` put the texts into the label, with the font and border that R would give, so everything that measures values
+  knows them. Lines get them only where they have their own look (not faded), and nothing gets them while `net.lavDiagHasResults()` (view
+  *Constraints*). `lines` of `.js_label_text()` reads their Markdown, and all outlines
+  of such a text are drawn before all letters (vis.js alternates, so an outline would cover the block before it). The note and the marks of *Show which* are drawn by
+  `.js_edited_values()`, without changing the data; the marks are left out while `net.lavDiagSaving`. Without texts, neither the
+  data nor the page change.
 - **When the panel opens.** At every click on an element, and after a selection with Shift: `mark()` of `.js_edit_nodes()`
   emits `lavDiagMarked`, and the panel waits until the key is released. A drag emits nothing. Only an open panel has
   chosen elements. For 300 ms, as long as vis.js waits for the second click of a double click, the panel lets

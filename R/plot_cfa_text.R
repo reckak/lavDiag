@@ -300,14 +300,19 @@
 #' subscripts nor a style for the rest of the text, so `_processLabelText()` gets the blocks from here. They are drawn
 #' as text, so the SVG has them too. Without anything special, vis.js does everything itself.
 #'
+#' vis.js draws the outline and the letters of one block after the other. With Markdown, the outline of a block would cover
+#' the last letters of the block before it, so `_drawText()` then runs twice: for all outlines, and for all letters.
+#'
 #' The usual background is an opaque rectangle and a white outline around the letters. Both would be darker where they
 #' overlap if they were not opaque, so below the opacity 1 there is one rectangle instead, as large as both together.
 #' @noRd
 #' @keywords internal
 .js_label_text <- function() {
   paste0("function(module, lookOf) {
-    var process = module._processLabelText, fillBackground = module._drawBackground;
+    var process = module._processLabelText, fillBackground = module._drawBackground, drawText = module._drawText,
+        isMixed = false;
     module._processLabelText = function(ctx, selected, hover, text) {
+      isMixed = false;
       if (typeof text !== 'string' || text === '') return process.apply(module, arguments);
       var look = lookOf(text), isPlain = !look.style || look.style === 'plain', lines = look.lines, values, out;
       if (lines && lines.map(function(line) {
@@ -315,6 +320,7 @@
       }).join('\\n') === text) lines = null;
       if (isPlain && !lines && !(look.background < 1)) return process.apply(module, arguments);
 
+      isMixed = !!lines;
       values = module.getFormattingValues(ctx, selected, hover, 'normal');
       out = (lines || text.split('\\n').map(function(line) {
         return Array.from(line).map(function(ch) { return {ch: ch}; });
@@ -348,6 +354,22 @@
       // As vis.js does
       if (out[out.length - 1].width === 0) out.pop();
       return values;
+    };
+    module._drawText = function(ctx) {
+      var all = arguments;
+      function without(name) {
+        // The object of .js_svg() has its own methods, a canvas those of its class
+        var isOwn = Object.prototype.hasOwnProperty.call(ctx, name), original = ctx[name];
+        ctx[name] = function() {};
+        try {
+          drawText.apply(module, all);
+        } finally {
+          if (isOwn) ctx[name] = original; else delete ctx[name];
+        }
+      }
+      if (!isMixed || !(module.fontOptions.strokeWidth > 0)) return drawText.apply(module, all);
+      without('fillText');
+      without('strokeText');
     };
     module._drawBackground = function(ctx) {
       var opacity = lookOf('').background, size = module.getSize(), font = module.fontOptions,

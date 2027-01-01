@@ -253,16 +253,33 @@ line (\code{value_place}). Select several nodes with Shift to change them togeth
 opens when you release the key.
 \item Lines, loops and the arrows of residuals and intercepts: color, width, opacity (0 to 1), and the value, if the
 line has one: size and style of the font, background and angle as in \emph{Look of the values}, and whether it is
-shown. The button \emph{along} turns it along its line. The number itself is the estimate and cannot be changed, neither on a line nor in a node.
+shown. The button \emph{along} turns it along its line.
+\item Values: the text of a value on a line, or of the one inside a residual or an intercept (\code{value_place}). See \emph{Editing the
+values}.
 }
 
 If the size of a variable changes, the font adapts, unless you set its size, and its residual, intercept and loop
 follow the border. Other variables stay where they are. A double click on a line restores its look too. The changes
-hold for all groups of \code{groups = "tabs"}.
+hold for all groups of \code{groups = "tabs"}, except for the text of values.
 
 A click on an empty place, \emph{Close} or Escape closes the panel. In the fields for numbers, the arrow keys change the
 value. With \code{export = FALSE}, there is no panel, because its changes could not be saved, and a click on a node
 only highlights it. Changes in a list given as \code{layout} are shown in any case.
+}
+
+\section{Editing the values}{
+
+The field \emph{Value} of the panel shows the value as it is in the diagram, with its stars and interval, and you can replace it by any
+text, also with several lines and the marks of Markdown that labels have (\emph{Look of the variables}). At the first
+attempt, the panel warns that the value will no longer follow the estimates of the model. An
+emptied field, \emph{Reset} and a double click on the line bring the estimate back; to hide a value, use \emph{Show the value}.
+
+As long as a value is edited, a red note below the diagram says so, also with \code{export = FALSE}. Its button
+\emph{Show which} marks the edited values. The note is not a part of the diagram, so \strong{an SVG file does not show which values were
+edited}. The tooltips always have the estimates.
+
+A text belongs to the group in which it was typed. If a longer text is inside a residual, its circle grows, but it does
+not move.
 }
 
 \section{Buttons, and saving an edited diagram}{
@@ -334,9 +351,12 @@ curvature is measured between these places.
 arguments \code{value_size}, \code{value_style}, \code{value_background} and \code{value_angle}. The column \code{value_angle} can
 contain numbers and \code{"along"}; \code{angle} is that of a loop. \code{value = FALSE} hides the value.
 }
+\item \code{values}: a data frame with texts that replace values: \code{edge}, the parameter as in \code{edges}, \code{text} (with Markdown, \code{"\\n"} starts a
+new line), and for models with several groups \code{group}, the label of the group. The text is where the value is, on a
+line or in a node. \code{NA} stands for the estimate.
 }
 
-The list can be written or changed by hand, and used for a similar model: names that the model
+The list can be written or changed by hand, and used for a similar model: names and groups that the model
 does not have are ignored with a warning. The same holds for columns that a residual or an intercept cannot have, such as
 the label of a residual whose value is in the node.
 }

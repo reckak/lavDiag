@@ -76,6 +76,9 @@
       return {label: group.label, title: group.title, nodes: nodes, edges: rows(group.edges)};
     });
     net.lavDiagGroups = groups;
+    // For the values that were edited by hand
+    net.lavDiagHasTabs = true;
+    net.lavDiagGroupNow = function() { return groups[active].label; };
 
     function show(index) {
       if (index === active) return;

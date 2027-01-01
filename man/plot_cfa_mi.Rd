@@ -72,6 +72,10 @@ lines. Controls above the diagram fade or hide the model, the indices and those 
 model with equal parameters, they also show the tests of these constraints on the lines of the model.
 All numbers are those of \code{\link[=modification_indices]{modification_indices()}} and \code{\link[=constraint_tests]{constraint_tests()}} for the same arguments.
 }
+\details{
+The values of the model can be edited as in \code{\link[=plot_cfa]{plot_cfa()}}, but not the results: indices, standardized changes and the values of the
+view \emph{Constraints}, which always shows the estimates in nodes, too.
+}
 \section{What the added lines show}{
 
 Every added line is a parameter that the model fixes, usually to zero, and that could be freed: a

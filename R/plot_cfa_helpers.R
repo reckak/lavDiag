@@ -379,9 +379,12 @@
       // the data, and `a` and `b` are its ends
       function room(item, label, font, a, b) {
         var lines = String(label || '').split('\\n'), size = (font && font.size || 14) / 14,
-            width = Math.max(25, 3.5 * (lines[1] || '').length) * size,
-            out = lines.length < 2 ? {x: 25 * size, y: 15 * size, loop: 20 * size} :
-              {x: width, y: 25 * size, loop: 1.4 * width},
+            // A value that was edited by hand can have any length
+            isEdited = !!label && net.lavDiagTextAt && net.lavDiagTextAt(net.lavDiagKey(item)) === label,
+            longest = isEdited ? Math.max.apply(null, lines.map(function(line) { return line.length; })) :
+              (lines[1] || '').length, width = Math.max(25, 3.5 * longest) * size,
+            out = lines.length < 2 && width <= 25 * size ? {x: 25 * size, y: 15 * size, loop: 20 * size} :
+              {x: width, y: (lines.length < 3 ? 25 : 8 * lines.length) * size, loop: 1.4 * width},
             angle = net.lavDiagValueLook(net.lavDiagKey(item)).value_angle;
         if (angle === 'along') angle = a === b ? 0 : net.lavDiagBoxes.along(b.x - a.x, b.y - a.y);
         if (!angle) return out;

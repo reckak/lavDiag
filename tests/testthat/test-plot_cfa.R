@@ -486,11 +486,15 @@ test_that("a list sets positions, curvatures, places of values and angles of loo
 })
 
 # Changes of the look of nodes, which the browser applies
-pc_looks <- function(w) {
-  is_override <- vapply(w[[1]]$jsHooks$render, function(h) identical(c(h$code), .js_override()), NA)
-  looks <- w[[1]]$jsHooks$render[[which(is_override)]]$data$looks
-  names(looks) <- vapply(looks, `[[`, "", "id")
-  lapply(looks, function(look) look[-1])
+pc_override <- function(w) {
+  is_override <- vapply(w$jsHooks$render, function(h) identical(c(h$code), .js_override()), NA)
+  w$jsHooks$render[[which(is_override)]]$data
+}
+pc_looks <- function(w, part = "looks") {
+  name  <- if (part == "looks") "id" else "name"
+  looks <- pc_override(w[[1]])[[part]]
+  names(looks) <- vapply(looks, `[[`, "", name)
+  lapply(looks, function(look) look[names(look) != name])
 }
 
 test_that("a list changes the look of single nodes and lines", {
@@ -560,6 +564,28 @@ test_that("a list changes the look of single nodes and lines", {
   expect_equal(pc_looks(w), list("intercept:x1" = list(font_size = 9)))
   # Only for the loop that the same variance would be
   expect_named(pc_edits(w), "x1 ~~ x1")
+
+  # Texts that replace values: on lines and in nodes, not those that the diagram does not show or that are the same
+  est  <- lavaan::parameterEstimates(pc_fit("sem"))
+  same <- sprintf("%.2f ", est$est[est$lhs == "visual" & est$rhs == "x2"])
+  values <- data.frame(edge = c("x7~~x1", "x1 ~~ x1", "x1 ~1", "visual =~ x2", "visual =~ x3", "speed ~ visual"),
+                       text = c("a\r\n\"b\"", "0.5", "1", same, NA, "*c*"))
+  for (place in c("node", "line")) {
+    w <- expect_no_warning(plot_cfa(pc_fit("sem"), layout = list(values = values), variances = "nodes", value_place = place))
+    expect_equal(pc_looks(w, "texts"), list("x1 ~~ x7" = list(group = "", text = "a\n\"b\""),
+                                            "x1 ~~ x1" = list(group = "", text = "0.5"),
+                                            "speed ~ visual" = list(group = "", text = "*c*")))
+    expect_equal(w[[1]]$x$edges$label, pc_plot("sem", variances = "nodes", value_place = place)[[1]]$x$edges$label)
+  }
+  # With several groups, each text belongs to one of them
+  labels <- lavaan::lavInspect(pc_fit("groups"), "group.label")
+  values <- data.frame(edge = "visual =~ x2", group = c(labels, "zz", NA), text = c("one", "two", "three", "four"))
+  draw   <- function(values, ...) plot_cfa(pc_fit("groups"), layout = list(values = values), ...)
+  expect_warning(expect_warning(w <- draw(values), "ignored: visual =~ x2.", fixed = TRUE), "ignored: visual =~ x2 (group zz)", fixed = TRUE)
+  expect_identical(vapply(w, function(w) pc_override(w)$group, ""), labels)
+  expect_identical(vapply(pc_override(w[[2]])$texts, `[[`, "", "text"), c("one", "two"))
+  expect_null(pc_override(draw(values[1:2, ], groups = "tabs")[[1]])$group)
+  expect_error(draw(values[c(1, 1), ]), "more than one row for: visual =~ x2 (group", fixed = TRUE)
 })
 
 test_that("wrong changes of the look are errors, and those that do not apply are ignored with a warning", {
@@ -613,8 +639,13 @@ test_that("a list can be incomplete, and unknown names are left out with a warni
   expect_no_warning(plot_cfa(fit, layout = list(edges = data.frame(edge = "c1 ~~ c1", angle = 5))))
 
   edge <- function(...) list(edges = data.frame(...))
-  expect_error(plot_cfa(fit, layout = list(1)), "elements type, nodes and edges")
+  expect_error(plot_cfa(fit, layout = list(1)), "elements type, nodes, edges and values")
   expect_error(plot_cfa(fit, layout = list(type = "star")), "layout$type", fixed = TRUE)
+  values <- data.frame(edge = "F2 =~ c1", text = "a")
+  expect_error(plot_cfa(fit, layout = list(values = "a")), "must be a data frame")
+  expect_error(plot_cfa(fit, layout = list(values = values["edge"])), "Missing: text")
+  expect_error(plot_cfa(fit, layout = list(values = cbind(values, label = 1))), "Unknown: label")
+  expect_error(plot_cfa(fit, layout = list(values = transform(values, text = 0.5))), "column text .* texts")
   expect_error(plot_cfa(fit, layout = list(nodes = xy[c("id", "x")])), "Missing: y")
   expect_error(plot_cfa(fit, layout = edge(edge = "F2 =~ c1", bend = 1)), "Unknown: bend")
   expect_error(plot_cfa(fit, layout = edge(edge = "F2 =~ c1", curvature = Inf)), "finite numbers.")
