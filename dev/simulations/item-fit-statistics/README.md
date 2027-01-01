@@ -130,7 +130,111 @@ is wrong as well.
 
 ## Results
 
-Not run yet.
+Run on GitHub on 2026-12-31 and 2027-01-01 (runs 53049204292 and 53049207572, commit 9f601f8, R 4.6.2, lavaan 0.7-4, Linux).
+Of the 114,600 and 13,200 datasets, 279 and 8 could not be analyzed (`failures.csv`): improper solutions with two skewed
+categories and, with five skewed categories and a ceiling, a category without answers. All rates were computed again from
+the raw files with separate code and are the same. Tables below are means over the designs; the Monte Carlo error of a mean
+over 30 designs is about .005, that of a single rate up to .03 (part 1) and .05 (part 2).
+
+### Power at the exact 5% level (part 1)
+
+Rate of the misfitting item (`results_part1/p1_rates.csv`), `now` = `pv5`:
+
+| | now | `pv30` | `chi_post` | `rmsd_post` | `cvm_post` | `S2` | `S23` | `S234` | `best` |
+|---|---|---|---|---|---|---|---|---|---|
+| quadratic | .45 | .59 | .67 | .63 | .64 | .69 | .66 | .64 | .69 |
+| ceiling | .47 | .62 | .81 | .86 | .83 | .85 | .85 | .85 | .84 |
+| cubic | .18 | .28 | .41 | .48 | .45 | .23 | .58 | .57 | .61 |
+| wave | .25 | .33 | .49 | .60 | .57 | .15 | .30 | .39 | .53 |
+| **all four** | .34 | .45 | .59 | .64 | .62 | .48 | .60 | .61 | .67 |
+| 4 items | .17 | .28 | .46 | .52 | .50 | .44 | .52 | .53 | .50 |
+| 6 items | .30 | .44 | .58 | .64 | .61 | .47 | .59 | .61 | .67 |
+| 12 items | .54 | .64 | .75 | .77 | .75 | .52 | .67 | .70 | .83 |
+| it has the smallest p-value | .45 | .54 | .71 | .75 | .72 | .57 | .69 | .70 | .75 |
+| largest loss against now in one of 120 cells | – | .06 | .03 | .19 | .05 | .94 | .93 | .90 | – |
+
+- Every statistic from the posterior distribution finds the misfitting item more often than the current one. The gain is
+  largest in short scales.
+- The smooth tests `S2`, `S23` and `S234` are the best for smooth curves but do not see waves.
+- S-X², ordinal items only: .28 with simulated critical values (now .32, `chi_post` .61, `cvm_post` .64, `rmsd_post` .65).
+  Its level with the chi-square distribution is .047 to .065.
+- Items that follow the model next to one misfitting item are flagged at .03 to .08.
+
+### 99 refitted datasets (part 2)
+
+`results_part2/p2_rates.csv`; `correct` in 30 designs, the other conditions in 18:
+
+| | now | `pv30` | `chi_post` | `rmsd_post` | `cvm_post` | `S2` | `S23` | `S234` | `S2a` | `S23a` | `rmsd_a` |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| `correct`, mean | .049 | .047 | .046 | .044 | .045 | .048 | .043 | .039 | .047 | .042 | .043 |
+| `correct`, highest design | .058 | .062 | .059 | .055 | .056 | .065 | .056 | .054 | .065 | .058 | .056 |
+| `quadratic` and `ceiling`, misfitting item | .58 | .74 | .82 | .81 | .80 | .84 | .79 | .74 | .75 | .69 | .71 |
+| it has the smallest p-value | .67 | .78 | .84 | .84 | .83 | .85 | .84 | .82 | .74 | .73 | .74 |
+| `skewf1`, items that follow the model | .21 | .33 | .39 | .43 | .39 | .47 | .43 | .41 | .05 | .08 | .09 |
+| `skewquad`, misfitting item | .72 | .88 | .95 | .93 | .94 | .96 | .93 | .91 | .58 | .54 | .51 |
+| `skewquad`, it has the smallest p-value | .60 | .61 | .64 | .52 | .62 | .58 | .55 | .52 | .62 | .54 | .53 |
+| `skewquad`, the other items | .18 | .30 | .35 | .42 | .36 | .40 | .39 | .42 | .09 | .13 | .11 |
+
+The lowest rates with the correct model, .012 to .018, belong to `S23`, `S234` and the adjusted statistics with 4 items of two
+skewed categories and N = 300.
+
+**Plausible values drawn again** (`results_part2/p2_seeds.csv`): with another set of 5 draws for the same data, the current
+statistic changes its verdict on the misfitting item in .20 of the datasets with `quadratic` or `ceiling`.
+
+### Factor or errors that are not normal (part 1)
+
+Items that follow the model, flagged at the critical value of the correct model:
+
+| | now | `chi_post` | `rmsd_post` | `cvm_post` | `S2` | `S23` | `S2a` | `S23a` | `rmsd_a` | S-X² (ordinal) |
+|---|---|---|---|---|---|---|---|---|---|---|
+| factor with skewness 1 | .19 | .36 | .34 | .35 | .39 | .37 | .06 | .11 | .12 | .06 |
+| factor with skewness 2 | .46 | .69 | .67 | .70 | .68 | .73 | .10 | .24 | .32 | .11 |
+| $t_5$ errors (continuous) | .05 | .07 | .11 | .07 | .08 | .10 | .08 | .12 | .08 | – |
+| skewed errors (continuous) | .05 | .06 | .07 | .06 | .07 | .07 | .07 | .07 | .06 | – |
+| one pair of correlated errors | .05 | .06 | .06 | .07 | .06 | .08 | .06 | .09 | .07 | .05 |
+| two misfitting items | .06 | .09 | .09 | .10 | .09 | .09 | .19 | .17 | .15 | .07 |
+
+- **A skewed factor is the main problem, also of the current statistic.** The worst design has 4 continuous items and N = 1000:
+  with skewness 1, .59 of the items that follow the model are flagged now, and .73 to .81 by the new statistics.
+- The adjusted statistics solve most of it, but not without cost: with two misfitting items they flag more of the others, and
+  with 99 datasets they lose about .10 of power.
+- Heavy tails or skewness of the errors matter little, except for $t_5$ errors with 4 items and N = 1000: `rmsd_post`, `S23`,
+  `S234` and `S23a` then flag .20 to .23 of the items that follow the model.
+
+### The rules applied
+
+1. **Level:** `S234` fails by little (mean .039). The others pass; no rate of any design is above .065.
+2. **Power:** two candidates are in no cell of either part more than .10 below the current statistic and have a high mean power:
+   `cvm_post` is ahead in part 1 (.62 against .59) and `chi_post` in part 2 (.82 against .80). `rmsd_post` has the highest mean
+   in part 1 (.64) but fails in one cell (12 items, five skewed categories, N = 300, `quadratic`: .51 against .70). `S2` has the
+   highest mean in part 2 (.84) but fails in part 1, where it does not see cubic curves and waves; `S23` fails there as well.
+3. **Adjusted forms:** all three bring the rate with `skewf1` below that of the current statistic. Their cost is .03 in part 1
+   but .09 to .10 in part 2, so with 99 datasets none meets the rule.
+4. Over both parts `chi_post` and `cvm_post` count as equal.
+
+So the rules replace the current statistic by `chi_post` or `cvm_post`, but they do not solve the problem of the skewed factor.
+
+### Not planned: the largest deviation of the curve
+
+After the run, the stored mean residuals $r_1, \dots, r_{20}$ were used for a further statistic, `max20` = the largest
+$|r_b - m_b| / s_b$, with mean $m_b$ and SD $s_b$ from the datasets with the correct model (`fs_max()`,
+`results_part1/p1_unplanned.csv`). An item is flagged exactly if its curve leaves the band $m_b \pm c\, s_b$, so a plot with this
+band would always agree with the test. `max20_a` is the same after the regression on $l_3$ and $l_4$.
+
+| | now | `cvm_post` | `max20` | `max20_a` |
+|---|---|---|---|---|
+| quadratic | .45 | .64 | .62 | .58 |
+| ceiling | .47 | .83 | .90 | .88 |
+| cubic | .18 | .45 | .49 | .45 |
+| wave | .25 | .57 | .73 | .73 |
+| **all four** | .34 | .62 | .69 | .66 |
+| largest loss against now in one cell | – | .05 | .05 | .06 |
+| factor with skewness 1, items that follow the model | .19 | .35 | .33 | .14 |
+| factor with skewness 2, items that follow the model | .46 | .70 | .68 | .40 |
+| two misfitting items, the others | .06 | .10 | .09 | .13 |
+
+The statistic was chosen with these data, so new data have to confirm it. Its level and power with 99 refitted datasets are not
+known, because the simulated datasets of part 2 were not stored.
 
 ## How to run
 
@@ -164,10 +268,14 @@ gh workflow run item-fit-study.yaml --ref <branch> -f study=item-fit-statistics 
 | `chunk_plan.R`, `run_chunk.R` | the study in chunks |
 | `summarise.R` | puts the chunks together, writes the tables, prints the main rates and the numbers for the rules |
 | `<out>/p1_rates.csv`, `<out>/p2_rates.csv` | rates by design, condition and statistic (columns: header of `summarise.R`) |
+| `<out>/p1_unplanned.csv` | `max20` and `max20_a`, added after the run |
 | `<out>/p2_seeds.csv` | the current statistic with six sets of draws |
 | `<out>/timing.csv`, `<out>/failures.csv` | seconds and versions; datasets that were not analyzed |
 
-The files with the results of single datasets (`<out>/chunks/*.rds`) are not tracked (`dev/decisions.md`, entry 24).
+The files with the results of single datasets (`<out>/chunks/*.rds`) are not tracked (`dev/decisions.md`, entry 24). Those of the
+stored run are in `simulation-results/item-fit-statistics/` of the main checkout. `common.R` has changed since then: `fs_max()` is
+new, and `fs_forms()` was split into functions without a change of its results. `summarise.R` therefore says that the chunks were
+computed with another version of the code; it gives the same `p1_rates.csv`.
 
 ## Limits
 

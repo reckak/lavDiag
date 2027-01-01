@@ -3225,8 +3225,23 @@ The study `dev/simulations/item-fit-reference/` leaves the following questions a
 (entries 44 to 46) open. Paths are relative to that directory; its `README.md`, "Results", explains the
 numbers.
 
-- **Is 5 the right number of plausible values, and can the reference be made faster?** Only 1 and 5
-  draws were studied (entry 45). The refit reference took 25 to 102 seconds per dataset for 6 ordinal
+- **Should another statistic replace Q1 over plausible values (entries 44 and 45)?** In
+  `dev/simulations/item-fit-statistics/`, with the reference of `item_fit()` and at the same level, the misfitting item is found in
+  .58 of the datasets now, in .82 with `chi_post` and in .80 with `cvm_post`, two statistics from the posterior distribution of
+  the factor (`results_part2/p2_rates.csv`). By the rules of the study these two count as equal. The largest standardized
+  deviation of the curve found more than both in part 1 (.69 against .59 and .62, `results_part1/p1_unplanned.csv`), and a band of
+  `item_fit_plot()` would then always agree with the test; but it was chosen with the same data and has not been tried with
+  refitted datasets. The study has one factor only; several factors, groups and missing data have not been studied. The
+  literature is summarized in `dev/research_notes/item_fit.md`.
+- **What should the test do if the factor is not normal?** With a factor of skewness 1, .21 of the items that follow the model
+  are rejected now and .39 to .47 with the new statistics (`skewf1` in
+  `dev/simulations/item-fit-statistics/results_part2/p2_rates.csv`), in the worst design, 4 continuous items and N = 1000, .59 now
+  (`results_part1/p1_rates.csv` there). Published studies find the same for other statistics. An adjustment for the skewness and
+  kurtosis of the factor brings the rate to .05 to .09, but costs about .10 of power. Open: whether the reference should simulate
+  from a factor with the estimated distribution, whether `item_fit()` should warn, and what its help page should say.
+- **Is 5 the right number of plausible values, and can the reference be made faster?** Entry 45 rests on 1 and 5
+  draws. In `dev/simulations/item-fit-statistics/`, 30 draws find the misfitting item in .74 of the datasets and 5 in .58
+  (`results_part2/p2_rates.csv`), and with 5 draws another set of draws changes the verdict in .20 (`results_part2/p2_seeds.csv`). The refit reference took 25 to 102 seconds per dataset for 6 ordinal
   items and 119 replicates, and 92 to 407 for 12 items and 239 replicates, with one process
   (`results_actions_formats_*/chunks.csv`). Fewer draws in the replicates, or another number of
   replicates, have not been compared.

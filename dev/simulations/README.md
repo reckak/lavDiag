@@ -19,6 +19,7 @@ of the index are its entries.
 | Versions of lavaan | Which is the oldest version of lavaan with which lavDiag works? Not a simulation: the test suite and 175 calls of the exported functions with lavaan 0.6-19 to 0.7-4. All tests pass with 0.7-4 only; one test fails with 0.7-3, 110 of 270 with 0.7-2 and 127 or 128 with 0.6. | `lavaan-versions/` (with its own `README.md`) | 36 |
 | Category labels in `lavPredict(newdata = )` | For which codings of ordinal items does the re-scoring of `factor_scores()` fail with the development version of lavaan (0.7-4.3537), which matches `newdata` to the labels of the fitted data? Not a simulation: 21 fixed data sets, both versions of lavaan, before and after the change. Before, 12 data sets were not re-scored and 2 were re-scored with the scores of other response patterns; after, all 21 give the results of lavaan 0.7-4. | `newdata-labels/` (with its own `README.md`) | 38 |
 | Reference for the fit of single items | Does a test of the binned residuals of an item, with a reference simulated from the fitted model, hold its level with fixed or with refitted parameters, how much power does it have, and with which scores and which form of the statistic? Does this hold for two and five categories and for two groups with equality constraints? | `item-fit-reference/` (with its own `README.md`) | 44, 45, 46 |
+| Statistics for the fit of single items | Which statistic finds a misfitting item most often with the reference of `item_fit()`, and what happens if the factor is not normal? Statistics from the posterior distribution of the factor find it in .74 to .84 of the datasets, the current one, Q1 over 5 plausible values, in .58. With a factor of skewness 1 all of them also reject items that follow the model, .21 now and .39 to .47 with the new ones. | `item-fit-statistics/` (with its own `README.md`) | none yet (open questions) |
 | `item_fit()` with missing data | Does `item_fit()` with its defaults keep its level when data are missing completely at random or at random, and how much power is lost compared with complete data? The level is kept, except for ordinal items (pairwise deletion) with data missing at random and N = 1000; power falls with the share of missing values. | `item-fit-missing/` (with its own `README.md`) | none yet (open question) |
 | Error rates and power of modification indices | Do the p-values of `modification_indices()` hold their level under a correct model, without and with Holm's correction, and does its `power` match the actual rejection rate? Yes, if the estimator suits the data; plain ML with heavy-tailed data rejects far too often, also after the correction. | `modification-indices/` (with its own `README.md`) | 40 |
 | Reference band or Holm's correction for modification indices | Would a reference band by rank in `modification_plot()` detect misspecified models more often than Holm's correction? Not reliably; a step-down test of the maximum gains a little in every cell. | `modification-band/` (with its own `README.md`) | 50 |
@@ -246,6 +247,25 @@ the stored runs. In short:
   reference refits the model, and the scores are 5 plausible values (entry 45). The number of bins and
   the correction are still open there.
 - **Workflow:** `.github/workflows/item-fit-study.yaml` runs the study on GitHub, started by hand.
+
+## Statistics for the fit of single items
+
+`item-fit-statistics/README.md` describes the statistics, the design, the rules for the choice, the results and the
+limitations. In short:
+
+- **Question:** is there a statistic for the fit of single items that finds more misfit than that of `item_fit()` and keeps
+  the level, and what do the candidates do if the factor is not normal or several items misfit?
+- **Design:** one factor with 4, 6 or 12 items, continuous or with two, three or five categories, N = 300 and 1000, twelve
+  conditions. Part 1 takes the critical values from datasets with the correct model (30 designs, 114,600 datasets). Part 2
+  simulates and fits again 99 datasets for every dataset, as `item_fit()` does (132 cells, 13,200 datasets).
+- **Main results** (`results_part1/p1_rates.csv`, `results_part2/p2_rates.csv`): with 99 refitted datasets and the same level, the
+  misfitting item is found in .58 of the datasets by the current statistic and in .74 to .84 by those from the posterior
+  distribution. By the rules written before the run, `chi_post` and `cvm_post` remain and count as equal. The current
+  statistic changes its verdict on the misfitting item in .20 of the datasets if the plausible values are drawn again.
+  With a factor of skewness 1, .21 of the items that follow the model are rejected by the current statistic and .39 to .47
+  by the new ones.
+- **Decision:** none yet; see "Open questions" in `dev/decisions.md`.
+- **Workflow:** the same as above, with `study=item-fit-statistics`.
 
 ## item_fit() with missing data
 
