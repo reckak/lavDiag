@@ -118,7 +118,7 @@ Levels and powers at .05 of the core works go into one CSV file per topic, `<top
 | `note` | further factors of the design that distinguish the condition |
 
 Two numbers in one printed cell, e.g. "power (false alarms)", get the same `row` and `col` and differ in `outcome`. Tests of pairs of
-items do not belong into the table.
+items do not belong in the table.
 
 Every table is read twice, by two readers who do not see each other's results. The second reader only copies the body of the
 table. A script compares the two at `row` and `col`.
@@ -131,6 +131,8 @@ table. A script compares the two at `row` and `col`.
 - In every core work at least 10 numbers on which the readers agree are drawn at random and checked as well. After one error
   all tables of the work are read again. The share of errors is reported in the document of the topic.
 - Every number and claim in a synthesis is checked. "In all conditions" needs the whole table.
+- Ranges and extremes quoted in a breakdown are recomputed from the table of numbers by a script. In the trial all copied
+  numbers were right, but one range in the text was not.
 - Claims of an earlier entry are checked again when they move into a breakdown.
 
 ### Writing the document of a topic

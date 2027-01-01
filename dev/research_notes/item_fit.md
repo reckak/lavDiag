@@ -426,7 +426,7 @@ These works are left out of the review.
 
 The form of a breakdown is described in [README.md](README.md). So far it has been tried on three core works. Their levels and powers,
 641 numbers, are in `item_fit_rates.csv`. Two readers copied the tables independently without any difference, and all numbers were
-compared with the pages of the PDFs without finding an error.
+compared with the pages of the PDFs without finding an error. Of the ranges quoted in the text one was wrong; it has been corrected.
 
 ### Statistics and their comparison
 
@@ -482,11 +482,11 @@ compared with the pages of the PDFs without finding an error.
   - Intercepts −1 to 1, discriminations .8 to 1.6 (p. 256).
   - Study 3, non-monotone curve (Eq. 12, p. 260). Study 4, upper asymptote of .7 (Eq. 13, p. 262). In both, 20% of items misfit: 1 of 5, 4 of 20, 10 of 50.
   - Study 2 (testlets, local dependence) concerns pairs of items.
-- **Reference:** chi-square, no bootstrap, model not refitted. For 20 and 50 items, Σ is approximated with response patterns simulated from the estimates. The text names 10,000 and 50,000 patterns but also says that the item tests did not need so many (p. 256). For S2 the paper does not say how the covariance is computed.
+- **Reference:** chi-square, no bootstrap, model not refitted. For 20 and 50 items, Σ is approximated with response patterns simulated from the estimates. The text names 10,000 and 50,000 patterns but also says that the item tests did not need so many (p. 256). For S2 the paper does not say how the covariance is computed; for the score tests of the whole model it points to the observed information, as in Glas & Suárez-Falcón (2003) (p. 258).
 - **Results:**
   - Level at .05, averaged over items: .05–.06 for S-X², S2, IM3, IM4 in all nine cells (Table 1, p. 257).
   - Non-monotone curve (Table 3, p. 261), 5 items, N = 250: S-X² .44, S2 .60, IM3 .69, IM4 .38. N = 1,000: .94, .99, 1.00, .73. With 20 or 50 items, S2 and IM3 reach 1.00; IM4 falls with test length (.17–.35).
-  - Fitting items there: .06–.33 across tests. With 5 items: .07–.13 at N = 250 and .15–.25 at N = 1,000. So the level is not kept next to this misfit.
+  - Fitting items there: .06–.33 across tests, at most .33 (S2), .30 (S-X²), .23 (IM3) and .19 (IM4). With 5 items: .07–.13 at N = 250 and .15–.25 at N = 1,000. So the level is not kept next to this misfit.
   - Upper asymptote (Table 4, p. 263), 5 items: .05–.17. N = 250: .06–.28. N = 1,000, 20 or 50 items: S2 .81, .76; IM4 .81, .71; IM3 .61, .61; S-X² .38, .60. Fitting items: .03–.09.
   - The authors rate IM3 best in study 3, with S-X² very close (p. 262), and S2 strongest in study 4 (p. 262).
 - **Limits:**
@@ -497,9 +497,9 @@ compared with the pages of the PDFs without finding an error.
   - With 5 items and N = 250, extreme estimates made S2 impossible to compute in up to 20 of the samples and IM in 2 (pp. 256, 260, 262). The paper does not say how these are counted.
   - IM is numerically unstable with extreme discriminations (p. 252).
 - **For lavDiag:**
-  - (inference) A score test with few df (`tails`) is a strong candidate: it is never far from the best and is clearly ahead of S-X² for the upper asymptote with long tests.
+  - (inference) A score test with few df (`tails`) is a strong candidate: it is at most .09 behind the best test in any cell of Tables 3 and 4, and clearly ahead of S-X² for the upper asymptote with long tests. Next to the non-monotone item it rejects fitting items about as often as S-X².
   - (inference) With 5 items no test here finds an upper asymptote of .7.
-  - (inference) IM needs second derivatives of the marginal likelihood, which our WLSMV and continuous models do not supply directly. The choice of element (IM3 or IM4) changes power a lot.
+  - (inference) IM needs the first and second derivatives of the marginal likelihood, which WLSMV does not use. The choice of element (IM3 or IM4) changes power a lot.
 - **Checked:** 2027-01-01, every number and every claim.
 
 #### Glas & Suárez-Falcón (2003)
@@ -519,13 +519,13 @@ compared with the pages of the PDFs without finding an error.
   - Misfitting items are those with a and b closest to 1.0 and 0.0.
 - **Reference:** chi-square; no simulation, no refit.
 - **Results:**
-  - Level (Table 1, p. 94): LM 5 groups .04–.09, LM 9 groups .04–.11, S-G² .05–.08. G² .00–.99 in either program, so its power cannot be used.
+  - Level (Table 1, p. 94): LM 5 groups .04–.09, LM 9 groups .04–.11, S-G² .05–.08. G² .00–.99 in their own program and .04–.99 in Bilog-MG, so its power cannot be used.
   - Power at N = 500 and 1,000, β = .25 (Tables 2–3, pp. 95–96): LM5 .10–.39, LM9 .08–.50, S-G² .06–.30.
   - Power there, β = .50 (Tables 4–5, pp. 97–98): LM5 .23–.58, LM9 .20–.98, S-G² .09–.77.
   - 10 items, N = 1,000, β = .50, 10% (Table 4): LM5 .46, LM9 .98, S-G² .77; fitting items .18, .45, .17.
   - Fitting items next to misfit (Tables 2–5): LM5 .05–.78, LM9 .07–.99, S-G² .05–.23. Worst with 10 items, 20%, β = .50, N = 4,000.
   - 10 items, 2 of them with misfit of size .50, N = 1,000 (Table 5): fitting items are rejected in .39 (LM5), .58 (LM9) and .13 (S-G²).
-  - The authors explain these false alarms by bias in the estimates of the fitting items, and therefore prefer S-G² to LM (p. 97).
+  - The authors read these false alarms as a sign of bias in the estimates of the fitting items. They prefer S-G² to LM because LM has more of them (p. 97).
   - The text contradicts the tables in places: it says 5 groups detect slightly more than 9 (pp. 96–97) and that hits rise with test length (p. 96). In Table 4 at N = 1,000, S-G² falls from .77 to .09 between 10 and 40 items. Page 103 gives 50% hits for S-G² with 40 items where Table 5 has .60.
 - **Limits:**
   - The misfit has the same form as the alternative of the LM test, and the first author's own test is compared.
