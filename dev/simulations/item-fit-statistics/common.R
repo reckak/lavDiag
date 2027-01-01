@@ -307,25 +307,59 @@ FS_RAW <- c("pv5", "pv30", "chi_post", "rmsd_post", "cvm_post", FS_U, "d_ceiling
 #' @return Matrix, datasets x FS_FORMS.
 fs_forms <- function(u, l, r, null = seq_len(nrow(u))) {
   null <- null[is.finite(rowSums(cbind(u, l, r)[null, , drop = FALSE]))]
-  center <- function(l) l - rep(colMeans(l[null, , drop = FALSE]), each = nrow(l))
-  # z minus the part that l explains; the mean of z stays
-  adjust <- function(z, l) {
-    b <- solve(stats::cov(l[null, , drop = FALSE]), stats::cov(l[null, , drop = FALSE], z[null, , drop = FALSE]))
-    z - center(l) %*% b
-  }
-  # 1 - h in the rows of the regression, 1 + h in the others
-  spread <- function(l) {
-    d <- center(l)
-    h <- 1 / length(null) + rowSums((d %*% solve(crossprod(d[null, , drop = FALSE]))) * d)
-    ifelse(seq_len(nrow(l)) %in% null, 1 - h, 1 + h)
-  }
   l3 <- l[, 1L, drop = FALSE]
   cbind(S2 = fs_square(u[, 1L, drop = FALSE], null), S23 = fs_square(u[, 1:2], null), S234 = fs_square(u, null),
-        S2a = fs_square(adjust(u[, 1L, drop = FALSE], l3), null) / spread(l3),
-        S23a = fs_square(adjust(u[, 1:2], l), null) / spread(l),
-        rmsd_a = sqrt(rowMeans(adjust(r, l)^2) / spread(l)))
+        S2a = fs_square(fs_adjust(u[, 1L, drop = FALSE], l3, null), null) / fs_spread(l3, null),
+        S23a = fs_square(fs_adjust(u[, 1:2], l, null), null) / fs_spread(l, null),
+        rmsd_a = sqrt(rowMeans(fs_adjust(r, l, null)^2) / fs_spread(l, null)))
 }
 FS_FORMS <- c("S2", "S23", "S234", "S2a", "S23a", "rmsd_a")
+
+# z minus its means over the rows `null`
+fs_center <- function(z, null) z - rep(colMeans(z[null, , drop = FALSE]), each = nrow(z))
+
+# z minus the part that l explains, by a linear regression over the rows `null`; the mean of z stays
+fs_adjust <- function(z, l, null) {
+  b <- solve(stats::cov(l[null, , drop = FALSE]), stats::cov(l[null, , drop = FALSE], z[null, , drop = FALSE]))
+  z - fs_center(l, null) %*% b
+}
+
+# Variance of the residual of every row, relative to that of the errors: with the leverage h it is 1 - h in the rows
+# `null`, from which the regression comes, and 1 + h in the others
+fs_spread <- function(l, null) {
+  d <- fs_center(l, null)
+  h <- 1 / length(null) + rowSums((d %*% solve(crossprod(d[null, , drop = FALSE]))) * d)
+  ifelse(seq_len(nrow(l)) %in% null, 1 - h, 1 + h)
+}
+
+#' Largest standardized deviation of the curve of one item
+#'
+#' Not planned before the run: added afterwards, from the stored mean residuals r1 to r20 (part 1 only).
+#'
+#' `max20` is the maximum over the intervals b of |r_b - m_b| / s_b, with the mean m_b and the SD s_b of r_b over the
+#' rows `null`. `max20 <= c` therefore means that the whole curve r_1, ..., r_20 lies within m_b -/+ c s_b. With c = the
+#' critical value, this is a simultaneous band, and a plot of the curve with this band always agrees with the test.
+#'
+#' `max20_a` is the same for the residuals of a regression of r_b on l3 and l4, corrected for leverage as in
+#' fs_forms(). Its band is that of m_b + the part explained by l, with the half-width c s_b sqrt(1 - h) for the rows
+#' `null` and c s_b sqrt(1 + h) for the others, s_b = SD of the residuals over the rows `null`.
+#'
+#' For the rows `null`, both rank the datasets as if each were left out of mean, SD and regression (check.R): this
+#' changes all |r_b - m_b| / s_b by the same increasing function.
+#'
+#' @param r,l,null As in fs_forms(). An interval in which r_b does not vary over the rows `null` is left out.
+#' @return Matrix, datasets x FS_UNPLANNED, larger = worse fit.
+fs_max <- function(r, l, null = seq_len(nrow(r))) {
+  null <- null[is.finite(rowSums(cbind(l, r)[null, , drop = FALSE]))]
+  sds  <- function(z) apply(z[null, , drop = FALSE], 2L, stats::sd)
+  r    <- r[, sds(r) > 0, drop = FALSE]
+  largest <- function(z) {
+    z <- abs(fs_center(z, null)) / rep(sds(z), each = nrow(z))
+    do.call(pmax, lapply(seq_len(ncol(z)), function(b) z[, b]))
+  }
+  cbind(max20 = largest(r), max20_a = largest(fs_adjust(r, l, null)) / sqrt(fs_spread(l, null)))
+}
+FS_UNPLANNED <- c("max20", "max20_a")
 
 # (z - m)' C^-1 (z - m) for every row of z, with mean and covariance of the rows `null`
 fs_square <- function(z, null) {

@@ -20,6 +20,9 @@
 #                  `sx2_chisq` is S-X2 with p <= .05 from the chi-square distribution, `sx2` with the critical value of
 #                  this p-value. An item without degrees of freedom has the p-value 1. The condition `correct` has a
 #                  row for `sx2_chisq` only, because the other rates are .05 by definition there.
+#   p1_unplanned.csv  the same columns for statistics that were not planned before the run, `max20` and `max20_a`
+#                  (fs_max()). They are in no other table and not in the numbers of the rules. `correct` is .05 by
+#                  definition here as well. Part 2 cannot have them: its simulated datasets are not stored
 #   p2_rates.csv   part 2, the same with p <= .05 from the reference of every dataset; `n0`: datasets of the reference,
 #                  `redrawn`: mean number of them that were drawn again. `correct`: `good` is the level
 #   p2_seeds.csv   part 2, Q1 with six sets of five draws, one row per cell and kind of items (`bad`, `good`):
@@ -104,7 +107,7 @@ p1_design <- function(x) {
     raw  <- t(vapply(ok, function(d) d$x[j, ], numeric(length(FS_RAW))))
     best <- vapply(FS_BEST, function(s) fs_square(raw[, s, drop = FALSE], null), numeric(length(ok)))
     colnames(best) <- paste0("best_", names(FS_BEST))
-    t <- cbind(raw[, FS_DIRECT], fs_forms(raw[, FS_U], l, raw[, FS_RB], null), best,
+    t <- cbind(raw[, FS_DIRECT], fs_forms(raw[, FS_U], l, raw[, FS_RB], null), best, fs_max(raw[, FS_RB], l, null),
                if (ordinal) cbind(sx2 = -sx2[, j]))
     # A missing value counts against finding a misfit
     t0 <- t[null, , drop = FALSE]
@@ -123,6 +126,7 @@ p1_design <- function(x) {
   do.call(rbind, lapply(x$conds, function(k) {
     rows  <- which(cond == k)
     stats <- if (k != "correct") c(FS_STATS, if (k %in% FS_ONE_BAD) "best", if (ordinal) "sx2")
+    stats <- c(stats, FS_UNPLANNED)
     out <- lapply(stats, function(s) {
       column <- if (s == "best") paste0("best_", k) else s
       rates(x$cell, k, s, length(null), get("flag", column, rows), get("p", column, rows))
@@ -188,8 +192,10 @@ if (is.null(failures)) failures <- data.frame(cell = character(), cond = charact
                                               datasets = integer())
 
 bind   <- function(k, fun) do.call(rbind, lapply(part(k), fun))
-tables <- list(p1_rates = bind(1L, p1_design), p2_rates = bind(2L, p2_cell), p2_seeds = bind(2L, p2_sets),
-               timing = timing, failures = failures)
+p1     <- bind(1L, p1_design)
+is_new <- p1$stat %in% FS_UNPLANNED
+tables <- list(p1_rates = p1[!is_new, ], p1_unplanned = p1[is_new, ], p2_rates = bind(2L, p2_cell),
+               p2_seeds = bind(2L, p2_sets), timing = timing, failures = failures)
 for (name in names(tables)) {
   file <- file.path(out_dir, paste0(name, ".csv"))
   if (is.null(tables[[name]])) unlink(file) else utils::write.csv(tables[[name]], file, row.names = FALSE)

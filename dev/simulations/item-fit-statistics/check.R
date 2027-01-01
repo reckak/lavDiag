@@ -275,6 +275,33 @@ for (k in c("S2a", "S23a")) {
   check(paste(k, "with a far l: values"), s[, k] / 99 / (1 - s[, k] / 99), q)
 }
 
+# Largest standardized deviation: plain loops, rows 1 to 90 as reference, and one interval that does not vary
+largest <- function(r, l, null) {
+  t(vapply(seq_len(nrow(r)), function(i) {
+    plain <- adjusted <- 0
+    x0 <- cbind(1, l[null, ])
+    h  <- drop(c(1, l[i, ]) %*% solve(crossprod(x0), c(1, l[i, ])))
+    for (b in seq_len(ncol(r))) {
+      r0 <- r[null, b]
+      if (stats::sd(r0) == 0) next
+      plain <- max(plain, abs(r[i, b] - mean(r0)) / stats::sd(r0))
+      reg <- stats::lm.fit(x0, r0)
+      e   <- r[i, b] - sum(c(1, l[i, ]) * reg$coefficients)
+      adjusted <- max(adjusted, abs(e) / stats::sd(reg$residuals) / sqrt(if (i %in% null) 1 - h else 1 + h))
+    }
+    c(plain, adjusted)
+  }, numeric(2L)))
+}
+flat <- r
+flat[, 7L] <- 0.1
+check("max20 and max20_a are those of plain loops", fs_max(flat, l, 1:90), largest(flat, l, 1:90))
+# Row i as the only one outside the reference; l is still far in the first dataset
+left <- t(vapply(1:100, function(i) fs_max(r, l, setdiff(1:100, i))[i, ], numeric(2L)))
+for (k in FS_UNPLANNED) {
+  check(paste(k, "with a far l: ranking of the datasets as when each is left out"), rank(fs_max(r, l)[, k]),
+        rank(left[, k]), 0)
+}
+
 # Workers -----------------------------------------------------------------------------
 
 cell  <- cell_of("p1_one04_ord_N300")
