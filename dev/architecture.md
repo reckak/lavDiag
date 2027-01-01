@@ -228,7 +228,7 @@ Two patterns recur everywhere:
 | `resid_reference()` | `resid_reference.R` | `resid_reference_helpers.R` (`.hopper_reference()`), `.is_single_group()` | tibble | `test-resid_reference.R`, `test-resid_reference_helpers.R` |
 | `parameter_estimates()` | `parameter_estimates.R` | | data frame in the style of `lavaan::parameterEstimates()` | `test-parameter_estimates.R` |
 | `compare_fit()` | `compare_fit.R` | `compare_fit_helpers.R`, `.assert_lavaan_fit()`, `resid_cor()`, `.resid_cor_table()` | tibble | `test-compare_fit.R` |
-| `plot_cfa()` | `plot_cfa.R` | `parameter_estimates()`, `.fnum()`, `.ci()`, `.rescale()`, `compute_xy.R`, `plot_cfa_helpers.R`, `plot_cfa_attached.R`, `plot_cfa_edit.R`, `plot_cfa_edited_values.R`, `plot_cfa_ends.R`, `plot_cfa_nodes.R`, `plot_cfa_override.R`, `plot_cfa_style.R`, `plot_cfa_text.R`, `plot_cfa_values.R`, `plot_cfa_export.R`, `plot_cfa_svg.R`, `plot_cfa_tabs.R`, `.generate_node_labels()`, `.vis_network()` | list of visNetwork widgets, one per group, or one for all groups (`groups = "tabs"`) | `test-plot_cfa.R` |
+| `plot_cfa()` | `plot_cfa.R` | `parameter_estimates()`, `.fnum()`, `.ci()`, `.rescale()`, `compute_xy.R`, `plot_cfa_helpers.R`, `plot_cfa_attached.R`, `plot_cfa_edit.R`, `plot_cfa_edited_values.R`, `plot_cfa_ends.R`, `plot_cfa_nodes.R`, `plot_cfa_override.R`, `plot_cfa_style.R`, `plot_cfa_text.R`, `plot_cfa_text_boxes.R`, `plot_cfa_values.R`, `plot_cfa_export.R`, `plot_cfa_svg.R`, `plot_cfa_tabs.R`, `.generate_node_labels()`, `.vis_network()` | list of visNetwork widgets, one per group, or one for all groups (`groups = "tabs"`) | `test-plot_cfa.R` |
 | `plot_cfa_mi()` | `plot_cfa_mi.R` | `modification_indices()`, `.mi_check_rows()`, `.plot_cfa()`, `plot_cfa_mi_helpers.R`, `plot_cfa_mi_constraints.R`, `.ct_tests()`, `.ct_plot_test()`, `.ct_plot_epv()`, `.mi_tooltip()`, `.ct_tooltip()`, `.tooltip_glossary()`, `.plot_significant()`, `.plot_points_caption()` | as `plot_cfa()` | `test-plot_cfa_mi.R` |
 
 Shared internal helpers:
@@ -1906,6 +1906,18 @@ assume that latent variables are circles or that nodes have a certain size.
   of such a text are drawn before all letters (vis.js alternates, so an outline would cover the block before it). The note and the marks of *Show which* are drawn by
   `.js_edited_values()`, without changing the data; the marks are left out while `net.lavDiagSaving`. Without texts, neither the
   data nor the page change.
+- **Text boxes** (`plot_cfa_text_boxes.R`, entry 103). `layout$texts` is checked by `.check_layout_texts()` and goes to the browser as `boxes` of
+  `.override_data()`, only if there are any. R does nothing else with them. `.js_text_boxes()` is called in `.js_override()` and
+  makes a node of vis.js of each box, with `is_text` in its data, so that selecting, dragging, the grid, the outlines and the
+  fit of the view work as for other nodes. The text and the look are in the closure, not in the data. The methods `draw()`, `resize()`,
+  `updateBoundingBox()`, `isOverlappingWith()` and `distanceToBorder()` of the node are replaced; the box is drawn in
+  `afterDrawing`, above all values and arrowheads, and with the same commands into the SVG.
+  - Lines are broken only in `wrap()` in the browser. R knows no widths, and the R code has the text without these breaks.
+  - New code that goes through all nodes must leave out text boxes if it means variables: `net.lavDiagIsText(id)`. These do: the places of
+    values (`shownNodes()` in `.js_edit_edges()`), the change of the group in `.js_tabs()`, and `code()` in `.js_export()`. Code
+    for nodes with `attached_to` needs nothing.
+  - With `export = FALSE`, `isOverlappingWith()` is always false, so that the mouse reaches what is under a box.
+  - Boxes without a text are removed by `purge()` when the panel closes or shows something else.
 - **When the panel opens.** At every click on an element, and after a selection with Shift: `mark()` of `.js_edit_nodes()`
   emits `lavDiagMarked`, and the panel waits until the key is released. A drag emits nothing. Only an open panel has
   chosen elements. For 300 ms, as long as vis.js waits for the second click of a double click, the panel lets

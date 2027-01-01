@@ -118,18 +118,39 @@
 #' A text belongs to the group in which it was typed. If a longer text is inside a residual, its circle grows, but it does
 #' not move.
 #'
+#' @section Text boxes:
+#' The button *Add text* puts a text box into the middle of the window, and you can type at once. Text boxes are
+#' annotations and no part of the model: no line, value or layout depends on them. They lie above everything else.
+#' You can move them like variables, also together with these after a selection with Shift, and a click opens the panel:
+#' * *Text*, with several lines and the marks of Markdown that labels have (*Look of the variables*). A double click on a box also
+#'   starts to edit it. A box that is left without a text disappears.
+#' * *Align*: left (default), center or right.
+#' * *Width* and *Height*: without them, a box fits its text. With a width, the text is broken into lines at spaces, and only
+#'   longer words are broken too. The height is the smallest one: the box gets higher if the text needs it, and
+#'   circles get larger.
+#' * *Shape*, font, border and fill. Without changes, a box has neither a border nor a fill, so that it hides nothing. A color for
+#'   the border is enough to draw it; *none* beside the color takes the fill away again.
+#' * *Reset* restores this look, but keeps the text and its place. *Delete* and the Delete or Backspace key remove
+#'   the selected boxes, never variables.
+#'
+#' With `groups = "tabs"`, all tabs show the same boxes, and so do all views of [plot_cfa_mi()]. Of separate diagrams, each has
+#' its own new boxes, and all show those in `layout`. With `export = FALSE`, boxes in `layout` are drawn, but cannot be
+#' changed.
+#'
 #' @section Buttons, and saving an edited diagram:
 #' *Center* centers the diagram and zooms so that everything that is shown just fits into the window, also after
 #' changes with the mouse. Small diagrams are enlarged to 150% at most. Only the view changes. The diagram then
 #' follows changes of the window size until you move or zoom it.
 #'
-#' The other three buttons are left out with `export = FALSE`.
+#' The other buttons are left out with `export = FALSE`.
+#'
+#' *Add text* inserts a text box, see *Text boxes*.
 #'
 #' *Show grid* turns a grid behind the diagram on and off. By default, its lines are 25 units apart, every
 #' fourth one darker; the argument `grid` changes both. Lines that would be too close to each other at a low zoom are
 #' not drawn, but things still snap to them.
 #' While it is shown, what you move snaps to it, and everything else stays:
-#' * Variables snap to the lines of the grid. Selected nodes keep their distances when they are moved together.
+#' * Variables and text boxes snap to the lines of the grid. Selected nodes keep their distances when they are moved together.
 #' * The middle of a symmetric curve snaps to the next line of the grid, so several arcs can get the same height. If the
 #'   curve leans to one end, the point that you drag snaps to the next crossing of two lines.
 #' * The ends of lines snap to the places where the grid crosses the border of the variable, and values to those where
@@ -184,6 +205,10 @@
 #' * `values`: a data frame with texts that replace values: `edge`, the parameter as in `edges`, `text` (with Markdown, `"\n"` starts a
 #'   new line), and for models with several groups `group`, the label of the group. The text is where the value is, on a
 #'   line or in a node. `NA` stands for the estimate.
+#' * `texts`: a data frame with text boxes: `text` (with Markdown, `"\n"` starts a new line), `x` and `y`, the middle of the box in the units of
+#'   `nodes`, and any of these columns, where `NA` stands for the usual look: `align` (`"left"`, `"center"` or `"right"`), and
+#'   `shape`, `width`, `height`, `font_size`, `font_color`, `font_style`, `border_width`, `border` and `fill` as in `nodes`.
+#'   Later boxes lie above earlier ones.
 #'
 #' The list can be written or changed by hand, and used for a similar model: names and groups that the model
 #' does not have are ignored with a warning. The same holds for columns that a residual or an intercept cannot have, such as
@@ -380,7 +405,7 @@
 #'   regressions and covariances. Any color of R (see [grDevices::colors()]) or hexadecimal code;
 #'   transparency is ignored, because it shows the size of the estimate. Default
 #'   `c("black", "black")`.
-#' @param export Logical; add buttons that show a grid and save the diagram, with all changes made
+#' @param export Logical; add buttons that insert a text box, show a grid and save the diagram, with all changes made
 #'   with the mouse, as an SVG file and its layout as R code? Default `TRUE`. The button *Center* does not depend
 #'   on it. See *Buttons, and saving an edited diagram*.
 #' @param scale_lines How the lines show the size of the estimates: `"both"` (default, width and opacity),
@@ -489,6 +514,13 @@
 #'                      fill = "lightsteelblue"),
 #'   edges = data.frame(edge = "visual =~ x2", color = "firebrick", width = 6, opacity = 1,
 #'                      font_style = "bold", value_angle = "along")
+#' )
+#' plot_cfa(fit, layout = my_layout)
+#'
+#' # An annotation, as saved after the button "Add text"; its lines are broken at the given width
+#' my_layout <- list(
+#'   texts = data.frame(text = "**Note.** The items *x7* to *x9* are speed tests.", x = 450, y = 110,
+#'                      width = 230, align = "center", border = "gray")
 #' )
 #' plot_cfa(fit, layout = my_layout)
 #'
@@ -636,9 +668,10 @@ plot_cfa <- function(fit,
   }
 
   # Arguments of the layout
-  given <- NULL
+  given <- boxes <- NULL
   if (is.list(layout) && !is.data.frame(layout)) {
     given  <- .check_layout_list(layout)
+    boxes  <- given$texts
     layout <- given$type
     layout_given <- !is.null(layout)
     if (is.null(layout)) layout <- "tree"
@@ -653,7 +686,7 @@ plot_cfa <- function(fit,
        !layout %in% c("tree", "circle", "auto"))) {
     rlang::abort(paste0(
       "`layout` must be \"tree\", \"circle\", \"auto\", a data frame with the columns ",
-      "id, x and y, or a list with the elements type, nodes, edges and values."
+      "id, x and y, or a list with the elements type, nodes, edges, values and texts."
     ))
   }
   direction <- match.arg(direction, c("down", "up", "right", "left"))
@@ -997,7 +1030,7 @@ plot_cfa <- function(fit,
 
   # -- Build and return all panels --------------------------------------------
   overrides <- .override_data(given$overrides, nodes, names(own_labels), node_style, value_place,
-                              panel = export, digits = numbers$digits, texts = texts)
+                              panel = export, digits = numbers$digits, texts = texts, boxes = boxes)
   if (groups == "tabs" && !isTRUE(info$is_single_group)) {
     widgets <- list(.vis_tabs(
       nested$nodes, nested$edges,

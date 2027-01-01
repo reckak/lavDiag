@@ -588,6 +588,32 @@ test_that("a list changes the look of single nodes and lines", {
   expect_error(draw(values[c(1, 1), ]), "more than one row for: visual =~ x2 (group", fixed = TRUE)
 })
 
+test_that("text boxes of a list reach the browser without a change of the model", {
+  skip_on_cran()
+  fit  <- pc_fit("groups")
+  text <- "  \"a\" \\* \u017e\n**b** "
+  draw <- function(..., n = 2) plot_cfa(fit, layout = list(texts = data.frame(text = rep(text, n), x = 1:2, y = 0, ...)))
+  for (groups in c("separate", "tabs")) {
+    plain <- plot_cfa(fit, groups = groups, variances = "nodes")
+    texts <- data.frame(text = c(text, "c"), x = 1:2, y = 0, align = c(NA, "right"), fill = c("red", NA), width = c(80, NA))
+    w <- plot_cfa(fit, groups = groups, variances = "nodes", layout = list(texts = texts))
+    expect_identical(lapply(w, function(w) w$x[c("nodes", "edges")]), lapply(plain, function(w) w$x[c("nodes", "edges")]))
+    expect_null(pc_override(plain[[1]])$boxes)
+    for (one in w) {
+      expect_equal(pc_override(one)$boxes, list(list(text = text, x = 1, y = 0, width = 80, fill = "#FF0000"),
+                                                list(text = "c", x = 2, y = 0, align = "right")))
+    }
+  }
+  expect_equal(plot_cfa(fit, layout = list(texts = data.frame())), plot_cfa(fit))
+  expect_error(draw(align = "justify"), "align .*\"center\".* row 1, row 2")
+  expect_error(draw(width = c(1, 0)), "width .* larger than 0 or NA: row 2")
+  expect_error(draw(shape = "circle", width = 50, height = 60), "one size.* row 1, row 2")
+  expect_error(draw(id = "a"), "Unknown: id")
+  expect_error(plot_cfa(fit, layout = list(texts = data.frame(text = "a", x = 1))), "Missing: y")
+  expect_error(plot_cfa(fit, layout = list(texts = data.frame(text = " ", x = 1, y = 1))), "not empty")
+  expect_error(plot_cfa(fit, layout = list(texts = data.frame(text = "a", x = NA, y = 1))), "column x .* finite")
+})
+
 test_that("wrong changes of the look are errors, and those that do not apply are ignored with a warning", {
   fit <- pc_fit("small")
   draw <- function(..., edge = "F2 =~ c1") plot_cfa(fit, layout = list(edges = data.frame(edge = edge, ...)))
@@ -639,7 +665,7 @@ test_that("a list can be incomplete, and unknown names are left out with a warni
   expect_no_warning(plot_cfa(fit, layout = list(edges = data.frame(edge = "c1 ~~ c1", angle = 5))))
 
   edge <- function(...) list(edges = data.frame(...))
-  expect_error(plot_cfa(fit, layout = list(1)), "elements type, nodes, edges and values")
+  expect_error(plot_cfa(fit, layout = list(1)), "elements type, nodes, edges, values and texts")
   expect_error(plot_cfa(fit, layout = list(type = "star")), "layout$type", fixed = TRUE)
   values <- data.frame(edge = "F2 =~ c1", text = "a")
   expect_error(plot_cfa(fit, layout = list(values = "a")), "must be a data frame")

@@ -2234,6 +2234,42 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
   chosen by Claude; the implementer (details).
 - **See also:** entries 55, 93, 95, 97 and 98.
 
+### 103. `plot_cfa()`, `plot_cfa_mi()`: text boxes as annotations
+
+- **Date:** 2027-01-01.
+- **Decision:**
+  - The button *Add text* inserts a text box that is edited in the panel and moved like a variable: text with Markdown, alignment (left, center,
+    right), shape, width, height, font, border and fill. It is removed with *Delete* or the Delete and Backspace keys.
+  - A box with a width breaks its text into lines at spaces.
+  - Boxes are shown in all tabs and in all views of `plot_cfa_mi()`. Nothing of the model depends on them.
+  - `layout` gets a table `texts = data.frame(text, x, y, ...)` with the names of the columns of `nodes`, and `align`.
+  - There is no button for text boxes with `export = FALSE`, but those in `layout` are drawn.
+- **Why:** users want to add notes to a figure without another program.
+- **Alternatives:** justified text was left out for now: without hyphenation, narrow boxes get large gaps between the words. Boxes of a single tab:
+  not chosen, they would need a group as the edited values do. The boxes as rows of `nodes`: not chosen, because `id` there is
+  a name in the model, and a box has none.
+- **Details of the implementation**, chosen by the implementer:
+  - A new box has no border and no fill, letters of size 20 (between the values, 14, and the labels, 30) and is left aligned. A color of the border alone
+    is enough to draw it, with the width 1.5.
+  - A given height is the smallest one, so text never leaves its box. Circles grow as a whole. In ellipses and circles, the whole block of lines
+    is inside. With the width of such a shape, the lines are broken so that few words are broken and the shape stays as small as possible.
+  - Boxes lie above everything, later ones above earlier ones, and values of lines do not move out of their way.
+  - The whole rectangle of a box without border and fill can be clicked. What is under it can only be reached beside it. With
+    `export = FALSE`, clicks go through boxes.
+  - The button puts the focus into the field for the text, unlike all other ways to open the panel. A double click does so too.
+  - A box without a text is removed when the panel is closed or shows something else.
+  - Lines are broken in the browser only, with the measured widths, which do not depend on the zoom. Another computer
+    without Arial can therefore break them elsewhere. An SVG file has the lines of the browser that saved it.
+  - Five buttons need more room, so they now wrap in narrow windows, where the first one was cut off before.
+- **Evidence:** `test-plot_cfa.R` checks the table, its errors, and what reaches the browser. The data of 322 calls without text boxes were identical to those
+  before. In headless Chrome, with real mouse and keyboard input, these were tried: inserting, all fields,
+  nine combinations of shape and alignment with a long text and with a short one, dragging with and without the grid, a selection together
+  with a variable, both ways to delete, tabs and all views of `plot_cfa_mi()`. Five edited diagrams had the same SVG and the same R
+  code when drawn from their R code. The scripts are not in the repository. Other browsers were not tried.
+- **Decided by:** the maintainer asked for it on 2027-01-01 and approved the scope, without justified text; names and details were chosen by
+  Claude; the implementer (details).
+- **See also:** entries 55, 95, 97, 98 and 102.
+
 ## Modification indices
 
 ### 40. `modification_indices()`: p-values, power and a decision for the modification indices of lavaan
