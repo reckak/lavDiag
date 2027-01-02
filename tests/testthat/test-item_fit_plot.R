@@ -26,6 +26,10 @@ expect_draws <- function(p) {
 
 panels <- function(p) levels(p$data$panel)
 
+# A p-value with three decimals. round() first: p-values of "sum" and "max" are often ties such as 5 / 2000 = 0.0025, which
+# sprintf() alone rounds differently on Linux and Windows
+p3 <- function(p) sprintf("%.3f", round(p, 3))
+
 test_that("with \"max\", a point is outside the band if and only if the p-value is at most 1 - level", {
   skip_on_cran()
   res  <- ifp_res("max")
@@ -71,15 +75,15 @@ test_that("panels and caption name the test that the p-value belongs to", {
   skip_on_cran()
   res <- ifp_res("max")
   p   <- item_fit_plot(res, items = "x1")
-  expect_identical(panels(p), sprintf("x1\nmax: p = %.3f, corrected %.3f", res$p_value[1], res$p_adjusted[1]))
+  expect_identical(panels(p), sprintf("x1\nmax: p = %s, corrected %s", p3(res$p_value[1]), p3(res$p_adjusted[1])))
   expect_match(p$labels$caption, "test \"max\", at most 0.05 if and only if a point is outside the band\ncorrected")
   expect_match(item_fit_plot(res, band = "pointwise")$labels$caption, "belongs to the simultaneous band")
 
   res <- ifp_res("sum")
   p   <- item_fit_plot(res, items = c("x3", "x1"))
   expect_draws(p)
-  expect_identical(panels(p), sprintf("%s, %s\nsum: p = %.3f", rep(c("x3", "x1"), each = 2),
-                                      c("Pasteur", "Grant-White"), res$p_value[c(3, 12, 1, 10)]))
+  expect_identical(panels(p), sprintf("%s, %s\nsum: p = %s", rep(c("x3", "x1"), each = 2),
+                                      c("Pasteur", "Grant-White"), p3(res$p_value[c(3, 12, 1, 10)])))
   expect_match(p$labels$caption, "test \"sum\", which can disagree with the band$")
 })
 
