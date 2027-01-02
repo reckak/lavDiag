@@ -51,6 +51,11 @@ models, returning tidy `tibble` outputs ready for plotting or downstream analysi
   `person_fit_plot()` shows their answers next to those that the model expects, for a few persons in detail
   or for many in an overview, or all persons in a scatter plot of unusual answers against extreme factor scores.
 
+* 🔹 **Precision of scores**
+  `score_precision()` — how precisely a factor score and the sum or mean of the items measure at each value of the
+  factor: standard error, information and conditional reliability, and the reliability of both scores as a whole.
+  `score_precision_plot()` shows the standard errors, on request with a second axis for the reliability or the information.
+
 * 🔹 **Residual diagnostics**
 
   * `resid_cor()` — extract residual correlations
@@ -150,6 +155,10 @@ head(fit_persons[order(fit_persons$p_value), ])
 person_fit_plot(fit_persons)
 person_fit_plot(fit_persons, type = "overview")
 person_fit_plot(fit_persons, type = "scatter")
+
+# Precision of factor scores and sum scores over the factor (flat lines for continuous items as here)
+precision <- score_precision(fit)
+score_precision_plot(precision, secondary = "reliability")
 
 # Residual correlation plot
 resid_corrplot(fit, type = "cor.bentler")

@@ -115,6 +115,16 @@ fitted lavaan model (fit)
 |           |                               .person_fit_plot_cells() (person_fit_plot_scatter.R)
 |           +-- plot_interactive.R          interactive = TRUE: tooltips, .person_fit_hover(), widget
 |
++-- score_precision(fit) ....................... precision of factor and sum scores over each factor
+|     |                                          (score_precision_helpers.R; see "Precision of scores")
+|     +-- .item_fit_check_model(), .item_fit_data(), .person_fit_params()
+|     +-- .score_precision_items(), .score_precision_factors()  items of each factor; factors that can be used
+|     +-- .score_precision_one()     parameters of one factor in one group
+|     |     +-- .score_precision_rows()     rows of the table: .score_precision_at() on the grid
+|     |     +-- .score_precision_total()    precision of the scores as a whole
+|     +-- score_precision_plot(x) ............. standard errors over the factor; reads the attributes, too
+|                                              (score_precision_plot_helpers.R)
+|
 +-- resid_cor(fit) ............................. lavaan::lavResiduals() as a tidy table
 |     |                                          (.resid_cor_table()), without its summary;
 |     |                                          `type` checked by .resid_type(), also in
@@ -227,6 +237,8 @@ Two patterns recur everywhere:
 | `person_fit()` | `person_fit.R` | `person_fit_distance.R`, `person_fit_extreme.R`, `person_fit_helpers.R`, `item_fit_helpers.R` (checks, data, parameters, simulation, refit), `.set_future_plan()`, `.p_adjust_by_group()` | tibble; attributes `lavdiag_person_fit_meta`, `lavdiag_person_fit_model` | `test-person_fit.R` |
 | `person_fit_plot()` | `person_fit_plot.R` | `person_fit_plot_helpers.R`, `person_fit_plot_scatter.R`, `person_fit_expected.R`, `person_fit_distance.R` (model, nodes, mode), `plot_interactive.R`, `plot_caption.R`, `.fnum()`, `.p_adjust_name()`, `.mi_check_share()`, `.check_flag()` | ggplot, or `girafe` widget with `interactive = TRUE` | `test-person_fit_plot.R`, `test-person_fit_plot_scatter.R` |
 | `item_fit_plot()` | `item_fit_plot.R` | `item_fit_plot_helpers.R`, `.item_fit_unit()`; for Q1 `item_fit_q1.R` (`.item_fit_plot_panel_q1()`) and `.global_envelope()`; `plot_caption.R`, `.fnum()`, `.tooltip_p()`, `.p_adjust_name()`, `.mi_check_share()` | ggplot | `test-item_fit_plot.R` |
+| `score_precision()` | `score_precision.R` | `score_precision_helpers.R`, `item_fit_helpers.R` (checks, data), `.person_fit_params()`, `.ordinal_predict()`, `.ordinal_scores()` | tibble of class `lavdiag_score_precision`; attributes `lavdiag_score_precision_total`, `lavdiag_score_precision_meta` | `test-score_precision.R` |
+| `score_precision_plot()` | `score_precision_plot.R` | `score_precision_plot_helpers.R`, `plot_caption.R`, `.fnum()` | ggplot | `test-score_precision_plot.R` |
 | `resid_cor()` | `resid_cor.R` | `.resid_type()`, `.resid_cor_table()`, `.resid_cor_p_values()` | tibble | `test-resid_cor.R` |
 | `modification_indices()` | `modification_indices.R` | `.mi_epc_se()`, `.mi_power()`, `.mi_decision()`, `.score_not_chisq()`, `.warn_score_not_chisq()`, `.p_adjust_by_group()`, `.mi_check_*()` | tibble | `test-modification_indices.R` |
 | `constraint_tests()` | `constraint_tests.R` | `constraint_tests_helpers.R`, `.mi_check_op()`, `.score_not_chisq()`, `.warn_score_not_chisq()`; with `refit = TRUE` `.cf_try()`, `.cf_lrt()`, `.cf_test_name()` | tibble | `test-constraint_tests.R` |
@@ -261,7 +273,8 @@ Shared internal helpers:
   names that the tests of `item_fit()` share.
 - `.item_fit_check_model()`, `.item_fit_data()`, `.item_fit_params()`, `.item_fit_simulate()`,
   `.item_fit_refit_spec()`, `.item_fit_check_refit()` and `.item_fit_try()` (`item_fit_helpers.R`) serve
-  `item_fit()` and `person_fit()`. The argument `fun` names the function in the messages.
+  `item_fit()` and `person_fit()`, the first three also `score_precision()`. The argument `fun` names the function in the
+  messages.
 - `plot_helpers.R`, for `hopper_plot()`, `modification_plot()` and `constraint_plot()`, in part also for
   `plot_cfa_mi()` (`.sign_colours`, `.plot_significant()`, `.plot_points_caption()`): `.plot_ranked()`
   (points ordered by size, with scales, legends, zero on the y axis and panels), `.plot_ranked_line()`,
@@ -365,7 +378,8 @@ CIs, ...) or `"by_item"` (each item's block together).
 The columns of `resid_cor()`, `resid_reference()`, `modification_indices()` and `constraint_tests()`
 are in snake_case without dots. `item_fit()` has the anchor columns `.gid` and `.group`, then `item`, `n`, `n_bins`,
 `rmsd`, `test`, `statistic`, `p_value` and `p_adjusted`. `person_fit()` has `.rid`, `.gid` and `.group`, then `n_items`, `d2`, `df`,
-`p_value`, `p_adjusted` and, with `refit = TRUE`, `removed`. `parameter_estimates()` keeps names in the style of lavaan (`ci.lower`, `ci.upper`,
+`p_value`, `p_adjusted` and, with `refit = TRUE`, `removed`. `score_precision()` has `.gid` and `.group`, then `factor`,
+`score`, `eta`, `expected`, `sem`, `information`, `se`, `reliability` and `efficiency`. `parameter_estimates()` keeps names in the style of lavaan (`ci.lower`, `ci.upper`,
 `pvalue`).
 
 ## Return structures and attributes
@@ -460,6 +474,13 @@ are in snake_case without dots. `item_fit()` has the anchor columns `.gid` and `
   distance from the mean (`d2`), its degrees of freedom (`df`) and p-value (`p`), all in the order of `rid` and `NA` for
   persons who were not tested. The columns of `scores` can differ between the groups, so match them by name. `[` and
   `dplyr::filter()` keep the attribute unchanged, so readers must match by `.rid`, never by position.
+
+- `score_precision()` returns a tibble of class `lavdiag_score_precision`, one row per group, factor, score (`"factor"`,
+  `"sum"`) and value of the factor. The attribute `lavdiag_score_precision_total` is a tibble with one row per group, factor
+  and score (`.gid`, `.group`, `factor`, `score`, `n_items`, `r2_factor`, `reliability`), which `print()` shows above the table. The
+  attribute `lavdiag_score_precision_meta` is a list with `points`, `groups` (mean and SD of every factor in every group),
+  `items`, `reversed` and `range`. `[` and `dplyr::filter()` keep both unchanged, so readers match by `.gid`, `factor`
+  and `score`.
 
 ## Ordinal indicators
 
@@ -983,6 +1004,27 @@ extreme the factor scores are in `person_fit_extreme.R`, everything else in `per
   their points or on top of each other. There the data are only the persons with a number, and the halo keeps the numbers
   legible. ggrepel has to know the size of the points as they are drawn (`point.size`) and needs a stronger `force`: with its
   defaults, a number could hide the red point that it belongs to.
+
+## Precision of scores (`score_precision()`)
+
+Formulas and sources are in `dev/research_notes/score_precision.md`, the decisions in `dev/decisions.md`, entry 104.
+
+- **One factor at a time.** `.score_precision_one()` takes the items of a factor out of the parameters of a group. Everything after it
+  depends on one factor only. This is why items with cross-loadings and residual covariances with other items are
+  errors. Continuous items may have residual covariances within the factor.
+- **Factor score.** Ordinal items: `sum(P'^2 / P)` over the categories. Continuous items: `lambda' Theta^-1 lambda`, whose
+  inverse root is lavaan's standard error of Bartlett scores. In mixed models the two parts add up.
+- **Sum score.** Squared slope of the expected sum divided by its variance. Ordinal items count with the values of their categories
+  (`.ordinal_scores()`). Items with a negative loading are reversed, in all groups or in none.
+- **Small probabilities.** `.ordinal_predict()` takes differences on the log scale. A direct difference gives `1 - 1 = 0` far from the
+  thresholds, and the information is then not a number.
+- **Scores as a whole.** The values of the sum score are integrals over 241 points. For factor scores of ordinal and mixed items,
+  `.score_precision_factor_r2()` simulates 20,000 persons with a fixed seed and computes their posterior variances on a grid whose
+  steps depend on the highest information. `withr::with_seed()` also fixes the kind of the random number generator, and restores the
+  state of the user. A comparison with the sum over all patterns is in the tests.
+- **Right axis of the plot.** It is an identity axis whose ticks are at the standard errors that belong to round values of the
+  reliability or information. A transformed axis would not work, because both are infinite or flat at a standard error of 0.
+  The ticks are a function of the limits, so they follow a later `coord_cartesian()`.
 
 ## Version of lavaan
 

@@ -19,6 +19,7 @@ EAP
 EBM
 EPC
 Eq
+Erlbaum
 FS
 GACR
 Glas
@@ -31,6 +32,7 @@ Holm
 Holm's
 Holzinger
 Inkscape
+Kolen
 Mansolf
 MCAR
 Meijer
@@ -42,6 +44,7 @@ Merkle
 Mislevy
 Mrkvička
 Myllymäki
+Nicewander
 Nonresponse
 Nonsignificant
 Olivares
@@ -55,6 +58,7 @@ RMSD
 RMSEA
 RStudio
 Rosseel
+Samejima
 SEs
 Sinharay
 SRMR
@@ -83,6 +87,8 @@ corrplot
 deduplication
 der
 doi
+eq
+eqs
 equalities
 et
 flexplavaan

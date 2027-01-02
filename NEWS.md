@@ -104,6 +104,21 @@
   plot the distances with their p-values and the scores on the single factors. `labels` adds the labels of the items
   (scatter plot: of the factors) and, from data imported with haven, those of the categories.
 
+### Precision of factor scores and sum scores: `score_precision()`
+
+* New function `score_precision()`. It shows for every value of a factor how precisely a factor score and the
+  sum (or mean) of the items measure it, from the estimates of the model: information, standard error on
+  the scale of the factor, conditional reliability, and the share of the information that the sum keeps. For the sum
+  it also gives the expected points and their standard error. It works for continuous, ordinal and mixed items and for
+  several groups.
+* The precision of the scores as a whole is printed above the table: the squared correlation of each score with the
+  factor, and the reliability of the sum score (Green & Yang, 2009).
+* New function `score_precision_plot()`. It shows the standard errors of both scores over the factor.
+  `secondary = "reliability"` or `"information"` adds an axis on the right that reads the same curves on that scale.
+* The curves take the model as right and its parameters as known, which favors factor scores somewhat, most of
+  all in small samples; see the help page. Factors whose items also load on another factor, and ordinal items with
+  residual covariances, are not supported.
+
 ### Modification indices with p-values and power: `modification_indices()`
 
 * New function `modification_indices()`. It returns the modification indices and expected

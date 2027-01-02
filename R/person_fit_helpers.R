@@ -56,8 +56,8 @@
 #' @inheritParams .item_fit_params
 #' @noRd
 #' @keywords internal
-.person_fit_params <- function(fit, info, data) {
-  par <- .item_fit_params(fit, info, data, fun = "person_fit")
+.person_fit_params <- function(fit, info, data, fun = "person_fit") {
+  par <- .item_fit_params(fit, info, data, fun = fun)
   opt <- lavaan::lavInspect(fit, "options")
   if (!isTRUE(opt$.sampling.weights) || !is.null(.pv_est_list(fit)[[1L]]$nu)) return(par)
   weights <- .fs_as_list(lavaan::lavInspect(fit, "sampling.weights"))
