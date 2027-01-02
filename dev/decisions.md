@@ -2666,6 +2666,7 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
 
 ### 44. The test for the fit of single items uses Q1; the RMSD is reported as the size of the misfit
 
+- **Superseded in part by 105** (another statistic replaces Q1); the RMSD stays as the size of the misfit.
 - **Date:** 2026-12-29. Implemented in `item_fit()` (entry 46).
 - **Decision:** the planned test for the fit of single items uses Q1, the sum of the squared
   standardized mean residuals over bins of cases, as its test statistic. The RMSD of the mean residuals
@@ -2707,6 +2708,7 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
 
 ### 45. The reference of the item-fit test refits the model, and the scores are 5 plausible values
 
+- **Superseded by 105** (no second fit and no plausible values), except for the models that keep Q1 for a time.
 - **Date:** 2026-12-29. Implemented in `item_fit()` (entry 46).
 - **Decision:** the p-values of the test of entry 44 come from datasets simulated from the fitted model,
   **with the model fitted again to each of them** and scores, predictions and statistics computed from
@@ -2844,8 +2846,8 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
 
 ### 101. Fit of single items: `max20` and `chi_post` are the candidates for a new test
 
-- **Date:** 2027-01-01. Nothing is implemented. The simulation study in `dev/simulations/item-fit-confirm/` compares them
-  with the present test. It has finished; what follows from it is proposed in "Open questions".
+- **Date:** 2027-01-01. The simulation study in `dev/simulations/item-fit-confirm/` has compared them with the present
+  test; the outcome is entry 105.
 - **Decision:** the next simulation study compares the largest standardized deviation of the item curve (`max20`) and the
   sum of the squared residuals in 10 bins (`chi_post`) with the present test, Q1 over 5 plausible values (entries 44 and
   45). It also tries a p-value without the second fit. All other statistics are postponed.
@@ -2867,6 +2869,59 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
 - **Decided by:** the maintainer (the two candidates, the faster p-value, the two limits for the level, the design of the
   study, and that further methods wait until the package is more mature); the reasons and the list of postponed methods
   are Claude's.
+
+### 105. Fit of single items: `chi_post` is the new test, `max20` can be chosen, and Q1 stays only for a time
+
+- **Date:** 2027-01-02. Not implemented yet.
+- **Decision:**
+  - `item_fit()` tests an item with the sum of its squared residuals over 10 bins of the factor (`chi_post`). On request it
+    takes the largest standardized residual of 20 bins instead (`max20`). The table always shows one test, the chosen one.
+  - The p-values need no second fit of the model, because the residuals are projected on the scores of the parameters. Those
+    of `chi_post` come from normal draws, those of `max20` from sums of cases that are drawn from the simulated ones.
+  - `max20` is also the band of `item_fit_plot()`.
+  - There is no adjustment for a skewed factor. A test of the skewness of every factor leads to a warning.
+  - Q1 over 5 plausible values with refitted datasets (entries 44 and 45) stays only for the models that the new test cannot
+    handle yet. It is not offered as a choice and goes after studies 3 and 4 of `dev/simulations/item-fit-plan.md`.
+- **Why:** (paths relative to `dev/simulations/item-fit-confirm/`; its `README.md` explains the numbers)
+  - **More power at the same level.** One misfitting item of size .10 SD is found with N = 500 in .242 of the datasets by
+    `chi_post`, in .225 by `max20` and in .137 by Q1 (`results_partB/rates.csv`). Both keep the strict limit for the level in
+    all 32 situations (at most .057 and .061, `results_partA/rates.csv`).
+  - **`chi_post` and not `max20`**, although the choice is close. By the letter of the rules that were fixed before the run, a
+    difference below .02 speaks for `max20` (`rules.csv`). But after Holm's correction, the default of `item_fit()`, `max20`
+    with p-values from normal draws rejects at least one item that follows the model in up to .136 of the datasets with 12
+    items of two or three categories, `chi_post` in at most .064 (`after_holm.csv`). With p-values that hold there the
+    difference is .024 (`after_draws.csv`), and the same rule speaks for `chi_post`. This check was added when the results
+    were known.
+  - **One test in the table.** With two tests next to each other users would flag an item as soon as one of them rejects. This
+    raises the rate for items that follow the model from .050 to .070, with Q1 as a third one to .107. At the same level, two
+    tests find no more than `chi_post` alone (.244 against .243), and three find less (.230) (`after_several.csv`).
+  - **Q1 adds hardly anything.** Of the misfitting items that both new tests miss it flags .050, of the items that follow
+    the model .036 (`after_several.csv`). With a skewed factor it flags fewer items that follow the model than
+    `chi_post` (.19 against .36), but only because it is less sensitive to everything: with N = 1000 it finds as many
+    misfitting items as `chi_post` with N = 300 (.46) and flags .26 of the others with a skewed factor against .21 (means over
+    15 designs, `../item-fit-statistics/results_part1/p1_rates.csv`). With another set of 5 plausible values it changes its
+    verdict on the misfitting item in .20 of the datasets (`../item-fit-statistics/results_part2/p2_seeds.csv`).
+  - **No second fit.** The fast p-value finds at least as much as the second fit (`chi_post` .242 against .227, `max20` .225
+    against .185, `results_partB/rates.csv`), in .1 to 1.9 seconds per dataset instead of 5 to 103 with 99 second fits
+    (medians of the cells, `timing.csv`). With the larger numbers of datasets that `item_fit()` takes, the second fits take 25
+    to 102 seconds for 6 ordinal items and 92 to 407 for 12 (`../item-fit-reference/results_actions_formats_*/chunks.csv`).
+- **Alternatives:**
+  - `max20` as the default. An item is then flagged exactly if its curve leaves the band of the plot;
+  - all tests in the table, or Q1 as a choice: see above;
+  - an adjustment for the skewness of the factor, always or only after a significant test. With skewness 1 it lowers the rate
+    for items that follow the model from .38 to .07 (`chi_post`) and from .32 to .08 (`max20`) on average and costs .02 of
+    power with a normal factor, but it leaves .26 and .28 in the worst of 72 cells, where .10 was the limit (`rules.csv`);
+  - one Newton step instead of the projection, the other way of Robins et al. (2000, p. 1150; `dev/sources.md`, section E2).
+- **Consequences:**
+  - The p-value of `chi_post` and the band of the plot can disagree, as now with Q1 (entry 64). With p <= .05 both say the same
+    for .96 of the items that follow the model and .89 of the misfitting ones (from `after_several.csv`, part B).
+  - A skewed factor stays the largest error. The test of the skewness finds a skewness of 1 in .78 to .99 of the datasets and
+    rejects .05 of the normal factors (`README.md`, "A skewed factor").
+- **Evidence:** the files named above; `dev/research_notes/item_fit.md`, "Shortlist".
+- **Limits of this evidence:** one group, complete data, every item on one factor with at least four items, no correlated
+  errors, all items of one type, at most 1000 cases, misfits of at most .15 SD. The p-values from drawn sums were checked in six
+  situations with a correct model and in part B.
+- **Decided by:** the maintainer, after the results, on a recommendation of Claude.
 
 ## Fit of single persons
 
@@ -3662,43 +3717,14 @@ above, with the evidence.
 
 The study `dev/simulations/item-fit-reference/` leaves the following questions about `item_fit()`
 (entries 44 to 46) open. Paths are relative to that directory; its `README.md`, "Results", explains the
-numbers.
+numbers. They are about Q1, which a new test replaces (entry 105). The questions about more replicates, about
+ties and about scores from the other items matter only as long as Q1 stays for some models; the others have
+to be answered for the new test.
 
-- **Should another statistic replace Q1 over plausible values (entries 44 and 45)?** **Proposed: yes, `chi_post` with a p-value
-  that needs no second fit. The choice between `chi_post` and `max20` is close.** In the study of entry 101,
-  `dev/simulations/item-fit-confirm/`, one misfitting item of size .10 SD is found with N = 500 in .242 of the datasets by
-  `chi_post`, in .225 by `max20` and in .137 now (`results_partB/rates.csv` there). Both keep the strict limit for the level in
-  all 32 situations (at most .057 and .061, `results_partA/rates.csv`). By the letter of the rules that were fixed before the
-  run, a difference below .02 speaks for `max20`, with which an item is flagged exactly if its curve leaves the band of
-  `item_fit_plot()` (`rules.csv`). But after Holm's correction, the default of `item_fit()`, `max20` rejects at least one item
-  that follows the model in up to .136 of the datasets with 12 items of two or three categories, `chi_post` in at most .064
-  (`after_holm.csv`). With p-values that hold there the difference is .024 (`after_draws.csv`), and the same rule speaks for
-  `chi_post`. The earlier study, `dev/simulations/item-fit-statistics/`, found the gain with larger misfits as well (.82 for
-  `chi_post` against .58, `results_part2/p2_rates.csv`). Groups, missing data, cross-loadings and mixed items are not studied
-  with the new test yet (`dev/simulations/item-fit-plan.md`). The literature is summarized in
-  `dev/research_notes/item_fit.md`.
-- **What should the test do if the factor is not normal?** With a factor of skewness 1, .21 of the items that follow the
-  model are rejected now and .39 to .47 with the new statistics (`skewf1` in
-  `dev/simulations/item-fit-statistics/results_part2/p2_rates.csv`), in the worst design, 4 continuous items and N = 1000,
-  .59 now (`results_part1/p1_rates.csv` there). Published studies find the same for other statistics. **Proposed, by the
-  rules of `dev/simulations/item-fit-confirm/`: no adjustment, but a warning when a test of the skewness rejects.** With
-  skewness 1 an adjustment for the skewness lowers the rate from .38 to .07 (`chi_post`) and from .32 to .08 (`max20`) on
-  average and costs .02 of power with a normal factor, but it leaves .26 and .28 in the worst of 72 cells, where .10 was
-  the limit (`rules.csv`). Most cells above .10 have continuous items. The test of the skewness finds a skewness of 1 in
-  .78 to .99 of the datasets and rejects .05 of the normal factors. Open: whether the residuals should be computed with an
-  estimated distribution of the factor (`dev/simulations/item-fit-plan.md`, study 2), and what the help page should say.
-- **Is 5 the right number of plausible values, and can the reference be made faster?** Entry 45 rests on 1 and 5 draws. In
-  `dev/simulations/item-fit-statistics/`, 30 draws find the misfitting item in .74 of the datasets and 5 in .58
-  (`results_part2/p2_rates.csv`), and with 5 draws another set of draws changes the verdict in .20
-  (`results_part2/p2_seeds.csv`). The refit reference took 25 to 102 seconds per dataset for 6 ordinal items and 119
-  replicates, and 92 to 407 for 12 items and 239 replicates, with one process (`results_actions_formats_*/chunks.csv`).
-  Fewer draws in the replicates, or another number of replicates, have not been compared. Robins et al. (2000, p. 1150;
-  `dev/sources.md`, section E2) describe two ways to save the second fit, one Newton step from the original estimates and
-  a projection of the residuals on the scores of the parameters. **Proposed: the second one.** In
-  `dev/simulations/item-fit-confirm/` it keeps the level in all 32 situations and finds at least as much as the second fit
-  (`chi_post` .242 against .227, `max20` .225 against .185, `results_partB/rates.csv`), in .1 to 1.9 seconds per dataset
-  instead of 5 to 103 (medians of the cells, `timing.csv`). With it and a statistic from the posterior distribution the
-  number of plausible values no longer matters.
+- **Can the test keep its level if the factor is not normal?** With a factor of skewness 1, .38 of the items that follow the
+  model are rejected by `chi_post` and .32 by `max20` (`dev/simulations/item-fit-confirm/rules.csv`). `item_fit()` will only
+  warn, because an adjustment for the skewness did not pass the rules of the study (entry 105). Open: whether the residuals
+  should be computed with an estimated distribution of the factor (`dev/simulations/item-fit-plan.md`, study 2).
 - **Are more replicates worthwhile?** The default of `item_fit()` is just enough for `p_adjusted < 0.05`
   with Holm's correction (entry 46), 99 to 240 for 4 to 12 items. For 5 or more items, a rejection after
   the correction then needs an item whose observed Q1 is above all simulated ones. The variation of
@@ -3713,8 +3739,9 @@ numbers.
   of pairwise deletion under MAR (`check.log` there, section 9), but no consistent estimator was run, and
   the replicates take the missing cells as given, unrelated to the responses, so the cause is not proven.
   Open: whether another estimator or another way to give missing cells to the replicates keeps the level,
-  and whether `item_fit()` should warn. Not studied: values missing depending on the unobserved response
-  itself (MNAR), listwise deletion, more than one factor or group, and other numbers of categories.
+  and whether `item_fit()` should warn. In a pilot with three categories and N = 1000 the new tests rejected .047 to .051
+  (`dev/simulations/item-fit-confirm/pilot_mar.csv`); study 4 of `dev/simulations/item-fit-plan.md` tests this. Not studied:
+  values missing depending on the unobserved response itself (MNAR), listwise deletion, more than one factor or group, and other numbers of categories.
 - **Do ties of the ordering variable need a tolerance?** Ties are defined by exact equality. ML
   scores of ordinal items that differ by 5e-11 or less make single p-values depend on the machine
   (`compare_platform.csv`, `compare_platform_ties.csv`) and may explain part of the dependence on

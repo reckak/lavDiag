@@ -1,14 +1,14 @@
 # Checks of the fast p-values that were planned after the results of the study were known (README.md). They decide
 # nothing by themselves: the rules of the study do not use them. Writes one table per part.
 #
-#   SIM_WORKERS=4 Rscript dev/simulations/item-fit-confirm/after_run.R <holm|sums|refit|draws>
+#   SIM_WORKERS=4 Rscript dev/simulations/item-fit-confirm/after_run.R <holm|sums|refit|draws|several>
 #
 # Settings, all from environment variables:
-#   SIM_WORKERS   worker processes of all parts but `holm` (default 4); no more than parallelly::availableCores() are
-#                 started. A worker needs about 1 GB in `sums`
+#   SIM_WORKERS   worker processes of `sums`, `refit` and `draws` (default 4); no more than
+#                 parallelly::availableCores() are started. A worker needs about 1 GB in `sums`
 #   SIM_DATASETS  largest number of datasets per cell and condition, for trials (default: all those below)
-#   SIM_ROOT      part `holm`: directory with results_partA/chunks, results_partB/chunks and results_partC/chunks, which
-#                 are not tracked (default simulation-results/item-fit-confirm)
+#   SIM_ROOT      parts `holm` and `several`: directory with results_partA/chunks, results_partB/chunks and
+#                 results_partC/chunks, which are not tracked (default simulation-results/item-fit-confirm)
 #   SIM_TABLES    directory of the tables (default: the one of this file)
 #
 # The parts `sums`, `refit` and `draws` compute datasets of the study again, with their seeds, so that the results do
@@ -52,12 +52,28 @@
 #                    mean seconds of the reference, including the simulation of the cases. `norm` is not computed
 #                    again: the printed tables take its rates from after_holm.csv and results_partB/rates.csv of the
 #                    study. They also have the difference between the two statistics in part B
+#   after_several.csv  part `several`, from the stored p-values of parts A and B: what happens if several tests stand
+#                    next to each other in a result, and does the present test find items that the two new ones miss?
+#                    One row per cell, condition and combination of tests (`tests`): chi_post and max20 with `norm`, and
+#                    pv5, the present test with the second fit. An item is flagged if at least one test of the
+#                    combination has a p-value up to the limit
+#                    `n`          datasets that have all tests of the combination. Part A has pv5 only for one factor,
+#                                 in the first 300 datasets. With three factors (part B) pv5 is item_fit() itself
+#                    `good_05`, `bad_05`  share of the good items, and of the datasets in which the bad item is flagged
+#                                 (empty in part A), with the limit .05
+#                    `alpha`      limit with which the combination flags .05 of the items in part A (mean over its
+#                                 cells), or the largest share below that; one number per combination
+#                    `good_level`, `bad_level`  as good_05 and bad_05 with the limit `alpha` before it is rounded, so
+#                                 that the combinations can be compared at the same level
+#                    `missed_good`, `missed_bad`  only for chi_post+max20, in the datasets with pv5: number of good and
+#                                 bad items that neither of the two flags with the limit .05
+#                    `pv5_good`, `pv5_bad`  share of these items with p <= .05 for pv5
 
 source(file.path("dev", "simulations", "item-fit-confirm", "common.R"))
 options(width = 180)
 
 part  <- commandArgs(TRUE)
-parts <- c("holm", "sums", "refit", "draws")
+parts <- c("holm", "sums", "refit", "draws", "several")
 if (length(part) != 1L || !part %in% parts) {
   stop("Give one part: ", paste(parts, collapse = ", "), ".", call. = FALSE)
 }
@@ -301,24 +317,31 @@ ar_chunks <- function(name) {
   chunks
 }
 
-# Rows of the table for one cell. Every planned dataset must be there exactly once
-ar_holm_cell <- function(cell, chunks) {
+# The analysed datasets of every condition of a cell, a list with the names of the conditions. Every planned dataset
+# must be there exactly once
+ar_stored <- function(cell, chunks) {
   mine <- Filter(function(x) x$cell$id == cell$id, chunks)
   all  <- do.call(c, lapply(mine, `[[`, "datasets"))
   cond <- vapply(all, `[[`, "", "cond")
   nr   <- vapply(all, `[[`, 0L, "dataset")
   k    <- fc_conds(cell, limit)
-  do.call(rbind, lapply(seq_len(nrow(k)), function(i) {
+  lapply(stats::setNames(seq_len(nrow(k)), k$cond), function(i) {
     use <- cond == k$cond[i] & nr <= k$n[i]
     if (!identical(sort(nr[use]), seq_len(k$n[i]))) {
       stop(cell$id, ", ", k$cond[i], ": datasets are missing or occur twice.", call. = FALSE)
     }
-    ok <- Filter(function(d) d$status == "ok", all[use])
-    if (!length(ok)) return(NULL)
+    Filter(function(d) d$status == "ok", all[use])
+  })
+}
+
+# Rows of the table for one cell
+ar_holm_cell <- function(cell, chunks) {
+  sets <- ar_stored(cell, chunks)
+  do.call(rbind, lapply(names(sets)[lengths(sets) > 0L], function(cond) {
     do.call(rbind, lapply(AR_STATS, function(stat) {
-      p <- do.call(rbind, lapply(ok, function(d) d$p[, paste0(stat, ".norm.0")]))
-      r <- ar_rates(p, ar_bad(cell, k$cond[i]))
-      data.frame(cell[c("part", "model", "type", "N")], cond = k$cond[i], stat = stat, n = nrow(p),
+      p <- ar_stack(sets[[cond]], "p", paste0(stat, ".norm.0"))
+      r <- ar_rates(p, ar_bad(cell, cond))
+      data.frame(cell[c("part", "model", "type", "N")], cond = cond, stat = stat, n = nrow(p),
                  r[c("good_any", "good_any_se")], bad = r$bad_holm, bad_se = r$bad_holm_se,
                  r[c("good_01", "good_first")], row.names = NULL)
     }))
@@ -484,12 +507,114 @@ ar_print_draws <- function(tab) {
   print(out[!is.na(out$difference), ], row.names = FALSE, digits = 3)
 }
 
+# Part several ------------------------------------------------------------------------
+
+AR_TESTS   <- c(chi_post = "chi_post.norm.0", max20 = "max20.norm.0", pv5 = "pv5.refit.0")
+AR_SEVERAL <- c("chi_post", "max20", "pv5", "chi_post+max20", "chi_post+max20+pv5")
+
+# Smallest p-value of the tests of a combination, datasets x items: an item is flagged if this one is small enough. Only
+# datasets that have all these tests; NULL if there are none
+ar_smallest <- function(ok, tests) {
+  columns <- AR_TESTS[strsplit(tests, "+", fixed = TRUE)[[1L]]]
+  ok <- Filter(function(d) all(columns %in% colnames(d$p)), ok)
+  if (length(ok)) do.call(pmin, c(lapply(unname(columns), ar_stack, ok = ok, ref = "p"), na.rm = TRUE))
+}
+
+# One entry per cell, condition and combination: `row`, the first columns of the table, `p` of ar_smallest(), `bad`, the
+# number of the bad item, and for chi_post+max20 `missed`, the last four columns
+ar_several_cell <- function(cell, chunks) {
+  sets <- ar_stored(cell, chunks)
+  out  <- lapply(names(sets), function(cond) lapply(AR_SEVERAL, function(tests) {
+    p <- ar_smallest(sets[[cond]], tests)
+    if (is.null(p)) return(NULL)
+    bad <- ar_bad(cell, cond)
+    list(row = data.frame(cell[c("part", "model", "type", "N")], cond = cond, tests = tests, n = nrow(p),
+                          row.names = NULL),
+         p = p, bad = bad, missed = ar_missed(if (tests == "chi_post+max20") sets[[cond]], bad))
+  }))
+  Filter(Negate(is.null), do.call(c, out))
+}
+
+# Items that neither chi_post nor max20 flags, and the share of them that pv5 flags, in the datasets with pv5
+ar_missed <- function(ok, bad) {
+  out <- data.frame(missed_good = NA_integer_, missed_bad = NA_integer_, pv5_good = NA_real_, pv5_bad = NA_real_)
+  ok  <- Filter(function(d) AR_TESTS[["pv5"]] %in% colnames(d$p), ok)
+  if (!length(ok)) return(out)
+  missed <- !ar_reject(ar_smallest(ok, "chi_post+max20"))
+  found  <- ar_reject(ar_smallest(ok, "pv5"))
+  is_bad <- col(missed) %in% bad
+  share  <- function(use) if (any(use)) mean(found[use]) else NA_real_
+  out$missed_good <- sum(missed & !is_bad)
+  out$pv5_good    <- share(missed & !is_bad)
+  if (length(bad)) {
+    out$missed_bad <- sum(missed & is_bad)
+    out$pv5_bad    <- share(missed & is_bad)
+  }
+  out
+}
+
+# Largest p-value which, as the limit, flags at most .05 of the items, mean over the matrices `p` of the cells of part A
+ar_limit <- function(p) {
+  value  <- unlist(p)
+  weight <- rep(1 / lengths(p) / length(p), lengths(p))
+  share  <- cumsum(tapply(weight, value, sum))    # in the order of the different values
+  max(0, sort(unique(value))[share <= FC_ALPHA])
+}
+
+ar_part_several <- function() {
+  cells <- fc_cells()
+  sets  <- do.call(c, lapply(c("A", "B"), function(name) {
+    chunks <- ar_chunks(name)
+    do.call(c, lapply(which(cells$part == name), function(i) ar_several_cell(cells[i, ], chunks)))
+  }))
+  tests <- vapply(sets, function(x) x$row$tests, "")
+  in_a  <- vapply(sets, function(x) x$row$part, "") == "A"
+  alpha <- vapply(AR_SEVERAL, function(one) ar_limit(lapply(sets[in_a & tests == one], `[[`, "p")), 0)
+  do.call(rbind, lapply(sets, function(x) {
+    limit <- alpha[[x$row$tests]]
+    rate  <- function(items, a) if (length(items)) mean(ar_reject(x$p[, items], a)) else NA_real_
+    good  <- setdiff(seq_len(ncol(x$p)), x$bad)
+    data.frame(x$row, good_05 = rate(good, 0.05), bad_05 = rate(x$bad, 0.05), alpha = limit,
+               good_level = rate(good, limit), bad_level = rate(x$bad, limit), x$missed)
+  }))
+}
+
+ar_print_several <- function(tab) {
+  tab$tests <- factor(tab$tests, AR_SEVERAL)
+  # Means over the rows of every combination, and their number
+  means <- function(x, what, name) {
+    out <- stats::aggregate(x[what], x["tests"], mean)
+    print(cbind(out["tests"], stats::setNames(data.frame(as.vector(table(x$tests))), name), out[what]),
+          row.names = FALSE, digits = 3)
+  }
+  cell  <- paste(tab$model, tab$type, tab$N)
+  a     <- tab$part == "A"
+  b     <- tab[!a, ]
+  cat("\nPart A, means over all cells that have the tests\n")
+  means(tab[a, ], c("good_05", "alpha", "good_level"), "cells")
+  cat("\nPart A, means over the cells with pv5 (chi_post and max20 with all their datasets)\n")
+  means(tab[a & cell %in% cell[a & tab$tests == "pv5"], ], c("good_05", "good_level"), "cells")
+  cat("\nPart B, means over the conditions of all cells\n")
+  means(b, c("good_05", "bad_05", "good_level", "bad_level"), "conditions")
+  cat("\nPart B, bad_level by kind of misfit\n")
+  print(round(tapply(b$bad_level, list(b$tests, sub("_.*$", "", b$cond)), mean), 3))
+  cat("\nPart B, items that neither chi_post nor max20 flags at .05, and how many of them pv5 flags at .05\n")
+  m    <- b[!is.na(b$missed_good), ]
+  rows <- lapply(c("good", "bad"), function(kind) {
+    missed <- m[[paste0("missed_", kind)]]
+    found  <- sum(missed * m[[paste0("pv5_", kind)]], na.rm = TRUE)
+    data.frame(items = kind, missed = sum(missed), pv5 = round(found), share = found / sum(missed))
+  })
+  print(do.call(rbind, rows), row.names = FALSE, digits = 3)
+}
+
 # Run ---------------------------------------------------------------------------------
 
 t0  <- proc.time()[["elapsed"]]
 tab <- switch(part, holm = ar_part_holm(), sums = ar_part_sums(), refit = ar_part_refit(),
-              draws = ar_part_draws())
+              draws = ar_part_draws(), several = ar_part_several())
 if (is.null(tab)) stop("No dataset could be analysed.", call. = FALSE)
 ar_write(tab, paste0("after_", part, ".csv"))
-switch(part, holm = ar_print_holm(tab), draws = ar_print_draws(tab), print(tab, row.names = FALSE, digits = 3))
+switch(part, holm = ar_print_holm(tab), draws = ar_print_draws(tab), several = ar_print_several(tab),
+       print(tab, row.names = FALSE, digits = 3))
 message(sprintf("%s: %d rows, %.1f min", part, nrow(tab), (proc.time()[["elapsed"]] - t0) / 60))

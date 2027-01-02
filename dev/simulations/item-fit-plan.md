@@ -3,8 +3,8 @@
 Developer material, not part of the built package (`dev/` is in `.Rbuildignore`).
 
 **Status:** proposals of 2027-01-01, written at the maintainer's request. Study 1 has run; its results are in
-`item-fit-confirm/README.md`, and the maintainer decides what follows from them. The others get a directory and a full design
-when it is their turn. The gaps are those of our own studies; those of the literature are in `../research_notes/item_fit.md`,
+`item-fit-confirm/README.md`, and what follows from them is entry 105 of `dev/decisions.md`. The others get a directory and a full
+design when it is their turn. The gaps are those of our own studies; those of the literature are in `../research_notes/item_fit.md`,
 "What no work answers".
 
 ## What our studies cover
@@ -42,9 +42,9 @@ when it is their turn. The gaps are those of our own studies; those of the liter
 | 4 | Missing data | none with the new statistics; the present test fails for ordinal items and data missing at random | whether the new test keeps its level there | about 40 |
 | 5 | Kinds, number and size of the misfits | one size, the strongest item, at most two bad items, at most 1000 cases | advice for users: what the test finds, what to do with several flagged items, which size matters | about 40 |
 
-**Result of study 1** (`item-fit-confirm/README.md`, "Results" and "What follows"): one of the two candidates replaces the present
-test, with the fast p-value and without an adjustment for skewness. The choice between the two is close; the study recommends
-`chi_post`. The maintainer has not decided yet.
+**Result of study 1** (`item-fit-confirm/README.md`, `dev/decisions.md`, entry 105): `chi_post` is the new test and `max20` a choice,
+both with the fast p-value. A skewed factor leads to a warning, not to an adjustment. The present test stays only for the models that
+the new one cannot handle yet, and goes after studies 3 and 4.
 
 **Order.** Study 1 came first, because it fixes the statistic and, with the fast p-value, makes the others cheap. Next the
 new test goes into the package. Studies 3 and 4 run with the finished function, so that they check the code as well, as

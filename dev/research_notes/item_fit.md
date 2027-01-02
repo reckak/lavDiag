@@ -12,10 +12,10 @@ a wrong range or a comparison turned round. Those that were found are corrected.
 compared with its PDF, and every breakdown says in its last line what was compared. "(inference)" marks conclusions that no work
 states.
 
-**State.** The literature is worked through. On 2027-01-01 the maintainer chose two candidates, `max20` and `chi_post`. A second
-[simulation study](../simulations/item-fit-confirm/README.md) has compared them with the present test. Both find more, and their
-p-values need no second fit; an adjustment for a skewed factor did not pass. The choice between the two is close, the study
-recommends `chi_post`, and the maintainer has not decided yet.
+**State.** The literature is worked through. On 2027-01-01 the maintainer chose two candidates, `max20` and `chi_post`, which a
+second [simulation study](../simulations/item-fit-confirm/README.md) has compared with the present test. Both find more, and their
+p-values need no second fit; an adjustment for a skewed factor did not pass. On 2027-01-02 the maintainer chose `chi_post` as the
+default and `max20` on request (`dev/decisions.md`, entry 105). This is not implemented yet.
 
 ## In short
 
@@ -68,12 +68,12 @@ long educational tests the consequences were small (see "Size of the misfit and 
 
 ## Shortlist
 
-Five roles need an answer. The second study has compared the candidates for the test; the maintainer has not decided yet.
+Five roles need an answer. The test and its reference are decided (`dev/decisions.md`, entry 105).
 
 | Role | Proposal | Why |
 |---|---|---|
-| Test | `chi_post` or `max20`; the second study recommends `chi_post` | Both find more than the present test, `chi_post` by .02 more than `max20`, which in turn always agrees with the plot |
-| Reference | datasets simulated from the model, without a second fit (see "Reference distribution") | It keeps the level and finds at least as much as the second fit. That one takes 25 to 407 seconds per dataset with 6 and 12 ordinal items (`dev/decisions.md`, "Open questions"), the shortcut takes a few |
+| Test | `chi_post`; `max20` on request | Both find more than the present test, `chi_post` by .02 more than `max20`, which in turn always agrees with the plot |
+| Reference | datasets simulated from the model, without a second fit (see "Reference distribution") | It keeps the level and finds at least as much as the second fit. That one takes 25 to 407 seconds per dataset with 6 and 12 ordinal items (`dev/decisions.md`, entry 105), the shortcut takes a few |
 | Size | `RMSD` from the posterior distribution, shown next to its value under the model | No common limit holds: the value of an item that fits depends on N and on the number of items. The simulated datasets give the comparison for free (inference) |
 | Plot | curve of the item with a simultaneous band from the same simulated datasets | It is the only form in which plot and test can agree |
 | Warning | a test of the skewness of the factor, from the same simulated cases | The largest threat to all candidates. The test finds a skewness of 1 in .78 to .99 of the datasets with N = 200 to 1,000 and rejects .05 of the normal factors |
@@ -108,7 +108,7 @@ more curves that bend in one direction (.47 against .39 for `quadratic`), `max20
 `chi_post` leads by .017, and the rules, fixed before the run, take `max20` if the difference is below .02. But the p-values of
 `max20` from normal draws fail after Holm's correction, the default of `item_fit()`, in scales of 12 items with two or three
 categories: at least one good item is flagged in up to .136 of the datasets (`chi_post`: at most .064). With p-values that hold
-there the lead of `chi_post` is .024. So the study recommends `chi_post`.
+there the lead of `chi_post` is .024. So `chi_post` is the default.
 
 **Why not the other families.** "Scales like ours" are those with at most 12 items per factor and N from 200 to 1,000.
 
@@ -494,8 +494,8 @@ This is what our simulations have to fill in. Which planned study answers what i
 [item-fit-plan.md](../simulations/item-fit-plan.md). **Answered by our second study**
 ([results](../simulations/item-fit-confirm/README.md#results)):
 
-- **`max20` or `chi_post`?** Both keep the level on new data and find more than the present test. They differ by .02, and the study
-  recommends `chi_post` (see "Shortlist").
+- **`max20` or `chi_post`?** Both keep the level on new data and find more than the present test. They differ by .02; `chi_post` is
+  the default (see "Shortlist").
 - **A faster reference:** the projection of Robins et al. (2000) replaces the second fit. The number of refitted datasets no longer
   matters then.
 - **Thresholds and loadings that differ between the items of a scale:** the level is kept.
