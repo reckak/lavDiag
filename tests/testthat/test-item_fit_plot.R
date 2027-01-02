@@ -1,17 +1,18 @@
-# item_fit_plot(): the mean residuals of the bins of item_fit() with a band from the simulated
-# datasets. The bins themselves are tested in test-item_fit.R.
+# item_fit_plot(): the mean residuals of the bins of item_fit() with a band. The bins themselves are tested in
+# test-item_fit.R and test-item_fit_q1.R. `cont` and `mg` are results with Q1 (q1_run() in helper-item_fit.R), `max` and
+# `sum` those of the tests without a second fit.
 
 .ifp_cache <- new.env()
 ifp_res <- function(nm) {
   if (is.null(.ifp_cache[[nm]])) {
-    run <- function(fit, ...) {
-      item_fit(fit, n_draws = 2, seed = 1, plan = "sequential", verbose = FALSE, ...)
-    }
+    run <- function(fit, ...) q1_run(fit, n_draws = 2, ...)
     .ifp_cache[[nm]] <- switch(
       nm,
       cont = run(.fit_hs_cont("visual =~ x1 + x2 + x3", meanstructure = TRUE), n_sim = 39),
       mg   = run(.fit_hs_cont("visual =~ x1 + x2 + x3", meanstructure = TRUE, group = "school"),
-                 n_sim = 19, p_adjust = "none")
+                 n_sim = 19, p_adjust = "none"),
+      max  = item_fit(.fit_hs_cont(meanstructure = TRUE), test = "max", seed = 1),
+      sum  = item_fit(.fit_hs_cont(meanstructure = TRUE, group = "school"), p_adjust = "none", seed = 1)
     )
   }
   .ifp_cache[[nm]]
@@ -24,6 +25,48 @@ expect_draws <- function(p) {
 }
 
 panels <- function(p) levels(p$data$panel)
+
+test_that("with \"max\", a point is outside the band if and only if the p-value is at most 1 - level", {
+  skip_on_cran()
+  res  <- ifp_res("max")
+  bins <- attr(res, "lavdiag_item_fit_bins")
+  for (level in c(0.95, 0.5)) {
+    p <- item_fit_plot(res, level = level)
+    outside <- tapply(p$data$outside, factor(p$data$item, res$item), any)
+    expect_identical(as.vector(outside), res$p_value <= 1 - level)
+    expect_setequal(outside, c(TRUE, FALSE))
+  }
+  expect_draws(p)
+  # Value number 100 of 1999 from the top: 1 + 99 larger values of 2000 are 0.05
+  d <- item_fit_plot(res, items = "x5")$data
+  b <- bins$observed[bins$observed$item == "x5", ]
+  expect_equal(d$resid, b$resid)
+  expect_equal(d$expected, b$expected)
+  expect_equal(d$upper, sort(bins$largest[, "1:x5"], decreasing = TRUE)[100] * b$se)
+  expect_equal(d$lower, -d$upper)
+  # The statistic is the largest standardized point
+  expect_equal(max(abs(b$resid / b$se)), res$statistic[res$item == "x5"])
+
+  d <- item_fit_plot(res, items = "x5", band = "pointwise", level = 0.9)$data
+  expect_equal(d$upper, stats::qnorm(0.95) * b$se)
+  expect_error(item_fit_plot(res, level = 0.9999), "too high.* 1999 simulated values; the highest is 0\\.9995")
+})
+
+test_that("panels and caption name the test that the p-value belongs to", {
+  skip_on_cran()
+  res <- ifp_res("max")
+  p   <- item_fit_plot(res, items = "x1")
+  expect_identical(panels(p), sprintf("x1\nmax: p = %.3f, corrected %.3f", res$p_value[1], res$p_adjusted[1]))
+  expect_match(p$labels$caption, "test \"max\", at most 0.05 if and only if a point is outside the band\ncorrected")
+  expect_match(item_fit_plot(res, band = "pointwise")$labels$caption, "belongs to the simultaneous band")
+
+  res <- ifp_res("sum")
+  p   <- item_fit_plot(res, items = c("x3", "x1"))
+  expect_draws(p)
+  expect_identical(panels(p), sprintf("%s, %s\nsum: p = %.3f", rep(c("x3", "x1"), each = 2),
+                                      c("Pasteur", "Grant-White"), res$p_value[c(3, 12, 1, 10)]))
+  expect_match(p$labels$caption, "test \"sum\", which can disagree with the band$")
+})
 
 test_that("points, band and filled points equal the values by hand", {
   res  <- ifp_res("cont")
@@ -156,7 +199,7 @@ test_that("bins without a band, a single bin and an undefined Q1", {
   bins$observed <- bins$observed[!(bins$observed$item == "x2" & bins$observed$bin == 1) &
                                    !(bins$observed$item == "x3" & bins$observed$bin != 2), ]
   x <- res
-  x[3, c("q1", "p_value", "p_adjusted")] <- NA
+  x[3, c("statistic", "p_value", "p_adjusted")] <- NA
   attr(x, "lavdiag_item_fit_bins") <- bins
   for (band in c("simultaneous", "pointwise")) {
     p <- item_fit_plot(x, band = band)
@@ -177,8 +220,8 @@ test_that("bins without a band, a single bin and an undefined Q1", {
   expect_identical(d$upper[-4], env$upper)
 
   # More bins than cases: some numbers of bins do not occur
-  few <- item_fit(.fit_hs_cont("visual =~ x1 + x2 + x3", meanstructure = TRUE), n_bins = 320,
-                  n_sim = 19, n_draws = 1, seed = 1, plan = "sequential", verbose = FALSE)
+  few <- q1_run(.fit_hs_cont("visual =~ x1 + x2 + x3", meanstructure = TRUE), n_bins = 320, n_sim = 19,
+                n_draws = 1)
   p <- item_fit_plot(few)
   expect_draws(p)
   expect_identical(nrow(p$data), 301L * 3L)

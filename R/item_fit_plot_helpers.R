@@ -1,6 +1,6 @@
 # Internal helpers of item_fit_plot(): checks, the numbers that are drawn, and the text of the
 # panels and of the caption. The mean residuals come from the attribute `lavdiag_item_fit_bins` of
-# the result of item_fit() (item_fit_helpers.R).
+# the result of item_fit(). What only a result with Q1 needs is in item_fit_q1.R.
 
 #' Rows of the result of item_fit() to plot, one per panel
 #'
@@ -21,7 +21,9 @@
   }
   if (!nrow(x)) rlang::abort("There is nothing to plot: `x` has no rows.")
   unit <- .item_fit_unit(x$.gid, x$item)
-  if (anyDuplicated(unit) || !all(unit %in% dimnames(bins$simulated)[[3L]])) {
+  # The units of a result with Q1, or of one with another test
+  known <- c(dimnames(bins$simulated)[[3L]], colnames(bins$largest))
+  if (anyDuplicated(unit) || !all(unit %in% known)) {
     rlang::abort("The rows of `x` must be different rows of one result of item_fit().")
   }
   if (is.null(items)) {
@@ -36,81 +38,52 @@
   x[order(match(x$item, items), x$.gid), ]
 }
 
-#' Stop if there are too few simulated datasets for the band
-#'
-#' Of the n_sim + 1 curves, the simultaneous band must be able to leave out one, as in
-#' `.envelope_n_out()`; the pointwise band needs one value beyond each of its two limits.
-#'
-#' @param n_sim Number of simulated datasets.
-#' @param band,level Arguments of item_fit_plot().
-#' @return Invisibly `NULL`; aborts if there are too few.
-#' @noRd
-#' @keywords internal
-.item_fit_plot_check_n_sim <- function(n_sim, band, level) {
-  alpha  <- 1 - level
-  needed <- if (band == "simultaneous") 1 else 2
-  # The constant absorbs the rounding error of alpha, as in `.envelope_n_out()`
-  if (alpha * (n_sim + 1) + 1e-8 >= needed) return(invisible(NULL))
-  rlang::abort(sprintf(
-    paste0("%d simulated datasets are too few for a %s band with `level = %s`. Run item_fit() ",
-           "with `n_sim` of at least %.0f or lower `level`."),
-    n_sim, band, format(level), ceiling(needed / alpha - 1e-8) - 1
-  ))
-}
-
 #' Points and band of one panel
 #'
-#' Bins without a mean residual in the observed or in some simulated dataset (possible with fewer
-#' cases than bins or with equal expected values) have no band; the band is that of the
-#' other bins.
+#' The band is 0 -/+ width times the standard error. The simultaneous band and the test "max" use the same reference:
+#' the p-value (1 + number of values >= T) / (R + 1) is at most 1 - level exactly if T, the largest
+#' standardized residual, is above the value number (1 - level) (R + 1) from the top.
 #'
 #' @param observed Rows of the attribute's `observed` for the item and group.
-#' @param simulated Matrix, simulated datasets in rows, bins in columns.
+#' @param largest Column of the attribute's `largest`: largest standardized residual in R simulated results.
 #' @param band,level Arguments of item_fit_plot().
-#' @return Tibble with one row per bin that has observed cases: `bin`, `expected`, `resid`, `lower`
-#'   and `upper` (`NA` without a band) and `outside`.
+#' @return Tibble with one row per bin: `bin`, `expected`, `resid`, `lower`, `upper` and `outside`.
 #' @noRd
 #' @keywords internal
-.item_fit_plot_panel <- function(observed, simulated, band, level) {
-  n_bins <- ncol(simulated)
-  resid  <- .item_fit_curve(observed, "resid", n_bins)
-  lower  <- upper <- rep(NA_real_, n_bins)
-  used   <- which(is.finite(resid) & colSums(!is.finite(simulated)) == 0)
-  if (length(used)) {
-    sim <- simulated[, used, drop = FALSE]
-    if (band == "simultaneous") {
-      env <- .global_envelope(resid[used], sim, level, "two.sided")
-      lower[used] <- env$lower
-      upper[used] <- env$upper
-    } else {
-      # Type 6: the quantile p is the value number p (n + 1) of n ordered values
-      limits <- apply(sim, 2L, stats::quantile, probs = (1 + c(-1, 1) * level) / 2, type = 6,
-                      names = FALSE)
-      lower[used] <- limits[1L, ]
-      upper[used] <- limits[2L, ]
+.item_fit_plot_panel <- function(observed, largest, band, level) {
+  if (band == "simultaneous") {
+    # The constant absorbs the rounding error of 1 - level
+    k <- floor((1 - level) * (length(largest) + 1) + 1e-8)
+    if (k < 1) {
+      rlang::abort(sprintf("`level = %s` is too high for a simultaneous band from %d simulated values; the highest is %s.",
+                           format(level, digits = 10), length(largest), format(1 - 1 / (length(largest) + 1), digits = 10)))
     }
+    width <- sort(largest, decreasing = TRUE)[k]
+  } else {
+    width <- stats::qnorm((1 + level) / 2)
   }
+  limit <- width * observed$se
   tibble::tibble(
-    bin      = seq_len(n_bins),
-    expected = .item_fit_curve(observed, "expected", n_bins),
-    resid    = resid,
-    lower    = lower,
-    upper    = upper,
-    # The limits of the envelope are values of the curves themselves, the observed one included,
-    # so this comparison is exact: a point on the limit is not outside
-    outside  = !is.na(lower) & (resid < lower | resid > upper)
-  )[!is.na(resid), ]
+    bin      = observed$bin,
+    expected = observed$expected,
+    resid    = observed$resid,
+    lower    = -limit,
+    upper    = limit,
+    outside  = abs(observed$resid) > limit
+  )
 }
 
-#' Text above a panel: item, group and p-values
+#' Text above a panel: item, group, test and p-values
 #' @param x Rows of the result of item_fit().
 #' @param p_adjust Method of the correction, see item_fit().
+#' @param test Name of the test, see item_fit().
 #' @return Character vector with one string of two lines per row.
 #' @noRd
 #' @keywords internal
-.item_fit_plot_strip <- function(x, p_adjust) {
-  p <- paste0("p ", .fnum(x$p_value, pvalue = TRUE))
+.item_fit_plot_strip <- function(x, p_adjust, test) {
+  p <- paste0(if (test != "q1") paste0(test, ": "), "p ", .fnum(x$p_value, pvalue = TRUE))
   if (p_adjust != "none") p <- paste0(p, ", corrected ", .tooltip_p(x$p_adjusted))
+  # Only an item with Q1 is shown without a p-value
   paste0(x$item, ifelse(is.na(x$.group), "", paste0(", ", x$.group)), "\n",
          ifelse(is.na(x$p_value), "Q1 not defined, no p-value", p))
 }
@@ -139,17 +112,25 @@
 
 #' Caption of item_fit_plot()
 #' @param band,level Arguments of item_fit_plot().
-#' @param n_sim Number of simulated datasets.
-#' @param p_adjust Method of the correction, see item_fit().
+#' @param meta Attribute `lavdiag_item_fit_meta` of the result of item_fit().
 #' @return Single string.
 #' @noRd
 #' @keywords internal
-.item_fit_plot_caption <- function(band, level, n_sim, p_adjust) {
+.item_fit_plot_caption <- function(band, level, meta) {
+  about_p <- if (meta$test == "q1") {
+    "the test with Q1, which can disagree with the band"
+  } else if (meta$test == "sum") {
+    "the test \"sum\", which can disagree with the band"
+  } else if (band == "simultaneous") {
+    paste0("the test \"max\", at most ", format(1 - level), " if and only if a point is outside the band")
+  } else {
+    "the test \"max\", which belongs to the simultaneous band"
+  }
   paste0(
-    "Shaded: ", band, " ", format(100 * level), "% band of each panel, from ", n_sim,
-    " simulated datasets\n",
+    "Shaded: ", band, " ", format(100 * level), "% band of each panel",
+    if (meta$test == "q1") paste0(", from ", meta$n_sim, " simulated datasets"), "\n",
     "Filled points: outside the band\n",
-    "p = p-value of the test with Q1, which can disagree with the band",
-    if (p_adjust != "none") paste0("\ncorrected = after the ", .p_adjust_name(p_adjust), " correction")
+    "p = p-value of ", about_p,
+    if (meta$p_adjust != "none") paste0("\ncorrected = after the ", .p_adjust_name(meta$p_adjust), " correction")
   )
 }

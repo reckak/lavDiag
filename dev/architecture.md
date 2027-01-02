@@ -60,24 +60,34 @@ fitted lavaan model (fit)
 |     |                                          by Rubin's rules (.item_data_pool())
 |     +-- item_plot(x, latent) ................ ggplot of model vs empirical curves
 |
-+-- item_fit(fit) .............................. Q1 (test) and RMSD per item and group; one row each
-|     |                                          (item_fit_helpers.R; see "Fit of single items")
++-- item_fit(fit) .............................. test and RMSD per item and group; one row each
+|     |                                          (see "Fit of single items")
 |     +-- .item_fit_check_model()  .pv_check_model(), post.check; no weights, cluster, sam(), blavaan
-|     +-- .item_fit_params()       .pv_group_params() of every group
-|     +-- .item_fit_refit_spec()   parameter table and options for lavaan::lavaan()
-|     +-- .item_fit_check_refit()  the observed data fitted again must give the same model
-|     +-- .item_fit_statistics()   .pv_group_draws(), .item_fit_moments() (.ordinal_predict()),
-|     |                            .item_fit_bins(), .item_fit_summary(), pooled over the draws;
-|     |                            observed data
-|     +-- .item_fit_replicate()    per simulated dataset (furrr): .item_fit_simulate(),
-|     |                            .item_fit_try() (.item_fit_refit()), .item_fit_statistics(),
-|     |                            .item_fit_curve()
-|     +-- .item_fit_p_values(), .p_adjust_by_group()
-|     +-- .item_fit_bin_data()     attribute lavdiag_item_fit_bins
+|     +-- .item_fit_data(), .item_fit_params()   data and .pv_group_params() of every group
+|     +-- .item_fit_q1_reasons()   why a model cannot get the tests "sum" and "max"; if empty:
+|     +-- .item_fit_projection()   tests "sum" and "max" (item_fit_projection.R)
+|     |     +-- .item_fit_group()          per group: .item_fit_simulate(), then per latent variable
+|     |     |     +-- .item_fit_one_factor()     one-factor model at the nodes (.ordinal_predict())
+|     |     |     +-- .item_fit_factor_tests()   .item_fit_posterior(), .item_fit_contributions()
+|     |     |                                    (.item_fit_scores()), .item_fit_inverse(),
+|     |     |                                    .item_fit_reference_sum() or _max(), .item_fit_result()
+|     |     +-- .item_fit_table()          .p_adjust_by_group()
+|     |     +-- .item_fit_warn_no_test(), .item_fit_warn_skewed()
+|     +-- .item_fit_q1()           otherwise: Q1, temporary (item_fit_q1.R)
+|     |     +-- .item_fit_refit_spec()     parameter table and options for lavaan::lavaan()
+|     |     +-- .item_fit_check_refit()    the observed data fitted again must give the same model
+|     |     +-- .item_fit_statistics()     .pv_group_draws(), .item_fit_moments() (.ordinal_predict()),
+|     |     |                              .item_fit_bins(), .item_fit_summary(), pooled over the draws;
+|     |     |                              observed data
+|     |     +-- .item_fit_replicate()      per simulated dataset (furrr): .item_fit_simulate(),
+|     |     |                              .item_fit_try() (.item_fit_refit()), .item_fit_statistics(),
+|     |     |                              .item_fit_curve()
+|     |     +-- .item_fit_p_values(), .item_fit_table(), .item_fit_bin_data()
 |     +-- item_fit_plot(x) ..................... mean residuals per bin with a band; reads the
 |           |                                    attributes only (item_fit_plot_helpers.R)
 |           +-- .item_fit_plot_rows()     checks; rows of x in the order of the panels
-|           +-- .item_fit_plot_panel()    points, .global_envelope() or quantiles of one panel
+|           +-- .item_fit_plot_panel()    points and band of one panel; for Q1 .item_fit_plot_panel_q1()
+|           |                               (.global_envelope() or quantiles)
 |           +-- .item_fit_plot_strip(), .item_fit_plot_band(), .item_fit_plot_caption()
 |
 +-- person_fit(fit) ............................ distance and p-value per person; one row each
@@ -213,10 +223,10 @@ Two patterns recur everywhere:
 | `prepare()` | `prepare.R` | `.prepare_continuous()`, `.prepare_ordinal()`, `prepare_helpers.R`, `ordinal_helpers.R`, `.set_future_plan()` | tibble | `test-prepare.R`, `test-ordinal.R`, `test-ordinal_codes.R` |
 | `item_data()` | `item_data.R` | `item_data_fit.R`, `item_data_helpers.R`, `.set_future_plan()` | list of class `lavdiag_item_data`: `original_data`, `metrics`, `new_data`; attribute `lavdiag_item_meta` | `test-item_data.R`, `test-ordinal_codes.R` |
 | `item_plot()` | `item_plot.R` | | ggplot | `test-item_plot.R` |
-| `item_fit()` | `item_fit.R` | `item_fit_helpers.R`, `plausible_values_helpers.R`, `.ordinal_predict()`, `.set_future_plan()`, `.p_adjust_by_group()` | tibble; attributes `lavdiag_item_fit_meta`, `lavdiag_item_fit_bins` | `test-item_fit.R` |
+| `item_fit()` | `item_fit.R` | `item_fit_projection.R` (tests `"sum"` and `"max"`), `item_fit_q1.R` (Q1), `item_fit_helpers.R`, `plausible_values_helpers.R`, `.ordinal_predict()`, `.p_adjust_by_group()`; for Q1 `.set_future_plan()` | tibble; attributes `lavdiag_item_fit_meta`, `lavdiag_item_fit_bins`, `lavdiag_item_fit_skewness` | `test-item_fit.R`, `test-item_fit_q1.R` |
 | `person_fit()` | `person_fit.R` | `person_fit_distance.R`, `person_fit_extreme.R`, `person_fit_helpers.R`, `item_fit_helpers.R` (checks, data, parameters, simulation, refit), `.set_future_plan()`, `.p_adjust_by_group()` | tibble; attributes `lavdiag_person_fit_meta`, `lavdiag_person_fit_model` | `test-person_fit.R` |
 | `person_fit_plot()` | `person_fit_plot.R` | `person_fit_plot_helpers.R`, `person_fit_plot_scatter.R`, `person_fit_expected.R`, `person_fit_distance.R` (model, nodes, mode), `plot_interactive.R`, `plot_caption.R`, `.fnum()`, `.p_adjust_name()`, `.mi_check_share()`, `.check_flag()` | ggplot, or `girafe` widget with `interactive = TRUE` | `test-person_fit_plot.R`, `test-person_fit_plot_scatter.R` |
-| `item_fit_plot()` | `item_fit_plot.R` | `item_fit_plot_helpers.R`, `.item_fit_curve()`, `.item_fit_unit()`, `.global_envelope()`, `plot_caption.R`, `.fnum()`, `.tooltip_p()`, `.p_adjust_name()`, `.mi_check_share()` | ggplot | `test-item_fit_plot.R` |
+| `item_fit_plot()` | `item_fit_plot.R` | `item_fit_plot_helpers.R`, `.item_fit_unit()`; for Q1 `item_fit_q1.R` (`.item_fit_plot_panel_q1()`) and `.global_envelope()`; `plot_caption.R`, `.fnum()`, `.tooltip_p()`, `.p_adjust_name()`, `.mi_check_share()` | ggplot | `test-item_fit_plot.R` |
 | `resid_cor()` | `resid_cor.R` | `.resid_type()`, `.resid_cor_table()`, `.resid_cor_p_values()` | tibble | `test-resid_cor.R` |
 | `modification_indices()` | `modification_indices.R` | `.mi_epc_se()`, `.mi_power()`, `.mi_decision()`, `.score_not_chisq()`, `.warn_score_not_chisq()`, `.p_adjust_by_group()`, `.mi_check_*()` | tibble | `test-modification_indices.R` |
 | `constraint_tests()` | `constraint_tests.R` | `constraint_tests_helpers.R`, `.mi_check_op()`, `.score_not_chisq()`, `.warn_score_not_chisq()`; with `refit = TRUE` `.cf_try()`, `.cf_lrt()`, `.cf_test_name()` | tibble | `test-constraint_tests.R` |
@@ -247,6 +257,8 @@ Shared internal helpers:
 - `.pv_check_model()`, `.pv_group_params()` and `.pv_group_draws()`
   (`plausible_values_helpers.R`): checks, parameters and sampler of `plausible_values()`, also
   used by `item_fit()`; `person_fit()` uses the first two.
+- `.item_fit_table()`, `.item_fit_unit()`, `.item_fit_group_label()` and `.item_fit_name_in_group()` (`item_fit_helpers.R`): table and
+  names that the tests of `item_fit()` share.
 - `.item_fit_check_model()`, `.item_fit_data()`, `.item_fit_params()`, `.item_fit_simulate()`,
   `.item_fit_refit_spec()`, `.item_fit_check_refit()` and `.item_fit_try()` (`item_fit_helpers.R`) serve
   `item_fit()` and `person_fit()`. The argument `fun` names the function in the messages.
@@ -352,7 +364,7 @@ CIs, ...) or `"by_item"` (each item's block together).
 
 The columns of `resid_cor()`, `resid_reference()`, `modification_indices()` and `constraint_tests()`
 are in snake_case without dots. `item_fit()` has the anchor columns `.gid` and `.group`, then `item`, `n`, `n_bins`,
-`rmsd`, `q1`, `p_value` and `p_adjusted`. `person_fit()` has `.rid`, `.gid` and `.group`, then `n_items`, `d2`, `df`,
+`rmsd`, `test`, `statistic`, `p_value` and `p_adjusted`. `person_fit()` has `.rid`, `.gid` and `.group`, then `n_items`, `d2`, `df`,
 `p_value`, `p_adjusted` and, with `refit = TRUE`, `removed`. `parameter_estimates()` keeps names in the style of lavaan (`ci.lower`, `ci.upper`,
 `pvalue`).
 
@@ -421,14 +433,20 @@ are in snake_case without dots. `item_fit()` has the anchor columns `.gid` and `
   cases in the table, so that a filtered table is described correctly, and
   takes the sampler settings from the attribute.
 
-- `item_fit()` returns a plain tibble with the attribute `lavdiag_item_fit_meta`: `n_sim`,
-  `n_draws`, `n_bins`, `p_adjust`, `seed`, `redrawn` (named counts of the simulated datasets that
-  were drawn again, names in `.item_fit_reasons`) and `n_nonfinite` (values of Q1 of the replicates
-  that are not finite). The attribute `lavdiag_item_fit_bins` is a list with `observed` (tibble: `.gid`,
-  `item`, `.draw`, `bin`, `n`, `expected`, `resid`, `se`; one row per bin with cases, sorted by unit, draw
-  and bin) and `simulated` (array `n_sim` x `n_bins` x units; `NA` for empty bins). The units are the rows of
-  the table, named by `.item_fit_unit()`, e.g. `"1:x4"`. Selecting rows with `[` or `dplyr::filter()` keeps
-  both attributes unchanged, so readers must match by `.gid` and `item`, never by position.
+- `item_fit()` returns a plain tibble with two or three attributes. Selecting rows with `[` or `dplyr::filter()` keeps
+  them unchanged, so readers must match by `.gid` and `item`, never by position. A unit is a row of the full table, named
+  by `.item_fit_unit()`, e.g. `"1:x4"`.
+  - `lavdiag_item_fit_meta`: a list with `test` (`"sum"`, `"max"` or `"q1"`), `p_adjust`, `seed`, `n_cases` (simulated cases per
+    group) and `n_ref` (values of the reference).
+  - `lavdiag_item_fit_bins`: a list with `observed` (tibble: `.gid`, `item`, `bin`, `n`, `expected`, `resid`, `se`; one row
+    per unit and bin that is used, none for a unit without a test) and `largest` (matrix values x units: largest standardized residual under the
+    model; `NA` for a unit without a test).
+  - `lavdiag_item_fit_skewness`: tibble `.gid`, `.group`, `lv`, `skewness`, `chisq`, `p_value`, `p_adjusted`, one row per group and latent
+    variable with items.
+  - With Q1 there is no `lavdiag_item_fit_skewness`. `lavdiag_item_fit_meta` has `test`, `n_sim`, `n_draws`, `n_bins`, `p_adjust`, `seed`,
+    `redrawn` (named counts of the simulated datasets that were drawn again, names in `.item_fit_reasons`) and `n_nonfinite` (values of Q1
+    of the replicates that are not finite). In `lavdiag_item_fit_bins`, `observed` has the additional column `.draw` and one row per bin with
+    cases, sorted by unit, draw and bin, and `simulated` (array `n_sim` x `n_bins` x units; `NA` for empty bins) replaces `largest`.
 
 - `person_fit()` returns a plain tibble in the order of the rows of the data (`.rid`), also with several
   groups, unlike `factor_scores()`, which has one group after another. The attribute
@@ -806,9 +824,50 @@ separate check).
 
 ## Fit of single items (`item_fit()`)
 
-The method and its evidence: `dev/simulations/item-fit-reference/README.md`; decisions:
-`dev/decisions.md`, entries 44 to 46. The functions are in `item_fit_helpers.R`; for the plot see entry
-64, `dev/simulations/item-fit-plot-band/README.md` and `item_fit_plot_helpers.R`.
+The method and its evidence: `dev/simulations/item-fit-confirm/README.md`; decision: `dev/decisions.md`, entry 105. For the plot see
+also entry 64.
+
+| File | Content |
+|---|---|
+| `item_fit.R` | arguments, choice of the test |
+| `item_fit_projection.R` | the tests `"sum"` and `"max"`; its header has the notation |
+| `item_fit_q1.R` | everything that only Q1 needs, also in `item_fit_plot()`; temporary |
+| `item_fit_helpers.R` | checks, data, parameters, simulation, refit (shared with `person_fit()`), and the table |
+
+`.item_fit_q1_reasons()` decides from the parameters alone which test a model gets. When the tests can handle more models, its list gets
+shorter; when it is empty, `item_fit_q1.R` and the branches that call it can go.
+
+### Tests `"sum"` and `"max"`
+
+- **One latent variable at a time**, standardized, with its own items and the parameters of the full model. The marginal model of these items is a
+  one-factor model as long as they have no other loadings and no residual covariances among themselves. Covariances with items of other
+  latent variables do not matter, nor do regressions among the latent variables or second-order factors, which only enter
+  through `mean.lv` and `cov.lv`.
+- **Nodes.** From -6 to 6 with a step of 0.1, or of a lower bound of the posterior SD if that is smaller. Below an SD of
+  `.item_fit_min_sd` (0.02) there is no test, and the RMSD is computed with this step.
+- **Projection** on the scores of all parameters of the items, as if they were free in this group. Equality constraints and fixed parameters are ignored
+  on purpose: the error of the estimates then does not matter however they were estimated, and a violated constraint is not seen as
+  a misfit (that is what `constraint_tests()` is for).
+- **Scale of ordinal items.** The simulated and observed data are lavaan's codes 1..K; `.item_fit_values()` replaces them by the category values
+  for the residuals. The residual variance of an ordinal item is no parameter, because its derivative is a combination of those of the
+  thresholds and the loading.
+- **References.** `"sum"`: normal draws, 9999. `"max"`: sums of cases drawn from the simulated ones, 1999, because normal draws
+  do not hold after Holm's correction. Both are raised to 40 per item of a group.
+- **Random numbers.** Group by group: first the simulated cases of all items, then the reference of one latent variable after the other.
+- **Missing data.** The simulated cases are whole copies of the group with its missing cells (`.item_fit_simulate()`). A missing answer contributes 0 to
+  the residuals and scores of its item, and nothing to the posterior weights.
+- **Plot.** The band is `se` times a factor: an order statistic of `largest`, chosen so that a point is outside exactly if the p-value of `"max"` is at
+  most 1 - `level`, or a normal quantile (pointwise).
+- **Check against the study.** With the same simulated cases, the statistics and the test of the skewness equal those of `quick.R` with a relative
+  difference below 1e-10 (2027-01-02; 4 to 12 items, continuous and ordinal, with and without missing values).
+
+Time of one call (2027-01-02, median of 5, one process, Windows desktop computer with other programs running): 9 items of three factors, N = 301,
+about 1.0 to 1.5 seconds (`"sum"`) and 1.8 to 2.1 (`"max"`); 12 items with five categories, N = 1000, 1.6 to 2.1 and 5.3 to 5.8. Most of it is the posterior of the 20,000 simulated cases.
+
+### Q1
+
+The method and its evidence: `dev/simulations/item-fit-reference/README.md`; decisions: `dev/decisions.md`, entries 44 to 46, and for the band
+of the plot `dev/simulations/item-fit-plot-band/README.md`.
 
 - **Data.** `lavInspect(fit, "data")`, one matrix per group, ordinal items as codes 1..K. Everything
   between simulation and refit stays on these codes; `.item_fit_statistics()` replaces them by the
@@ -827,13 +886,13 @@ The method and its evidence: `dev/simulations/item-fit-reference/README.md`; dec
 - **Statistics.** The parameters come from `.pv_group_params()` and the plausible values from
   `.pv_group_draws()` with the default `burnin` and `thin` of `plausible_values()`, without its table
   and without `augment()`, which merges mixed models by `.rid` and therefore takes one draw at a
-  time. The values equal those of `plausible_values()` and `augment()` (`test-item_fit.R`).
+  time. The values equal those of `plausible_values()` and `augment()` (`test-item_fit_q1.R`).
 - **Bins.** `.item_fit_bins()` is the only place where cases are binned, for observed and simulated data.
   `.item_fit_summary()` computes the number of bins, the squared RMSD and Q1 of a draw from its result. The
   observed bins are kept for every draw, because Q1 is a mean over the draws and does not follow from averaged
   residuals. A replicate returns only the mean residuals averaged over the draws (`.item_fit_curve()`),
   which keeps the object small: 24 Kb for 3 items and 60 replicates.
-- **Plot.** `item_fit_plot()` averages the observed bins with the same `.item_fit_curve()` and compares them
+- **Plot.** `.item_fit_plot_panel_q1()` averages the observed bins with the same `.item_fit_curve()` and compares them
   with the simulated curves of the same unit. One envelope per panel, not joint. A bin that is missing in the
   observed or in any simulated curve is left out of the envelope and has no band. The number of simulated
   datasets is checked before (`.item_fit_plot_check_n_sim()`), because the error of `.global_envelope()`
@@ -850,7 +909,7 @@ The method and its evidence: `dev/simulations/item-fit-reference/README.md`; dec
 Time with one process and the default settings (2026-12-29, lavaan 0.7-4, Windows desktop computer, two
 measurements): 37 and 45 seconds for one factor with 6 ordinal items (three categories, N = 300, 120
 replicates), 152 for 12 such items (240 replicates, one measurement), and 13 and 17 for three factors with
-9 continuous items (N = 301, 180 replicates). They were measured with one replicate fewer, the default
+9 continuous items (N = 301, 180 replicates; this model no longer gets Q1). They were measured with one replicate fewer, the default
 before it was changed on the same day. With ordinal items about 60% of the time goes into the Gibbs
 sampler and 30% into the refits.
 
@@ -2038,7 +2097,7 @@ columns in snake_case without dots (`dev/decisions.md`, entry 62).
 | `factor_scores()` | lavaan's own loop over the distinct response patterns (`lavaan::lavPredict(parallel = , ncpus = , cl = )`); only for models with ordinal items | no `future` plan: `.fs_parallel()` |
 | `.prepare_ordinal()` | `future.apply::future_lapply()` over (group x latent) tasks | `.set_future_plan(plan, workers, cluster)` in `prepare()` |
 | `item_data()` | `furrr::future_map()` over (draw x group x item) GAM fits | `.set_future_plan(plan, workers, cluster)` |
-| `item_fit()` | `furrr::future_map()` over the simulated datasets | `.set_future_plan(plan, workers, cluster)` |
+| `item_fit()`, only for models with Q1 | `furrr::future_map()` over the simulated datasets | `.set_future_plan(plan, workers, cluster)` |
 | `person_fit()` | `furrr::future_map()` over chunks of answer patterns, and over the groups for the mgcv models; not for models with continuous indicators only | `.set_future_plan(plan, workers, cluster)`, with `plan = "auto"` only as many workers as `.person_fit_workers()` says |
 
 `factor_scores()` does not use `future`. `.fs_parallel(workers, has_ord,
