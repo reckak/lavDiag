@@ -70,9 +70,10 @@ fitted lavaan model (fit)
 |     |     |     +-- .item_fit_one_factor()     one-factor model at the nodes (.ordinal_predict())
 |     |     |     +-- .item_fit_factor_tests()   .item_fit_posterior(), .item_fit_contributions()
 |     |     |                                    (.item_fit_scores()), .item_fit_inverse(),
+|     |     |                                    .item_fit_residuals() (.item_fit_join()),
 |     |     |                                    .item_fit_reference_sum() or _max(), .item_fit_result()
 |     |     +-- .item_fit_table()          .p_adjust_by_group()
-|     |     +-- .item_fit_warn_no_test(), .item_fit_warn_skewed()
+|     |     +-- .item_fit_warn_no_variance(), .item_fit_warn_few_bins(), .item_fit_warn_skewed()
 |     +-- .item_fit_q1()           otherwise: Q1, temporary (item_fit_q1.R)
 |     |     +-- .item_fit_refit_spec()     parameter table and options for lavaan::lavaan()
 |     |     +-- .item_fit_check_refit()    the observed data fitted again must give the same model
@@ -452,8 +453,8 @@ are in snake_case without dots. `item_fit()` has the anchor columns `.gid` and `
   by `.item_fit_unit()`, e.g. `"1:x4"`.
   - `lavdiag_item_fit_meta`: a list with `test` (`"sum"`, `"max"` or `"q1"`), `p_adjust`, `seed`, `n_cases` (simulated cases per
     group) and `n_ref` (values of the reference).
-  - `lavdiag_item_fit_bins`: a list with `observed` (tibble: `.gid`, `item`, `bin`, `n`, `expected`, `resid`, `se`; one row
-    per unit and bin that is used, none for a unit without a test) and `largest` (matrix values x units: largest standardized residual under the
+  - `lavdiag_item_fit_bins`: a list with `observed` (tibble: `.gid`, `item`, `bin`, `from`, `to`, `n`, `expected`, `resid`, `se`; one
+    row per unit and bin of `"max"` after joining, none for a unit without a test) and `largest` (matrix values x units: largest standardized residual under the
     model; `NA` for a unit without a test).
   - `lavdiag_item_fit_skewness`: tibble `.gid`, `.group`, `lv`, `skewness`, `chisq`, `p_value`, `p_adjusted`, one row per group and latent
     variable with items.
@@ -872,6 +873,13 @@ shorter; when it is empty, `item_fit_q1.R` and the branches that call it can go.
 - **Scale of ordinal items.** The simulated and observed data are lavaan's codes 1..K; `.item_fit_values()` replaces them by the category values
   for the residuals. The residual variance of an ordinal item is no parameter, because its derivative is a combination of those of the
   thresholds and the loading.
+- **Joined bins.** `.item_fit_join()` joins bins of an ordinal item until the model expects in each at least one other answer than the most probable
+  one among the observed cases and 20 among the simulated ones (`.item_fit_min_observed`, `.item_fit_min_simulated`; the second limit counts for N > 1000
+  only). Otherwise the simulated SD of a bin is far too small whenever such an answer did not occur, and `"max"` flags items that follow the
+  model. `"sum"` starts from its 10 bins, `"max"` and the plot from 20. An item with fewer than `.item_fit_min_bins` (3) bins has no test. Evidence:
+  `dev/simulations/item-fit-function/`.
+- **Means of the bins.** `resid` and `se` are sums divided by the number of cases, but by at least half of the number that the model expects, because a skewed
+  latent variable can leave a bin almost empty. `resid / se` does not depend on it. `expected` comes from the model alone.
 - **References.** `"sum"`: normal draws, 9999. `"max"`: sums of cases drawn from the simulated ones, 1999, because normal draws
   do not hold after Holm's correction. Both are raised to 40 per item of a group.
 - **Random numbers.** Group by group: first the simulated cases of all items, then the reference of one latent variable after the other.
@@ -879,7 +887,7 @@ shorter; when it is empty, `item_fit_q1.R` and the branches that call it can go.
   the residuals and scores of its item, and nothing to the posterior weights.
 - **Plot.** The band is `se` times a factor: an order statistic of `largest`, chosen so that a point is outside exactly if the p-value of `"max"` is at
   most 1 - `level`, or a normal quantile (pointwise).
-- **Check against the study.** With the same simulated cases, the statistics and the test of the skewness equal those of `quick.R` with a relative
+- **Check against the study.** With the same simulated cases and where no bins are joined, the statistics and the test of the skewness equal those of `quick.R` with a relative
   difference below 1e-10 (2027-01-02; 4 to 12 items, continuous and ordinal, with and without missing values).
 
 Time of one call (2027-01-02, median of 5, one process, Windows desktop computer with other programs running): 9 items of three factors, N = 301,

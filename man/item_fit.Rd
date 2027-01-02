@@ -66,8 +66,8 @@ A tibble with one row per group and item, in the order of the model:
 single-group models;
 \item \code{item}: name of the item;
 \item \code{n}: number of cases in which the item is observed;
-\item \code{n_bins}: number of bins used, normally 10 for \code{"sum"} and 20 for \code{"max"}. Bins in which the model leaves no doubt about the
-answer are left out. For Q1 it is the smallest number over the draws, without empty bins;
+\item \code{n_bins}: number of bins of the test, 10 for \code{"sum"} and 20 for \code{"max"}, or fewer for ordinal items if bins are joined (see \emph{How the
+test works}). For Q1 it is the smallest number over the draws, without empty bins;
 \item \code{rmsd}: root mean squared distance of the two curves, in the units of the item; see \emph{RMSD} before you
 interpret it;
 \item \code{test}: the test, \code{"sum"}, \code{"max"} or \code{"q1"};
@@ -76,7 +76,8 @@ interpret it;
 \item \code{p_adjusted}: the p-value corrected within the group by the method \code{p_adjust}.
 }
 
-The statistic and the p-values are \code{NA}, with a warning, if the test cannot be computed for an item; the correction then covers the
+The statistic and the p-values are \code{NA}, with a warning, for items that cannot be tested: if fewer than three bins are left, or if an
+item of the same latent variable has almost no residual variance (\code{n_bins} is then \code{NA}, too). The correction then covers the
 other items.
 
 The attributes of the table are read with \code{attr(x, "<name>")}. They stay when rows are selected with \code{[} or
@@ -87,12 +88,14 @@ its test \code{chisq} with 1 degree of freedom, \code{p_value} and \code{p_adjus
 latent variables}.
 \item \code{lavdiag_item_fit_bins}: the residuals that \code{\link[=item_fit_plot]{item_fit_plot()}} shows, a list with
 \itemize{
-\item \code{observed}: a tibble with one row per group (\code{.gid}), \code{item} and \code{bin} (1 to 20, from the lowest to the highest values of the
-latent variable), and the columns \code{n} (expected number of cases in the bin, given their answers), \code{expected} (mean expected value of the
-item), \code{resid} (mean residual after the correction for the estimated parameters) and \code{se} (its standard deviation under the
-model). \code{"max"} is the largest \code{abs(resid / se)} of an item;
+\item \code{observed}: a tibble with one row per group (\code{.gid}), \code{item} and bin of \code{"max"}. \code{bin} numbers the bins of an item from the lowest to
+the highest values of the latent variable, and \code{from} and \code{to} are their limits on the latent variable with mean 0 and variance 1. \code{n} is
+the expected number of cases in the bin, given their answers, \code{expected} the mean expected value of the item under the model, \code{resid}
+the mean residual after the correction for the estimated parameters, and \code{se} its standard deviation under the
+model. If \code{n} is less than half of the number that the model expects, the last two are divided by this half instead
+of \code{n}. The statistic \code{"max"} is the largest \code{abs(resid / se)} of an item. Items without a test have no rows;
 \item \code{largest}: a matrix with one column per row of the table, named \code{"<.gid>:<item>"}, for example \code{"1:x4"}: simulated values of the largest
-\code{abs(resid / se)}, from which the band comes.
+\code{abs(resid / se)}, from which the band comes; \code{NA} for items without a test.
 }
 \item \code{lavdiag_item_fit_meta}: a list with the settings \code{test}, \code{p_adjust} and \code{seed}, and the numbers of simulated cases per group
 (\code{n_cases}) and of simulated values of the statistic (\code{n_ref}).
@@ -126,6 +129,10 @@ So the sum is an expectation, given the answers \eqn{y_i} of every case:
      D_b = sum_i E[(y_ij - E(y_j | x_i)) 1(x_i in b) | y_i].}
 Here \eqn{y_{ij}}{y_ij} is the answer of case \eqn{i} to the item \eqn{j}, and \eqn{1(x_i \in b)}{1(x_i in b)} is 1 if the
 case is in the bin and 0 otherwise. Ordinal items are on the numeric codes of the data.
+
+For some values of the latent variable, the model can be almost certain of the answer to an ordinal item. Bins in which it expects
+hardly any other answer than the most probable one (fewer than one among the observed cases) are joined with the bins next to them,
+like cells with small expected counts in a chi-square test.
 \item \strong{Correction for the estimated parameters.} The parameters come from the same data, so the
 curve of the model lies closer to the responses than the true curve would. The part of the residuals that
 depends on the parameters is removed: the residuals are replaced by what is left after their
@@ -141,9 +148,9 @@ is (1 + number of simulated values of the statistic that are at least as large a
 \section{The two tests}{
 
 \itemize{
-\item \code{test = "sum"} (default) adds up the squared residuals of 10 bins (always two adjacent ones of the 20 together),
-each divided by its variance given the latent variable:
-\deqn{T = \sum_{c = 1}^{10} D_c^2 / V_c.}{T = sum_c D_c^2 / V_c.}
+\item \code{test = "sum"} (default) adds up the squared residuals of 10 bins (always two adjacent ones of the 20 together; fewer, if
+bins are joined), each divided by its variance given the latent variable:
+\deqn{T = \sum_c D_c^2 / V_c.}{T = sum_c D_c^2 / V_c.}
 It is a statistic of the type of Stone (2000). The simulated values are normal draws with the covariance
 matrix of the residuals, 9999 or, for more than 249 items, 40 per item.
 \item \code{test = "max"} is the largest of the 20 residuals, each divided by its standard deviation,
@@ -186,6 +193,10 @@ With the size 0.10, \code{"max"} flagged .18 / .35 / .58, .10 / .21 / .37, .11 /
 missed more often than found, and waves were hardly ever found.
 \item \strong{More items and more categories help.} With the size 0.15 and 500 cases, \code{"sum"} flagged .30 / .37 / .54 of the
 misfitting items with 4 / 6 / 12 items, and .19 / .33 / .47 / .51 with two / three / five categories / continuous items.
+\item \strong{Items that nearly all cases answer alike are not tested.} If fewer than three bins are left after joining, nothing can be said about the
+shape of the curve. The statistic and the p-values are then \code{NA}, and a warning names the items.
+\item \strong{Three items with two categories each:} the test can show that something is wrong, but not which item. Only one
+thing is left to test there, the joint pattern of the three items, so their p-values are practically the same.
 \item \strong{The test looks at one item at a time.} It is not made for omitted cross-loadings and correlated residuals. Use
 \code{\link[=modification_indices]{modification_indices()}} or \code{\link[=resid_cor]{resid_cor()}} for them.
 \item \strong{Not studied yet:} several groups, missing values, continuous and ordinal items of the same latent variable, and

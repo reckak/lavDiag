@@ -20,6 +20,10 @@
 #'      D_b = sum_i E[(y_ij - E(y_j | x_i)) 1(x_i in b) | y_i].}
 #'    Here \eqn{y_{ij}}{y_ij} is the answer of case \eqn{i} to the item \eqn{j}, and \eqn{1(x_i \in b)}{1(x_i in b)} is 1 if the
 #'    case is in the bin and 0 otherwise. Ordinal items are on the numeric codes of the data.
+#'
+#'    For some values of the latent variable, the model can be almost certain of the answer to an ordinal item. Bins in which it expects
+#'    hardly any other answer than the most probable one (fewer than one among the observed cases) are joined with the bins next to them,
+#'    like cells with small expected counts in a chi-square test.
 #' 3. **Correction for the estimated parameters.** The parameters come from the same data, so the
 #'    curve of the model lies closer to the responses than the true curve would. The part of the residuals that
 #'    depends on the parameters is removed: the residuals are replaced by what is left after their
@@ -31,9 +35,9 @@
 #'    (1 + number of simulated values).
 #'
 #' @section The two tests:
-#' * `test = "sum"` (default) adds up the squared residuals of 10 bins (always two adjacent ones of the 20 together),
-#'   each divided by its variance given the latent variable:
-#'   \deqn{T = \sum_{c = 1}^{10} D_c^2 / V_c.}{T = sum_c D_c^2 / V_c.}
+#' * `test = "sum"` (default) adds up the squared residuals of 10 bins (always two adjacent ones of the 20 together; fewer, if
+#'   bins are joined), each divided by its variance given the latent variable:
+#'   \deqn{T = \sum_c D_c^2 / V_c.}{T = sum_c D_c^2 / V_c.}
 #'   It is a statistic of the type of Stone (2000). The simulated values are normal draws with the covariance
 #'   matrix of the residuals, 9999 or, for more than 249 items, 40 per item.
 #' * `test = "max"` is the largest of the 20 residuals, each divided by its standard deviation,
@@ -73,6 +77,10 @@
 #'   missed more often than found, and waves were hardly ever found.
 #' * **More items and more categories help.** With the size 0.15 and 500 cases, `"sum"` flagged .30 / .37 / .54 of the
 #'   misfitting items with 4 / 6 / 12 items, and .19 / .33 / .47 / .51 with two / three / five categories / continuous items.
+#' * **Items that nearly all cases answer alike are not tested.** If fewer than three bins are left after joining, nothing can be said about the
+#'   shape of the curve. The statistic and the p-values are then `NA`, and a warning names the items.
+#' * **Three items with two categories each:** the test can show that something is wrong, but not which item. Only one
+#'   thing is left to test there, the joint pattern of the three items, so their p-values are practically the same.
 #' * **The test looks at one item at a time.** It is not made for omitted cross-loadings and correlated residuals. Use
 #'   [modification_indices()] or [resid_cor()] for them.
 #' * **Not studied yet:** several groups, missing values, continuous and ordinal items of the same latent variable, and
@@ -188,8 +196,8 @@
 #'   single-group models;
 #' * `item`: name of the item;
 #' * `n`: number of cases in which the item is observed;
-#' * `n_bins`: number of bins used, normally 10 for `"sum"` and 20 for `"max"`. Bins in which the model leaves no doubt about the
-#'   answer are left out. For Q1 it is the smallest number over the draws, without empty bins;
+#' * `n_bins`: number of bins of the test, 10 for `"sum"` and 20 for `"max"`, or fewer for ordinal items if bins are joined (see *How the
+#'   test works*). For Q1 it is the smallest number over the draws, without empty bins;
 #' * `rmsd`: root mean squared distance of the two curves, in the units of the item; see *RMSD* before you
 #'   interpret it;
 #' * `test`: the test, `"sum"`, `"max"` or `"q1"`;
@@ -197,7 +205,8 @@
 #' * `p_value`: its p-value, not corrected;
 #' * `p_adjusted`: the p-value corrected within the group by the method `p_adjust`.
 #'
-#' The statistic and the p-values are `NA`, with a warning, if the test cannot be computed for an item; the correction then covers the
+#' The statistic and the p-values are `NA`, with a warning, for items that cannot be tested: if fewer than three bins are left, or if an
+#' item of the same latent variable has almost no residual variance (`n_bins` is then `NA`, too). The correction then covers the
 #' other items.
 #'
 #' The attributes of the table are read with `attr(x, "<name>")`. They stay when rows are selected with `[` or
@@ -207,12 +216,14 @@
 #'   its test `chisq` with 1 degree of freedom, `p_value` and `p_adjusted` (Holm's correction over all rows). See *Skewed
 #'   latent variables*.
 #' * `lavdiag_item_fit_bins`: the residuals that [item_fit_plot()] shows, a list with
-#'     * `observed`: a tibble with one row per group (`.gid`), `item` and `bin` (1 to 20, from the lowest to the highest values of the
-#'       latent variable), and the columns `n` (expected number of cases in the bin, given their answers), `expected` (mean expected value of the
-#'       item), `resid` (mean residual after the correction for the estimated parameters) and `se` (its standard deviation under the
-#'       model). `"max"` is the largest `abs(resid / se)` of an item;
+#'     * `observed`: a tibble with one row per group (`.gid`), `item` and bin of `"max"`. `bin` numbers the bins of an item from the lowest to
+#'       the highest values of the latent variable, and `from` and `to` are their limits on the latent variable with mean 0 and variance 1. `n` is
+#'       the expected number of cases in the bin, given their answers, `expected` the mean expected value of the item under the model, `resid`
+#'       the mean residual after the correction for the estimated parameters, and `se` its standard deviation under the
+#'       model. If `n` is less than half of the number that the model expects, the last two are divided by this half instead
+#'       of `n`. The statistic `"max"` is the largest `abs(resid / se)` of an item. Items without a test have no rows;
 #'     * `largest`: a matrix with one column per row of the table, named `"<.gid>:<item>"`, for example `"1:x4"`: simulated values of the largest
-#'       `abs(resid / se)`, from which the band comes.
+#'       `abs(resid / se)`, from which the band comes; `NA` for items without a test.
 #' * `lavdiag_item_fit_meta`: a list with the settings `test`, `p_adjust` and `seed`, and the numbers of simulated cases per group
 #'   (`n_cases`) and of simulated values of the statistic (`n_ref`).
 #'

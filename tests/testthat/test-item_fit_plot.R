@@ -52,6 +52,21 @@ test_that("with \"max\", a point is outside the band if and only if the p-value 
   expect_error(item_fit_plot(res, level = 0.9999), "too high.* 1999 simulated values; the highest is 0\\.9995")
 })
 
+test_that("bins with hardly any case do not stretch the y axis", {
+  skip_on_cran()
+  # An exponential latent variable and a reliable scale: no case near the lowest bin
+  d <- withr::with_seed(5, {
+    x <- stats::rexp(500) - 1
+    as.data.frame(outer(x, rep(0.7, 15)) + matrix(stats::rnorm(7500, sd = 0.7), 500))
+  })
+  fit <- lavaan::cfa(paste("f =~", paste(names(d), collapse = " + ")), d, meanstructure = TRUE)
+  res <- suppressWarnings(item_fit(fit, test = "max", seed = 1))
+  b   <- attr(res, "lavdiag_item_fit_bins")$observed
+  expect_lt(min(b$n), 2)                                       # the model expects 25
+  expect_lt(max(b$se) / stats::median(b$se), 10)
+  expect_equal(as.vector(tapply(abs(b$resid / b$se), factor(b$item, res$item), max)), res$statistic)
+})
+
 test_that("panels and caption name the test that the p-value belongs to", {
   skip_on_cran()
   res <- ifp_res("max")

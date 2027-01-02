@@ -49,8 +49,22 @@ if_hand <- function(value, density, mean, j, n_items, x) {
   }
   s <- if_shares(x, 20)
   n <- colSums(sum_w * s)
-  list(rmsd = sqrt(sum(phi * (sum_r / sum_w)^2)), n = n, expected = colSums(sum_w * mean(j) * s) / n,
+  # n: cases per bin given their answers; model: share of the cases per bin and sum of the means under the model
+  list(rmsd = sqrt(sum(phi * (sum_r / sum_w)^2)), n = n, model = colSums(phi * s), model_sum = colSums(phi * mean(j) * s),
        D10 = colSums(sum_r * if_shares(x, 10)), phi = phi)
+}
+
+# Row of the table of bins `b` of an item for each of the 20 bins before joining
+if_joined <- function(b) findInterval(stats::qnorm((1:20 - 0.5) / 20), b$from)
+if_sum    <- function(x, b) as.vector(tapply(x, if_joined(b), sum))
+
+# One factor with ordinal items: `tau`, list of thresholds of the items with the loadings `l` at the factor values x
+if_ordinal <- function(x, l, tau) {
+  e <- matrix(stats::rnorm(length(x) * length(l)), length(x)) * rep(sqrt(1 - l^2), each = length(x))
+  y <- outer(x, l) + e
+  for (j in seq_along(l)) y[, j] <- findInterval(y[, j], tau[[j]]) + 1
+  colnames(y) <- paste0("y", seq_along(l))
+  lavaan::cfa(paste("f =~", paste(colnames(y), collapse = " + ")), as.data.frame(y), ordered = colnames(y))
 }
 
 test_that("statistic and RMSD equal a plain loop over the cases (continuous items)", {
@@ -69,8 +83,11 @@ test_that("statistic and RMSD equal a plain loop over the cases (continuous item
     expect_equal(res$statistic[j], sum(hand$D10^2 / v), tolerance = 1e-4)
     bins <- attr(res, "lavdiag_item_fit_bins")$observed
     bins <- bins[bins$item == res$item[j], ]
+    expect_identical(bins$bin, 1:20)
+    expect_equal(c(bins$from, Inf), stats::qnorm(0:20 / 20))
+    expect_equal(c(-Inf, bins$to), stats::qnorm(0:20 / 20))
     expect_equal(bins$n, hand$n)
-    expect_equal(bins$expected, hand$expected)
+    expect_equal(bins$expected, hand$model_sum / hand$model)
   }
   expect_named(res, c(".gid", ".group", "item", "n", "n_bins", "rmsd", "test", "statistic", "p_value", "p_adjusted"))
   expect_identical(res$item, c("x1", "x2", "x3"))
@@ -145,8 +162,8 @@ test_that("mixed items, two groups and missing values: what does not depend on s
     hand <- if_hand(if (j == 1) y[, 1] - 1 else y[, 3], density, mu, j, 3, x)
     expect_equal(res$rmsd[3 + j], hand$rmsd)
     b <- bins[bins$.gid == 2 & bins$item == items[j], ]
-    expect_equal(b$n, hand$n)
-    expect_equal(b$expected, hand$expected)
+    expect_equal(b$n, if_sum(hand$n, b))
+    expect_equal(b$expected, if_sum(hand$model_sum, b) / if_sum(hand$model, b))
   }
 })
 
@@ -171,16 +188,70 @@ test_that("the projection equals a regression of the simulated contributions on 
   }
   bins <- attr(res, "lavdiag_item_fit_bins")$observed
   for (j in 1:3) {
-    b <- bins[bins$item == res$item[j], ]
-    p <- project(sim$resid[[j]], obs$resid[[j]])
-    expect_equal(b$resid * b$n, p$sum)
-    expect_equal(b$se * b$n, p$sd)
+    b    <- bins[bins$item == res$item[j], ]
+    join <- outer(if_joined(b), b$bin, "==")
+    p    <- project(sim$resid[[j]] %*% join, obs$resid[[j]] %*% join)
+    # Sums of the bins, divided by the number of cases, or by half of the expected number if there are fewer
+    cases <- pmax(b$n, 301 * if_sum(colSums(model$phi * model$share), b) / 2)
+    expect_equal(b$resid * cases, p$sum)
+    expect_equal(b$se * cases, p$sd)
   }
   p <- project(sim$skew, obs$skew)
   s <- attr(res, "lavdiag_item_fit_skewness")
   expect_equal(s$chisq, (p$sum / p$sd)^2)
   expect_equal(s$skewness, sqrt(6) * p$sum / p$sd^2)
   expect_equal(s$p_value, stats::pchisq(s$chisq, 1, lower.tail = FALSE))
+})
+
+test_that("bins with few rare answers are joined", {
+  expect_identical(.item_fit_join(c(4, 0.3, 2, 0.9, 0.2, 6), 1), c(1, 2, 2, 3, 3, 4) |> as.integer())
+  expect_identical(.item_fit_join(c(0.1, 0.1, 0.2), 1), rep(1L, 3))
+  expect_identical(.item_fit_join(rep(Inf, 4), 20), 1:4)                 # continuous items
+  # Three rare answers per bin are enough with 20 simulated cases per observed one, but not with four (N = 5000)
+  d     <- list(sim = matrix(1, 2, 20), sum = rep(1, 20))
+  about <- list(rare = rep(3, 20), var = rep(1, 20))
+  bins  <- function(copies) vapply(.item_fit_residuals(d, about, copies)[c("sum", "max")], function(x) ncol(x$join), 1L)
+  expect_identical(bins(20), c(sum = 10L, max = 20L))
+  expect_identical(bins(4), c(sum = 10L, max = 10L))
+})
+
+test_that("steep items of a correct model are not flagged where the model is almost certain of the answer", {
+  skip_on_cran()
+  # Without joined bins, "max" flags at least one item after the correction in nearly all such datasets
+  fit <- withr::with_seed(1, if_ordinal(stats::rnorm(400), rep(0.9, 10), as.list(seq(-1.5, 1.5, length.out = 10))))
+  res <- item_fit(fit, test = "max", seed = 1)
+  expect_true(all(res$p_adjusted > 0.05))
+  expect_true(all(res$n_bins >= 3 & res$n_bins < 20))
+  b <- attr(res, "lavdiag_item_fit_bins")$observed
+  b <- b[b$item == "y1", ]
+  expect_identical(nrow(b), res$n_bins[1])
+  expect_identical(b$from, c(-Inf, b$to[-nrow(b)]))
+})
+
+test_that("an item that nearly all cases answer alike gives NA, with a warning", {
+  skip_on_cran()
+  fit <- withr::with_seed(1, if_ordinal(stats::rnorm(400), c(0.5, 0.7, 0.8, 0.6, 0.7), list(2.6, 0, 0.5, -0.5, 0)))
+  for (test in c("sum", "max")) {
+    expect_warning(res <- item_fit(fit, test = test, seed = 1), "same answer.*\\(NA\\): y1\\.")
+    expect_identical(is.na(res$p_value), c(TRUE, rep(FALSE, 4)))
+    expect_identical(is.na(res$statistic), is.na(res$p_value))
+    expect_lt(res$n_bins[1], 3)
+    expect_true(all(is.finite(res$rmsd)))
+    expect_equal(res$p_adjusted[-1], stats::p.adjust(res$p_value[-1], "holm"))
+  }
+  expect_warning(p <- item_fit_plot(res), "could not test them: y1\\.")
+  expect_setequal(p$data$item, paste0("y", 2:5))
+})
+
+test_that("three items with two categories have one thing left to test, so their p-values are alike", {
+  skip_on_cran()
+  fit <- withr::with_seed(4, {
+    x <- stats::rnorm(600)
+    if_ordinal(x + 0.3 * (x^2 - 1), c(0.7, 0.6, 0.8), list(0, 0.2, -0.2))
+  })
+  res <- suppressWarnings(item_fit(fit, seed = 1))
+  expect_lt(diff(range(res$p_value)), 0.03)
+  expect_lt(max(res$p_value), 0.5)                                       # not alike only because nothing deviates
 })
 
 test_that("a curved item is flagged and the others are not, by both tests", {

@@ -36,7 +36,7 @@ their first row in \code{x}, and the groups of an item one after another, in the
 They stand side by side if every item shown has all groups. The text above a panel has the
 item, the group in multi-group models, the test with its p-value and, unless \code{\link[=item_fit]{item_fit()}} was
 called with \code{p_adjust = "none"}, the corrected p-value. Filled points are outside the band. Items that
-\code{\link[=item_fit]{item_fit()}} could not test (\code{NA} because of an item without residual variance) are left out with a warning.
+\code{\link[=item_fit]{item_fit()}} could not test (\code{NA} in the column \code{statistic}) are left out with a warning.
 With Q1, there is no band at a bin that is empty in a simulated dataset, which can happen with fewer
 cases than bins. A caption explains the plot; remove it with \code{+ ggplot2::labs(caption = NULL)}.
 The \emph{p} above the panels and in the caption is italic unless you add a complete theme such as
@@ -51,11 +51,14 @@ Everything comes from the result of \code{\link[=item_fit]{item_fit()}}, so noth
 \section{How to read the plot}{
 
 The latent variable is divided into 20 bins that are equally probable under the model; see \emph{How the test
-works} in \code{\link[=item_fit]{item_fit()}}. For each bin, the plot shows
+works} in \code{\link[=item_fit]{item_fit()}}. Ordinal items can have fewer points, because bins in which the model is almost certain of the answer are
+joined with the bins next to them. For each bin, the plot shows
 \itemize{
 \item on the x axis, the mean expected value of the item;
 \item on the y axis, the mean residual, observed minus expected value, corrected for the fact that the
-parameters were estimated from the same data.
+parameters were estimated from the same data. Where there are far fewer cases than the model expects (less than half,
+for example because the latent variable is skewed), residual and band are divided by half of the expected
+number, so that a bin with hardly any case does not stretch the axis.
 }
 
 A point above the dashed line at zero

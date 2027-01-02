@@ -26,13 +26,8 @@
 #' @noRd
 #' @keywords internal
 .item_fit_check_model <- function(fit, info, fun = "item_fit", refit = TRUE) {
-  simulates <- fun == "item_fit"                              # refits to simulated datasets
-  if (inherits(fit, "blavaan")) {
-    rlang::abort(paste0(
-      fun, "() does not support blavaan models",
-      if (simulates) ": the reference refits the model with lavaan to every simulated dataset", "."
-    ))
-  }
+  simulates <- fun == "item_fit"                              # its reference is made of simulated cases
+  if (inherits(fit, "blavaan")) rlang::abort(paste0(fun, "() does not support blavaan models."))
   .pv_check_model(fit, info, .pv_est_list(fit), fun = fun)
 
   opt <- lavaan::lavInspect(fit, "options")
@@ -46,14 +41,14 @@
     if (isTRUE(opt$.sampling.weights) || isTRUE(opt$.sampling.weights.cluster)) {
       rlang::abort(paste0(
         call, " does not support models fitted with sampling weights: ",
-        if (simulates) "the simulated datasets of the reference have none."
+        if (simulates) "the simulated cases of the reference have none."
         else "the model would be fitted again without them."
       ))
     }
     if (isTRUE(opt$.clustered) || length(info$cluster_var)) {
       rlang::abort(paste0(
         call, " does not support models fitted with `cluster`: ",
-        if (simulates) "the simulated datasets of the reference have independent cases."
+        if (simulates) "the simulated cases of the reference are independent."
         else "the model would be fitted again without it."
       ))
     }

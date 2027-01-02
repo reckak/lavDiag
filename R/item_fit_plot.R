@@ -7,11 +7,14 @@
 #'
 #' @section How to read the plot:
 #' The latent variable is divided into 20 bins that are equally probable under the model; see *How the test
-#' works* in [item_fit()]. For each bin, the plot shows
+#' works* in [item_fit()]. Ordinal items can have fewer points, because bins in which the model is almost certain of the answer are
+#' joined with the bins next to them. For each bin, the plot shows
 #'
 #' * on the x axis, the mean expected value of the item;
 #' * on the y axis, the mean residual, observed minus expected value, corrected for the fact that the
-#'   parameters were estimated from the same data.
+#'   parameters were estimated from the same data. Where there are far fewer cases than the model expects (less than half,
+#'   for example because the latent variable is skewed), residual and band are divided by half of the expected
+#'   number, so that a bin with hardly any case does not stretch the axis.
 #'
 #' A point above the dashed line at zero
 #' means that the observed responses in this bin are higher on average than the model expects, a
@@ -77,7 +80,7 @@
 #'   They stand side by side if every item shown has all groups. The text above a panel has the
 #'   item, the group in multi-group models, the test with its p-value and, unless [item_fit()] was
 #'   called with `p_adjust = "none"`, the corrected p-value. Filled points are outside the band. Items that
-#'   [item_fit()] could not test (`NA` because of an item without residual variance) are left out with a warning.
+#'   [item_fit()] could not test (`NA` in the column `statistic`) are left out with a warning.
 #'   With Q1, there is no band at a bin that is empty in a simulated dataset, which can happen with fewer
 #'   cases than bins. A caption explains the plot; remove it with `+ ggplot2::labs(caption = NULL)`.
 #'   The *p* above the panels and in the caption is italic unless you add a complete theme such as
