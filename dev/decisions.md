@@ -3835,7 +3835,8 @@ Open about `score_precision()` (entry 104; literature in `dev/research_notes/sco
   no tested correction for factor models. Candidates are a parametric bootstrap with refitting, the loss of precision counted twice, and for
   continuous items the formula of Browne (1975); the one made for factor scores (Budescu, 1983) aims at another value. In a pilot with
   continuous items the last two came close from 60 persons on. Reasons, numbers and what is open: `dev/research_notes/score_precision.md`,
-  "Estimated weights". A simulation study has to decide, above all for ordinal items and single values of the factor.
+  "Estimated weights". A simulation study has to decide, above all for ordinal items and single values of the factor. Its
+  first part, the scores as a whole with one and with three factors, is planned in `dev/simulations/score-precision-weights/`.
 - **What if the model is wrong?** The precision refers to the common factor. Reliable content that only one item has counts as error. How the
   comparison of the two scores changes with misfit has not been studied.
 - **Should there be a table that gives the factor score and its SD for every sum score** (Thissen et al., 1995)? Postponed, as a function of
