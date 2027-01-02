@@ -3508,6 +3508,37 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
     red point that it belongs to, in one plot completely (measurements in the pull request).
   - The help page warns that red alone is no sign of misfit: somebody always has the smallest p-values.
 
+## Precision of scores
+
+### 104. `score_precision()` and `score_precision_plot()`: precision of factor scores and sum scores over the factor
+
+- **Date:** 2027-01-02.
+- **Decision:** one function returns a table, another one draws it, as with `person_fit()`.
+  - For every value of the factor, `score_precision()` compares the factor score (information of all answers) with the sum or mean of the
+    items (squared slope divided by the variance). Both are on the scale of the factor; the error of the sum in points is an
+    additional column.
+  - The conditional reliability is the one of Nicewander, with the same formula for both scores. The reliability of a score as a whole is a
+    table of its own, because it is not the mean of the curve. `r2_factor`, the squared correlation with the factor, can be
+    compared between the scores. `reliability`, for the sum only, is the coefficient of Green and Yang.
+  - The curves take the parameters of the model as known. The help page and the caption of the plot say so.
+  - The plot shows the standard error. On request, an axis on the right shows the conditional reliability or the information.
+    It is a second scale for the same curves and not a second set of curves, because in SDs of the factor each of the three
+    quantities follows from the others. By default both axes are in SDs of the factor in the group, so that one right axis is
+    valid in all panels.
+  - Items that load on several factors, and residual covariances of ordinal items, are errors.
+- **Why:** no function of the package showed in which part of its scale a factor is measured well, or what is lost by using a sum.
+  The error in points alone points to the wrong part of the scale (Nicewander, 2019).
+- **Alternatives:** the definition of Raju et al. for the conditional reliability, and Samejima's information of the sum score: see "Two
+  definitions" and "Contradictions" in the document below. A correction of the curves for estimated weights, as an option or by
+  default: postponed, because no work describes one for these models and it would need a simulation study. A table that gives the
+  factor score for every sum score: postponed, because it describes the persons with this sum and not the error at a value of the factor.
+  Reliability or information as the only axis: not chosen by the maintainer, who proposed the axis on the right.
+- **Evidence:** `dev/research_notes/score_precision.md` and `score_precision_checks.R` for the formulas; `test-score_precision.R`
+  compares with the standard errors of Bartlett scores in lavaan and with Table 1 of Green & Yang (2009).
+- **Decided by:** the maintainer (scope, axis on the right, approval of the interface); names, units of the axes, limit of the y axis
+  and other details were proposed by Claude.
+- **See also:** "Open questions".
+
 ## Comparison of models
 
 ### 62. `compare_fit()`: one table for several models, with checks that they are comparable
@@ -3764,3 +3795,15 @@ are:
   (part 4). Ferrando & Lorenzo-Seva (2016, p. 475) propose a second step for flagged persons: the regression of their
   answers on the expected ones, whose slope is flat for random and steep for extreme answers. Open is whether the function
   offers it.
+
+Open about `score_precision()` (entry 104; literature in `dev/research_notes/score_precision.md`) are:
+
+- **How much precision do factor scores lose because their weights are estimates?** The curves take the parameters as known, which favors
+  factor scores over sum scores in small samples. Two things come first: reading Liu & Pek (2024), *Summed versus estimated factor
+  scores: Considering uncertainties when using observed scores* (https://doi.org/10.1037/met0000644), which is not in `sources/` yet,
+  and a simulation study.
+- **What if the model is wrong?** The precision refers to the common factor. Reliable content that only one item has counts as error. How the
+  comparison of the two scores changes with misfit has not been studied.
+- **Should there be a table that gives the factor score and its SD for every sum score** (Thissen et al., 1995)? Postponed, as a function of
+  its own. The same holds for the expected item mean in `factor_scores()`, proposed by the maintainer on 2027-01-02.
+- **Factors with cross-loadings, and residual covariances of ordinal items:** no work gives the precision at a value of the factor for them.

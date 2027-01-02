@@ -78,7 +78,7 @@ section; the quick lookup below names it under every topic.
 | CFA–IRT equivalence (2PL / GRM conversions, scaling constant $D = 1.702$, limited- vs. full-information estimation) | Kamata & Bauer (2008), Forero & Maydeu-Olivares (2009), Muthén & Asparouhov (2002), Chalmers (2012, `mirt`) |
 | Factor scores (ML/Bartlett, Regression, MAP/EBM, posterior $p(\eta_i \mid y_i)$, SE caveats, missing data, indeterminacy): `factor_scores()`, `plausible_values()` | Muthén (1998–2004, App. 11), Estabrook & Neale (2013), Grice (2001), Skrondal & Laake (2001) |
 | Plausible values: meaning, combining results over the sets, drawing them for ordinal items: `plausible_values()`, `item_data(scores = "pv")` | von Davier et al. (2009), Albert & Chib (1993, data augmentation), Chalmers & Ng (2017, statistics of item fit) |
-| Precision of factor scores and sum scores at a value of the factor: information, conditional standard error, conditional reliability; reliability of sum scores of ordinal items (planned function) | Samejima (1969), Lord (1980, ch. 5), Nicewander (2018, 2019), Green & Yang (2009), Wang et al. (2000), Thissen et al. (1995), Raju et al. (2007), Kim (2012), Sung & Liu (2026), Cheng & Yuan (2010); document: `dev/research_notes/score_precision.md` |
+| Precision of factor scores and sum scores at a value of the factor: information, conditional standard error, conditional reliability; reliability of sum scores of ordinal items (`score_precision()`, `score_precision_plot()`) | Samejima (1969), Lord (1980, ch. 5), Nicewander (2018, 2019), Green & Yang (2009), Wang et al. (2000), Thissen et al. (1995), Raju et al. (2007), Kim (2012), Sung & Liu (2026), Cheng & Yuan (2010); document: `dev/research_notes/score_precision.md` |
 | Correlation-/moment-preserving factor scores (`factor_scores(transform = TRUE)`) | ten Berge et al. (1999), Grice (2001) |
 | Regression with estimated factor scores (attenuation, consistency, nonlinear/GLM caution): `item_data()` | Skrondal & Laake (2001), Estabrook & Neale (2013) |
 | Empirical GAM curves (`mgcv::gam`, thin-plate splines, basis dimension `k`, `edf`, REML/LAML, link-scale SEs & Bayesian CIs): `item_data()`, `item_plot()` | Wood (2017, 2nd ed.), Wood (2006, 1st ed.), Wood, Pya & Säfken (2016) |
@@ -410,7 +410,7 @@ Folder: `sources/factor_scores/`
 - **File:** `sources/factor_scores/samejima_1969_latent_ability_graded_scores.pdf`
 - **Citation:** Samejima, F. (1969). Estimation of latent ability using a response pattern of graded scores. *Psychometrika, 34*(S1), 1–97 (Psychometric Monograph No. 17). https://doi.org/10.1007/BF03372160 (not printed in the PDF)
 - **Type & length:** Monograph; 98 PDF pages (printed page = PDF page − 2).
-- **Used in:** planned function for the precision of scores.
+- **Used in:** `score_precision()`: formulas and definitions.
 - **Breakdown:** [score_precision.md](research_notes/score_precision.md#samejima-1969)
 
 ### [x] Lord (1980) — Information of a score
@@ -418,7 +418,7 @@ Folder: `sources/factor_scores/`
 - **File:** `sources/factor_scores/lord_1980_applications_item_response_theory.pdf`
 - **Citation:** Lord, F. M. (1980). *Applications of item response theory to practical testing problems*. Lawrence Erlbaum.
 - **Type & length:** Book; 296 PDF pages (in chapter 5 printed page = PDF page − 18); a scan, so formulas have to be read as images.
-- **Used in:** planned function for the precision of scores.
+- **Used in:** `score_precision()`: formulas and definitions.
 - **Breakdown:** [score_precision.md](research_notes/score_precision.md#lord-1980)
 
 ### [x] Nicewander (2018) — Conditional reliability from information
@@ -426,7 +426,7 @@ Folder: `sources/factor_scores/`
 - **File:** `sources/factor_scores/nicewander_2018_conditional_reliability_coefficients.pdf`
 - **Citation:** Nicewander, W. A. (2018). Conditional reliability coefficients for test scores. *Psychological Methods, 23*(2), 351–362. https://doi.org/10.1037/met0000132
 - **Type & length:** Journal article; 12 PDF pages (pp. 351–362). Eq. 31 is not usable, see the document.
-- **Used in:** planned function for the precision of scores.
+- **Used in:** `score_precision()`: formulas and definitions.
 - **Breakdown:** [score_precision.md](research_notes/score_precision.md#nicewander-2018)
 
 ### [x] Nicewander (2019) — Why the error in points is not enough
@@ -434,7 +434,7 @@ Folder: `sources/factor_scores/`
 - **File:** `sources/factor_scores/nicewander_2019_conditional_precision_test_scores.pdf`
 - **Citation:** Nicewander, W. A. (2019). Conditional precision of measurement for test scores: Are conditional standard errors sufficient? *Educational and Psychological Measurement, 79*(1), 5–18. https://doi.org/10.1177/0013164418758373
 - **Type & length:** Journal article; 14 PDF pages (pp. 5–18).
-- **Used in:** planned function for the precision of scores.
+- **Used in:** `score_precision()`: formulas and definitions.
 - **Breakdown:** [score_precision.md](research_notes/score_precision.md#nicewander-2019)
 
 ### [x] Green & Yang (2009) — Reliability of the sum of ordinal items
@@ -442,7 +442,7 @@ Folder: `sources/factor_scores/`
 - **File:** `sources/factor_scores/green_2009_reliability_summed_scores_sem.pdf`
 - **Citation:** Green, S. B., & Yang, Y. (2009). Reliability of summed item scores using structural equation modeling: An alternative to coefficient alpha. *Psychometrika, 74*(1), 155–167. https://doi.org/10.1007/s11336-008-9099-3
 - **Type & length:** Journal article; 13 PDF pages (pp. 155–167).
-- **Used in:** planned function for the precision of scores.
+- **Used in:** `score_precision()`: formulas and definitions.
 - **Breakdown:** [score_precision.md](research_notes/score_precision.md#green--yang-2009)
 
 ### [x] Wang, Kolen & Harris (2000) — Error of sum scores with several categories
@@ -450,7 +450,7 @@ Folder: `sources/factor_scores/`
 - **File:** `sources/factor_scores/wang_2000_scale_scores_polytomous_irt.pdf`
 - **Citation:** Wang, T., Kolen, M. J., & Harris, D. J. (2000). Psychometric properties of scale scores and performance levels for performance assessments using polytomous IRT. *Journal of Educational Measurement, 37*(2), 141–162. https://doi.org/10.1111/j.1745-3984.2000.tb01080.x (not printed in the PDF)
 - **Type & length:** Journal article; 23 PDF pages (a cover page and pp. 141–162).
-- **Used in:** planned function for the precision of scores.
+- **Used in:** `score_precision()`: formulas and definitions.
 - **Breakdown:** [score_precision.md](research_notes/score_precision.md#wang-kolen--harris-2000)
 
 ### [x] Thissen et al. (1995) — Factor scores for sum scores
@@ -458,7 +458,7 @@ Folder: `sources/factor_scores/`
 - **File:** `sources/factor_scores/thissen_1995_irt_summed_scores_ordered_responses.pdf`
 - **Citation:** Thissen, D., Pommerich, M., Billeaud, K., & Williams, V. S. L. (1995). Item response theory for scores on tests including polytomous items with ordered responses. *Applied Psychological Measurement, 19*(1), 39–49. https://doi.org/10.1177/014662169501900105 (not printed in the PDF)
 - **Type & length:** Journal article; 11 PDF pages (pp. 39–49).
-- **Used in:** planned function for the precision of scores.
+- **Used in:** background of `score_precision()`, not implemented.
 - **Breakdown:** [score_precision.md](research_notes/score_precision.md#thissen-et-al-1995)
 
 ### [x] Raju et al. (2007) — Conditional reliability by the variance of the group
@@ -466,7 +466,7 @@ Folder: `sources/factor_scores/`
 - **File:** `sources/factor_scores/raju_2007_standardized_conditional_sem.pdf`
 - **Citation:** Raju, N. S., Price, L. R., Oshima, T. C., & Nering, M. L. (2007). Standardized conditional *SEM*: A case for conditional reliability. *Applied Psychological Measurement, 31*(3), 169–180. https://doi.org/10.1177/0146621606291569
 - **Type & length:** Journal article; 12 PDF pages (pp. 169–180).
-- **Used in:** planned function for the precision of scores.
+- **Used in:** background of `score_precision()`, not implemented.
 - **Breakdown:** [score_precision.md](research_notes/score_precision.md#raju-et-al-2007)
 
 ### [x] Kim (2012) — Two reliabilities of ability estimates
@@ -474,7 +474,7 @@ Folder: `sources/factor_scores/`
 - **File:** `sources/factor_scores/kim_2012_reliability_irt_ability_estimates.pdf`
 - **Citation:** Kim, S. (2012). A note on the reliability coefficients for item response model-based ability estimates. *Psychometrika, 77*(1), 153–162. https://doi.org/10.1007/s11336-011-9238-0
 - **Type & length:** Journal article; 11 PDF pages (pp. 153–162 and a page on reproduction).
-- **Used in:** planned function for the precision of scores.
+- **Used in:** background of `score_precision()`, not implemented.
 - **Breakdown:** [score_precision.md](research_notes/score_precision.md#kim-2012)
 
 ### [x] Sung & Liu (2026) — Standard errors of reliability coefficients
@@ -482,7 +482,7 @@ Folder: `sources/factor_scores/`
 - **File:** `sources/factor_scores/sung_2026_standard_errors_irt_reliability.pdf`
 - **Citation:** Sung, Y., & Liu, Y. (2026). Asymptotic standard errors for reliability coefficients in item response theory. *British Journal of Mathematical and Statistical Psychology, 79*(3), 702–719. https://doi.org/10.1111/bmsp.70047 (Crossref). The PDF is the preprint, arXiv:2503.22924v3.
 - **Type & length:** Preprint with supplement; 51 PDF pages.
-- **Used in:** planned function for the precision of scores.
+- **Used in:** background of `score_precision()`, not implemented.
 - **Breakdown:** [score_precision.md](research_notes/score_precision.md#sung--liu-2026)
 
 ---

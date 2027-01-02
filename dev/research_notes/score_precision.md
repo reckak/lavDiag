@@ -1,7 +1,7 @@
 # Precision of factor scores and sum scores: what the literature says
 
 How precisely does a scale measure at a given value of the factor, if the person gets a factor score, and if the person gets
-a sum score or an item mean? The answer is the basis for a function that is not designed yet. Files and citations of the
+a sum score or an item mean? The answer is the basis for `score_precision()` (`dev/decisions.md`, entry 104). Files and citations of the
 works are in `dev/sources.md`, section B. Nothing here is a decision.
 
 **How far this is checked.** Eight works were read by subagents by the protocol in [README.md](README.md), the monograph of
