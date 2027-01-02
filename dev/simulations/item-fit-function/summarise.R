@@ -1,85 +1,116 @@
-# Summarises the chunks in <SIM_OUT>/chunks (see run_chunk.R) as CSV files in <SIM_OUT>. Needs base R only.
+# Summarises the chunks in <SIM_OUT>/chunks (see run_chunk.R) as CSV files in <SIM_OUT>. Stops if datasets are missing or occur
+# twice, or if the chunks differ in the code or in the version of lavaan. Cells without any chunk are left out. With fewer
+# datasets than planned, SIM_DATASETS has to be that of chunk_plan.R. Needs base R only.
 #
-#   rates.csv  one row per cell, condition, variant (joined bins or not), test, kind of item and, with two groups, group:
-#              share of the tested items with p <= .05 and .01, datasets with at least one item with p_adjusted <= .05, mean
-#              number of bins, share of items that were not tested (NA). Standard errors by dataset
-#   study.csv  part a: rates at .05 next to those of study 1 for the same data (../item-fit-confirm/results_part*/rates.csv)
+#   rates.csv  one row per cell, condition, variant (`joined`: bins joined or not; `reference`: sums of drawn cases or normal
+#              draws), test, kind of item and, with two groups, `group` (empty: both groups together).
+#              kind        "misfit" is the item that deviates, also in the group in which it follows the model; "follows" are
+#                          all others
+#              datasets    that were analysed, `tests`: items tested in all of them together
+#              rate_05, rate_01  share of the tested items with p <= .05 and .01
+#              any_holm    share of the datasets with at least one item with p_adjusted <= .05. item_fit() corrects within a
+#                          group, so with two groups the rate of both together may be up to twice the level
+#              se_*        standard errors from the variation over the datasets
+#              n_bins      mean number of bins, `not_tested`: share of the items without a p-value
+#   study.csv  part a: rates at .05 next to those of study 1 for the same data (../item-fit-confirm/results_part*/rates.csv).
+#              There the reference was always normal draws, and no bins were joined
 #   cells.csv  datasets that were analysed or not, with the reasons; share with a warning for a skewed latent variable;
-#              median seconds of the two tests
+#              median seconds of item_fit() with the two tests. Part d: only "sum", over both references
 
 source(file.path("dev", "simulations", "item-fit-function", "common.R"))
 
 out    <- iff_out_dir()
+limit  <- fs_env_int("SIM_DATASETS", 1000L)
 chunks <- lapply(list.files(file.path(out, "chunks"), "\\.rds$", full.names = TRUE), readRDS)
 if (!length(chunks)) stop("No chunks in ", file.path(out, "chunks"), ".", call. = FALSE)
-chunks <- chunks[order(vapply(chunks, function(ch) ch$cell$row, 1L))]
-code   <- unique(lapply(chunks, `[[`, "versions"))
-if (length(code) > 1L) stop("The chunks were computed with different code or versions of lavaan.", call. = FALSE)
+versions <- unique(lapply(chunks, `[[`, "versions"))
+if (length(versions) > 1L) stop("The chunks were computed with different code or versions of lavaan.", call. = FALSE)
 
-items <- do.call(rbind, lapply(chunks, function(ch) {
-  conds <- iff_conds(ch$cell)
-  ok    <- Filter(function(d) d$status == "ok", ch$datasets)
-  do.call(rbind, lapply(ok, function(d) {
+# One element per cell with its datasets from all chunks
+chunk_cell <- vapply(chunks, function(ch) ch$cell$id, "")
+cells <- lapply(intersect(iff_cells()$id, chunk_cell), function(id) {
+  cell     <- iff_cell(id)
+  conds    <- iff_conds(cell)
+  datasets <- do.call(c, lapply(chunks[chunk_cell == id], `[[`, "datasets"))
+  found    <- vapply(datasets, function(d) paste(d$cond, d$dataset), "")
+  planned  <- outer(conds$cond, seq_len(min(cell$n, limit)), paste)
+  if (anyDuplicated(found) || !setequal(found, planned)) {
+    stop(id, ": datasets are missing or occur twice (SIM_DATASETS = ", limit, ").", call. = FALSE)
+  }
+  ok    <- Filter(function(d) d$status == "ok", datasets)
+  items <- do.call(rbind, lapply(ok, function(d) {
     bad <- conds$bad[conds$cond == d$cond]
-    data.frame(cell = ch$cell$id, cond = d$cond, dataset = d$dataset, d$items,
+    data.frame(cell = id, cond = d$cond, dataset = d$dataset, d$items,
                kind = ifelse(!is.na(bad) & d$items$item == bad, "misfit", "follows"))
   }))
-}))
+  list(id = id, status = vapply(datasets, `[[`, "", "status"), items = items)
+})
+items <- do.call(rbind, lapply(cells, `[[`, "items"))
 
-# Mean by dataset and its standard error
-by_dataset <- function(x, dataset, f = mean) {
-  m <- as.vector(tapply(x, dataset, f))
-  c(mean(m), stats::sd(m) / sqrt(length(m)))
+# Rates -------------------------------------------------------------------------------
+
+# Standard error of a mean of values that belong to datasets
+se <- function(x, dataset) {
+  m <- as.vector(tapply(x, dataset, mean))
+  stats::sd(m) / sqrt(length(m))
 }
 rates <- function(d) {
   tested <- d[!is.na(d$p), ]
-  r5     <- by_dataset(tested$p <= 0.05, tested$dataset)
-  holm   <- by_dataset(tested$p_adjusted <= 0.05, tested$dataset, any)
-  data.frame(datasets = length(unique(d$dataset)), tests = nrow(tested), rate_05 = mean(tested$p <= 0.05), se_05 = r5[2L],
-             rate_01 = mean(tested$p <= 0.01), any_holm = holm[1L], se_holm = holm[2L], n_bins = mean(tested$n_bins),
-             not_tested = mean(is.na(d$p)))
+  # A dataset without a tested item has none that is flagged
+  any_holm <- as.vector(tapply(d$p_adjusted <= 0.05, d$dataset, any, na.rm = TRUE))
+  data.frame(datasets = length(any_holm), tests = nrow(tested), rate_05 = mean(tested$p <= 0.05),
+             se_05 = se(tested$p <= 0.05, tested$dataset), rate_01 = mean(tested$p <= 0.01), any_holm = mean(any_holm),
+             se_holm = se(any_holm, seq_along(any_holm)), n_bins = mean(tested$n_bins), not_tested = mean(is.na(d$p)))
 }
-split_rates <- function(d, by) {
+# One row of rates for every combination of the columns `by`
+rates_by <- function(d, by) {
   key <- do.call(paste, c(d[by], sep = "|"))
   do.call(rbind, lapply(split(d, factor(key, unique(key))), function(x) cbind(x[1L, by], rates(x))))
 }
-by    <- c("cell", "cond", "joined", "test", "kind")
-two   <- items$cell %in% unique(items$cell[items$gid > 1L])
-table <- cbind(split_rates(items, by), group = NA)
+by     <- c("cell", "cond", "joined", "reference", "test", "kind")
+result <- data.frame(rates_by(items, by), group = NA)
+two    <- items$cell %in% items$cell[items$gid > 1L]
 if (any(two)) {
-  g     <- split_rates(items[two, ], c(by, "gid"))
-  table <- rbind(table, data.frame(g[setdiff(names(g), "gid")], group = g$gid))
+  per_group <- rates_by(items[two, ], c(by, "gid"))
+  names(per_group)[names(per_group) == "gid"] <- "group"
+  result <- rbind(result, per_group[names(result)])
 }
-table <- table[order(match(table$cell, iff_cells()$id)), ]
+result <- result[order(match(result$cell, iff_cells()$id)), ]
+
 write <- function(x, file) {
   num <- vapply(x, is.double, NA)
   x[num] <- lapply(x[num], signif, 4L)
   utils::write.csv(x, file.path(out, file), row.names = FALSE, na = "", eol = "\n")
 }
-write(table, "rates.csv")
+write(result, "rates.csv")
 
-# Study 1: fast p-values without an adjustment for skewness
-a <- table[startsWith(table$cell, "a_"), ]
+# Study 1 -----------------------------------------------------------------------------
+
+a <- result[startsWith(result$cell, "a_"), ]
 if (nrow(a)) {
-  old <- do.call(rbind, lapply(c("results_partA", "results_partC"), function(d) {
-    x <- utils::read.csv(file.path(FQ_DIR, d, "rates.csv"))
+  # Its p-values from normal draws, without an adjustment for skewness
+  study <- do.call(rbind, lapply(c("A", "C"), function(part) {
+    x <- utils::read.csv(file.path(FQ_DIR, paste0("results_part", part), "rates.csv"))
     x <- x[x$stat %in% c("chi_post", "max20") & x$ref == "norm" & x$adjusted == 0, ]
-    data.frame(cell = paste0("a_", if (d == "results_partA") "A_" else "C_", x$model, "_", x$type, "_N", x$N), cond = x$cond,
+    data.frame(cell = paste0("a_", part, "_", x$model, "_", x$type, "_N", x$N), cond = x$cond,
                test = c(chi_post = "sum", max20 = "max")[x$stat], n = x$n, misfit = x$bad, follows = x$good)
   }))
-  m <- match(paste(a$cell, a$cond, a$test), paste(old$cell, old$cond, old$test))
-  write(data.frame(a[c("cell", "cond", "test", "kind", "datasets")], datasets_study = old$n[m], rate = a$rate_05, se = a$se_05,
-                   rate_study = ifelse(a$kind == "misfit", old$misfit[m], old$follows[m]), n_bins = a$n_bins), "study.csv")
+  m <- match(paste(a$cell, a$cond, a$test), paste(study$cell, study$cond, study$test))
+  write(data.frame(a[c("cell", "cond", "test", "reference", "kind", "datasets")], datasets_study = study$n[m], rate = a$rate_05,
+                   se = a$se_05, rate_study = ifelse(a$kind == "misfit", study$misfit[m], study$follows[m]),
+                   n_bins = a$n_bins), "study.csv")
 }
 
-write(do.call(rbind, lapply(chunks, function(ch) {
-  status <- vapply(ch$datasets, `[[`, "", "status")
-  reason <- table(factor(status[status != "ok"]))
-  mine   <- items[items$cell == ch$cell$id & items$joined, ]
-  one    <- mine[!duplicated(paste(mine$cond, mine$dataset, mine$test)), ]
-  sec    <- tapply(one$sec, one$test, stats::median)
-  data.frame(cell = ch$cell$id, datasets = length(status), ok = sum(status == "ok"),
-             not_used = paste(reason, names(reason), collapse = "; "), skewed = mean(one$skewed),
-             sec_sum = sec[["sum"]], sec_max = sec[["max"]])
+# Cells -------------------------------------------------------------------------------
+
+write(do.call(rbind, lapply(cells, function(x) {
+  lost <- table(x$status[x$status != "ok"])
+  mine <- x$items[x$items$joined, ]
+  # One row per call of item_fit()
+  call <- mine[!duplicated(mine[c("cond", "dataset", "test", "reference")]), ]
+  sec  <- function(test) stats::median(call$sec[call$test == test])
+  data.frame(cell = x$id, datasets = length(x$status), ok = sum(x$status == "ok"),
+             not_used = paste(lost, names(lost), collapse = "; "), skewed = mean(call$skewed), sec_sum = sec("sum"),
+             sec_max = sec("max"))
 })), "cells.csv")
-message(length(chunks), " cells, lavaan ", code[[1L]]$lavaan)
+message(length(cells), " cells, lavaan ", versions[[1L]]$lavaan)

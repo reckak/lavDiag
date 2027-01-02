@@ -16,7 +16,8 @@
 # scores, which does not depend on the error of the estimates in large samples (Robins, van der Vaart &
 # Ventura, 2000, Section 4.1, p. 1150):
 #   d*_i = d_i - S_i C,  C = E(S S')^- E(S d'), the expectations from cases simulated from the model.
-# The sums over the observed cases, D*_jb, are compared with sums over simulated ones. Bins in which the model expects
+# The sums over the observed cases, D*_jb, are compared with a reference: sums over cases that are drawn from the simulated
+# ones, or, for "sum" in large groups, normal draws with the same covariance matrix. Bins in which the model expects
 # hardly any other answer than the most probable one are joined with their neighbours first. The scores are those of
 # all parameters of the items, whether they are free, fixed or held equal in the model: the tests are
 # about the shape of the curve only.
@@ -24,6 +25,12 @@
 # Number of bins before any are joined, and the smallest number of simulated cases of a group
 .item_fit_proj_bins <- 20L
 .item_fit_n_cases   <- 20000L
+
+# Largest group in which "sum" gets its reference from sums of drawn cases, as "max" always does. In small groups the sums of
+# ordinal items are so skewed that normal draws give too small p-values for Holm's correction: with steep items of two
+# categories and N = 300, at least one item that follows the model was flagged in .094 of the datasets. In larger groups normal draws
+# are good enough, faster, and give finer p-values (part d of dev/simulations/item-fit-function/)
+.item_fit_max_drawn <- 500L
 
 # Smallest posterior SD of a latent variable for which the tests are computed
 .item_fit_min_sd <- 0.02
@@ -88,7 +95,7 @@
     p_adjust = p_adjust,
     seed     = seed,
     n_cases  = vapply(groups, `[[`, 1L, "n_cases"),
-    n_ref    = groups[[1L]]$n_ref
+    n_ref    = vapply(groups, `[[`, 1L, "n_ref")
   )
   attr(out, "lavdiag_item_fit_bins") <- list(
     observed = tibble::tibble(.gid = out$.gid[rows], item = out$item[rows], do.call(rbind, bins)),
@@ -112,14 +119,18 @@
   # Whole copies of the group, so that the simulated cases have the missing values of the observed ones
   copies <- ceiling(.item_fit_n_cases / nrow(y))
   y_sim  <- .item_fit_simulate(list(par), list(y[rep(seq_len(nrow(y)), copies), , drop = FALSE]))[[1L]]
-  # Enough for Holm's correction: the smallest p-value times the number of items is at most 1 / 40
-  n_ref  <- max(if (test == "sum") 9999L else 1999L, 40L * ncol(y))
+  # Number of values of the reference. Enough for Holm's correction: the smallest p-value times the number of items is at
+  # most 1 / 40. The band of the plot has as many as the sums of drawn cases in every group, so that they fit into one matrix
+  drawn     <- test == "max" || nrow(y) <= .item_fit_max_drawn
+  n_largest <- max(1999L, 40L * ncol(y))
+  n_ref     <- if (drawn) n_largest else max(9999L, n_largest)
 
   has_items <- which(colSums(par$L != 0) > 0)
   results <- lapply(has_items, function(f) {
     at    <- which(par$L[, f] != 0)
     model <- .item_fit_one_factor(par, f, at, scores)
-    c(list(at = at), .item_fit_factor_tests(model, y[, at, drop = FALSE], y_sim[, at, drop = FALSE], test, n_ref))
+    c(list(at = at), .item_fit_factor_tests(model, y[, at, drop = FALSE], y_sim[, at, drop = FALSE], test, drawn,
+                                            n_ref, n_largest))
   })
   items <- vector("list", ncol(y))
   for (r in results) items[r$at] <- r$items
@@ -132,17 +143,18 @@
 #'
 #' @param model `.item_fit_one_factor()`.
 #' @param y,y_sim Observed and simulated data of these items.
-#' @param test,n_ref Test, and number of values of its reference.
+#' @param test `"sum"` or `"max"`.
+#' @param drawn Does the reference consist of sums of drawn cases? Otherwise of normal draws.
+#' @param n_ref,n_largest Numbers of values of the reference, and of those for the band of the plot.
 #' @return List: `items`, one result of `.item_fit_result()` per item; `factor`, data frame with one row.
 #' @noRd
 #' @keywords internal
-.item_fit_factor_tests <- function(model, y, y_sim, test, n_ref) {
+.item_fit_factor_tests <- function(model, y, y_sim, test, drawn, n_ref, n_largest) {
   N      <- nrow(y)
   copies <- nrow(y_sim) / N
   w      <- .item_fit_posterior(model, y)
   about  <- lapply(seq_along(model$items), function(j) .item_fit_describe(model, j, y[, j], w))
   lv     <- data.frame(skewness = NA_real_, chisq = NA_real_, sd = model$sd, worst = model$worst)
-  n_largest <- if (test == "sum") 1999L else n_ref
   if (model$sd < .item_fit_min_sd) {
     return(list(items = lapply(about, .item_fit_no_result, n_bins = NA_integer_, n_largest = n_largest), factor = lv))
   }
@@ -170,10 +182,10 @@
   tested <- which(n_bins >= .item_fit_min_bins)
   reference <- vector("list", length(resid))
   if (length(tested)) {
-    reference[tested] <- if (test == "sum") {
-      lapply(resid[tested], .item_fit_reference_sum, n_ref = n_ref, n_largest = n_largest)
+    reference[tested] <- if (drawn) {
+      .item_fit_reference_drawn(resid[tested], test = test, N = N, n_ref = n_ref)
     } else {
-      .item_fit_reference_max(resid[tested], N = N, n_ref = n_ref)
+      lapply(resid[tested], .item_fit_reference_normal, n_ref = n_ref, n_largest = n_largest)
     }
   }
   items <- lapply(seq_along(resid), function(j) {
@@ -426,7 +438,7 @@
 #' @keywords internal
 .item_fit_stat_max <- function(D, sd) do.call(pmax, lapply(seq_along(sd), function(b) abs(D[, b]) / sd[b]))
 
-#' Reference of "sum": normal draws with the covariance matrix of the residuals
+#' Reference of "sum" in large groups: normal draws with the covariance matrix of the residuals
 #'
 #' @param resid `.item_fit_residuals()`.
 #' @param n_ref Number of draws.
@@ -435,42 +447,45 @@
 #'   the statistic "max", for the band of item_fit_plot().
 #' @noRd
 #' @keywords internal
-.item_fit_reference_sum <- function(resid, n_ref, n_largest) {
+.item_fit_reference_normal <- function(resid, n_ref, n_largest) {
   e <- eigen(resid$cov, symmetric = TRUE)
   D <- matrix(stats::rnorm(n_ref * .item_fit_proj_bins), n_ref) %*% (sqrt(pmax(e$values, 0)) * t(e$vectors))
   list(statistic = .item_fit_stat_sum(D %*% resid$sum$join, resid$sum$v),
        largest   = .item_fit_stat_max(D[seq_len(n_largest), ] %*% resid$max$join, resid$max$sd))
 }
 
-#' Reference of "max": sums over N cases that are drawn from the simulated ones
+#' Reference of both tests: sums over N cases that are drawn from the simulated ones
 #'
 #' The sums of ordinal items are skewed in the outer bins. With normal draws the smallest p-values would be too small
-#' for Holm's correction (dev/simulations/item-fit-confirm/README.md, "After the run").
+#' for Holm's correction: for "max" also with 1000 cases (dev/simulations/item-fit-confirm/README.md, "After the run"), for "sum"
+#' see `.item_fit_max_drawn`.
 #'
 #' @param resid List with the residuals of the items of the latent variable. They share the drawn cases.
+#' @param test `"sum"` or `"max"`.
 #' @param N Number of observed cases.
 #' @param n_ref Number of sums.
-#' @return List with one element per item, as `.item_fit_reference_sum()`.
+#' @return List with one element per item, as `.item_fit_reference_normal()`; `largest` has n_ref values.
 #' @noRd
 #' @keywords internal
-.item_fit_reference_max <- function(resid, N, n_ref) {
+.item_fit_reference_drawn <- function(resid, test, N, n_ref) {
   n_cases <- nrow(resid[[1L]]$sim)
-  z <- lapply(resid, function(r) {
-    z <- r$sim %*% r$max$join
-    # The mean over the simulated cases is not exactly 0, as it is in the model
-    z - rep(colMeans(z), each = n_cases)
-  })
-  largest <- matrix(0, n_ref, length(resid))
+  # The mean over the simulated cases is not exactly 0, as it is in the model
+  z <- lapply(resid, function(r) r$sim - rep(colMeans(r$sim), each = n_cases))
+  statistic <- largest <- matrix(0, n_ref, length(resid))
   # In blocks, so that no vector has more than about 5 million elements
   block <- max(1L, as.integer(5e6 / N))
   for (rows in split(seq_len(n_ref), (seq_len(n_ref) - 1L) %/% block)) {
     at <- sample.int(n_cases, N * length(rows), replace = TRUE)
     for (j in seq_along(resid)) {
-      D <- vapply(seq_len(ncol(z[[j]])), function(b) colSums(matrix(z[[j]][at, b], N)), numeric(length(rows)))
-      largest[rows, j] <- .item_fit_stat_max(matrix(D, length(rows)), resid[[j]]$max$sd)
+      r <- resid[[j]]
+      # Sums in the 20 bins, one row per sum over N cases
+      D <- vapply(seq_len(.item_fit_proj_bins), function(b) colSums(matrix(z[[j]][at, b], N)), numeric(length(rows)))
+      D <- matrix(D, length(rows))
+      largest[rows, j]   <- .item_fit_stat_max(D %*% r$max$join, r$max$sd)
+      statistic[rows, j] <- if (test == "sum") .item_fit_stat_sum(D %*% r$sum$join, r$sum$v) else largest[rows, j]
     }
   }
-  lapply(seq_along(resid), function(j) list(statistic = largest[, j], largest = largest[, j]))
+  lapply(seq_along(resid), function(j) list(statistic = statistic[, j], largest = largest[, j]))
 }
 
 # Results of an item ---------------------------------------------------------------------
@@ -515,7 +530,7 @@
 #' @param reference Its element of the reference.
 #' @param test `"sum"` or `"max"`.
 #' @return List: `n`, `n_bins`, `rmsd`, `statistic`, `p_value`; `bins`, data frame with the columns of the attribute
-#'   `lavdiag_item_fit_bins` from `bin` on; `largest`, see `.item_fit_reference_sum()`.
+#'   `lavdiag_item_fit_bins` from `bin` on; `largest`, see `.item_fit_reference_normal()`.
 #' @noRd
 #' @keywords internal
 .item_fit_result <- function(about, resid, reference, test) {

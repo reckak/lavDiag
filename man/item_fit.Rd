@@ -97,7 +97,7 @@ of \code{n}. The statistic \code{"max"} is the largest \code{abs(resid / se)} of
 \item \code{largest}: a matrix with one column per row of the table, named \code{"<.gid>:<item>"}, for example \code{"1:x4"}: simulated values of the largest
 \code{abs(resid / se)}, from which the band comes; \code{NA} for items without a test.
 }
-\item \code{lavdiag_item_fit_meta}: a list with the settings \code{test}, \code{p_adjust} and \code{seed}, and the numbers of simulated cases per group
+\item \code{lavdiag_item_fit_meta}: a list with the settings \code{test}, \code{p_adjust} and \code{seed}, and for every group the numbers of simulated cases
 (\code{n_cases}) and of simulated values of the statistic (\code{n_ref}).
 }
 
@@ -151,11 +151,13 @@ is (1 + number of simulated values of the statistic that are at least as large a
 \item \code{test = "sum"} (default) adds up the squared residuals of 10 bins (always two adjacent ones of the 20 together; fewer, if
 bins are joined), each divided by its variance given the latent variable:
 \deqn{T = \sum_c D_c^2 / V_c.}{T = sum_c D_c^2 / V_c.}
-It is a statistic of the type of Stone (2000). The simulated values are normal draws with the covariance
-matrix of the residuals, 9999 or, for more than 249 items, 40 per item.
+It is a statistic of the type of Stone (2000). In groups with at most 500 cases, the simulated values are sums over cases
+drawn from the simulated ones, 1999 or, for more than 49 items, 40 per item. In larger groups they are normal draws with the
+covariance matrix of the residuals, 9999 or, for more than 249 items, 40 per item, because this is faster and good
+enough there.
 \item \code{test = "max"} is the largest of the 20 residuals, each divided by its standard deviation,
 \eqn{\max_b |D_b| / SD_b}{max_b |D_b| / SD_b} (for such residuals see Haberman et al., 2013). The simulated values are
-sums over cases drawn from the simulated ones, 1999 or, for more than 49 items, 40 per item.
+always sums over drawn cases, as many as for \code{"sum"} in small groups.
 }
 
 Take \code{"sum"} unless you have a reason not to. In the simulations below it found slightly more of the misfitting items,
@@ -164,9 +166,9 @@ above all if the curve bends in one direction. \code{"max"} is slightly better i
 its p-value, not corrected, is at most 0.05. Choose the test before you see the results. Running both and reporting the
 smaller p-value flags too many items.
 
-Both take a few seconds. \code{"sum"} needed about 2 seconds for 12 items with five categories and 1000 cases on a
-desktop computer, \code{"max"} about 5. The time of \code{"max"} grows with the number of cases, to about 2 seconds per
-item with 5000 cases.
+Both take a few seconds. On a desktop computer, 9 items of three latent variables and 300 cases took about 2 seconds with either test,
+12 items with five categories and 1000 cases about 1.5 seconds with \code{"sum"} and 5 with \code{"max"}. The time of \code{"max"} grows with the
+number of cases, to about 2 seconds per item with 5000 cases.
 }
 
 \section{What the test can and cannot show}{

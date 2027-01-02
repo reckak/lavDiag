@@ -287,6 +287,22 @@ test_that("models that the new tests cannot handle get Q1, with a message", {
   expect_identical(attr(res, "lavdiag_item_fit_skewness")$lv, c("visual", "textual", "speed"))
 })
 
+test_that("the reference of \"sum\" depends on the size of the group", {
+  skip_on_cran()
+  d <- withr::with_seed(1, {
+    y <- outer(stats::rnorm(801), c(0.7, 0.6, 0.8)) + matrix(stats::rnorm(3 * 801, sd = 0.7), 801)
+    data.frame(y, g = rep(c("small", "large"), c(300, 501)))
+  })
+  fit <- lavaan::cfa("f =~ X1 + X2 + X3", d, group = "g", meanstructure = TRUE)
+  res <- item_fit(fit, seed = 1)
+  # Sums of drawn cases up to 500 cases, normal draws above
+  expect_identical(attr(res, "lavdiag_item_fit_meta")[c("n_cases", "n_ref")], list(n_cases = c(20100L, 20040L), n_ref = c(1999L, 9999L)))
+  expect_identical(dim(attr(res, "lavdiag_item_fit_bins")$largest), c(1999L, 6L))
+  p <- res$p_value * rep(c(2000, 10000), each = 3)
+  expect_equal(p, round(p))
+  expect_identical(attr(item_fit(fit, test = "max", seed = 1), "lavdiag_item_fit_meta")$n_ref, c(1999L, 1999L))
+})
+
 test_that("a skewed latent variable gives a warning with its skewness, a normal one does not", {
   skip_on_cran()
   make <- function(x) {
@@ -324,7 +340,7 @@ test_that("a seed gives the same result and keeps the session's RNG", {
   expect_identical(.Random.seed, before)
   expect_false(identical(item_fit(if_fit("three"), seed = 2)$p_value, res$p_value))
   meta <- attr(res, "lavdiag_item_fit_meta")
-  expect_identical(meta, list(test = "sum", p_adjust = "holm", seed = 1, n_cases = 301L * 67L, n_ref = 9999L))
+  expect_identical(meta, list(test = "sum", p_adjust = "holm", seed = 1, n_cases = 301L * 67L, n_ref = 1999L))
 })
 
 test_that("arguments and unsupported models give clear errors", {

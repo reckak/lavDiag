@@ -71,7 +71,7 @@ fitted lavaan model (fit)
 |     |     |     +-- .item_fit_factor_tests()   .item_fit_posterior(), .item_fit_contributions()
 |     |     |                                    (.item_fit_scores()), .item_fit_inverse(),
 |     |     |                                    .item_fit_residuals() (.item_fit_join()),
-|     |     |                                    .item_fit_reference_sum() or _max(), .item_fit_result()
+|     |     |                                    .item_fit_reference_drawn() or _normal(), .item_fit_result()
 |     |     +-- .item_fit_table()          .p_adjust_by_group()
 |     |     +-- .item_fit_warn_no_variance(), .item_fit_warn_few_bins(), .item_fit_warn_skewed()
 |     +-- .item_fit_q1()           otherwise: Q1, temporary (item_fit_q1.R)
@@ -451,8 +451,8 @@ are in snake_case without dots. `item_fit()` has the anchor columns `.gid` and `
 - `item_fit()` returns a plain tibble with two or three attributes. Selecting rows with `[` or `dplyr::filter()` keeps
   them unchanged, so readers must match by `.gid` and `item`, never by position. A unit is a row of the full table, named
   by `.item_fit_unit()`, e.g. `"1:x4"`.
-  - `lavdiag_item_fit_meta`: a list with `test` (`"sum"`, `"max"` or `"q1"`), `p_adjust`, `seed`, `n_cases` (simulated cases per
-    group) and `n_ref` (values of the reference).
+  - `lavdiag_item_fit_meta`: a list with `test` (`"sum"`, `"max"` or `"q1"`), `p_adjust`, `seed`, `n_cases` (simulated cases) and
+    `n_ref` (values of the reference), both with one number per group.
   - `lavdiag_item_fit_bins`: a list with `observed` (tibble: `.gid`, `item`, `bin`, `from`, `to`, `n`, `expected`, `resid`, `se`; one
     row per unit and bin of `"max"` after joining, none for a unit without a test) and `largest` (matrix values x units: largest standardized residual under the
     model; `NA` for a unit without a test).
@@ -880,8 +880,10 @@ shorter; when it is empty, `item_fit_q1.R` and the branches that call it can go.
   `dev/simulations/item-fit-function/`.
 - **Means of the bins.** `resid` and `se` are sums divided by the number of cases, but by at least half of the number that the model expects, because a skewed
   latent variable can leave a bin almost empty. `resid / se` does not depend on it. `expected` comes from the model alone.
-- **References.** `"sum"`: normal draws, 9999. `"max"`: sums of cases drawn from the simulated ones, 1999, because normal draws
-  do not hold after Holm's correction. Both are raised to 40 per item of a group.
+- **References.** Sums of cases drawn from the simulated ones, 1999 (`.item_fit_reference_drawn()`). `"sum"` takes 9999 normal draws instead
+  in groups with more than `.item_fit_max_drawn` (500) cases (`.item_fit_reference_normal()`). Normal draws do not hold after Holm's correction
+  for `"max"`, also with 1000 cases, and for `"sum"` in small groups with steep ordinal items (`dev/simulations/item-fit-function/`, part d). All numbers are
+  raised to 40 per item of a group. The band of the plot has the same number of values in every group.
 - **Random numbers.** Group by group: first the simulated cases of all items, then the reference of one latent variable after the other.
 - **Missing data.** The simulated cases are whole copies of the group with its missing cells (`.item_fit_simulate()`). A missing answer contributes 0 to
   the residuals and scores of its item, and nothing to the posterior weights.
@@ -890,8 +892,10 @@ shorter; when it is empty, `item_fit_q1.R` and the branches that call it can go.
 - **Check against the study.** With the same simulated cases and where no bins are joined, the statistics and the test of the skewness equal those of `quick.R` with a relative
   difference below 1e-10 (2027-01-02; 4 to 12 items, continuous and ordinal, with and without missing values).
 
-Time of one call (2027-01-02, median of 5, one process, Windows desktop computer with other programs running): 9 items of three factors, N = 301,
-about 1.0 to 1.5 seconds (`"sum"`) and 1.8 to 2.1 (`"max"`); 12 items with five categories, N = 1000, 1.6 to 2.1 and 5.3 to 5.8. Most of it is the posterior of the 20,000 simulated cases.
+Time of one call (2027-01-02, medians of 5 calls, one process, Windows desktop computer with other programs running), `"sum"` / `"max"`:
+9 items of three factors, N = 301, 1.8 / 1.7 seconds (continuous) and 1.8 / 1.8 (three categories); 12 items with five categories,
+N = 1000, 1.4 / 4.6. The sums of drawn cases and the posterior of the 20,000 simulated cases take most of it. `"sum"` is faster above 500 cases,
+because it uses normal draws there.
 
 ### Q1
 

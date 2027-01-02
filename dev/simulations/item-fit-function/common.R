@@ -4,13 +4,15 @@
 source(file.path("dev", "simulations", "item-fit-confirm", "common.R"))    # fc_*(): the data of study 1
 
 IFF_DIR <- file.path("dev", "simulations", "item-fit-function")
-iff_out_dir <- function() file.path(Sys.getenv("SIM_ROOT", IFF_DIR), basename(Sys.getenv("SIM_OUT", "results")))
+# Directory of the results: SIM_OUT (default "results"; fs_out_dir() checks the name) in the directory of the study, or in
+# SIM_ROOT for trials outside the repository
+iff_out_dir <- function() file.path(Sys.getenv("SIM_ROOT", IFF_DIR), basename(fs_out_dir()))
 
 # Cells -------------------------------------------------------------------------------
 
-# One row per cell, which is one job. Part a: data of study 1; b: bins in which the model is nearly certain of the
-# answer; c: models that study 1 did not have. `n`: datasets (per condition). The row number enters the seeds of b and c:
-# append, never insert or reorder.
+# One row per cell. Part a: data of study 1; b: bins in which the model is nearly certain of the answer, with and without
+# joining them; c: models that study 1 did not have; d: both references of "sum" at several N. `N`: cases, of both groups
+# together; `n`: datasets (per condition). The row number enters the seeds of b to d: append, never insert or reorder.
 iff_cells <- function() {
   cells <- function(part, model, N, n) {
     g <- expand.grid(model = model, N = N, stringsAsFactors = FALSE)
@@ -22,11 +24,12 @@ iff_cells <- function() {
     data.frame(id = paste0("a_", study), part = "a", model = study, N = as.integer(sub(".*_N", "", study)),
                n = rep(c(1000L, 100L), each = 4L)),
     cells("b", c("steep2", "long2", "rare2", "rare5", "steep5"), c(300L, 1000L), 500L),
-    cells("b", c("steep2", "long2"), 5000L, 100L),
+    cells("b", c("steep2", "long2"), 5000L, 200L),
     cells("b", c("slip_steep2", "slip_long2"), c(300L, 1000L), 200L),
     cells("c", c("groups_free", "groups_equal_cont", "groups_equal_ord", "mixed", "three9_cont", "three9_ord", "mcar_cont",
                  "mar_cont", "mar_ord", "second_order", "error_cov", "equal_loadings"), c(300L, 1000L), 400L),
-    cells("c", paste0(rep(c("curve_g1", "intercept_g2", "loading_g2"), each = 2L), c("_cont", "_ord")), 1000L, 300L)
+    cells("c", paste0(rep(c("curve_g1", "intercept_g2", "loading_g2"), each = 2L), c("_cont", "_ord")), 1000L, 300L),
+    cells("d", c("steep2", "long2"), c(200L, 300L, 500L, 1000L), 500L)
   )
 }
 iff_cell <- function(id) {
@@ -107,7 +110,8 @@ iff_mar <- function(d) {
   d
 }
 
-# Draws the data of a cell of part b or c and fits its model, as a user would
+# Draws the data of a cell of part b, c or d and fits its model, as a user would. An ordinal item whose rarest category does
+# not occur is fitted with the other categories; in two groups, lavaan stops if a category is empty in one of them
 iff_fit <- function(model, N) {
   cfa    <- function(syntax, d, ...) suppressWarnings(lavaan::cfa(syntax, d, ...))
   binary <- function(loadings, r, slip = 0) {
@@ -172,25 +176,53 @@ iff_fit <- function(model, N) {
 
 # One dataset -------------------------------------------------------------------------
 
-# p-values of item_fit(). `joined` = FALSE: bins in which the model is nearly certain of the answer stay as they are
-iff_tests <- function(fit, seed, joined = TRUE) {
-  ns  <- asNamespace("lavDiag")
-  min <- c(".item_fit_min_observed", ".item_fit_min_simulated")
-  if (!joined) {
-    old <- mget(min, ns)
-    for (m in min) utils::assignInNamespace(m, 0, ns)
-    on.exit(for (m in min) utils::assignInNamespace(m, old[[m]], ns))
-  }
-  do.call(rbind, lapply(c("sum", "max"), function(test) {
-    sec <- system.time(r <- suppressWarnings(ns$item_fit(fit, test = test, seed = seed, verbose = FALSE)))[["elapsed"]]
-    if (any(r$test != test)) stop("item_fit() did not use the test ", test, ".")
-    skew <- attr(r, "lavdiag_item_fit_skewness")$p_adjusted
-    data.frame(gid = r$.gid, item = stats::ave(r$.gid, r$.gid, FUN = seq_along), test = test, joined = joined,
-               p = r$p_value, p_adjusted = r$p_adjusted, n_bins = r$n_bins, skewed = min(skew) < 0.05, sec = sec)
-  }))
+# Evaluates `expr` with other values of constants of lavDiag; `constants` is a named list
+iff_with <- function(constants, expr) {
+  if (!length(constants)) return(expr)
+  put <- function(x) for (name in names(x)) utils::assignInNamespace(name, x[[name]], "lavDiag")
+  old <- mget(names(constants), asNamespace("lavDiag"))
+  on.exit(put(old))
+  put(constants)
+  expr
+}
+# Variants of item_fit(): `joined` = FALSE: bins in which the model is nearly certain of the answer stay as they are;
+# `reference`: the one of "sum" whatever N is
+IFF_VARIANTS <- list(
+  default    = list(),
+  not_joined = list(.item_fit_min_observed = 0, .item_fit_min_simulated = 0),
+  drawn      = list(.item_fit_max_drawn = Inf),
+  normal     = list(.item_fit_max_drawn = 0)
+)
+
+# Result of item_fit() for one test and variant, one row per item and group. `reference`: "drawn" (sums of drawn cases) or
+# "normal" (draws), as item_fit() used it; `skewed`: whether it warns about a skewed latent variable
+iff_test <- function(fit, test, variant, seed) {
+  sec <- system.time(
+    r <- iff_with(IFF_VARIANTS[[variant]], suppressWarnings(lavDiag::item_fit(fit, test = test, seed = seed, verbose = FALSE)))
+  )[["elapsed"]]
+  if (any(r$test != test)) stop("item_fit() did not use the test ", test)
+  n_ref <- attr(r, "lavdiag_item_fit_meta")$n_ref[r$.gid]
+  data.frame(gid = r$.gid, item = stats::ave(r$.gid, r$.gid, FUN = seq_along), test = test, joined = variant != "not_joined",
+             reference = ifelse(n_ref < 9999, "drawn", "normal"), p = r$p_value, p_adjusted = r$p_adjusted, n_bins = r$n_bins,
+             skewed = any(attr(r, "lavdiag_item_fit_skewness")$p_adjusted < 0.05, na.rm = TRUE), sec = sec)
+}
+# All tests and variants of a part
+iff_tests <- function(fit, part, seed) {
+  if (part == "d") return(rbind(iff_test(fit, "sum", "drawn", seed), iff_test(fit, "sum", "normal", seed)))
+  runs <- expand.grid(test = c("sum", "max"), variant = c("default", if (part == "b") "not_joined"), stringsAsFactors = FALSE)
+  do.call(rbind, Map(iff_test, list(fit), runs$test, runs$variant, seed))
 }
 
-# list(cond, dataset, status, items)
+# Short name of the reason why a dataset cannot be analysed. lavaan's message about an empty category has the counts
+iff_reason <- function(message) {
+  if (grepl("some categories of variable", message, fixed = TRUE)) return("empty category")
+  substr(trimws(gsub("[[:space:]]+", " ", message)), 1L, 100L)
+}
+
+#' One dataset: draw, fit, tests
+#'
+#' @return List: `cond`, `dataset`, `status` ("ok" or the reason why it was not analysed) and, if "ok", `items`, the rows of
+#'   iff_tests().
 iff_dataset <- function(cell, cond, dataset) {
   res <- tryCatch({
     if (cell$part == "a") {
@@ -209,9 +241,8 @@ iff_dataset <- function(cell, cond, dataset) {
       if (!lavaan::lavInspect(fit, "converged")) stop("not converged")
       if (!suppressWarnings(lavaan::lavInspect(fit, "post.check"))) stop("improper solution")
     }
-    items <- iff_tests(fit, dataset)
-    if (cell$part == "b") items <- rbind(items, iff_tests(fit, dataset, joined = FALSE))
-    list(status = "ok", items = items)
-  }, error = function(e) list(status = conditionMessage(e)))
+    # The seed of item_fit() is the number of the dataset, far from those of the data
+    list(status = "ok", items = iff_tests(fit, cell$part, seed = dataset))
+  }, error = function(e) list(status = iff_reason(conditionMessage(e))))
   c(list(cond = cond, dataset = dataset), res)
 }
