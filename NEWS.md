@@ -46,8 +46,8 @@
 * `test = "sum"` (default) adds up the squared residuals of the bins. `test = "max"` takes the largest standardized
   residual and always agrees with the band of `item_fit_plot()`. Neither needs to fit the model again, so the result is
   there within seconds.
-* In simulations with complete data and one group both tests kept their level. With 200 cases they find little. The help page has a table
-  with the power by size and shape of the misfit.
+* In simulations both tests kept their level, also with two groups, equality constraints, missing values, and continuous and ordinal
+  items together. With 200 cases they find little. The help page has a table with the power by size and shape of the misfit.
 * Items that nearly all cases are expected to answer alike are not tested (`NA`, with a warning).
 * A skewed latent variable lets the test flag many items that follow the model. `item_fit()` tests the skewness of every
   latent variable and warns with the estimate; all results are in the attribute `lavdiag_item_fit_skewness`.

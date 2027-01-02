@@ -2756,6 +2756,8 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
 
 ### 46. `item_fit()`: interface, defaults, missing data and how the model is refitted
 
+- **Superseded in part by 107:** the number of bins, `n_sim` and the refit matter only for the models that keep Q1 for a time. Holm's
+  correction within a group and the support of missing data stay.
 - **Date:** 2026-12-29.
 - **Decision, defaults** (paths relative to `dev/simulations/item-fit-reference/`):
   - **10 bins for all item types** (`n_bins`). Q1 has its highest mean power with 10 bins for
@@ -2807,6 +2809,7 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
 
 ### 64. `item_fit_plot()`: a plot of the result of `item_fit()`, with a simultaneous band by default
 
+- **Superseded in part by 107:** other bins and another band, except for the models that keep Q1 for a time.
 - **Date:** 2026-12-30.
 - **Decision:**
   - A new exported function `item_fit_plot(x, items, band, level, title, common_x)` takes the result of `item_fit()`.
@@ -2872,7 +2875,8 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
 
 ### 105. Fit of single items: `chi_post` is the new test, `max20` can be chosen, and Q1 stays only for a time
 
-- **Date:** 2027-01-02. Not implemented yet.
+- **Date:** 2027-01-02. Implemented with entry 107, which also joins bins with rare answers and changes the reference of
+  `chi_post` in small groups.
 - **Decision:**
   - `item_fit()` tests an item with the sum of its squared residuals over 10 bins of the factor (`chi_post`). On request it
     takes the largest standardized residual of 20 bins instead (`max20`). The table always shows one test, the chosen one.
@@ -2922,6 +2926,70 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
   errors, all items of one type, at most 1000 cases, misfits of at most .15 SD. The p-values from drawn sums were checked in six
   situations with a correct model and in part B.
 - **Decided by:** the maintainer, after the results, on a recommendation of Claude.
+
+### 107. `item_fit()`: how the tests of entry 105 are built in
+
+- **Date:** 2027-01-02. Implemented in `item_fit()` and `item_fit_plot()`.
+- **Decision, interface:**
+  - `test = "sum"` (default) is `chi_post` and `test = "max"` is `max20`. The names say what a test does with the residuals.
+  - The table has the columns `test`, `statistic`, `p_value` and `p_adjusted`; `q1` is gone.
+  - The model decides whether Q1 is used, not the user: if an item does not load on exactly one factor, if the errors of two items
+    of the same factor are correlated, or if a factor has one or two items. A message gives the reason. The arguments `n_sim`,
+    `n_bins`, `n_draws`, `plan`, `workers`, `cluster` and `progress` serve only Q1 and go with it.
+  - Every factor of every group is tested for skewness, with Holm's correction over all of them. Below .05 a warning gives the
+    estimated skewness. The results are in the attribute `lavdiag_item_fit_skewness`.
+- **Decision, method:**
+  - **One factor at a time.** An item is judged on the posterior distribution that the items of its own factor give, with the
+    parameters of the full model, as in the study behind entry 105.
+  - **Equality constraints and fixed parameters are ignored.** The residuals are projected on the scores of all parameters of the
+    items, as if they were free in this group. So the test is about the shape of the curve only.
+  - **Bins with rare answers are joined** until the model expects at least one answer in each that is not the most probable one,
+    and at least 20 such answers among the simulated cases. An item with fewer than three bins left gets `NA` and a warning.
+  - **The reference of `"sum"`** comes from sums of drawn cases in groups of at most 500 cases and from normal draws in larger
+    ones. Entry 105 had normal draws for all sizes.
+  - **Plot.** The band is that of `"max"`. Residuals are divided by the number of cases in the bin, but at least by half of the
+    number that the model expects, because an almost empty bin would otherwise stretch the axis.
+- **Why** (numbers from `dev/simulations/item-fit-function/results/`, with tables in the `README.md` of the study):
+  - **Joined bins.** Where the model is almost certain of the answer, the simulated cases hold no other answer either, and the
+    standard deviation of the bin is far too small. With many or steep items of two categories `"max"` flagged .144 to .676 of the
+    items that follow the model, with joined bins .045 to .065. `"sum"` flagged .040 to .075 of them, but after Holm's correction
+    at least one of them in .071 to .220 of the datasets. Joined bins cost some power where a misfit sits just there: if 5% of 300
+    persons fail an item whatever their value of the factor is, `"sum"` finds it in .303 instead of .359 of the datasets (24
+    items).
+  - **Sums of drawn cases in small groups.** Holm's correction needs exact p-values below .005, and there the normal distribution
+    is not exact enough for the skewed sums of few ordinal answers. In two scales with many or steep items of two categories and
+    200 or 300 cases, at least one item that follows the model is flagged in .060 to .078 of the datasets with normal draws and in
+    .028 to .048 with sums of drawn cases. With 500 and 1000 cases normal draws are within the rule (.042 to .058) and faster, so
+    the limit of 500 cases is on the safe side.
+  - **Equality constraints.** With equal loadings and intercepts in two groups, an item that is curved in group 1 is found there
+    in .973 (continuous) and .613 (five categories) of the datasets and flagged in group 2 in .057 and .057. Q1 flagged it there
+    in up to .36 (`dev/simulations/item-fit-reference/results_actions_groups/summary.csv`). An item whose intercept or loading
+    differs between the groups is flagged in .027 to .080; `constraint_tests()` is made for this. This settles the open question
+    whether `item_fit()` should give a message for several groups with equality constraints: with the new test a flag belongs to
+    the group, so it is not needed.
+- **Alternatives:**
+  - a constant added to the variance of every bin, instead of joined bins: unknown to users, and the pointwise band of the plot
+    would still be wrong;
+  - normal draws for all sizes, as in entry 105, or sums of drawn cases for all sizes: 12 items with 1000 cases then take about 5
+    instead of 1.5 seconds;
+  - for equality constraints, a projection on the parameters that are free in the model, which would see violated constraints as
+    well, or Q1 until study 3 of `dev/simulations/item-fit-plan.md`;
+  - the names `chi_post` and `max20` of the studies, which say nothing to a user;
+  - residuals divided by the expected number of cases in every bin: the points would then not be mean residuals if the factor is
+    skewed or values are missing.
+- **Consequences:**
+  - The level is kept in all 36 correct models of the study, among them two groups, missing values, continuous and ordinal items
+    together, three items per factor, a second-order factor and scales with rare answers: .041 to .061 (`"sum"`) and .045 to .065
+    (`"max"`) of the items are flagged.
+  - Up to .190 of the items of two categories with rare answers are not tested (6 items, 300 cases, rarer answer 3 to 9%).
+  - The warning about a skewed factor can come from a single misfitting item: it appears in .946 of the datasets if 5% of 1000
+    persons fail one of ten steep items. The help page says so.
+  - Three items with two categories each get practically the same p-value, because only their joint pattern is left to test. The
+    test then does not say which item deviates; the help page says so.
+- **Evidence:** `dev/simulations/item-fit-function/`; `tests/testthat/test-item_fit.R`.
+- **Limits of this evidence:** the power was studied for few of these models. Models that keep Q1 are not in the study.
+- **Decided by:** the implementer, within entry 105. The maintainer was told of the names, the models that keep Q1 and the
+  equality constraints while the code was written, and of the joined bins and the reference before the pull request was ready.
 
 ## Fit of single persons
 
@@ -3769,13 +3837,13 @@ above, with the evidence.
 
 The study `dev/simulations/item-fit-reference/` leaves the following questions about `item_fit()`
 (entries 44 to 46) open. Paths are relative to that directory; its `README.md`, "Results", explains the
-numbers. They are about Q1, which a new test replaces (entry 105). The questions about more replicates, about
+numbers. They are about Q1, which a new test has replaced (entries 105 and 107). The questions about more replicates, about
 ties and about scores from the other items matter only as long as Q1 stays for some models; the others have
 to be answered for the new test.
 
 - **Can the test keep its level if the factor is not normal?** With a factor of skewness 1, .38 of the items that follow the
-  model are rejected by `chi_post` and .32 by `max20` (`dev/simulations/item-fit-confirm/rules.csv`). `item_fit()` will only
-  warn, because an adjustment for the skewness did not pass the rules of the study (entry 105). Open: whether the residuals
+  model are rejected by `chi_post` and .32 by `max20` (`dev/simulations/item-fit-confirm/rules.csv`). `item_fit()` only
+  warns, because an adjustment for the skewness did not pass the rules of the study (entry 105). Open: whether the residuals
   should be computed with an estimated distribution of the factor (`dev/simulations/item-fit-plan.md`, study 2).
 - **Are more replicates worthwhile?** The default of `item_fit()` is just enough for `p_adjusted < 0.05`
   with Holm's correction (entry 46), 99 to 240 for 4 to 12 items. For 5 or more items, a rejection after
@@ -3791,8 +3859,9 @@ to be answered for the new test.
   of pairwise deletion under MAR (`check.log` there, section 9), but no consistent estimator was run, and
   the replicates take the missing cells as given, unrelated to the responses, so the cause is not proven.
   Open: whether another estimator or another way to give missing cells to the replicates keeps the level,
-  and whether `item_fit()` should warn. In a pilot with three categories and N = 1000 the new tests rejected .047 to .051
-  (`dev/simulations/item-fit-confirm/pilot_mar.csv`); study 4 of `dev/simulations/item-fit-plan.md` tests this. Not studied:
+  and whether `item_fit()` should warn. The new tests keep their level there: with five categories, a quarter of the values missing at
+  random and N = 300 and 1000 they reject .045 to .060 of these items (`dev/simulations/item-fit-function/results/rates.csv`). Stronger forms of
+  missing values are a question of study 4 (`dev/simulations/item-fit-plan.md`). Not studied:
   values missing depending on the unobserved response itself (MNAR), listwise deletion, more than one factor or group, and other numbers of categories.
 - **Do ties of the ordering variable need a tolerance?** Ties are defined by exact equality. ML
   scores of ordinal items that differ by 5e-11 or less make single p-values depend on the machine
@@ -3813,14 +3882,6 @@ to be answered for the new test.
   .89 and 1.00 (50/50) and .67 and .42 (80/20). With 12 items at N = 1000 it is .64 and .78 (50/50), but .12
   and .28 with 80/20 (`results_actions_formats_*/summary.csv`). A test without a rejection says little
   there. With 4 items the power was not studied.
-- **Should `item_fit()` give a message for several groups with equality constraints?** The help page
-  recommends the configural model first. The configural model gives the same statistics as separate
-  analyses of the groups (`check_limits.R`, section 2, `check_limits_fork.log`), so the results for one
-  group apply with the size of the group. Under equality constraints, an item that misfits in group 1 only
-  is also rejected in group 2, in .08 to .36 of the datasets with ordinal and .03 to .15 with continuous
-  items (Q1, `same_item_g2` in `results_actions_groups/summary.csv`). This is no false positive, because
-  the shared parameters do not describe group 2 either, but the rejection does not say in which group the
-  item deviates. Whether the function says so in a message is open.
 - **Would another ordering variable show omitted cross-loadings?** The help page says that the test
   does not detect them. With the cases ordered by the item's own factor and the refit reference, the
   item is rejected in at most .10 of the datasets, with continuous and with ordinal items, over all forms and estimated scores (`results/summary.csv`,

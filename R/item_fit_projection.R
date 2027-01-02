@@ -1,6 +1,6 @@
 # Internal helpers of item_fit(): the tests "sum" and "max", whose p-values need no second fit of
 # the model. They are `chi_post` and `max20` of dev/simulations/item-fit-confirm/ (dev/decisions.md,
-# entry 105).
+# entries 105 and 107).
 #
 # Every latent variable of a group is looked at by itself, as a one-factor model of its own items with
 # the parameters of the full model. It is standardized: x ~ N(0, 1). Everything that depends on x is
@@ -27,9 +27,10 @@
 .item_fit_n_cases   <- 20000L
 
 # Largest group in which "sum" gets its reference from sums of drawn cases, as "max" always does. In small groups the sums of
-# ordinal items are so skewed that normal draws give too small p-values for Holm's correction: with steep items of two
-# categories and N = 300, at least one item that follows the model was flagged in .094 of the datasets. In larger groups normal draws
-# are good enough, faster, and give finer p-values (part d of dev/simulations/item-fit-function/)
+# ordinal items are so skewed that p-values below .005, which Holm's correction needs, are slightly too small with normal draws: in
+# scales with many or steep items of two categories and 200 or 300 cases, at least one item that follows the model was flagged in .060 to
+# .078 of the datasets, with sums of drawn cases in .028 to .048. In larger groups normal draws are good enough, faster, and give
+# finer p-values (part d of dev/simulations/item-fit-function/)
 .item_fit_max_drawn <- 500L
 
 # Smallest posterior SD of a latent variable for which the tests are computed

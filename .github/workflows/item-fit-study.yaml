@@ -15,7 +15,7 @@
 # results_partA etc., always with `datasets` = 1000 (at most so many per condition) and `chunk` = auto
 # (jobs of at most about 45 minutes); it ignores `datasets_misfit`. Its rules.R is run by hand, when
 # the tables of all parts are there. item-fit-function checks the finished item_fit(): all of it is run with `cells` = .,
-# `datasets` = 1000 and `chunk` = auto (65 jobs of at most about an hour); it ignores `datasets_misfit`. A job may take 6
+# `datasets` = 1000 and `chunk` = auto (65 jobs of at most 75 minutes); it ignores `datasets_misfit`. A job may take 6
 # hours at most, so the cells are divided into chunks of datasets: `plan` lists them, `run`
 # computes one chunk per job, `merge` puts them together and summarises them. See "Running on
 # GitHub Actions" in the README of the study. Inputs reach the scripts through environment

@@ -56,17 +56,22 @@
 #' 12 items with five categories and 1000 cases about 1.5 seconds with `"sum"` and 5 with `"max"`. The time of `"max"` grows with the
 #' number of cases, to about 2 seconds per item with 5000 cases.
 #'
-#' @section What the test can and cannot show:
-#' The tests were studied by simulation (`dev/simulations/item-fit-confirm` of the source repository
-#' <https://github.com/reckak/lavDiag>) with complete data, one group, at most one misfitting item, and 4, 6 or 12 items of one
-#' factor or three factors with 4 items each. All rates are for p-values of at most 0.05, not corrected.
+#' The p-values come from simulated cases, so they change a little with `seed`: near 0.05 by about 0.006 (`"sum"`) or 0.008
+#' (`"max"`; standard deviations), and by up to 0.02 for steep items with two categories.
 #'
-#' * **The tests keep their level.** Of the items that follow the model, 4.1 to 5.7% (`"sum"`) and 4.3 to 6.1%
-#'   (`"max"`) were flagged in 32 situations (continuous items and items with two, three and five categories; 200 and 1000
-#'   cases). After Holm's correction, `"sum"` flagged at least one of these items in at most 6.4% of the datasets.
+#' @section What the test can and cannot show:
+#' The tests were studied by simulation: `dev/simulations/item-fit-confirm` and, for the finished function,
+#' `dev/simulations/item-fit-function` of the source repository <https://github.com/reckak/lavDiag>. All rates are for
+#' p-values of at most 0.05, not corrected, unless stated otherwise.
+#'
+#' * **The tests keep their level.** In 36 situations with 300 to 5000 cases, 4.1 to 6.1% (`"sum"`) and 4.5 to 6.5%
+#'   (`"max"`) of the items that follow the model were flagged. Among them were two groups, equality constraints, values missing
+#'   completely at random or at random, continuous and ordinal items of the same latent variable, three items per latent variable,
+#'   24 items, and items with rare answers. After Holm's correction, at least one of these items was flagged in 4.5% (`"sum"`) and
+#'   4.6% (`"max"`) of the datasets on average, and in 7.0% and 8.5% at most.
 #' * **The power depends on the size and the shape of the misfit.** The size is the distance between the true curve of
 #'   the item and that of the model, in standard deviations of the item. Share of the misfitting items that `"sum"`
-#'   flagged with 200 / 500 / 1000 cases:
+#'   flagged with 200 / 500 / 1000 cases (complete data, one group, one misfitting item):
 #'
 #'   | Size | bends in one direction | ceiling | S-shaped | wave |
 #'   |---|---|---|---|---|
@@ -85,8 +90,8 @@
 #'   thing is left to test there, the joint pattern of the three items, so their p-values are practically the same.
 #' * **The test looks at one item at a time.** It is not made for omitted cross-loadings and correlated residuals. Use
 #'   [modification_indices()] or [resid_cor()] for them.
-#' * **Not studied yet:** several groups, missing values, continuous and ordinal items of the same latent variable, and
-#'   three items per latent variable.
+#' * **Power in other models:** it was not studied with missing values, with continuous and ordinal items of the same latent
+#'   variable, and with three items per latent variable. For two groups see *Equality constraints and groups*.
 #'
 #' @section Skewed latent variables:
 #' The model assumes that the latent variables are normal. If one is skewed, its items no longer follow the curves that the model
@@ -95,10 +100,13 @@
 #'
 #' `item_fit()` therefore tests the skewness of every latent variable. If a p-value, after Holm's correction over all latent
 #' variables and groups, is below 0.05, a warning gives the estimated skewness. The results of the items of this latent variable are
-#' then hard to interpret, above all if many of them are flagged; the test itself is not adjusted. With a skewness
-#' of 1 this test rejected (not corrected) in .78 / .95 / .99 of the datasets. It can also react to a misfitting item: with one
-#' factor and 1000 cases it rejected in .36 of the datasets with an item that bends in one direction (size 0.15) and in .21 with a
-#' ceiling. If a single item is flagged together with the warning, the item may be the reason.
+#' then hard to interpret, above all if many of them are flagged; the test of the items is not adjusted. With a
+#' skewness of 1 the test of the skewness rejected (not corrected) in .78 / .95 / .99 of the datasets with 200 / 500 / 1000 cases.
+#'
+#' The warning can also come from a single misfitting item. With one factor and 1000 cases the test of the skewness rejected in .36 of
+#' the datasets with an item that bends in one direction (size 0.15) and in .21 with a ceiling. With ten steep items of two
+#' categories it rejected in .95 if 5% of the cases failed one of them whatever their value of the latent variable was; the other nine
+#' items were flagged no more often than usual. So if a single item is flagged together with the warning, look at this item first.
 #'
 #' The results are in an attribute, also without a warning: `attr(x, "lavdiag_item_fit_skewness")`.
 #'
@@ -106,6 +114,10 @@
 #' Every group is tested by itself, and only the shape of the curve matters: equality constraints and fixed parameters are ignored
 #' on purpose. An item whose loading or intercept differs between the groups, although the model holds it equal, is
 #' therefore not what this test looks for. Use [constraint_tests()] for that.
+#'
+#' In a simulation with equal loadings and intercepts in two groups of 500 cases, items whose loading or intercept did differ were
+#' flagged in 2.7 to 8.0% of the datasets. An item that was curved in one group only was flagged there in 97.3% (continuous items, size
+#' 0.20) and 61.3% (five categories, size 0.11) of them, and in the other group in 5.7%.
 #'
 #' @section RMSD:
 #' The RMSD is the root mean squared distance between the curve of the model and the curve that follows from the responses, over the

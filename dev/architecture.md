@@ -849,8 +849,8 @@ separate check).
 
 ## Fit of single items (`item_fit()`)
 
-The method and its evidence: `dev/simulations/item-fit-confirm/README.md`; decision: `dev/decisions.md`, entry 105. For the plot see
-also entry 64.
+The method and its evidence: `dev/simulations/item-fit-confirm/README.md` and, for the finished function,
+`dev/simulations/item-fit-function/README.md`; decisions: `dev/decisions.md`, entries 105 and 107. For the plot see also entry 64.
 
 | File | Content |
 |---|---|
@@ -885,7 +885,7 @@ shorter; when it is empty, `item_fit_q1.R` and the branches that call it can go.
   latent variable can leave a bin almost empty. `resid / se` does not depend on it. `expected` comes from the model alone.
 - **References.** Sums of cases drawn from the simulated ones, 1999 (`.item_fit_reference_drawn()`). `"sum"` takes 9999 normal draws instead
   in groups with more than `.item_fit_max_drawn` (500) cases (`.item_fit_reference_normal()`). Normal draws do not hold after Holm's correction
-  for `"max"`, also with 1000 cases, and for `"sum"` in small groups with steep ordinal items (`dev/simulations/item-fit-function/`, part d). All numbers are
+  for `"max"`, also with 1000 cases, and flag slightly too much for `"sum"` in small groups with ordinal items (`dev/simulations/item-fit-function/`, part d). All numbers are
   raised to 40 per item of a group. The band of the plot has the same number of values in every group.
 - **Random numbers.** Group by group: first the simulated cases of all items, then the reference of one latent variable after the other.
 - **Missing data.** The simulated cases are whole copies of the group with its missing cells (`.item_fit_simulate()`). A missing answer contributes 0 to
@@ -894,6 +894,10 @@ shorter; when it is empty, `item_fit_q1.R` and the branches that call it can go.
   most 1 - `level`, or a normal quantile (pointwise).
 - **Check against the study.** With the same simulated cases and where no bins are joined, the statistics and the test of the skewness equal those of `quick.R` with a relative
   difference below 1e-10 (2027-01-02; 4 to 12 items, continuous and ordinal, with and without missing values).
+- **Accuracy of the p-values** (2027-01-02). With another seed, p-values between .02 and .10 vary with a standard deviation of .006 (`"sum"`) or .008
+  (`"max"`), and of up to .018 for 10 steep items of two categories (12 seeds, 22 datasets of five models of `dev/simulations/item-fit-function/`). For these
+  steep items and N = 200 to 500 they were also compared with exact p-values from the probabilities of all 1024 answer patterns (59 datasets). Below
+  .10 they differ by .01 (SD) in both directions; over all values they are .005 too small, because the projection is estimated from 20,000 cases.
 
 Time of one call (2027-01-02, medians of 5 calls, one process, Windows desktop computer with other programs running), `"sum"` / `"max"`:
 9 items of three factors, N = 301, 1.8 / 1.7 seconds (continuous) and 1.8 / 1.8 (three categories); 12 items with five categories,

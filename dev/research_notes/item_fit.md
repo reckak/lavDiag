@@ -15,7 +15,8 @@ states.
 **State.** The literature is worked through. On 2027-01-01 the maintainer chose two candidates, `max20` and `chi_post`, which a
 second [simulation study](../simulations/item-fit-confirm/README.md) has compared with the present test. Both find more, and their
 p-values need no second fit; an adjustment for a skewed factor did not pass. On 2027-01-02 the maintainer chose `chi_post` as the
-default and `max20` on request (`dev/decisions.md`, entry 105). This is not implemented yet.
+default and `max20` on request (`dev/decisions.md`, entry 105). Since the same day they are the tests `"sum"` and `"max"` of `item_fit()`
+(entry 107), which a [third study](../simulations/item-fit-function/README.md) has checked. "Present test" below means the earlier one with Q1.
 
 ## In short
 

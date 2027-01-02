@@ -169,20 +169,25 @@ smaller p-value flags too many items.
 Both take a few seconds. On a desktop computer, 9 items of three latent variables and 300 cases took about 2 seconds with either test,
 12 items with five categories and 1000 cases about 1.5 seconds with \code{"sum"} and 5 with \code{"max"}. The time of \code{"max"} grows with the
 number of cases, to about 2 seconds per item with 5000 cases.
+
+The p-values come from simulated cases, so they change a little with \code{seed}: near 0.05 by about 0.006 (\code{"sum"}) or 0.008
+(\code{"max"}; standard deviations), and by up to 0.02 for steep items with two categories.
 }
 
 \section{What the test can and cannot show}{
 
-The tests were studied by simulation (\code{dev/simulations/item-fit-confirm} of the source repository
-\url{https://github.com/reckak/lavDiag}) with complete data, one group, at most one misfitting item, and 4, 6 or 12 items of one
-factor or three factors with 4 items each. All rates are for p-values of at most 0.05, not corrected.
+The tests were studied by simulation: \code{dev/simulations/item-fit-confirm} and, for the finished function,
+\verb{dev/simulations/item-fit-function} of the source repository \url{https://github.com/reckak/lavDiag}. All rates are for
+p-values of at most 0.05, not corrected, unless stated otherwise.
 \itemize{
-\item \strong{The tests keep their level.} Of the items that follow the model, 4.1 to 5.7\% (\code{"sum"}) and 4.3 to 6.1\%
-(\code{"max"}) were flagged in 32 situations (continuous items and items with two, three and five categories; 200 and 1000
-cases). After Holm's correction, \code{"sum"} flagged at least one of these items in at most 6.4\% of the datasets.
+\item \strong{The tests keep their level.} In 36 situations with 300 to 5000 cases, 4.1 to 6.1\% (\code{"sum"}) and 4.5 to 6.5\%
+(\code{"max"}) of the items that follow the model were flagged. Among them were two groups, equality constraints, values missing
+completely at random or at random, continuous and ordinal items of the same latent variable, three items per latent variable,
+24 items, and items with rare answers. After Holm's correction, at least one of these items was flagged in 4.5\% (\code{"sum"}) and
+4.6\% (\code{"max"}) of the datasets on average, and in 7.0\% and 8.5\% at most.
 \item \strong{The power depends on the size and the shape of the misfit.} The size is the distance between the true curve of
 the item and that of the model, in standard deviations of the item. Share of the misfitting items that \code{"sum"}
-flagged with 200 / 500 / 1000 cases:\tabular{lllll}{
+flagged with 200 / 500 / 1000 cases (complete data, one group, one misfitting item):\tabular{lllll}{
    Size \tab bends in one direction \tab ceiling \tab S-shaped \tab wave \cr
    0.05 \tab .09 / .15 / .22 \tab .05 / .06 / .09 \tab .06 / .07 / .11 \tab .05 / .06 / .06 \cr
    0.10 \tab .21 / .41 / .66 \tab .11 / .23 / .39 \tab .08 / .14 / .25 \tab .06 / .07 / .09 \cr
@@ -201,8 +206,8 @@ shape of the curve. The statistic and the p-values are then \code{NA}, and a war
 thing is left to test there, the joint pattern of the three items, so their p-values are practically the same.
 \item \strong{The test looks at one item at a time.} It is not made for omitted cross-loadings and correlated residuals. Use
 \code{\link[=modification_indices]{modification_indices()}} or \code{\link[=resid_cor]{resid_cor()}} for them.
-\item \strong{Not studied yet:} several groups, missing values, continuous and ordinal items of the same latent variable, and
-three items per latent variable.
+\item \strong{Power in other models:} it was not studied with missing values, with continuous and ordinal items of the same latent
+variable, and with three items per latent variable. For two groups see \emph{Equality constraints and groups}.
 }
 }
 
@@ -214,10 +219,13 @@ expects, and the test also flags items whose relation to the latent variable is 
 
 \code{item_fit()} therefore tests the skewness of every latent variable. If a p-value, after Holm's correction over all latent
 variables and groups, is below 0.05, a warning gives the estimated skewness. The results of the items of this latent variable are
-then hard to interpret, above all if many of them are flagged; the test itself is not adjusted. With a skewness
-of 1 this test rejected (not corrected) in .78 / .95 / .99 of the datasets. It can also react to a misfitting item: with one
-factor and 1000 cases it rejected in .36 of the datasets with an item that bends in one direction (size 0.15) and in .21 with a
-ceiling. If a single item is flagged together with the warning, the item may be the reason.
+then hard to interpret, above all if many of them are flagged; the test of the items is not adjusted. With a
+skewness of 1 the test of the skewness rejected (not corrected) in .78 / .95 / .99 of the datasets with 200 / 500 / 1000 cases.
+
+The warning can also come from a single misfitting item. With one factor and 1000 cases the test of the skewness rejected in .36 of
+the datasets with an item that bends in one direction (size 0.15) and in .21 with a ceiling. With ten steep items of two
+categories it rejected in .95 if 5\% of the cases failed one of them whatever their value of the latent variable was; the other nine
+items were flagged no more often than usual. So if a single item is flagged together with the warning, look at this item first.
 
 The results are in an attribute, also without a warning: \code{attr(x, "lavdiag_item_fit_skewness")}.
 }
@@ -227,6 +235,10 @@ The results are in an attribute, also without a warning: \code{attr(x, "lavdiag_
 Every group is tested by itself, and only the shape of the curve matters: equality constraints and fixed parameters are ignored
 on purpose. An item whose loading or intercept differs between the groups, although the model holds it equal, is
 therefore not what this test looks for. Use \code{\link[=constraint_tests]{constraint_tests()}} for that.
+
+In a simulation with equal loadings and intercepts in two groups of 500 cases, items whose loading or intercept did differ were
+flagged in 2.7 to 8.0\% of the datasets. An item that was curved in one group only was flagged there in 97.3\% (continuous items, size
+0.20) and 61.3\% (five categories, size 0.11) of them, and in the other group in 5.7\%.
 }
 
 \section{RMSD}{
