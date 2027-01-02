@@ -4,11 +4,11 @@ How precisely does a scale measure at a given value of the factor, if the person
 a sum score or an item mean? The answer is the basis for `score_precision()` (`dev/decisions.md`, entry 104). Files and citations of the
 works are in `dev/sources.md`, section B. Nothing here is a decision.
 
-**How far this is checked.** Eight works were read by subagents by the protocol in [README.md](README.md), the monograph of
+**How far this is checked.** Nine works were read by subagents by the protocol in [README.md](README.md), the monograph of
 Samejima (1969) and chapter 5 of Lord (1980) by the main session. Every equation in "Formulas" and every number in this
 document was compared with the page of the PDF or computed again, except where a line says so.
 [`score_precision_checks.R`](score_precision_checks.R) computes published values again and tests the relations between the
-definitions; "check 1" to "check 6" are its parts. "(inference)" marks what no work states.
+definitions; "check 1" to "check 7" are its parts. "(inference)" marks what no work states.
 
 ## In short
 
@@ -24,6 +24,10 @@ definitions; "check 1" to "check 6" are its parts. "(inference)" marks what no w
    reliability of the score.
 5. **One published formula should not be used:** $`(I-1)/I`$ for maximum likelihood scores (see "Contradictions").
 6. No work treats continuous or mixed items, several factors, or correlated errors at single values of the factor.
+7. **With estimated parameters the sum score can be the more precise one.** All formulas below take the parameters as known. In a
+   simulation with continuous items, factor scores were better with 400 persons, above all if the loadings differ much. With 30
+   persons sum scores were better or equal, with 60 persons better for low loadings (Liu & Pek, 2026). No work gives a formula for
+   this loss.
 
 ## Formulas
 
@@ -97,6 +101,12 @@ So one formula serves all kinds of scores (inference).
 from the slope and the variance of the item score. For graded items this is less than the sum over categories of Samejima
 (inference, by the inequality above with one item). For factor scores use Samejima's formula.
 
+**Are factor scores always at least as precise as sum scores?** With known parameters yes, with estimated ones no. Table 1 of Liu &
+Pek (2026, p. 832) has population values: the reliabilities of sum scores and Bartlett scores are .72 and .73 with low communalities, .93
+and .94 with high ones, and .85 and .90 if they range from .2 to .8 (check 7). In their simulation the error of the sum score hardly
+depends on the sample, while that of factor scores grows if the sample gets smaller (p. 834). A gain of .01 is easily lost, a gain of .05
+is not: with 60 persons factor scores were still better with the wide range of communalities (Figures 2 and 3, pp. 835 and 836).
+
 **Is $`1/\sqrt I`$ large enough at the ends of the scale?** No. In the simulation of Cheng & Yuan (2010, Tables 1 and 2, pp.
 286 and 287; 40 binary items) it agrees with the observed scatter of the scores in the middle, with ratios from .95 to 1.05
 for 2,000 persons in the calibration sample, but the ratio is .64 at two SD above the mean. Their correction for the
@@ -130,6 +140,14 @@ returns the expected answer to each item. Four points are known (inference):
 - Standard errors of the curves for models fitted with WLSMV. Sung & Liu (2026) give standard errors for the reliability as a whole, for a
   logistic model and maximum likelihood.
 
+- How much precision factor scores lose at a value of the factor because their weights are estimated. Liu & Pek (2026) have a simulation of
+  averages over all persons, with continuous items, and no formula. They name scores from IRT models as a task for later studies (p. 841).
+
+**Two errors, not one** (inference). If a user computes the precision from the estimates of one sample, the factor scores look too good
+for two reasons. Their weights are not the best ones in the population, and the same estimates that gave the weights are used to judge
+them. Draws of the parameters around the estimates show the first error only. In large samples both should be about equal, as in the
+derivation of the AIC, so that a correction would have to subtract the loss seen in the draws twice. This needs a simulation study.
+
 ## Advice for the implementation
 
 All of it is inference from the works and the checks.
@@ -145,7 +163,7 @@ All of it is inference from the works and the checks.
 
 | Work | Relevance |
 |---|---|
-| Samejima (1969), Lord (1980, ch. 5), Nicewander (2018), Nicewander (2019), Green & Yang (2009), Wang, Kolen & Harris (2000) | core |
+| Samejima (1969), Lord (1980, ch. 5), Nicewander (2018), Nicewander (2019), Green & Yang (2009), Wang, Kolen & Harris (2000), Liu & Pek (2026) | core |
 | Thissen et al. (1995), Raju et al. (2007), Kim (2012), Sung & Liu (2026), Cheng & Yuan (2010) | context |
 
 ## The works one by one
@@ -243,3 +261,30 @@ All of it is inference from the works and the checks.
   they are close: .697 and .699, .801 and .804, .889 and .891 (Table 1, preprint p. 18).
 - **Limits:** logistic model, one normal factor, maximum likelihood.
 - **Checked:** eqs. 14 and 16 and Table 1 in the text of the preprint. The article itself was not seen.
+
+#### Liu & Pek (2026)
+
+- **Title:** Summed versus estimated factor scores: Considering uncertainties when using observed scores.
+- **Question:** which scores come closest to the factor, sort persons best and give the best slopes between factors, if the
+  parameters are estimated and the model is not exactly right?
+- **Formulas:** linear factor model, each item on one factor. Reliability of any weighted sum, eq. 13, p. 829, with the weights of the sum
+  score, Bartlett scores and regression scores in eqs. 14 to 16. For the sum score it is coefficient omega. It is the squared correlation with
+  the expected score, not with the factor (p. 829). The parameters count as known in these formulas.
+- **Design:** three factors with six continuous items each; communalities low (.2 to .4), high (.6 to .8) or wide (.2 to .8);
+  N = 30, 60, 400; population RMSEA 0, .03 or .09, from six omitted cross-loadings or from noise in the covariances (Cudeck & Browne, 1992);
+  2,000 replications (pp. 830 to 832). The estimator is not stated.
+- **Results, right model** (Figures 2 and 3, pp. 835 and 836, read off the figures): with N = 30 the sum score had the smallest error
+  at all communalities. Share of persons sorted correctly into the upper 40% and lower 60%, low communalities: about .81 or .82 for the
+  sum score and .79 for factor scores with N = 30, .82 and .81 with N = 60, equal with N = 400. With the wide range, factor scores were better
+  from N = 60 on.
+- **Results, wrong model:** noise changed little (pp. 834 and 835). Large omitted cross-loadings (RMSEA .09) raised the error of all scores.
+  With low communalities the sum score then sorted persons best at every N (Figure 3), but its error was not the
+  smallest with N = 400 (Figure 2).
+- **Recommendation of the authors:** factor scores with large samples and a model that fits well, sum scores with small samples or poor
+  fit (p. 841).
+- **Limits:** continuous items, six per factor, nothing at single values of the factor. The error in Figure 2 also contains errors of the scale of
+  the factor scores, which do not change the order of persons (inference); the sorting in Figure 3 does not have this problem.
+  Samples without an admissible solution were left out, 14 to 39% with N = 30 and low communalities (Table 3, p. 834: 60.75 to 85.95%
+  converged). The text gives more than 95% for the wide range with N = 30 (p. 833), Table 3 has 88 to 94%. The formulas for the slopes
+  on p. 833 hold only if the direct path is zero (inference), so Figures 4 to 6 were not used. The online supplement was not read.
+- **Checked:** pp. 827 to 841 on the images; the reliabilities of Table 1 computed again (check 7).
