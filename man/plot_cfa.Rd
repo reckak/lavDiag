@@ -75,8 +75,8 @@ regressions and covariances. Any color of R (see \code{\link[grDevices:colors]{g
 transparency is ignored, because it shows the size of the estimate. Default
 \code{c("black", "black")}.}
 
-\item{export}{Logical; add buttons that insert a text box, show a grid and save the diagram, with all changes made
-with the mouse, as an SVG file and its layout as R code? Default \code{TRUE}. The button \emph{Center} does not depend
+\item{export}{Logical; add buttons that insert text boxes and arrows, select all nodes, show a grid and save the diagram, with all changes
+made with the mouse, as an SVG file and its layout as R code? Default \code{TRUE}. The button \emph{Center} does not depend
 on it. See \emph{Buttons, and saving an edited diagram}.}
 
 \item{scale_lines}{How the lines show the size of the estimates: \code{"both"} (default, width and opacity),
@@ -250,7 +250,7 @@ gray; \emph{Reset} empties all of them.
 \item Variables: label, shape, width, height, font, border and fill, as in \emph{Look of the variables}. Residuals and
 intercepts have the same fields, as far as \code{node_style} allows them, and a label if their value is on the
 line (\code{value_place}). Select several nodes with Shift to change them together, except for the label. The panel
-opens when you release the key.
+opens when you release the key. The button \emph{Select all nodes} selects all of them, see \emph{Lining up several nodes}.
 \item Lines, loops and the arrows of residuals and intercepts: color, width, opacity (0 to 1), and the value, if the
 line has one: size and style of the font, background and angle as in \emph{Look of the values}, and whether it is
 shown. The button \emph{along} turns it along its line.
@@ -265,6 +265,24 @@ hold for all groups of \code{groups = "tabs"}, except for the text of values.
 A click on an empty place, \emph{Close} or Escape closes the panel. In the fields for numbers, the arrow keys change the
 value. With \code{export = FALSE}, there is no panel, because its changes could not be saved, and a click on a node
 only highlights it. Changes in a list given as \code{layout} are shown in any case.
+}
+
+\section{Lining up several nodes}{
+
+Select nodes with a click while you hold down Shift, by dragging a rectangle with Shift from an empty place, or with the button
+\emph{Select all nodes}, which selects all variables, residuals and intercepts that are shown. A second click on the button, or a click
+on an empty place, ends the selection. The button leaves out text boxes and arrows, so that the Delete key cannot remove them
+by mistake; add them with Shift.
+
+All selected nodes move together. With two or more, the panel has two more buttons:
+\itemize{
+\item \emph{Line up vertically} puts them one below the other: their centers get the same horizontal position.
+\item \emph{Line up horizontally} puts them side by side: their centers get the same vertical position.
+}
+
+The common place is the middle between the outermost of them, or the closest line of the grid if it is shown. The distances
+in the other direction do not change, so nodes can overlap afterwards. Residuals and intercepts follow their variables. They are lined up
+themselves only if their variable is not selected. Text boxes are lined up too, but arrows stay where they are.
 }
 
 \section{Editing the values}{
@@ -282,11 +300,14 @@ A text belongs to the group in which it was typed. If a longer text is inside a 
 not move.
 }
 
-\section{Text boxes}{
+\section{Text boxes and arrows}{
 
-The button \emph{Add text} puts a text box into the middle of the window, and you can type at once. Text boxes are
-annotations and no part of the model: no line, value or layout depends on them. They lie above everything else.
-You can move them like variables, also together with these after a selection with Shift, and a click opens the panel:
+Text boxes and arrows are annotations and no part of the model: no line, value or layout depends on them. They lie above
+the diagram, text boxes above arrows. You can move them like variables, also together with these after a selection
+with Shift, and a click opens the panel. \emph{Reset} restores the usual look, but keeps text, place and form. \emph{Delete} and the Delete
+or Backspace key remove the selected annotations, never variables.
+
+The button \emph{Add text} puts a text box into the middle of the window, and you can type at once. The panel has these fields:
 \itemize{
 \item \emph{Text}, with several lines and the marks of Markdown that labels have (\emph{Look of the variables}). A double click on a box also
 starts to edit it. A box that is left without a text disappears.
@@ -296,12 +317,16 @@ longer words are broken too. The height is the smallest one: the box gets higher
 circles get larger.
 \item \emph{Shape}, font, border and fill. Without changes, a box has neither a border nor a fill, so that it hides nothing. A color for
 the border is enough to draw it; \emph{none} beside the color takes the fill away again.
-\item \emph{Reset} restores this look, but keeps the text and its place. \emph{Delete} and the Delete or Backspace key remove
-the selected boxes, never variables.
 }
 
-With \code{groups = "tabs"}, all tabs show the same boxes, and so do all views of \code{\link[=plot_cfa_mi]{plot_cfa_mi()}}. Of separate diagrams, each has
-its own new boxes, and all show those in \code{layout}. With \code{export = FALSE}, boxes in \code{layout} are drawn, but cannot be
+The button \emph{Add arrow} inserts an arrow. Drag its ends, or the whole arrow at any other place. The small circle in the middle of a selected
+arrow, or beside a short one, changes its curvature. The ends are not attached to variables: they stay if you move a
+variable, unless you select the arrow too. An arrow can start below a text box with a fill, so that it seems to
+start at its border. The panel changes color, width, opacity, the type of the line, and which ends have a head. Explain in the caption
+of a figure what such arrows mean, because they look similar to the paths of the model.
+
+With \code{groups = "tabs"}, all tabs show the same annotations, and so do all views of \code{\link[=plot_cfa_mi]{plot_cfa_mi()}}. Of separate diagrams, each has
+its own new ones, and all show those in \code{layout}. With \code{export = FALSE}, annotations in \code{layout} are drawn, but cannot be
 changed.
 }
 
@@ -313,14 +338,15 @@ follows changes of the window size until you move or zoom it.
 
 The other buttons are left out with \code{export = FALSE}.
 
-\emph{Add text} inserts a text box, see \emph{Text boxes}.
+\emph{Add text} and \emph{Add arrow} insert an annotation, see \emph{Text boxes and arrows}. \emph{Select all nodes} selects the nodes of the model,
+see \emph{Lining up several nodes}.
 
 \emph{Show grid} turns a grid behind the diagram on and off. By default, its lines are 25 units apart, every
 fourth one darker; the argument \code{grid} changes both. Lines that would be too close to each other at a low zoom are
 not drawn, but things still snap to them.
 While it is shown, what you move snaps to it, and everything else stays:
 \itemize{
-\item Variables and text boxes snap to the lines of the grid. Selected nodes keep their distances when they are moved together.
+\item Variables, text boxes and the start of an arrow snap to the lines of the grid, and so does an end of an arrow that you drag. Selected nodes keep their distances when they are moved together.
 \item The middle of a symmetric curve snaps to the next line of the grid, so several arcs can get the same height. If the
 curve leans to one end, the point that you drag snaps to the next crossing of two lines.
 \item The ends of lines snap to the places where the grid crosses the border of the variable, and values to those where
@@ -383,6 +409,9 @@ line or in a node. \code{NA} stands for the estimate.
 \code{nodes}, and any of these columns, where \code{NA} stands for the usual look: \code{align} (\code{"left"}, \code{"center"} or \code{"right"}), and
 \code{shape}, \code{width}, \code{height}, \code{font_size}, \code{font_color}, \code{font_style}, \code{border_width}, \code{border} and \code{fill} as in \code{nodes}.
 Later boxes lie above earlier ones.
+\item \code{arrows}: a data frame with arrows that are no part of the model: \code{from_x}, \code{from_y}, \code{to_x} and \code{to_y}, the places of both ends in the
+units of \code{nodes}, and any of these columns, where \code{NA} stands for the usual look: \code{curvature}, \code{color}, \code{width} and \code{opacity} as in
+\code{edges}, \code{line_type} (\code{"solid"}, \code{"dashed"} or \code{"dotted"}) and \code{heads} (\code{"end"}, \code{"both"}, \code{"start"} or \code{"none"}).
 }
 
 The list can be written or changed by hand, and used for a similar model: names and groups that the model
@@ -624,10 +653,12 @@ my_layout <- list(
 )
 plot_cfa(fit, layout = my_layout)
 
-# An annotation, as saved after the button "Add text"; its lines are broken at the given width
+# Annotations, as saved after the buttons "Add text" and "Add arrow"; the text is broken at the
+# given width
 my_layout <- list(
   texts = data.frame(text = "**Note.** The items *x7* to *x9* are speed tests.", x = 450, y = 110,
-                     width = 230, align = "center", border = "gray")
+                     width = 230, align = "center", border = "gray"),
+  arrows = data.frame(from_x = 450, from_y = 80, to_x = 450, to_y = 25, line_type = "dashed")
 )
 plot_cfa(fit, layout = my_layout)
 

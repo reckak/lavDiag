@@ -2268,7 +2268,42 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
   code when drawn from their R code. The scripts are not in the repository. Other browsers were not tried.
 - **Decided by:** the maintainer asked for it on 2027-01-01 and approved the scope, without justified text; names and details were chosen by
   Claude; the implementer (details).
-- **See also:** entries 55, 95, 97, 98 and 102.
+- **See also:** entries 55, 95, 97, 98, 102 and 107 (arrows, which lie below the boxes).
+
+### 107. `plot_cfa()`, `plot_cfa_mi()`: arrows as annotations, lining up nodes, select all, hand cursor
+
+- **Date:** 2027-01-02.
+- **Decision:**
+  - The button *Add arrow* inserts an arrow that is no part of the model, like a text box (entry 103). Both ends and a curvature can be
+    dragged. The panel changes color, width, opacity, `line_type` (solid, dashed, dotted) and `heads` (end, both, start, none).
+  - `layout` gets a table `arrows = data.frame(from_x, from_y, to_x, to_y, ...)`, with `curvature`, `color`, `width` and `opacity` as in `edges`.
+  - With two or more selected nodes, the panel has the buttons *Line up vertically* (same x) and *Line up horizontally* (same y). The
+    common place is the middle between the outermost centers, on the grid if it is shown.
+  - The button *Select all nodes* selects all variables, residuals and intercepts that are shown, without annotations, so that the Delete key
+    cannot remove these by mistake. A second click selects none.
+  - A selection with Shift starts from what is seen as selected. A node that was only dragged stays selected in vis.js without a sign of
+    it, and the next click with Shift would remove it or add to it; it is dropped first.
+  - The pointer is the same hand over nodes and annotations as over lines.
+- **Why:** users want to point to something in a figure, and to put variables in a row or column without the grid.
+- **Alternatives:** ends attached to variables: not chosen, such an arrow would be hard to tell from a path of the model, and it would have to follow
+  sizes and groups. An own look for these arrows, to tell them from paths: not chosen, the user decides; the help page asks to
+  explain them in the caption. `x`, `y`, `to_x`, `to_y` as columns: `from_x` and `from_y` are clearer and like `from_angle` in `edges`.
+- **Details of the implementation**, chosen by the implementer:
+  - Arrows lie above the model and below text boxes. An arrow that starts under a filled box seems to start at its border.
+  - On the grid, the start of a dragged arrow snaps, and its length stays. The middle snaps across its direction, as for symmetric lines.
+  - The ends cannot be dragged onto each other, and an arrow of length 0 in `layout` is an error. Heads get smaller on short arrows.
+  - Close to an arrow, 7 pixels count as the arrow, but over a node of the model only its width, so that the node can still be reached.
+  - Lining up: what is selected together with its variable follows it and does not count. Arrows stay, because they have no center that a user
+    would expect in the row; *move together* includes them.
+  - An arrow together with a variable or a text box has no common fields, so the panel then only has the buttons.
+- **Evidence:** `test-plot_cfa.R` checks the table, its errors, and what reaches the browser. The data of 322 calls without annotations were
+  identical to those before. In headless Chrome, with real mouse and keyboard input, these were tried: inserting, both ends,
+  curvature, moving with and without the grid, mixed selections, lining up in trees down and to the right, tabs and all views of
+  `plot_cfa_mi()`. Six edited diagrams had the same SVG and the same R code when drawn from their R code. Where a variable was moved with its residual or
+  intercept, these can be 1 unit beside their place before, because vis.js cuts decimals; a drag did so already. The scripts are not in the
+  repository. Other browsers were not tried.
+- **Decided by:** the maintainer asked for all four on 2027-01-02; names and details were chosen by Claude; the implementer (details).
+- **See also:** entries 55, 95, 97, 98 and 103.
 
 ## Modification indices
 

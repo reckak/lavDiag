@@ -90,7 +90,7 @@
 #' * Variables: label, shape, width, height, font, border and fill, as in *Look of the variables*. Residuals and
 #'   intercepts have the same fields, as far as `node_style` allows them, and a label if their value is on the
 #'   line (`value_place`). Select several nodes with Shift to change them together, except for the label. The panel
-#'   opens when you release the key.
+#'   opens when you release the key. The button *Select all nodes* selects all of them, see *Lining up several nodes*.
 #' * Lines, loops and the arrows of residuals and intercepts: color, width, opacity (0 to 1), and the value, if the
 #'   line has one: size and style of the font, background and angle as in *Look of the values*, and whether it is
 #'   shown. The button *along* turns it along its line.
@@ -105,6 +105,20 @@
 #' value. With `export = FALSE`, there is no panel, because its changes could not be saved, and a click on a node
 #' only highlights it. Changes in a list given as `layout` are shown in any case.
 #'
+#' @section Lining up several nodes:
+#' Select nodes with a click while you hold down Shift, by dragging a rectangle with Shift from an empty place, or with the button
+#' *Select all nodes*, which selects all variables, residuals and intercepts that are shown. A second click on the button, or a click
+#' on an empty place, ends the selection. The button leaves out text boxes and arrows, so that the Delete key cannot remove them
+#' by mistake; add them with Shift.
+#'
+#' All selected nodes move together. With two or more, the panel has two more buttons:
+#' * *Line up vertically* puts them one below the other: their centers get the same horizontal position.
+#' * *Line up horizontally* puts them side by side: their centers get the same vertical position.
+#'
+#' The common place is the middle between the outermost of them, or the closest line of the grid if it is shown. The distances
+#' in the other direction do not change, so nodes can overlap afterwards. Residuals and intercepts follow their variables. They are lined up
+#' themselves only if their variable is not selected. Text boxes are lined up too, but arrows stay where they are.
+#'
 #' @section Editing the values:
 #' The field *Value* of the panel shows the value as it is in the diagram, with its stars and interval, and you can replace it by any
 #' text, also with several lines and the marks of Markdown that labels have (*Look of the variables*). At the first
@@ -118,10 +132,13 @@
 #' A text belongs to the group in which it was typed. If a longer text is inside a residual, its circle grows, but it does
 #' not move.
 #'
-#' @section Text boxes:
-#' The button *Add text* puts a text box into the middle of the window, and you can type at once. Text boxes are
-#' annotations and no part of the model: no line, value or layout depends on them. They lie above everything else.
-#' You can move them like variables, also together with these after a selection with Shift, and a click opens the panel:
+#' @section Text boxes and arrows:
+#' Text boxes and arrows are annotations and no part of the model: no line, value or layout depends on them. They lie above
+#' the diagram, text boxes above arrows. You can move them like variables, also together with these after a selection
+#' with Shift, and a click opens the panel. *Reset* restores the usual look, but keeps text, place and form. *Delete* and the Delete
+#' or Backspace key remove the selected annotations, never variables.
+#'
+#' The button *Add text* puts a text box into the middle of the window, and you can type at once. The panel has these fields:
 #' * *Text*, with several lines and the marks of Markdown that labels have (*Look of the variables*). A double click on a box also
 #'   starts to edit it. A box that is left without a text disappears.
 #' * *Align*: left (default), center or right.
@@ -130,11 +147,15 @@
 #'   circles get larger.
 #' * *Shape*, font, border and fill. Without changes, a box has neither a border nor a fill, so that it hides nothing. A color for
 #'   the border is enough to draw it; *none* beside the color takes the fill away again.
-#' * *Reset* restores this look, but keeps the text and its place. *Delete* and the Delete or Backspace key remove
-#'   the selected boxes, never variables.
 #'
-#' With `groups = "tabs"`, all tabs show the same boxes, and so do all views of [plot_cfa_mi()]. Of separate diagrams, each has
-#' its own new boxes, and all show those in `layout`. With `export = FALSE`, boxes in `layout` are drawn, but cannot be
+#' The button *Add arrow* inserts an arrow. Drag its ends, or the whole arrow at any other place. The small circle in the middle of a selected
+#' arrow, or beside a short one, changes its curvature. The ends are not attached to variables: they stay if you move a
+#' variable, unless you select the arrow too. An arrow can start below a text box with a fill, so that it seems to
+#' start at its border. The panel changes color, width, opacity, the type of the line, and which ends have a head. Explain in the caption
+#' of a figure what such arrows mean, because they look similar to the paths of the model.
+#'
+#' With `groups = "tabs"`, all tabs show the same annotations, and so do all views of [plot_cfa_mi()]. Of separate diagrams, each has
+#' its own new ones, and all show those in `layout`. With `export = FALSE`, annotations in `layout` are drawn, but cannot be
 #' changed.
 #'
 #' @section Buttons, and saving an edited diagram:
@@ -144,13 +165,14 @@
 #'
 #' The other buttons are left out with `export = FALSE`.
 #'
-#' *Add text* inserts a text box, see *Text boxes*.
+#' *Add text* and *Add arrow* insert an annotation, see *Text boxes and arrows*. *Select all nodes* selects the nodes of the model,
+#' see *Lining up several nodes*.
 #'
 #' *Show grid* turns a grid behind the diagram on and off. By default, its lines are 25 units apart, every
 #' fourth one darker; the argument `grid` changes both. Lines that would be too close to each other at a low zoom are
 #' not drawn, but things still snap to them.
 #' While it is shown, what you move snaps to it, and everything else stays:
-#' * Variables and text boxes snap to the lines of the grid. Selected nodes keep their distances when they are moved together.
+#' * Variables, text boxes and the start of an arrow snap to the lines of the grid, and so does an end of an arrow that you drag. Selected nodes keep their distances when they are moved together.
 #' * The middle of a symmetric curve snaps to the next line of the grid, so several arcs can get the same height. If the
 #'   curve leans to one end, the point that you drag snaps to the next crossing of two lines.
 #' * The ends of lines snap to the places where the grid crosses the border of the variable, and values to those where
@@ -209,6 +231,9 @@
 #'   `nodes`, and any of these columns, where `NA` stands for the usual look: `align` (`"left"`, `"center"` or `"right"`), and
 #'   `shape`, `width`, `height`, `font_size`, `font_color`, `font_style`, `border_width`, `border` and `fill` as in `nodes`.
 #'   Later boxes lie above earlier ones.
+#' * `arrows`: a data frame with arrows that are no part of the model: `from_x`, `from_y`, `to_x` and `to_y`, the places of both ends in the
+#'   units of `nodes`, and any of these columns, where `NA` stands for the usual look: `curvature`, `color`, `width` and `opacity` as in
+#'   `edges`, `line_type` (`"solid"`, `"dashed"` or `"dotted"`) and `heads` (`"end"`, `"both"`, `"start"` or `"none"`).
 #'
 #' The list can be written or changed by hand, and used for a similar model: names and groups that the model
 #' does not have are ignored with a warning. The same holds for columns that a residual or an intercept cannot have, such as
@@ -405,8 +430,8 @@
 #'   regressions and covariances. Any color of R (see [grDevices::colors()]) or hexadecimal code;
 #'   transparency is ignored, because it shows the size of the estimate. Default
 #'   `c("black", "black")`.
-#' @param export Logical; add buttons that insert a text box, show a grid and save the diagram, with all changes made
-#'   with the mouse, as an SVG file and its layout as R code? Default `TRUE`. The button *Center* does not depend
+#' @param export Logical; add buttons that insert text boxes and arrows, select all nodes, show a grid and save the diagram, with all changes
+#'   made with the mouse, as an SVG file and its layout as R code? Default `TRUE`. The button *Center* does not depend
 #'   on it. See *Buttons, and saving an edited diagram*.
 #' @param scale_lines How the lines show the size of the estimates: `"both"` (default, width and opacity),
 #'   `"width"`, `"opacity"` or `"none"`. One value for all lines, or a vector with the operators `"=~"`,
@@ -517,10 +542,12 @@
 #' )
 #' plot_cfa(fit, layout = my_layout)
 #'
-#' # An annotation, as saved after the button "Add text"; its lines are broken at the given width
+#' # Annotations, as saved after the buttons "Add text" and "Add arrow"; the text is broken at the
+#' # given width
 #' my_layout <- list(
 #'   texts = data.frame(text = "**Note.** The items *x7* to *x9* are speed tests.", x = 450, y = 110,
-#'                      width = 230, align = "center", border = "gray")
+#'                      width = 230, align = "center", border = "gray"),
+#'   arrows = data.frame(from_x = 450, from_y = 80, to_x = 450, to_y = 25, line_type = "dashed")
 #' )
 #' plot_cfa(fit, layout = my_layout)
 #'
@@ -668,10 +695,10 @@ plot_cfa <- function(fit,
   }
 
   # Arguments of the layout
-  given <- boxes <- NULL
+  given <- annotations <- NULL
   if (is.list(layout) && !is.data.frame(layout)) {
     given  <- .check_layout_list(layout)
-    boxes  <- given$texts
+    annotations <- given[c("texts", "arrows")]
     layout <- given$type
     layout_given <- !is.null(layout)
     if (is.null(layout)) layout <- "tree"
@@ -686,7 +713,7 @@ plot_cfa <- function(fit,
        !layout %in% c("tree", "circle", "auto"))) {
     rlang::abort(paste0(
       "`layout` must be \"tree\", \"circle\", \"auto\", a data frame with the columns ",
-      "id, x and y, or a list with the elements type, nodes, edges, values and texts."
+      "id, x and y, or a list with the elements type, nodes, edges, values, texts and arrows."
     ))
   }
   direction <- match.arg(direction, c("down", "up", "right", "left"))
@@ -1030,7 +1057,7 @@ plot_cfa <- function(fit,
 
   # -- Build and return all panels --------------------------------------------
   overrides <- .override_data(given$overrides, nodes, names(own_labels), node_style, value_place,
-                              panel = export, digits = numbers$digits, texts = texts, boxes = boxes)
+                              panel = export, digits = numbers$digits, texts = texts, annotations = annotations)
   if (groups == "tabs" && !isTRUE(info$is_single_group)) {
     widgets <- list(.vis_tabs(
       nested$nodes, nested$edges,
