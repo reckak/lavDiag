@@ -1683,13 +1683,16 @@ in the diagram" below.
    `half_x`, `half_y`, `drawn_x`, `beyond` and `beyond_residual` are about the size of the nodes. Only `x` and `y` go to
    the widget. The y axis of vis.js points down.
    - `"auto"`: `.compute_xy()`, i.e. `igraph::layout_nicely()` with a fixed seed inside
-     `withr::with_seed()`, which restores the random numbers of the user.
+     `withr::with_seed()`, which restores the random numbers of the user. Its unit is 125.
    - `"tree"`: `.layout_tree()`. `.tree_levels()` gives the rows (longest path along `=~`; observed
      variables without a loading on top). Within a row, `.spread()` moves the variables as little as
      possible (least squares) from the middle of their indicators to the minimum distance. The tree
      is computed as positions along and across the rows; `direction` only maps them to x and y. In
      `"right"` and `"left"` the boxes of a row are closer, unless arcs within the row or loops with an interval need
-     room.
+     room. All middles are at multiples of 25, the usual grid (entry 110): `.on_grid()` rounds distances up, those within a
+     row to 50, so that the middle of two neighbors is on the grid too, and `.spread()` rounds the places. Symmetric rows stay
+     symmetric. In `.place_parts()`, parts straight beside or below their variable are on the grid as well, and the parts of a
+     column start at its widest drawn box (`reach_x`).
      Composites (`<~`) are in the row of the first-order factors if they have no `=~`, at its end and
      with as much space as their indicators need in the top row. They have nothing below them, so
      their free side is that of the items (`turned`).
@@ -1964,19 +1967,24 @@ can also have a fixed place, an angle in degrees in the node scaled to a square 
 assume that latent variables are circles or that nodes have a certain size.
 
 - **One table.** `.node_defaults` has the usual shapes, sizes and fonts. `.node_looks()` applies the style of one
-  kind of nodes to labels and returns `shape`, `width`, `height` (`NA` where the
-  node grows with its text), `font`, `half_x` and `half_y`. The last two are half the size for the layouts,
-  estimated from the widths of the characters where the node grows. With an abbreviated label and without a style,
-  they are the usual sizes (boxes of 100 x 40), whatever the label is, so the default places do not depend on it.
+  kind of nodes to labels and returns `shape`, `width`, `height` (`NA` where vis.js makes a box as large as its
+  text), `least_x` and `least_y` (the smallest size of such a box), `font`, `half_x` and `half_y`. The last two are half the size for the layouts,
+  estimated from the widths of the characters where vis.js finds the size. With an abbreviated label and without a style,
+  they are the usual sizes (boxes of 100 x 50), whatever the label is, so the default places do not depend on it.
   Residuals and intercepts have two rows each, with the value in the node or on the line; `.part_kind()` gives the name.
-  The sizes of `residual_label` are all fixed, so the places do not depend on the label either.
+- **Text and size** (`text_fit`, entry 110). `.add_text_fit()` adds the element `fit` to the style of the kinds for which it is not
+  the one in `.node_defaults`, so it goes everywhere where the style goes, also to the browser. With `"grow"`, `.grown_size()`
+  computes circles, ellipses and triangles; boxes are left to vis.js, which measures the text (`widthConstraint.minimum` and
+  `heightConstraint.minimum` are the usual size without the 5 units on each side, `.least_text()`). Residuals of a default diagram
+  are also left to vis.js, with the same result. `.part_sizes()` takes the largest residual and intercept of all groups, so large
+  values get room too. Spaces at the ends of lines, e.g. those of `.pad_lines()`, count only for the width of boxes.
 - **Decimal places.** `.check_numbers()` turns `digits` and `drop_leading_zero` into the list `numbers`, which all functions
   that write numbers get; `numbers$tooltip` are the decimal places in tooltips. `.value_text()` is the only function that
   writes values of the diagram, by the operator of the parameter; `.fnum()` itself knows nothing of this. More than two
-  decimal places (`.longer_by()`) make values wider in `.value_half()`, and residuals and triangles with values in `.node_default()`, which everything asks
-  instead of `.node_defaults`. The tree then has larger distances, arcs beside residuals are higher, and `loopValueAt()` keeps values of loops out of the
-  variable (`is_long` in the data of `.js_edit_edges()`). Fewer than two change no place. For a residual whose size is changed by hand, `number` of
-  `.override_data()` is the text that stands for all values (`'0.00'` without it), the same as in `.override_shifts()`.
+  decimal places (`.longer_by()`) make values wider in `.value_half()`. The tree then has larger distances, arcs beside residuals are higher, and `loopValueAt()` keeps values of loops out of the
+  variable (`is_long` in the data of `.js_edit_edges()`). Fewer than two change no place. For a residual or an intercept with its value whose size is changed by hand, `number` of
+  `.override_data()` is the text that stands for all values (`'0.00'` without it), the same as in `.override_shifts()`: the places
+  must be the same in all groups.
 - **Text in triangles.** vis.js puts it below. `.js_triangle_text()` (`plot_cfa_text.R`) wraps `draw()` of every node and
   draws it inside, at the same distance from all three sides; the triangle branch of `.label_font()` and `labelFont()` is the same
   geometry. The bounding box leaves the text out.
@@ -1986,7 +1994,7 @@ assume that latent variables are circles or that nodes have a certain size.
   `beyond` is how much further than usual the largest node of a row reaches out of it: the rows are that much
   further apart, and arcs without a given curvature that much higher (`.bend_higher()`, also in
   `.mi_clear_boxes()`). For arcs between residuals, it is `beyond_residual` (`.beyond_ends()`).
-- **Data for the browser.** Only with one of the arguments, the nodes have the columns `width` and `height`, and
+- **Data for the browser.** Only with one of the arguments (or another `text_fit`), the nodes have the columns `width` and `height`, and
   `font.color` and `borderWidth` if they are given (`.add_style()`). Without them, the data of the widget are exactly
   those from before the arguments existed.
 - **Drawn size.** vis.js makes each shape at least as large as its label and computes ellipses from it.
@@ -2023,7 +2031,7 @@ assume that latent variables are circles or that nodes have a certain size.
   of a node that goes, and remove an empty value from the options of its line. Another shape is a new object in
   vis.js, so `.js_node_size()` runs again for the node.
 - **Sizes are computed twice.** `.js_node_looks()` has the formulas of `.override_style()`, `.node_looks()`,
-  `.label_font()` and `.border_distance()`, because the font and the places have to follow while the user types.
+  `.label_font()`, `.grown_size()` and `.border_distance()`, because the font and the places have to follow while the user types.
   Change both. `.override_shifts()` in R and `follow()` in the browser move residuals and intercepts by the change of
   the distance between middle and border, in their direction, with the same rounding.
 - **Loops** follow in vis.js. Only their radius depends on the size (`net.lavDiagLoopSize()`), as in `.add_parts()`.

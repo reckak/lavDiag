@@ -1322,7 +1322,7 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
 ### 46b. `plot_cfa()`: `layout`, `direction` and `curvature`
 
 - **Superseded in part by 51** (the default of `layout` is `"tree"`) **and by 78** (`curvature` has no upper
-  limit); the rest is still valid.
+  limit); the rest is still valid. Entry 110 has changed the distances.
 - **Date:** 2026-12-29.
 - **Decision:** three new arguments after the existing ones, so that calls by position keep working:
   - `layout = "auto"` (default), `"tree"`, `"circle"`, or a data frame with `id`, `x`, `y`;
@@ -1422,7 +1422,8 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
 
 ### 50b. `plot_cfa()`: circles of latent variables have one size
 
-- **Superseded in part by 86** (`node_style` can change shape, size and font; the default is still valid).
+- **Superseded in part by 86** (`node_style` can change shape, size and font) **and by 110** (the diameter is 100, and circles can
+  grow with their label); that they have one size by default is still valid.
 - **Date:** 2026-12-29.
 - **Decision:** all latent variables are circles with a diameter of 88 units, in every layout and group.
   The font size of the label is 40 as before, or smaller if the label would not fit. Boxes, residuals and
@@ -1767,7 +1768,8 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
 
 ### 86. `plot_cfa()`: `node_labels` and `node_style`
 
-- **Superseded in part by 97** (labels can have a few marks of Markdown; `font_style`); the rest is still valid.
+- **Superseded in part by 97** (labels can have a few marks of Markdown; `font_style`) **and by 110** (usual sizes of boxes and residuals,
+  `text_fit`); the rest is still valid.
 - **Date:** 2026-12-31.
 - **Decision:** two new last arguments, which `plot_cfa_mi()` accepts too:
   - `node_labels = NULL`: own labels as a named vector or list, or a function of the names. They are plain text,
@@ -2144,7 +2146,7 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
   combinations. The scripts are not in the repository. Other browsers were not tried.
 - **Decided by:** the maintainer asked for both arguments on 2027-01-01 and decided that "1" is the default label of intercepts; the
   names and the other defaults were chosen by Claude; the implementer (details).
-- **See also:** entries 46b, 53, 55, 78, 95 and 97.
+- **See also:** entries 46b, 53, 55, 78, 95 and 97, and 110 for the sizes of residuals.
 
 ### 99. `plot_cfa()`, `plot_cfa_mi()`: the units of the grid are an argument
 
@@ -2339,6 +2341,52 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
   are not in the repository. Other browsers were not tried.
 - **Decided by:** the maintainer asked for the three on 2027-01-02; names and details were chosen by Claude; the implementer (details).
 - **See also:** entries 55, 98, 103 and 107.
+
+### 110. `plot_cfa()`, `plot_cfa_mi()`: usual sizes and distances that fit the grid, and `text_fit`
+
+- **Date:** 2027-01-02.
+- **Decision:**
+  - Usual sizes: latent variables are circles of 100 units (88 before), observed variables boxes of at least 100 x 50 (about 93 x 40 before),
+    residuals circles of at least 50 (about 41 with a value, 42 with a label). Largest fonts stay 40, 30, 16 and 20.
+  - In the tree, all variables are at multiples of 25, the small unit of the usual grid, whose large unit is 100. So the borders are on the grid too.
+    A residual or an intercept that is straight below or beside its variable is on the grid as well.
+  - New last argument `text_fit`: `"grow"` makes a node larger if its text needs more room than the usual size has, `"shrink"` makes the
+    font smaller. One value or one for each of `latent`, `observed`, `residual` and `intercept`. Default: `"grow"` for observed variables and residuals,
+    `"shrink"` for latent variables and intercepts. A given width, height or font size is exact with both.
+- **Why:** with the former sizes, nodes lined up with the help of the grid had their borders between its lines, and distances of 80 or 320 put
+  variables beside the grid. Whether a figure needs equal nodes or equal fonts depends on its labels, so users choose.
+- **Alternatives:**
+  - a width of 125, five small units: the borders would be between the lines if the middle is on one. The maintainer saw diagrams with the former sizes,
+    with 100 and with 125;
+  - a fixed width of boxes: long labels would get a font of about 12. It can now be chosen with `"shrink"`;
+  - an element `fit` of `node_style` instead of an argument: not chosen, because the choice is about the usual sizes, and a given size comes first.
+- **Consequences:** every default diagram looks a little different. The numbers of the model do not change. Trees to the side are about a quarter higher (100
+  instead of 80 per item), so they are smaller in the same window. Given coordinates stay; residuals and intercepts without own ones follow
+  the new sizes. Triangles with a value and ellipses no longer get wider with more decimal places: triangles get a smaller font (or grow with
+  `text_fit`), ellipses of residuals grow if the value needs it.
+- **Details of the implementation**, chosen by the implementer:
+  - Distances within a row are multiples of 50, so that a factor is exactly above the middle of an even number of items: 150 in trees down and up
+    (200 instead of 180 with loops and longer arcs), in trees to the side 100 instead of 80, 150 with arcs between items or with a variance and an intercept,
+    and 200 with both if arcs are longer, or with intervals of more than two decimal places. Rows are 325 apart instead of 320. All extra room is rounded up.
+  - Boxes of residuals are at least 50 x 30, with the proportions of the other boxes. All other usual sizes (latent ellipses 120 x 70 and boxes 100 x 60,
+    observed circles 70 and ellipses 120 x 60, residual ellipses 60 x 36, triangles 37 and 63) stay.
+  - Ellipses and circles grow in proportion. If only the width or the height is given, the other one is the usual one and only boxes grow in its direction, as before.
+  - Spaces with which short labels are padded no longer make the font smaller in observed circles and narrow boxes.
+  - `"auto"` is scaled by 1.25, so that the nodes have at least their former gaps. On the circle, each variable has 200 units instead of 180, and the
+    smallest radius is 225 instead of 200.
+  - Residuals and intercepts in a column start at the widest drawn box, because names such as `item10` are wider than 100. With intervals, their nodes
+    avoid the values of arcs.
+  - Room in the layouts is made for the largest residual and the largest intercept of all groups, for values too.
+- **Evidence:** `test-plot_cfa.R` checks sizes and fonts with hand-computed values, and that trees are on the grid and symmetric. In 322 calls, only places, sizes, and the
+  curvatures and angles of loops that follow from them differed from before, not labels, values, widths, colors, tooltips or warnings. In headless Chrome, 767 diagrams
+  of 18 models with up to 30 items were measured before and after. In trees, no two nodes overlap, before and after. Values over nodes: 10 instead of 5, eight of them
+  in new places, by a few units; lines over nodes 368 instead of 583. Values on short arrows leave a little less of the line visible. In `"auto"` and on the circle,
+  62 pairs of nodes overlap instead of 80. With `text_fit`, all texts were inside their nodes in 16 diagrams with long labels, and R and the browser gave the same sizes in
+  9072 combinations of text, shape and style. Changes in the panel gave the same diagram when drawn from its R code. The scripts are not in the repository. Other
+  browsers were not tried.
+- **Decided by:** the maintainer (2027-01-02: proposed the sizes and distances, and chose them after the comparison; asked for an argument for the text); the form
+  and defaults of `text_fit` were chosen by Claude; the implementer (details).
+- **See also:** entries 46b, 50b, 86, 98 and 99.
 
 ## Modification indices
 

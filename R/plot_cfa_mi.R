@@ -161,7 +161,7 @@
 #' @param ... Arguments of [plot_cfa()], with their names: `standardized`, `include_r2`, `layout`,
 #'   `direction`, `curvature`, `variances`, `covariances`, `intercepts`, `groups`, `colors`, `export`,
 #'   `scale_lines`, `stars`, `star_levels`, `ci`, `digits`, `drop_leading_zero`, `value_size`, `value_style`, `value_background`, `value_angle`,
-#'   `value_place`, `part_labels`, `node_labels`, `node_style` and `grid`. They have the same defaults and the same meaning as there. `scale_lines`,
+#'   `value_place`, `part_labels`, `node_labels`, `node_style`, `grid` and `text_fit`. They have the same defaults and the same meaning as there. `scale_lines`,
 #'   `stars` and `ci` (also with operators, e.g. `ci = "=~"`) apply only to the lines of the model, `digits`,
 #'   `drop_leading_zero` (by the operator of the line), `value_size`,
 #'   `value_style`, `value_background` and `value_angle` to the values of all lines in every view. `curvature` also

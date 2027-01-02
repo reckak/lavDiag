@@ -32,7 +32,9 @@ plot_cfa(
   part_labels = c(residual = "e", intercept = "1"),
   node_labels = NULL,
   node_style = NULL,
-  grid = c(step = 25, major = 4)
+  grid = c(step = 25, major = 4),
+  text_fit = c(latent = "shrink", observed = "grow", residual = "grow", intercept =
+    "shrink")
 )
 }
 \arguments{
@@ -141,6 +143,10 @@ a list with any of the elements \code{latent}, \code{observed}, \code{residual} 
 units of the diagram, and/or \code{major}, how many of these small units make a large one (every \code{major}-th line is
 darker). Whole numbers of at least 1; what is not named keeps its default, \code{c(step = 25, major = 4)}. Without
 effect with \code{export = FALSE}.}
+
+\item{text_fit}{What changes if a text does not fit into a node of the usual size: \code{"grow"} makes the node larger,
+\code{"shrink"} the font smaller. One value for all nodes, or a vector with any of the names \code{latent}, \code{observed},
+\code{residual} and \code{intercept}; what is not named keeps its default. See \emph{Look of the variables}.}
 }
 \value{
 A list of \pkg{visNetwork} \code{htmlwidget}s:
@@ -357,7 +363,8 @@ values, text boxes and arrows stay. The button then reads \emph{Undo reset} and 
 move something again. It cannot be used if nothing was moved.
 
 \emph{Show grid} turns a grid behind the diagram on and off. By default, its lines are 25 units apart, every
-fourth one darker; the argument \code{grid} changes both. Lines that would be too close to each other at a low zoom are
+fourth one darker; the argument \code{grid} changes both. In the layout \code{"tree"}, the middles of all variables are on this default grid, and with
+the usual sizes their borders too. Lines that would be too close to each other at a low zoom are
 not drawn, but things still snap to them.
 While it is shown, what you move snaps to it, and everything else stays:
 \itemize{
@@ -380,7 +387,7 @@ diagram in a web browser.
 
 \emph{R code} shows the current layout as R code. Copy it to your
 script and draw the diagram with \code{layout = my_layout}. Keep the other arguments of the call, also
-\code{node_labels}, \code{node_style}, \code{value_place} and \code{part_labels}, which are not part of the code. The code is a list with these elements, all of them optional:
+\code{node_labels}, \code{node_style}, \code{text_fit}, \code{value_place} and \code{part_labels}, which are not part of the code. The code is a list with these elements, all of them optional:
 \itemize{
 \item \code{type}: the layout to start from, \code{"tree"}, \code{"circle"}, \code{"auto"}, or \code{"table"} if \code{nodes}
 contains all variables. Without it, the default layout is used.
@@ -466,24 +473,26 @@ transparency is ignored.
 
 What was changed for a single element, by hand or in a list given as \code{layout}, comes before \code{node_labels},
 \code{node_style}, \code{colors}, \code{scale_lines} and the arguments for the values, and these before the usual look. The tree and the circle make
-room for large nodes only if \code{node_style} or \code{node_labels} makes them large.
+room for large nodes only if the arguments make them large, not the changes of single elements.
 
-Default sizes (width x height):\tabular{lllll}{
-    \tab circle \tab ellipse \tab box \tab largest font \cr
-   \code{latent} \tab 88 \tab 120 x 70 \tab 100 x 60 \tab 40 \cr
-   \code{observed} \tab 70 \tab 120 x 60 \tab grows with the text \tab 30 \cr
-   \code{residual} with its value \tab grows with the text \tab 60 x 36 \tab grows with the text \tab 16 \cr
-   \code{residual} with a label \tab 42 \tab 60 x 36 \tab 42 x 26 \tab 20 \cr
+Usual sizes (width x height) and fonts:\tabular{lllll}{
+    \tab circle \tab ellipse \tab box \tab font \cr
+   \code{latent} \tab 100 \tab 120 x 70 \tab 100 x 60 \tab 40 \cr
+   \code{observed} \tab 70 \tab 120 x 60 \tab 100 x 50 \tab 30 \cr
+   \code{residual} \tab 50 \tab 60 x 36 \tab 50 x 30 \tab 16 for its value, 20 for a label \cr
 }
 
 
-Triangles are 37 units wide with a largest font of 16, or 63 units with a font of 13 if they contain the value.
-With more than two decimal places (\code{digits}), ellipses and triangles with a value are wider: by 10 and 8 units for each. If only one of \code{width} and \code{height} is given, the other one keeps its default. A
-box of an observed variable with a given width has at least the usual height of 40.
+Triangles are 37 units wide with a font of 16, or 63 units with a font of 13 if they contain the value.
 
-In nodes with a fixed size, the font is as large as the text allows, up to the largest font in the table. With
-\code{font_size}, it has exactly this size, also if the text then sticks out of the node. Long labels of latent
-variables therefore need a line break or a larger node to be readable.
+\code{text_fit} decides what happens if a label or a value in a node needs more room. With \code{"grow"}, the node gets larger
+and the font stays. With \code{"shrink"}, the node keeps exactly its usual size and the font gets smaller, so long labels need a line break
+to be readable. By default, boxes of observed variables and residuals grow, and latent variables, which then all have
+the same size, and intercepts do not. This also applies to texts that are changed by hand.
+
+A \code{width}, \code{height} or \code{font_size} that you give is exact. In a given \code{width} or \code{height}, the font gets smaller if
+the text needs it. If you give only one of them, the other one is the usual one, and only boxes still grow in its direction. With a
+\code{font_size}, text can stick out of nodes that do not grow.
 
 The layouts \code{"tree"} and \code{"circle"} give large nodes more distance, so that they do not overlap. The layout
 \code{"auto"} and given coordinates keep the places of the variables, so large nodes can overlap there.
@@ -678,8 +687,9 @@ my_layout <- list(
 )
 plot_cfa(fit, layout = my_layout)
 
-# Own labels; "\n" starts a new line
-plot_cfa(fit, node_labels = c(visual = "Visual\nability", x1 = "Cubes", x2 = "Paper\nfolding"))
+# Own labels; "\n" starts a new line. Circles grow with long labels instead of a smaller font
+plot_cfa(fit, node_labels = c(visual = "Visual\nability", x1 = "Cubes", x2 = "Paper\nfolding"),
+         text_fit = c(latent = "grow"))
 
 # Bold and italic text, subscripts and superscripts; bold values along their lines
 plot_cfa(fit, node_labels = c(visual = "**F~1~**", textual = "*Verbal*\nability", x1 = "x~1~^2^"),
@@ -688,7 +698,7 @@ plot_cfa(fit, node_labels = c(visual = "**F~1~**", textual = "*Verbal*\nability"
 # Names in capital letters, factors as colored ellipses, smaller boxes with a wide border
 plot_cfa(fit, node_labels = toupper, node_style = list(
   latent   = list(shape = "ellipse", width = 140, height = 70, fill = "lightsteelblue"),
-  observed = list(font_size = 20, font_style = "italic", border_width = 3)
+  observed = list(width = 80, height = 40, font_style = "italic", border_width = 3)
 ))
 
 # Complete path diagram with residual variances and intercepts

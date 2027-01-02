@@ -253,8 +253,12 @@
   group, as before.
 * New argument `colors`: two colors for the lines of positive and of negative loadings, regressions
   and covariances, e.g. `c("steelblue4", "firebrick")`. Both are black by default.
-* The circles of all latent variables have the same size, a little larger than before. The size no
-  longer depends on the label; a wide label gets a smaller font instead.
+* New usual sizes, which fit the grid of *Show grid*: latent variables are circles of 100 units, whatever their label is, observed variables
+  boxes of at least 100 x 50, and residuals circles of at least 50. In the layout `"tree"`, all variables are on the grid, so the
+  distances changed a little. In `"auto"`, they are larger by a quarter, as the nodes need more room.
+* New argument `text_fit`: what changes if a text does not fit into a node of the usual size, the node (`"grow"`) or the font
+  (`"shrink"`). By default, observed variables and residuals grow, and latent variables and intercepts keep their size, e.g.
+  `text_fit = c(latent = "grow")` for long labels of factors.
 * A variable that is moved with the mouse takes its residual and its intercept along. Several nodes
   can be moved together: select them with Shift and a click, or draw a rectangle around them while
   you hold Shift.
@@ -358,7 +362,7 @@
   numbers of the session.
 * The common layout of a multi-group model now takes the paths of all groups into account, not only
   those of the first group.
-* With `layout = "auto"`, only the positions of the nodes and the size of the circles differ from version
+* With `layout = "auto"`, only the positions and sizes of the nodes differ from version
   0.1.0, apart from the bug fixes below (arrows of regressions, variables that a group does not have,
   tooltips).
 * New dependency: `htmlwidgets`, which visNetwork requires anyway.
