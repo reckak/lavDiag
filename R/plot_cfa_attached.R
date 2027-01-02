@@ -109,15 +109,20 @@
   coords <- as.list(coords)
   labels <- as.list(lines[lines$t == 0.5, c("x", "y")])
   lines  <- as.list(lines[c("x", "y")])
+  line_values <- labels
 
   # Approximate sizes of the variables, and of the parts: distance of the middle from the
   # border of the variable, and radius with some space
   half_x <- coords$half_x
   half_y <- coords$half_y
-  larger <- c(residual = max(0, sizes$residual$half_x - 21, sizes$residual$half_y - 21), loop = 0,
+  # Names can be wider than the usual box. In a column, the widest one counts for all, so that the parts are in line
+  is_column <- coords$side_x != 0 & !is.na(coords$level)
+  reach_x <- half_x + is_column * stats::ave(pmax(0, coords$drawn_x - half_x), coords$level, FUN = max)
+  usual  <- .node_defaults$residual$half[1]
+  larger <- c(residual = max(0, sizes$residual$half_x - usual, sizes$residual$half_y - usual), loop = 0,
               intercept = sizes$intercept)
   far    <- c(residual = 75, loop = 15, intercept = 75)
-  radius <- c(residual = 27, loop = 34, intercept = 25) + larger
+  radius <- c(residual = usual + 6, loop = 34, intercept = 25) + larger
   # Values larger than the usual ones: how much larger, and the height and width that this adds
   more   <- max(value_size / 14, 1) - 1
   higher <- more * if (wide) 28 else 14
@@ -131,7 +136,7 @@
   longer_x <- value_x - .value_half(wide, has_stars, value_size)[1]
   wider    <- wider + 2 * longer_x
   label_wide <- (if (wide) 2.5 else 1) * value_x / (value_x - longer_x)
-  behind  <- c(residual = 21, intercept = 16) + larger[c("residual", "intercept")]
+  behind  <- c(residual = usual, intercept = 16) + larger[c("residual", "intercept")]
   values  <- list(x = numeric(), y = numeric())
   solids  <- list(x = numeric(), y = numeric(), size = numeric())
   points  <- lines
@@ -260,7 +265,7 @@
     a <- degrees * pi / 180
     dir_x <- cos(a) * s[1] + sin(a) * t[1]
     dir_y <- cos(a) * s[2] + sin(a) * t[2]
-    border <- .border_distance(coords$shape[k], half_x[k], half_y[k], dir_x, dir_y)
+    border <- .border_distance(coords$shape[k], reach_x[k], half_y[k], dir_x, dir_y)
 
     candidates <- function(part) {
       # Longer arrows, if the values of the residual and the intercept would be next to each other
@@ -277,13 +282,13 @@
       border  <- border[i]
       # The value of an intercept is in the middle of its arrow. It needs more space if the
       # arrow is flat.
-      out <- far[[part]] + larger[[part]]
+      out <- far[[part]] + larger[[part]] + 0 * dir_x
       if (part == "residual") {
         res <- sizes$residual
-        out <- far[[part]] + pmax(0, .border_distance(res$shape, res$half_x, res$half_y, dir_x, dir_y) - 21)
+        out <- far[[part]] + pmax(0, .border_distance(res$shape, res$half_x, res$half_y, dir_x, dir_y) - usual)
       }
       if (part != "loop" && on_line[[part]]) {
-        out <- out + (if (wide) 60 else 20) * abs(dir_x) + wider * abs(dir_x) + higher * abs(dir_y) + longer
+        out <- out + (if (wide) 75 else 25) * abs(dir_x) + wider * abs(dir_x) + higher * abs(dir_y) + longer
       }
       if (part == "intercept") {
         # Behind the value of the loop; if the free side is to the right or left, they are above each other
@@ -291,6 +296,11 @@
       } else if (part == "residual" && "intercept" %in% kind && on_line[["intercept"]]) {
         # Behind the value of the intercept
         out <- out + 1.6 * higher * abs(dir_y)
+      }
+      # In the tree, a part that is straight beside or below its variable is on the grid, as the variable is
+      if (part != "loop" && !is.na(coords$level[k])) {
+        straight <- degrees == 0
+        out[straight] <- .on_grid(border[straight] + out[straight]) - border[straight]
       }
       x <- coords$x[k] + dir_x * (border + out)
       y <- coords$y[k] + dir_y * (border + out)
@@ -305,7 +315,11 @@
         d_label <- if (part != "loop") {
           sqrt(((labels$x - label_x[i]) / label_wide)^2 + (labels$y - label_y[i])^2)
         }
-        max(0, radius[[part]] - d_lines) + 0.5 * max(0, 32 + higher - d_label) +
+        # Values of the lines with an interval that the node would cover
+        hidden <- if (wide && part != "loop") {
+          pmin(value_x + behind[[part]] - abs(line_values$x - x[i]), value_y + behind[[part]] - abs(line_values$y - y[i]))
+        }
+        max(0, radius[[part]] - d_lines) + 0.5 * max(0, 32 + higher - d_label) + 2 * max(0, hidden) +
           2 * sum(pmax(0, radius[[part]] - c(d_nodes, d_parts)))
       }, numeric(1))
       at_middle <- rep(FALSE, length(a))
@@ -543,7 +557,7 @@
                        value_size = 14, style = list(), arc_ends = character(), has_stars = FALSE,
                        numbers) {
   parts$node  <- .part_ids(parts$part, parts$id, coords$id)
-  sizes <- .part_sizes(style, parts, numbers$digits)
+  sizes <- .part_sizes(style, parts)
   parts$title <- .estimate_title(parts, parts$name, numbers$tooltip)
 
   key   <- function(group, id) paste(group, id, sep = "\r")
@@ -649,17 +663,17 @@
     is_int  <- is_int[!loop]
     # Without changes, the data of the diagram stay what they were
     if (length(style) == 0L && all(on_line == is_int)) {
+      new_nodes$widthConstraint.minimum <- .least_text(.node_defaults$residual$sizes$circle[1], !is_int)
       if (any(is_int)) {
         labels <- new_nodes$label[is_int]
         new_nodes$font.size[is_int] <- .node_looks("intercept", labels, own = rep(TRUE, length(labels)))$font
       }
     } else {
       kind  <- ifelse(is_int, "intercept", "residual")
-      looks <- .node_looks("residual", new_nodes$label, style$residual, digits = numbers$digits)
+      looks <- .node_looks("residual", new_nodes$label, style$residual)
       for (k in unique(kind)) {
         here <- kind == k
-        looks[here, ] <- .node_looks(.part_kind(k, on_line[here][1]), new_nodes$label[here], style[[k]], on_line[here],
-                                     numbers$digits)
+        looks[here, ] <- .node_looks(.part_kind(k, on_line[here][1]), new_nodes$label[here], style[[k]], on_line[here])
       }
       new_nodes$shape <- looks$shape
       new_nodes$font.size <- looks$font
@@ -716,7 +730,7 @@
   nodes <- if (latent) {
     data.frame(w = .node_defaults$latent$sizes$circle[1], h = NA)
   } else {
-    expand.grid(w = seq(60, 180, by = 1), h = c(36, 40, 44))
+    expand.grid(w = seq(100, 180, by = 1), h = c(46, 50, 54))
   }
   border <- function(a) {
     if (latent) return(nodes$w / 2)

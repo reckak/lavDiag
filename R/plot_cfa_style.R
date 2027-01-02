@@ -4,44 +4,26 @@
 # the layouts, the places of residuals and intercepts and the arcs (columns of the layout, see
 # `.compute_layout()`), and the browser (columns `width` and `height` of the nodes, `.js_node_sizes()`).
 
-# Usual look of the kinds of nodes. `sizes` are those of the shapes; without a size, vis.js makes the node
-# as large as its label and 5 units on each side. `half` are the half width and height that the layouts have
-# always used. Triangles are 1.15 times wider than the `size` of vis.js says, on both sides.
+# Usual look of the kinds of nodes. `sizes` are the width and height of the shapes: the exact ones with the `fit`
+# "shrink", and the smallest ones with "grow" (argument `text_fit`). Variables and residuals fit the grid of 25 units.
+# `half` are the half width and height of the usual shape, for which the distances in the layouts are made. Triangles are
+# 1.15 times wider than the `size` of vis.js says, on both sides.
 .node_defaults <- list(
-  latent    = list(shape = "circle", font = 40L, half = c(44, 44),
-                   sizes = list(circle = c(88, 88), ellipse = c(120, 70), box = c(100, 60))),
-  observed  = list(shape = "box", font = 30L, half = c(50, 20),
-                   sizes = list(circle = c(70, 70), ellipse = c(120, 60), box = c(NA, NA))),
-  residual  = list(shape = "circle", font = 16L, half = c(21, 21),
-                   sizes = list(circle = c(NA, NA), ellipse = c(60, 36), box = c(NA, NA))),
-  intercept = list(shape = "triangle", font = 16L, half = c(18.4, 18.4), sizes = list(triangle = c(36.8, NA))),
-  # With the value on the line, a residual has the size that it usually has with a value, whatever its label is
-  residual_label  = list(shape = "circle", font = 20L, half = c(21, 21),
-                         sizes = list(circle = c(42, 42), ellipse = c(60, 36), box = c(42, 26))),
+  latent    = list(shape = "circle", font = 40L, fit = "shrink", half = c(50, 50),
+                   sizes = list(circle = c(100, 100), ellipse = c(120, 70), box = c(100, 60))),
+  observed  = list(shape = "box", font = 30L, fit = "grow", half = c(50, 25),
+                   sizes = list(circle = c(70, 70), ellipse = c(120, 60), box = c(100, 50))),
+  residual  = list(shape = "circle", font = 16L, fit = "grow", half = c(25, 25),
+                   sizes = list(circle = c(50, 50), ellipse = c(60, 36), box = c(50, 30))),
+  intercept = list(shape = "triangle", font = 16L, fit = "shrink", half = c(18.4, 18.4),
+                   sizes = list(triangle = c(36.8, 36.8))),
+  # With the value on the line, a residual has the size that it usually has with a value
+  residual_label  = list(shape = "circle", font = 20L, fit = "grow", half = c(25, 25),
+                         sizes = list(circle = c(50, 50), ellipse = c(60, 36), box = c(50, 30))),
   # Triangles with a value such as -12.34. Whole numbers wider than without it, so that the places are whole numbers too
-  intercept_value = list(shape = "triangle", font = 13L, half = c(31.4, 31.4), sizes = list(triangle = c(62.8, NA)))
+  intercept_value = list(shape = "triangle", font = 13L, fit = "shrink", half = c(31.4, 31.4),
+                         sizes = list(triangle = c(62.8, 62.8)))
 )
-
-#' Usual look of a kind of nodes
-#'
-#' Nodes that contain a value are wider with more decimal places. The triangle grows so much that its font stays.
-#' @param kind One of the names of `.node_defaults`.
-#' @param digits Decimal places of the values.
-#' @noRd
-#' @keywords internal
-.node_default <- function(kind, digits = 2L) {
-  out  <- .node_defaults[[kind]]
-  more <- .longer_by(digits)
-  if (more > 0 && kind == "residual") {
-    out$half <- out$half + 5 * more
-    out$sizes$ellipse[1] <- out$sizes$ellipse[1] + 10 * more
-  }
-  if (more > 0 && kind == "intercept_value") {
-    out$half <- out$half + 4 * more
-    out$sizes$triangle[1] <- out$sizes$triangle[1] + 8 * more
-  }
-  out
-}
 
 #' Name in `.node_defaults` of a residual or intercept
 #' @param kind `"residual"` or `"intercept"`; others are returned as they are.
@@ -166,6 +148,34 @@
   out[lengths(out) > 0L]
 }
 
+#' Check `text_fit` of plot_cfa() and add it to the style
+#'
+#' @param text_fit `"grow"` or `"shrink"` for all kinds of nodes, or a vector with their names.
+#' @param style List from `.check_node_style()`.
+#' @return `style` with the element `fit` for the kinds for which it is not the default.
+#' @noRd
+#' @keywords internal
+.add_text_fit <- function(text_fit, style) {
+  kinds   <- c("latent", "observed", "residual", "intercept")
+  nms     <- names(text_fit)
+  if (!is.character(text_fit) || length(text_fit) == 0L || !all(text_fit %in% c("grow", "shrink")) ||
+      (is.null(nms) && length(text_fit) != 1L)) {
+    rlang::abort(paste0(
+      "`text_fit` must be \"grow\" or \"shrink\", or a vector of these values with the kinds of nodes as names, ",
+      "e.g. c(latent = \"shrink\", observed = \"grow\")."
+    ))
+  }
+  if (is.null(nms)) text_fit <- stats::setNames(rep(unname(text_fit), length(kinds)), kinds)
+  if (!all(names(text_fit) %in% kinds) || anyDuplicated(names(text_fit)) > 0L) {
+    rlang::abort(paste0("The names of `text_fit` must be ", paste0("\"", kinds, "\"", collapse = ", "),
+                        ", each at most once."))
+  }
+  for (kind in names(text_fit)) {
+    if (text_fit[[kind]] != .node_defaults[[kind]]$fit) style[[kind]]$fit <- text_fit[[kind]]
+  }
+  style
+}
+
 #' Hexadecimal code of a color
 #'
 #' The browser does not know all color names of R. Transparency is dropped.
@@ -190,14 +200,16 @@
 #' Widths of the lines of labels
 #'
 #' The widths of the characters are those of Arial, the font of vis.js, rounded up in groups, with a
-#' reserve for similar fonts. Bold text counts as 10% wider, and sub- and superscripts have 70% of the size.
+#' reserve for similar fonts. Bold text counts as 10% wider, and sub- and superscripts have 70% of the size. Spaces at
+#' the ends of the lines count only if they are drawn in a box that is as wide as its text.
 #' @param label Character vector.
 #' @param own Is it an own label, whose Markdown counts (`.parse_label()`)?
 #' @param font_style One of `.font_styles`.
+#' @param trim Without the spaces at the ends of the lines?
 #' @return List with one numeric vector per label: the width of each line as a part of the font size.
 #' @noRd
 #' @keywords internal
-.line_widths <- function(label, own = rep(FALSE, length(label)), font_style = "plain") {
+.line_widths <- function(label, own = rep(FALSE, length(label)), font_style = "plain", trim = TRUE) {
   chars  <- strsplit(names(.character_widths), "")
   widths <- stats::setNames(rep(unname(.character_widths), lengths(chars)), unlist(chars))
 
@@ -212,7 +224,13 @@
     w[grepl("[\u0370-\u03ff]", ch)] <- 0.84
     w <- ifelse(is.na(w), 1, w) * ifelse(text$bold | is_bold, .bold_width, 1) * ifelse(text$script == "", 1, .script_size)
     is_break <- ch == "\n"
-    unname(vapply(split(w[!is_break], factor(cumsum(is_break)[!is_break], levels = 0:sum(is_break))), sum, numeric(1)))
+    line   <- factor(cumsum(is_break), levels = 0:sum(is_break))
+    if (trim) {
+      ink <- ch != " " & !is_break
+      # Behind the first and before the last other character of the line
+      w[!(stats::ave(ink, line, FUN = cumsum) > 0 & rev(stats::ave(rev(ink), rev(line), FUN = cumsum)) > 0)] <- 0
+    }
+    unname(vapply(split(w[!is_break], line[!is_break]), sum, numeric(1)))
   })
 }
 
@@ -228,7 +246,7 @@
 #' @return Integer vector.
 #' @noRd
 #' @keywords internal
-.label_font <- function(label, shape = "circle", width = 88, height = 88, largest = 40L,
+.label_font <- function(label, shape = "circle", width = 100, height = 100, largest = 40L,
                         own = rep(FALSE, length(label)), font_style = "plain") {
   room <- function(size) size / 2 - min(5, size / 8)
   out <- vapply(.line_widths(label, own, font_style), function(w) {
@@ -248,51 +266,93 @@
   as.integer(pmax(1, floor(out)))
 }
 
-#' Shape, size and font of nodes
+#' Size that a node needs for its label
 #'
-#' @param kind One of the names of `.node_defaults`.
-#' @param label Labels of the nodes.
-#' @param style Element of the list from `.check_node_style()`, or `NULL`.
-#' @param own Is the label one of `node_labels` or `part_labels`? Only these can have Markdown.
-#' @param digits Decimal places of values in nodes.
-#' @return Tibble with `shape`, `width` and `height` (`NA` where the node grows with its label), `font`, and
-#'   `half_x` and `half_y`: half the width and height for the layouts, estimated where the node grows. `drawn_x` is
-#'   half the width with which the browser will draw the node, also with an abbreviated label.
+#' For the shapes that keep their proportions. Boxes get theirs from vis.js, which measures the text.
+#' @param label,shape,own,font_style See `.label_font()`; not `"box"`.
+#' @param font Font sizes, one for each label.
+#' @param least Usual width and height, the smallest ones.
+#' @return Matrix with the columns width and height. The text is 5 units or more away from the border, in triangles 2.5. One line in
+#'   a circle counts with its width, as in vis.js. A unit too much is no reason to grow.
 #' @noRd
 #' @keywords internal
-.node_looks <- function(kind, label, style = NULL, own = rep(FALSE, length(label)), digits = 2L) {
-  usual  <- .node_default(kind, digits)
+.grown_size <- function(label, shape, font, least, own, font_style) {
+  lines <- .line_widths(label, own, font_style)
+  t(vapply(seq_along(lines), function(i) {
+    w <- lines[[i]]
+    font <- font[i]
+    x <- font * w / 2
+    y <- font * if (shape == "circle" && length(w) == 1L) 0 else abs(seq_along(w) - (length(w) + 1) / 2) + 0.4
+    size <- if (shape == "triangle") {
+      # The inverse of the formula in `.label_font()`
+      rep(2 * sqrt(3) * (1.05 * sqrt(3) / 3 * max(x) + font * (length(w) - 0.28) / 3 + 2.5), 2)
+    } else {
+      room <- least / 2 - 5
+      2 * (room * max(sqrt((x / room[1])^2 + (y / room[2])^2)) + 5)
+    }
+    if (size[1] > least[1] + 1) size else least
+  }, numeric(2)))
+}
+
+#' Shape, size and font of nodes
+#'
+#' A given width, height or font size is exact. Without a width and height, a node has the usual size; with the `fit`
+#' `"grow"`, it is larger if the label needs it, so that the font keeps its size. With only one of them, the other one is the
+#' usual one, and only boxes grow in its direction. Where the size does not follow the text, the font gets smaller.
+#' @param kind One of the names of `.node_defaults`.
+#' @param label Labels of the nodes.
+#' @param style Element of the list from `.check_node_style()`, with that of `.add_text_fit()`, or `NULL`.
+#' @param own Is the label one of `node_labels` or `part_labels`? Only these can have Markdown.
+#' @return Tibble with `shape`, `width` and `height` (`NA` where vis.js makes a box as large as its text), `least_x` and
+#'   `least_y` (the usual size, the smallest one in this case), `font`, and `half_x` and `half_y`: half the width and height
+#'   for the layouts, estimated where vis.js finds the size. `drawn_x` is half the width with which the browser will draw
+#'   the node, also with an abbreviated label.
+#' @noRd
+#' @keywords internal
+.node_looks <- function(kind, label, style = NULL, own = rep(FALSE, length(label))) {
+  usual  <- .node_defaults[[kind]]
   shape  <- style$shape %||% usual$shape
-  width  <- style$width %||% usual$sizes[[shape]][1]
-  height <- style$height %||% usual$sizes[[shape]][2]
+  least  <- usual$sizes[[shape]]
+  grows  <- (style$fit %||% usual$fit) == "grow"
   font_style <- style$font_style %||% "plain"
-  text   <- .line_widths(label, own, font_style)
+  n <- length(label)
+  free <- grows & if (shape == "box") c(is.null(style$width), is.null(style$height)) else {
+    rep(is.null(style$width) && is.null(style$height), 2)
+  }
+  width  <- as.numeric(style$width %||% if (free[1]) NA else least[1])
+  height <- if (shape == "triangle") width else as.numeric(style$height %||% if (free[2]) NA else least[2])
   font   <- if (is.null(style$font_size)) {
     .label_font(label, shape, width, height, usual$font, own, font_style)
   } else {
-    rep(style$font_size, length(label))
+    rep(style$font_size, n)
   }
-  # What vis.js needs for the text
-  text_x <- vapply(text, max, 0) * font + 10
-  text_y <- lengths(text) * font + 10
-  if (shape == "circle") text_x <- text_y <- pmax(text_x, text_y)
-  if (shape == "box" && is.na(height) && !is.na(width)) {
-    # As high as without the given width, although the font can be smaller
-    height <- if (is.null(style$font_size)) pmax(text_y, usual$font + 10) else text_y
+  width  <- rep(width, n)
+  height <- rep(height, n)
+  half_x <- drawn_x <- width / 2
+  half_y <- height / 2
+  if (shape == "box") {
+    # What vis.js needs for the text
+    lines  <- .line_widths(label, own, font_style, trim = FALSE)
+    text_x <- pmax(vapply(lines, max, 0) * font + 10, least[1])
+    text_y <- pmax(lengths(lines) * font + 10, least[2])
+    if (free[2] && !free[1]) {
+      height <- text_y
+      half_y <- height / 2
+    }
+    # Boxes that grow with an abbreviated label count with their usual size, whatever the label is
+    counted <- if (is.null(style$font_size) && shape == usual$shape) own else rep(TRUE, n)
+    half_x  <- dplyr::coalesce(half_x, ifelse(counted, text_x, least[1]) / 2)
+    half_y  <- dplyr::coalesce(half_y, ifelse(counted, text_y, least[2]) / 2)
+    drawn_x <- dplyr::coalesce(drawn_x, text_x / 2)
+  } else if (free[1] && n > 0L) {
+    grown  <- .grown_size(label, shape, font, least, own, font_style)
+    width  <- grown[, 1]
+    height <- grown[, 2]
+    half_x <- drawn_x <- width / 2
+    half_y <- height / 2
   }
-
-  # Nodes that grow with an abbreviated label count with their usual size, whatever the label is
-  half <- function(size, text, usual_half) {
-    grown <- if (is.null(style$font_size)) pmax(text / 2, usual_half) else text / 2
-    if (is.null(style$font_size) && shape == usual$shape) grown[!own] <- usual_half
-    dplyr::coalesce(rep_len(size / 2, length(label)), grown)
-  }
-  tibble::tibble(
-    shape = shape, width = rep_len(as.numeric(width), length(label)),
-    height = rep_len(as.numeric(height), length(label)), font = font,
-    half_x = half(width, text_x, usual$half[1]), half_y = half(height, text_y, usual$half[2]),
-    drawn_x = dplyr::coalesce(rep_len(width / 2, length(label)), text_x / 2)
-  )
+  tibble::tibble(shape = shape, width = width, height = height, least_x = rep(least[1], n), least_y = rep(least[2], n),
+                 font = font, half_x = half_x, half_y = half_y, drawn_x = drawn_x)
 }
 
 #' Labels, shapes, sizes and fonts of all variables
@@ -340,7 +400,7 @@
 #' @param looks Tibble from `.node_looks()` with one row per node.
 #' @param style List from `.check_node_style()`.
 #' @return `nodes` with the columns `width`, `height`, `font.color`, `font.style` and `borderWidth`, as far as they are
-#'   needed, and with the given colors. `font.style` is not an option of vis.js; `.js_label_text()` reads it.
+#'   needed, with the given colors and, for boxes that grow with their text, with their smallest size. `font.style` is not an option of vis.js; `.js_label_text()` reads it.
 #' @noRd
 #' @keywords internal
 .add_style <- function(nodes, kind, looks, style) {
@@ -350,6 +410,8 @@
   }
   nodes$width  <- looks$width
   nodes$height <- looks$height
+  nodes$widthConstraint.minimum  <- .least_text(looks$least_x, is.na(looks$width) & kind != "intercept")
+  nodes$heightConstraint.minimum <- .least_text(looks$least_y, is.na(looks$height) & kind != "intercept")
   nodes$`color.background` <- given("fill", "white")
   nodes$`color.border`     <- given("border", "black")
   extra <- list(font.color = given("font_color", NA_character_), font.style = given("font_style", NA_character_),
@@ -360,31 +422,33 @@
   nodes
 }
 
+#' Smallest width or height of the text with which vis.js makes a node at least as large as `least`
+#'
+#' It adds 5 units on each side.
+#' @noRd
+#' @keywords internal
+.least_text <- function(least, needed) ifelse(needed, least - 10, NA_real_)
+
 #' How much larger than usual are residuals and intercepts?
 #'
+#' The largest ones of all groups, so that the places are the same in all of them.
 #' @param style List from `.check_node_style()`.
 #' @param parts Tibble from `.label_parts()`.
-#' @param digits Decimal places of values in nodes.
 #' @return List with `residual` (`shape`, `half_x`, `half_y`) and `intercept` (half the width that is added
 #'   to the usual one).
 #' @noRd
 #' @keywords internal
-.part_sizes <- function(style, parts, digits = 2L) {
-  size <- style$residual[intersect(names(style$residual), c("shape", "width", "height", "font_size"))]
-  is_residual <- parts$part == "residual"
-  kind  <- .part_kind("residual", all(parts$on_line[is_residual]))
-  usual <- .node_default(kind, digits)$half
-  residual <- list(shape = "circle", half_x = usual[1], half_y = usual[2])
-  texts <- parts$text[is_residual]
-  if (length(size) > 0L && length(texts) > 0L) {
-    looks <- .node_looks(kind, texts, c(size, style$residual["font_style"]), own = rep(TRUE, length(texts)),
-                         digits = digits)
-    residual <- list(shape = looks$shape[1], half_x = max(looks$half_x), half_y = max(looks$half_y))
+.part_sizes <- function(style, parts) {
+  largest <- function(part) {
+    here  <- parts$part == part
+    kind  <- .part_kind(part, all(parts$on_line[here]))
+    looks <- .node_looks(kind, parts$text[here], style[[part]], own = parts$on_line[here])
+    if (nrow(looks) == 0L) return(list(shape = "circle", half_x = 0, half_y = 0))
+    list(shape = looks$shape[1], half_x = max(looks$half_x), half_y = max(looks$half_y))
   }
-  kind  <- .part_kind("intercept", all(parts$on_line[parts$part == "intercept"]))
-  usual <- .node_default(kind, digits)$sizes$triangle[1]
-  list(residual = residual,
-       intercept = max(0, (style$intercept$width %||% usual) / 2 - .node_defaults$intercept$half[1]))
+  residual  <- largest("residual")
+  # Smaller ones do not get less room
+  list(residual = residual, intercept = max(0, largest("intercept")$half_x - .node_defaults$intercept$half[1]))
 }
 
 #' Distance from the middle of a node to its border

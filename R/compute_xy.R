@@ -1,4 +1,5 @@
-# Layouts of plot_cfa(). Every layout is a tibble with one row per variable:
+# Layouts of plot_cfa(). In the tree, the middles of all variables are at multiples of 25, the default unit of the grid, as
+# are the borders of nodes of the usual size (`.node_defaults`). Every layout is a tibble with one row per variable:
 #   id              name of the variable
 #   x, y            coordinates for vis.js; its y axis points down
 #   level           row of the tree (0 = items), NA in the other layouts
@@ -80,7 +81,8 @@
 #' Compute 2D coordinates for nodes using igraph
 #'
 #' igraph::layout_nicely() starts from random positions. The fixed seed makes the result
-#' reproducible; withr restores the random numbers of the user.
+#' reproducible; withr restores the random numbers of the user. The unit of igraph is 125, which gives nodes of the usual
+#' size at least the gaps that they had with 100 when they were smaller (boxes 40 instead of 50 high).
 #' @noRd
 #' @keywords internal
 .compute_xy <- function(nodes, edges) {
@@ -103,8 +105,8 @@
 
   tibble::tibble(
     id = igraph::V(g)$name,
-    x  = as.numeric(xy[,1])*100,
-    y  = as.numeric(xy[,2])*100
+    x  = as.numeric(xy[,1])*125,
+    y  = as.numeric(xy[,2])*125
   )
 }
 
@@ -124,7 +126,8 @@
 #' `=~` has nothing below it; it gets as much space as its indicators need above it.
 #'
 #' The distances are made for nodes of the usual size. Larger ones, and larger residuals and intercepts,
-#' get more, but smaller ones not less.
+#' get more, but smaller ones not less. Distances within a row are multiples of 50, so that the middle between two variables is on
+#' the grid of 25 units too, and those of the rows are multiples of 25.
 #' @noRd
 #' @keywords internal
 .layout_tree <- function(observed, latent, edges, direction, parts, looks, sizes, has_wide = FALSE,
@@ -135,7 +138,7 @@
   half <- stats::setNames(size(looks[c("half_x", "half_y")], TRUE), looks$id)
   more <- function(ids, along) {
     has <- function(part) ids %in% parts$id[parts$part == part]
-    max_residual <- max(0, size(sizes$residual[c("half_x", "half_y")], along) - 21)
+    max_residual <- max(0, size(sizes$residual[c("half_x", "half_y")], along) - .node_defaults$residual$half[1])
     has("residual") * max_residual + has("intercept") * sizes$intercept
   }
   loadings <- edges[edges$op %in% "=~", ]
@@ -161,7 +164,7 @@
     has   <- function(part) ids %in% parts$id[parts$part == part]
     if (horizontal) {
       # Arcs pass below or above the loops of the variables between their ends
-      s <- if (any(has("loop")) && any(steps > 1L, na.rm = TRUE)) 180 else 150
+      s <- if (any(has("loop")) && any(steps > 1L, na.rm = TRUE)) 200 else 150
       # The nodes are twice as far apart as the values in the middle of their arrows. Intervals are in two rows,
       # past which the arrows have to run
       # Two longer numbers per interval. Those of neighboring loadings are closer to each other than the items
@@ -170,14 +173,16 @@
       return(s)
     }
     if (ids[1] %in% latent) return(150)
-    # Arcs within the row need room: between neighbors for the label, and otherwise so that
-    # they pass beside the boxes between their ends (default roundness of .set_curvature())
-    s <- 80 + 40 * min(2, max(0, steps, na.rm = TRUE))
+    # Arcs between neighbors need room for their values
+    s <- if (any(steps > 0L, na.rm = TRUE)) 150 else 100
     # Loops can be above the boxes (.place_parts()). Values of two lines keep 18 units from the box (loopValueAt()
     # of .js_edit_edges()) and must not reach the next one
     if (has_wide && any(has("loop"))) s <- max(s, 28 + 18 + 4 + 2 * .node_defaults$observed$half[2])
-    # A variance and an intercept next to each other
-    if (any((has("residual") | has("loop")) & has("intercept"))) max(s, 150) else s
+    # A variance and an intercept next to each other, also beside longer arcs and with the widest intervals
+    if (any((has("residual") | has("loop")) & has("intercept"))) {
+      s <- max(s, if (any(steps > 1L, na.rm = TRUE) || (has_wide && longer > 0)) 200 else 150)
+    }
+    s
   }
   # Distances between neighbors: at least `s`, and for large nodes a gap of 30, or in a column the usual
   # one, in which arcs and values have room
@@ -187,7 +192,7 @@
     j <- ids[-1]
     usual <- .node_defaults[[if (ids[1] %in% latent) "latent" else "observed"]]$half[2]
     gap <- if (horizontal) 30 else s - 2 * usual
-    unname(pmax(s, half[i] + half[j] + gap, s + more(i, TRUE) + more(j, TRUE)))
+    unname(.on_grid(pmax(s, half[i] + half[j] + gap, s + more(i, TRUE) + more(j, TRUE)), 50))
   }
 
   pos <- stats::setNames(rep(NA_real_, length(level)), names(level))
@@ -220,7 +225,7 @@
     if (any(n_above[ids] > 0L)) {
       above <- names(level)[level == top]
       wide  <- pmax(1, n_above[ids]) * max(row_spacing(above), distances(above, row_spacing(above)))
-      space <- pmax(space, (wide[-1] + wide[-length(wide)]) / 2)
+      space <- .on_grid(pmax(space, (wide[-1] + wide[-length(wide)]) / 2), 50)
       # At the end of the row, without pushing the others away
       last <- sum(!free)
       if (last > 0L && any(free)) {
@@ -232,18 +237,19 @@
 
   # Distance of the rows: wide rows need more, for loadings that are not too flat and for
   # arcs that end below the next row
-  gap   <- max(320, diff(range(pos)) / 4)
+  gap   <- max(325, diff(range(pos)) / 4)
   # Room for nodes attached to factors, from which the arcs of the factors start
   if (any(parts$id %in% latent & parts$part != "loop")) {
     gap <- gap + 110 + 2 * max(more(latent, FALSE))
-    if (on_line("residual")) gap <- gap + (if (both) 2 * (if (has_wide) 36 else 22) else 0) + if (has_wide) 60 else 20
+    if (on_line("residual")) gap <- gap + (if (both) 2 * (if (has_wide) 36 else 22) else 0) + if (has_wide) 75 else 25
   }
+  gap <- .on_grid(gap)
   # Room for nodes that reach further than usual out of their row
   usual  <- ifelse(names(level) %in% latent, size(.node_defaults$latent$half, FALSE),
                    size(.node_defaults$observed$half, FALSE))
   across <- size(looks[c("half_x", "half_y")], FALSE)[match(names(level), looks$id)]
   beyond <- vapply(seq.int(0L, top), function(l) max(0, (across - usual)[level == l]), numeric(1))
-  extra  <- cumsum(c(0, beyond[-1] + beyond[-length(beyond)]))
+  extra  <- cumsum(c(0, .on_grid(beyond[-1] + beyond[-length(beyond)])))
   depth <- -(level * gap + extra[level + 1L])
 
   # `depth` grows from the factors to the items
@@ -262,7 +268,7 @@
     side_y = unname(if (horizontal) side else 0 * side),
     turned = turned,
     beyond = beyond[level + 1L],
-    beyond_residual = max(0, size(sizes$residual[c("half_x", "half_y")], FALSE) - 21) + longer_x
+    beyond_residual = max(0, size(sizes$residual[c("half_x", "half_y")], FALSE) - .node_defaults$residual$half[1]) + longer_x
   ) |>
     dplyr::left_join(looks, by = "id")
 }
@@ -293,15 +299,26 @@
 #'
 #' Least squares under the constraint that neighbors are at least `spacing` apart. After
 #' subtracting the smallest allowed positions the constraint is monotonicity, so the
-#' solution is an isotonic regression.
+#' solution is an isotonic regression. Rounding it to multiples of 25 keeps the order, and with it the distances. As
+#' `spacing` has multiples of 50, rounding is the same from both ends of the row, so symmetric positions stay symmetric.
 #' @param wanted Sorted numeric vector.
-#' @param spacing Minimum distances between the neighbors, one less than `wanted` has values.
+#' @param spacing Minimum distances between the neighbors, multiples of 50, one less than `wanted` has values.
 #' @noRd
 #' @keywords internal
 .spread <- function(wanted, spacing) {
   smallest <- cumsum(c(0, spacing))
-  stats::isoreg(wanted - smallest)$yf + smallest
+  # round() takes the even one of two equally close numbers
+  25 * round(round(stats::isoreg(wanted - smallest)$yf / 25, 6)) + smallest
 }
+
+#' Next multiple of the unit of the grid
+#'
+#' A unit too much is no reason for a larger distance.
+#' @param x Distances.
+#' @param step The unit.
+#' @noRd
+#' @keywords internal
+.on_grid <- function(x, step = 25) step * ceiling((x - 1) / step)
 
 #' Circle: every factor is followed by the items of which it is the first factor
 #'
@@ -322,7 +339,7 @@
   ids   <- c(ids, setdiff(observed, ids))
 
   n      <- length(ids)
-  radius <- max(200, n * 180 / (2 * pi))
+  radius <- max(225, n * 200 / (2 * pi))
   angle  <- 2 * pi * (seq_len(n) - 1) / n
   if (n > 1L) {
     i <- match(ids, looks$id)

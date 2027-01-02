@@ -54,7 +54,7 @@ constraints the argument has no effect.}
 \item{...}{Arguments of \code{\link[=plot_cfa]{plot_cfa()}}, with their names: \code{standardized}, \code{include_r2}, \code{layout},
 \code{direction}, \code{curvature}, \code{variances}, \code{covariances}, \code{intercepts}, \code{groups}, \code{colors}, \code{export},
 \code{scale_lines}, \code{stars}, \code{star_levels}, \code{ci}, \code{digits}, \code{drop_leading_zero}, \code{value_size}, \code{value_style}, \code{value_background}, \code{value_angle},
-\code{value_place}, \code{part_labels}, \code{node_labels}, \code{node_style} and \code{grid}. They have the same defaults and the same meaning as there. \code{scale_lines},
+\code{value_place}, \code{part_labels}, \code{node_labels}, \code{node_style}, \code{grid} and \code{text_fit}. They have the same defaults and the same meaning as there. \code{scale_lines},
 \code{stars} and \code{ci} (also with operators, e.g. \code{ci = "=~"}) apply only to the lines of the model, \code{digits},
 \code{drop_leading_zero} (by the operator of the line), \code{value_size},
 \code{value_style}, \code{value_background} and \code{value_angle} to the values of all lines in every view. \code{curvature} also

@@ -124,12 +124,31 @@ test_that("the default tree has items in model order below the middle of their f
   expect_lt(n["visual", "y"], n["x1", "y"])
   expect_equal(n["visual", "x"], mean(n[c("x1", "x2", "x3"), "x"]))
   expect_equal(n["speed", "x"], mean(n[c("x7", "x8", "x9"), "x"]))
-  # Circles of one size for all factors, whatever their label; it gets smaller if it is wide
-  size <- n[["widthConstraint.minimum"]]
-  expect_identical(size, ifelse(n$latent, 78, NA))
+  # Circles of 100 units for all factors, whatever their label, which gets smaller if it is wide, and boxes of at least
+  # 100 x 50. vis.js adds 5 units on each side
+  expect_identical(n$widthConstraint.minimum, rep(90, nrow(n)))
+  expect_identical(n$heightConstraint.minimum, ifelse(n$latent, NA, 40))
   expect_identical(n$font.size[n$latent], rep(40L, 3))
   expect_identical(.label_font(c("g", "F1", "\u010dtn")), rep(40L, 3))
-  expect_true(all(.label_font(c("WWW", "MMM")) < 30))
+  # The corners of the letters are 45 away from the middle
+  expect_identical(.label_font("MMM"), as.integer(45 / sqrt((1.05 * 3 * 0.84 / 2)^2 + 0.4^2)))
+  # Rounded distances keep a row symmetric, and the order with its smallest distances
+  expect_equal(.spread(c(-60, -12.5, 12.5, 60), c(50, 50, 50)), c(-75, -25, 25, 75))
+  expect_equal(.spread(c(-112.5, 37.5), 100), c(-100, 50))
+  expect_equal(.on_grid(c(80, 100, 100.4, 102)), c(100, 100, 100, 125))
+
+  skip_on_cran()
+  # All variables of a tree are on the grid, and residuals straight beside or below them too
+  for (name in c("cfa", "second", "bifactor", "mimic", "composite")) for (d in c("down", "right")) {
+    n <- suppressWarnings(pc_nodes(pc_plot(name, variances = "nodes", direction = d)))
+    along <- if (d == "down") "x" else "y"
+    at <- n[is.na(n$attached_to) | n[[along]] == n[n$attached_to, along], ]
+    expect_equal(c(at$x, at$y) %% 25, rep(0, 2 * nrow(at)), info = paste(name, d))
+    # Composites are at the end of the row, above their own indicators
+    if (name == "composite") next
+    items <- n[grepl("^x[0-9]$", n$id), along]
+    expect_equal(sort(items), sort(2 * mean(range(items)) - items), info = paste(name, d))
+  }
 })
 
 test_that("the tree has rows for higher-order factors and observed predictors", {
@@ -541,7 +560,7 @@ test_that("a list changes the look of single nodes and lines", {
     sqrt(sum(d^2)) - min(half / abs(d / sqrt(sum(d^2))))
   }
   for (id in c("residual:x1", "intercept:x1")) {
-    expect_equal(gap(n, id, "x1", c(80, 50)), gap(old, id, "x1", c(50, 20)), tolerance = 0.03)
+    expect_equal(gap(n, id, "x1", c(80, 50)), gap(old, id, "x1", c(50, 25)), tolerance = 0.03)
     expect_equal(prop.table(offset(n, id, "x1")), prop.table(offset(old, id, "x1")), tolerance = 0.05)
   }
   # The triangle has 60 units instead of 36.8
@@ -1127,7 +1146,7 @@ test_that("value_place moves the values of residuals and intercepts, and part_la
   residual <- e[e$op == "residual", ]
   expect_identical(residual$label, unname(ref[paste(residual$to, "~~", residual$to)]))
   expect_identical(unique(n[residual$from, "label"]), "e")
-  expect_equal(unique(n[residual$from, "width"]), 42)
+  expect_equal(unique(n[residual$from, "width"]), 50)
   int <- e[e$op == "~1", ]
   ids <- intersect(lavaan::lavNames(fit, "ov"), int$to)
   expect_identical(n[int$from, "label"], paste0("i~", match(int$to, ids), "~"))
@@ -1185,21 +1204,20 @@ test_that("digits and drop_leading_zero change the numbers of the diagram", {
   ))
 
   skip_on_cran()
-  # In nodes, which are larger with more decimal places; the tooltips have at least two
-  size <- function(w) {
-    hooks <- w[[1]]$jsHooks$render
-    hooks[[which(vapply(hooks, function(h) identical(c(h$code), .js_override()), NA))]]$data$defaults
-  }
+  # In nodes: triangles keep their size, unless they grow with the text; the tooltips have at least two
   est <- pc_lavaan(tab, "~1")
   for (digits in c(1, 4)) {
-    w <- draw(digits, value_place = "node")
+    w <- draw(digits, value_place = "node", text_fit = c(intercept = if (digits == 4) "grow" else "shrink"))
     n <- pc_nodes(w)
     int <- n[n$shape %in% "triangle", ]
     expect_identical(int$label, .fnum(unname(est[int$attached_to]), digits))
     expect_match(n$label[n$attached_to %in% "x1"][1], if (digits == 4) "^\\.\\d{4}$" else "^\\.\\d$")
     expect_match(n["x1", "title"], if (digits == 4) "Var</i> = 0\\.\\d{4} \\[" else "Var</i> = 0\\.\\d{2} \\[")
-    expect_equal(unique(2.3 * int$size), if (digits == 4) 78.8 else 62.8)
-    expect_equal(size(w)$residual$half, if (digits == 4) c(31, 31) else c(21, 21))
+    expect_true(all(if (digits == 4) 2.3 * int$size > 62.8 - 1e-6 else abs(2.3 * int$size - 62.8) < 1e-6))
+    expect_identical(unique(int$font.size), 13L)
+    # Circles have room for three decimal places and grow with more: five digits of 0.56 and a point of 0.28 font sizes
+    size <- .part_sizes(list(), tibble::tibble(part = "residual", on_line = FALSE, text = .fnum(0.5, digits)))
+    expect_equal(size$residual$half_x, if (digits == 4) (5 * 0.56 + 0.28) * 16 / 2 + 5 else 25)
   }
 })
 
@@ -1332,7 +1350,7 @@ test_that("attached nodes in the tree are on the free side and do not overlap", 
   }
   down <- offsets("cfa", pc_items, ci = TRUE)
   expect_identical(nrow(down), 2L)
-  expect_equal(unlist(down[down$sides == 0, ]), c(x = 0, y = 185, sides = 0))
+  expect_equal(unlist(down[down$sides == 0, ]), c(x = 0, y = 200, sides = 0))
   expect_gt(down$x[down$sides == 3], 60)
   left <- offsets("cfa", pc_items, ci = TRUE, direction = "left")
   expect_identical(nrow(left), 2L)
@@ -1392,7 +1410,7 @@ test_that("node_labels replaces the names in the diagram and nothing else", {
   expect_identical(n$title, before$title)
   # The text fits into the circle: at most as wide as its chord, measured in units of the font
   expect_lt(n["visual", "font.size"], 40)
-  expect_equal(n["visual", "width"], 88)
+  expect_equal(n["visual", "width"], 100)
   # The long label has room, the row stays symmetric
   expect_gt(n["x3", "x"] - n["x2", "x"], 250)
   expect_equal(mean(range(n[pc_items, "x"])), 0)
@@ -1433,7 +1451,7 @@ test_that("own labels can have a few marks of Markdown", {
 test_that("node_style sets shape, size, font and colors of each kind of nodes", {
   w <- pc_plot("cfa", variances = "nodes", intercepts = TRUE, node_style = list(
     latent    = list(shape = "ellipse", width = 140, height = 70, fill = "steelblue4"),
-    observed  = list(width = 60, font_color = "red", font_style = "bold", border_width = 0),
+    observed  = list(width = 40, font_color = "red", font_style = "bold", border_width = 0),
     residual  = list(shape = "box", height = 50, font_size = 20),
     intercept = list(width = 46, border = "#FF000080")
   ))
@@ -1446,8 +1464,8 @@ test_that("node_style sets shape, size, font and colors of each kind of nodes", 
   expect_identical(one("color.background", "latent"), "#36648B")
   # The font of the names fits into the given width; the height stays the usual one
   expect_identical(one("shape", "observed"), "box")
-  expect_equal(c(one("width", "observed"), one("height", "observed")), c(60, 40))
-  expect_lt(max(one("font.size", "observed")), 30)
+  expect_equal(c(one("width", "observed"), one("height", "observed")), c(40, 50))
+  expect_equal(one("font.size", "observed"), floor((40 / 2 - 5) / (1.05 * 2 * 0.56 * 1.1 / 2)))
   expect_identical(one("font.color", "observed"), "#FF0000")
   expect_identical(c(one("font.style", "observed"), one("font.style", "latent")), c("bold", NA))
   expect_equal(one("borderWidth", "observed"), 0)
@@ -1478,8 +1496,55 @@ test_that("node_style sets shape, size, font and colors of each kind of nodes", 
   expect_lt((font[2] * 0.5 * .line_widths("ability")[[1]] / 60)^2 + (font[2] * 0.9 / 30)^2, 1)
 })
 
+test_that("text_fit decides whether the node or the font adapts to a long text", {
+  fit  <- function(...) .add_text_fit(c(...), list())
+  look <- function(kind, label, fit, ...) {
+    as.list(.node_looks(kind, label, c(list(fit = fit), list(...)), TRUE)[c("width", "height", "font", "half_x")])
+  }
+  # Widths of the characters in units of the font
+  wide <- .line_widths("Visual ability")[[1]]
+  expect_equal(wide, 0.67 + 7 * 0.56 + 5 * 0.28)
+  expect_equal(look("latent", "Visual ability", "grow")[1:3], list(width = 40 * wide + 10, height = 40 * wide + 10, font = 40))
+  expect_equal(look("latent", "Visual ability", "shrink")[1:3],
+               list(width = 100, height = 100, font = floor(45 / sqrt((1.05 * wide / 2)^2 + 0.4^2))))
+  # The browser measures the text of boxes that grow; the layouts use an estimate
+  expect_equal(look("observed", "Visual ability", "grow"), list(width = NA_real_, height = NA_real_, font = 30, half_x = 15 * wide + 5))
+  expect_equal(look("observed", "Visual ability", "shrink")[1:3], list(width = 100, height = 50, font = floor(45 / (1.05 * wide / 2))))
+  expect_equal(look("residual", "0.5678", "grow")[c(1, 3)], list(width = 3.08 * 16 + 10, font = 16))
+  expect_equal(look("residual", "0.5678", "shrink")[c(1, 3)], list(width = 50, font = 12))
+  # Two lines are inside the ellipse, which keeps its proportions
+  two <- look("latent", "Visual\nability", "grow", shape = "ellipse")
+  x <- 20 * max(.line_widths("Visual\nability")[[1]])
+  expect_equal((x / (two$width / 2 - 5))^2 + (0.9 * 40 / (two$height / 2 - 5))^2, 1)
+  expect_equal((two$width - 10) / (two$height - 10), 110 / 60)
+  # A triangle in which the usual font just fits
+  expect_identical(.label_font("long", "triangle", look("intercept", "long", "grow")$width + 1e-6, NA, 20), 16L)
+  expect_equal(look("intercept", "long", "shrink")$width, 36.8)
+  # Given sizes are exact, and a short text needs no more than the usual size
+  expect_equal(look("latent", "Visual ability", "grow", width = 90, height = 90)$width, 90)
+  expect_equal(look("latent", "Visual ability", "shrink", font_size = 40)[c(1, 3)], list(width = 100, font = 40))
+  expect_equal(look("latent", "abc", "grow")$width, 100)
+
+  # Only what is not the default is passed on
+  expect_identical(fit("grow"), list(latent = list(fit = "grow"), intercept = list(fit = "grow")))
+  expect_identical(fit(observed = "shrink", latent = "shrink"), list(observed = list(fit = "shrink")))
+  for (wrong in list("large", character(), NA_character_, TRUE, c("grow", "shrink"))) {
+    expect_error(plot_cfa(pc_fit("small"), text_fit = wrong), "`text_fit` must be")
+  }
+  expect_error(plot_cfa(pc_fit("small"), text_fit = c(factors = "grow")), "must be \"latent\", \"observed\"")
+
+  skip_on_cran()
+  # The tree makes room for larger nodes, but not if the font gets smaller
+  n <- function(...) pc_nodes(pc_plot("cfa", node_labels = c(visual = "Visual ability", x1 = "Paragraph comprehension"), ...))
+  grow   <- n(text_fit = "grow")
+  shrink <- n(text_fit = "shrink")
+  expect_equal(shrink[c("x", "y")], pc_nodes(pc_plot("cfa"))[c("x", "y")])
+  expect_gt(grow["x2", "x"] - grow["x1", "x"], shrink["x2", "x"] - shrink["x1", "x"])
+  expect_gt(grow["x1", "y"] - grow["visual", "y"], shrink["x1", "y"] - shrink["visual", "y"])
+})
+
 test_that("without changes, node_labels and node_style leave the diagram as it is", {
-  none <- plot_cfa(pc_fit("small"), node_labels = character(),
+  none <- plot_cfa(pc_fit("small"), node_labels = character(), text_fit = c(latent = "shrink"),
                    node_style = list(latent = list(), observed = list(width = NULL)))
   expect_equal(none, plot_cfa(pc_fit("small")))
   expect_identical(none[[1]]$x$OnceEvents$beforeDrawing, .js_resize(), ignore_attr = TRUE)
@@ -1490,10 +1555,10 @@ test_that("large nodes get more distance in the tree and on the circle", {
   overlap <- function(n) {
     size <- function(given, latent, item) dplyr::coalesce(given, ifelse(n$latent, latent, item))
     half <- function(w) outer(w, w, "+") / 2
-    # Residuals and intercepts have at least 36 units
+    # Intercepts have 36 units
     own <- is.na(n$attached_to)
-    w <- ifelse(own, size(n$width, 88, 100), dplyr::coalesce(n$width, 36))
-    h <- ifelse(own, size(n$height, 88, 40), dplyr::coalesce(n$height, 36))
+    w <- ifelse(own, size(n$width, 100, 100), dplyr::coalesce(n$width, 36))
+    h <- ifelse(own, size(n$height, 100, 50), dplyr::coalesce(n$height, 36))
     both <- abs(outer(n$x, n$x, "-")) < half(w) & abs(outer(n$y, n$y, "-")) < half(h)
     sum(both[upper.tri(both)])
   }
@@ -1508,10 +1573,10 @@ test_that("large nodes get more distance in the tree and on the circle", {
     same <- draw(node_style = list(latent = list(fill = "gray"), observed = list(font_size = 20)))
     expect_equal(same[c("x", "y")], draw()[c("x", "y")])
   }
-  # The rows are further apart by the additional half heights
+  # The rows are further apart by the additional half heights, rounded up to the next line of the grid
   gap <- function(n) n["x1", "y"] - n["visual", "y"]
   flat <- list(latent = list(shape = "box", height = 108), observed = list(height = 100))
-  expect_equal(gap(pc_nodes(pc_plot("cfa", node_style = flat))) - gap(pc_nodes(pc_plot("cfa"))), 10 + 30)
+  expect_equal(gap(pc_nodes(pc_plot("cfa", node_style = flat))) - gap(pc_nodes(pc_plot("cfa"))), 25 * ceiling((4 + 25) / 25))
   # Other layouts and given coordinates keep the places
   xy <- pc_nodes(pc_plot("cfa"))[c("id", "x", "y")]
   for (layout in list("auto", xy)) {

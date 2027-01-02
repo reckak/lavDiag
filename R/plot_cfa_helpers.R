@@ -405,7 +405,7 @@
       }
       Object.values(net.body.nodes).forEach(function(node) {
         // A hidden node (of another group) is not drawn and has no size, except a given one
-        var w = Math.max(45, (node.options.width || 0) / 2), h = Math.max(45, (node.options.height || 0) / 2),
+        var w = Math.max(50, (node.options.width || 0) / 2), h = Math.max(50, (node.options.height || 0) / 2),
             box = node.options.hidden ?
               {left: node.x - w, right: node.x + w, top: node.y - h, bottom: node.y + h} :
               node.shape.boundingBox;
@@ -444,7 +444,7 @@
           if (a === b) {
             // Approximate outer end of the loop with its value
             px = a.x + Math.max(110, (a.options.width || 0) / 2 + 60) * Math.cos(edge.selfReference.angle);
-            py = a.y - Math.max(100, (a.options.height || 0) / 2 + 56) * Math.sin(edge.selfReference.angle);
+            py = a.y - Math.max(106, (a.options.height || 0) / 2 + 56) * Math.sin(edge.selfReference.angle);
             x.push(px - size.x, px + size.x);
             y.push(py - size.y, py + size.y);
           } else if (smooth || size.x > 25) {

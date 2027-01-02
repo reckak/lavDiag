@@ -144,31 +144,31 @@
   out <- list(x = numeric(nrow(nodes)), y = numeric(nrow(nodes)))
   op  <- .node_op(nodes)
   # Distance from the middle to the border of a node, without and with the changes
-  borders <- function(id, op, dir) {
+  borders <- function(id, op, dir, shown) {
     look <- overrides[overrides$id == id & overrides$op == op, ]
     if (nrow(look) == 0L) return(c(0, 0))
     row  <- looks[looks$id == id, ]
     kind <- if (op == "~~") "residual" else if (op == "~1") "intercept" else if (row$latent) "latent" else "observed"
     changed <- .override_style(kind, style[[kind]], look)
     usual <- if (op == "") kind else .part_kind(kind, place[[kind]] == "line")
-    if (kind == "intercept") {
-      width <- .node_default(usual, digits)$sizes$triangle[1]
-      return(c(style$intercept$width %||% width, changed$width %||% width) / 2)
-    }
-    # All numbers in residuals count as equally long. The size of a residual does not depend on another label
-    label <- if (kind == "residual") .fnum(0, digits) else row$label
-    new_label <- if (is.na(look$label) || kind == "residual") label else if (row$latent) look$label else .pad_lines(look$label)
-    is_own <- kind != "residual" && id %in% own
-    vapply(list(.node_looks(usual, label, style[[kind]], is_own, digits),
-                .node_looks(usual, new_label, changed, is_own || (kind != "residual" && !is.na(look$label)), digits)),
-           function(n) .border_distance(n$shape, n$half_x, n$half_y, dir[1], dir[2]), numeric(1))
+    # All numbers in residuals and intercepts count as equally long, because the places are the same in all groups
+    has_label <- op == "" || place[[kind]] == "line"
+    label <- if (!has_label) .fnum(0, digits) else if (op == "") row$label else shown
+    new_label <- if (is.na(look$label)) label else if (kind == "observed") .pad_lines(look$label) else look$label
+    is_own <- has_label && (op != "" || id %in% own)
+    vapply(list(.node_looks(usual, label, style[[kind]], is_own),
+                .node_looks(usual, new_label, changed, is_own || !is.na(look$label))),
+           function(n) {
+             .border_distance(if (kind == "intercept") "circle" else n$shape, n$half_x, n$half_y, dir[1], dir[2])
+           }, numeric(1))
   }
   for (i in which(op != "")) {
     to  <- match(paste(nodes$group[i], nodes$attached_to[i]), paste(nodes$group, nodes$id))
     # vis.js cuts the decimals of places, and the browser rounds them after a change
     way <- trunc(c(nodes$x[i], nodes$y[i])) - trunc(c(nodes$x[to], nodes$y[to]))
     dir <- way / sqrt(sum(way^2))
-    by  <- sum(diff(borders(nodes$attached_to[i], "", dir)), diff(borders(nodes$attached_to[i], op[i], -dir)))
+    by  <- sum(diff(borders(nodes$attached_to[i], "", dir)),
+               diff(borders(nodes$attached_to[i], op[i], -dir, nodes$label[i])))
     if (by == 0) next
     new <- floor(way + by * dir + 0.5)
     out$x[i] <- nodes$x[to] + new[1] - nodes$x[i]
@@ -202,11 +202,11 @@
       c(list(id = nodes$id[row[i]]), look[!vapply(look, is.na, NA)])
     })
   }
-  sizes  <- c("shape", "width", "height", "font_size", "font_style")
+  sizes  <- c("shape", "width", "height", "font_size", "font_style", "fit")
   styles <- lapply(style, function(s) s[names(s) %in% sizes])
   kinds  <- c("latent", "observed", "residual", "intercept")
   c(list(
-    defaults = stats::setNames(lapply(c(kinds[1:2], .part_kind(names(place), place == "line")), .node_default, digits), kinds),
+    defaults = stats::setNames(unname(.node_defaults[c(kinds[1:2], .part_kind(names(place), place == "line"))]), kinds),
     labels = I(names(place)[place == "line"]),
     characters = list(names = names(.character_widths), widths = unname(.character_widths)),
     own = I(as.character(own)), styles = if (length(styles) > 0L) styles else list(), looks = looks, panel = panel
@@ -264,17 +264,21 @@
       }
       return /[\\u0370-\\u03ff]/.test(ch) ? 0.84 : 1;
     }
-    function lineWidths(label, isOwn, style) {
+    // Without the spaces at the ends of the lines, except for the size of a box
+    function lineWidths(label, isOwn, style, all) {
       return (isOwn ? parse(label) : label.split('\\n').map(function(line) {
         return Array.from(line).map(function(ch) { return {ch: ch}; });
       })).map(function(line) {
-        return line.reduce(function(sum, item) {
+        var ink = line.map(function(item) { return item.ch !== ' '; });
+        return (all ? line : line.slice(Math.max(0, ink.indexOf(true)), ink.lastIndexOf(true) + 1)).reduce(function(sum, item) {
           return sum + widthOf(item.ch) * (item.bold || /bold/.test(style) ? ", .bold_width, " : 1) *
             (item.script ? ", .script_size, " : 1);
         }, 0);
       });
     }
     function labelFont(widths, shape, width, height, largest) {
+      // null is a size that grows
+      if (width === null) width = NaN;
       function room(size) { return typeof size === 'number' ? size / 2 - Math.min(5, size / 8) : NaN; }
       var n = widths.length, x = widths.map(function(w) { return 1.05 * w / 2; }),
           fits = shape === 'triangle' ? [(Math.sqrt(3) / 6 * width - Math.min(2.5, width / 16)) /
@@ -294,25 +298,45 @@
       }
       return out;
     }
-    // Width and height are null where the node grows with its text; x and y are half of them for the places of what
-    // is around the node
+    function grownSize(widths, shape, font, least) {
+      var n = widths.length, k, size;
+      if (shape === 'triangle') {
+        k = 2 * Math.sqrt(3) * (1.05 * Math.sqrt(3) / 3 * font * Math.max.apply(null, widths) / 2 + font * (n - 0.28) / 3 + 2.5);
+        size = [k, k];
+      } else {
+        var room = least.map(function(size) { return size / 2 - 5; });
+        k = Math.max.apply(null, widths.map(function(w, i) {
+          var y = shape === 'circle' && n === 1 ? 0 : Math.abs(i - (n - 1) / 2) + 0.4;
+          return Math.hypot(font * w / 2 / room[0], font * y / room[1]);
+        }));
+        size = room.map(function(room) { return 2 * (room * k + 5); });
+      }
+      return size[0] > least[0] + 1 ? size : least;
+    }
+    // Width and height are null where vis.js makes a box as large as its text, but at least as `least`; x and y are half
+    // of them for the places of what is around the node
     function lookOf(kind, label, style, isOwn) {
-      var usual = data.defaults[kind], shape = style.shape || usual.shape, sizes = usual.sizes[shape],
-          width = first([style.width, sizes[0]]), height = first([style.height, sizes[1]]), widths = lineWidths(label, isOwn, style.font_style),
-          isFree = first([style.font_size]) === undefined,
-          font = isFree ? labelFont(widths, shape, width, height, usual.font) : style.font_size,
-          textX = Math.max.apply(null, widths) * font + 10, textY = widths.length * font + 10;
-      if (shape === 'circle') textX = textY = Math.max(textX, textY);
-      if (shape === 'box' && height === undefined && width !== undefined) {
-        height = isFree ? Math.max(textY, usual.font + 10) : textY;
+      var usual = data.defaults[kind], shape = style.shape || usual.shape, least = usual.sizes[shape],
+          widths = lineWidths(label, isOwn, style.font_style), hasFont = first([style.font_size]) !== undefined,
+          given = [first([style.width]), first([style.height])], grows = (style.fit || usual.fit) === 'grow',
+          free = given.map(function(size, i) {
+            return grows && size === undefined && (shape === 'box' || given[1 - i] === undefined);
+          }),
+          size = given.map(function(size, i) { return size !== undefined ? size : free[i] ? null : least[i]; }), half, font, text;
+      if (shape === 'triangle') size[1] = size[0];
+      font = hasFont ? style.font_size : labelFont(widths, shape, size[0], size[1], usual.font);
+      if (shape === 'box') {
+        text = [Math.max.apply(null, lineWidths(label, isOwn, style.font_style, true)) * font + 10, widths.length * font + 10]
+          .map(function(text, i) { return Math.max(text, least[i]); });
+        if (free[1] && !free[0]) size[1] = text[1];
+        half = size.map(function(size, i) {
+          return (size !== null ? size : hasFont || shape !== usual.shape || isOwn ? text[i] : least[i]) / 2;
+        });
+      } else {
+        if (free[0]) size = grownSize(widths, shape, font, least);
+        half = size.map(function(size) { return size / 2; });
       }
-      function half(size, text, usualHalf) {
-        if (size !== undefined) return size / 2;
-        if (isFree && shape === usual.shape && !isOwn) return usualHalf;
-        return isFree ? Math.max(text / 2, usualHalf) : text / 2;
-      }
-      return {shape: shape, width: first([width, null]) || null, height: height || null, font: font,
-              x: half(width, textX, usual.half[0]), y: half(height, textY, usual.half[1])};
+      return {shape: shape, width: size[0], height: size[1], least: least, font: font, x: half[0], y: half[1]};
     }
     function border(look, dx, dy) {
       if (look.shape === 'circle') return look.x;
@@ -371,6 +395,8 @@
       return item.annotation || (item.attached_to ? item.shape === 'triangle' ? 'intercept' : 'residual' :
         item.latent ? 'latent' : 'observed');
     }
+    // As .least_text() in R
+    function leastText(size) { return {minimum: size === null ? null : size - 10}; }
     function orNull(value) { return value === undefined ? null : value; }
     // The global look of a node in the data
     function baseOf(item) {
@@ -378,6 +404,7 @@
       return item.lavDiagBase || {
         label: item.label, shape: item.shape, size: orNull(item.size), width: orNull(item.width),
         height: orNull(item.height), borderWidth: orNull(item.borderWidth), color: own.color,
+        widthConstraint: item.widthConstraint || leastText(null), heightConstraint: item.heightConstraint || leastText(null),
         // Without null, vis.js would keep a style by hand after a reset
         font: Object.assign({color: '#343434', style: null}, own.font)
       };
@@ -398,14 +425,12 @@
     }
     // Size of a node for the places around it
     function sizeOf(item, look) {
-      var kind = kindOf(item), base = baseOf(item), half;
-      if (kind === 'intercept') {
-        half = (look.width === undefined ? 2.3 * base.size : look.width) / 2;
-        return {shape: 'circle', x: half, y: half};
-      }
-      // All numbers in residuals count as equally long. The size of a residual does not depend on another label
-      if (kind === 'residual') return tools.lookOf(kind, start.number || '0.00', tools.styleOf(kind, look), false);
-      return tools.lookOf(kind, labelOf(kind, base, look), tools.styleOf(kind, look), isOwn(item, look));
+      var kind = kindOf(item), base = baseOf(item),
+          // All numbers in residuals and intercepts count as equally long, because the places are the same in all groups
+          isNumber = !!item.attached_to && !net.lavDiagHasLabel(item),
+          size = tools.lookOf(kind, isNumber ? start.number || '0.00' : labelOf(kind, base, look), tools.styleOf(kind, look),
+                              !isNumber && isOwn(item, look));
+      return kind === 'intercept' ? {shape: 'circle', x: size.x, y: size.x} : size;
     }
     function hasSize(look) { return !!look && sizes.some(function(name) { return look[name] !== undefined; }); }
     net.lavDiagNode = function(item) {
@@ -422,9 +447,10 @@
           size = tools.lookOf(kind, out.label, tools.styleOf(kind, look || {}),
                               text !== undefined || isOwn(item, look));
           if (kind !== 'intercept') {
-            Object.assign(out, {shape: size.shape, width: size.width, height: size.height});
-          } else if (look && look.width !== undefined) {
-            out.size = look.width / 2.3;
+            Object.assign(out, {shape: size.shape, width: size.width, height: size.height,
+                                widthConstraint: leastText(size.least[0]), heightConstraint: leastText(size.least[1])});
+          } else {
+            out.size = size.width / 2.3;
           }
           out.font = Object.assign({}, base.font, {size: size.font});
         }
