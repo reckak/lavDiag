@@ -1,0 +1,11 @@
+cell,cond,reason,datasets
+A_one04_ord2v_N200,correct,improper solution,59
+A_one04_ord3v_N200,correct,improper solution,5
+A_one04_ord5v_N200,correct,improper solution,1
+A_one04_ord5v_N200,correct,missing category,1
+A_one06_ord2v_N200,correct,improper solution,10
+A_one06_ord5v_N200,correct,missing category,3
+A_one12_ord5v_N200,correct,missing category,3
+A_three12_ord2v_N200,correct,improper solution,54
+A_three12_ord3v_N200,correct,improper solution,5
+A_three12_ord5v_N200,correct,missing category,2

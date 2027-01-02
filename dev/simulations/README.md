@@ -19,8 +19,8 @@ of the index are its entries.
 | Versions of lavaan | Which is the oldest version of lavaan with which lavDiag works? Not a simulation: the test suite and 175 calls of the exported functions with lavaan 0.6-19 to 0.7-4. All tests pass with 0.7-4 only; one test fails with 0.7-3, 110 of 270 with 0.7-2 and 127 or 128 with 0.6. | `lavaan-versions/` (with its own `README.md`) | 36 |
 | Category labels in `lavPredict(newdata = )` | For which codings of ordinal items does the re-scoring of `factor_scores()` fail with the development version of lavaan (0.7-4.3537), which matches `newdata` to the labels of the fitted data? Not a simulation: 21 fixed data sets, both versions of lavaan, before and after the change. Before, 12 data sets were not re-scored and 2 were re-scored with the scores of other response patterns; after, all 21 give the results of lavaan 0.7-4. | `newdata-labels/` (with its own `README.md`) | 38 |
 | Reference for the fit of single items | Does a test of the binned residuals of an item, with a reference simulated from the fitted model, hold its level with fixed or with refitted parameters, how much power does it have, and with which scores and which form of the statistic? Does this hold for two and five categories and for two groups with equality constraints? | `item-fit-reference/` (with its own `README.md`) | 44, 45, 46 |
-| Statistics for the fit of single items | Which statistic finds a misfitting item most often with the reference of `item_fit()`, and what happens if the factor is not normal? Statistics from the posterior distribution of the factor find it in .74 to .84 of the datasets, the current one, Q1 over 5 plausible values, in .58. With a factor of skewness 1 all of them also reject items that follow the model, .21 now and .39 to .47 with the new ones. | `item-fit-statistics/` (with its own `README.md`) | none yet (open questions) |
-| Choosing the statistic for the fit of single items | Should `item_fit()` use `max20`, `chi_post` or its present statistic, can its p-value do without the second fit, and should it be adjusted for a skewed factor? **Planned**; only a pilot has run. | `item-fit-confirm/` (with its own `README.md`) | none yet (101 names the candidates) |
+| Statistics for the fit of single items | Which statistic finds a misfitting item most often with the reference of `item_fit()`, and what happens if the factor is not normal? Statistics from the posterior distribution of the factor find it in .74 to .84 of the datasets, the current one, Q1 over 5 plausible values, in .58. With a factor of skewness 1 all of them also reject items that follow the model, .21 now and .39 to .47 with the new ones. | `item-fit-statistics/` (with its own `README.md`) | none of its own (105 rests on it as well) |
+| Choosing the statistic for the fit of single items | Should `item_fit()` use `max20`, `chi_post` or its present statistic, can its p-value do without the second fit, and should it be adjusted for a skewed factor? Both candidates find more than the present statistic (.24 and .22 against .14) and keep the level in all 32 situations with a p-value that needs no second fit. The rules fixed before the run point to `max20` by a small margin; with p-values that also hold after Holm's correction they point to `chi_post`. No adjustment, only a warning. | `item-fit-confirm/` (with its own `README.md`) | 101 (candidates), 105 (outcome) |
 | `item_fit()` with missing data | Does `item_fit()` with its defaults keep its level when data are missing completely at random or at random, and how much power is lost compared with complete data? The level is kept, except for ordinal items (pairwise deletion) with data missing at random and N = 1000; power falls with the share of missing values. | `item-fit-missing/` (with its own `README.md`) | none yet (open question) |
 | Error rates and power of modification indices | Do the p-values of `modification_indices()` hold their level under a correct model, without and with Holm's correction, and does its `power` match the actual rejection rate? Yes, if the estimator suits the data; plain ML with heavy-tailed data rejects far too often, also after the correction. | `modification-indices/` (with its own `README.md`) | 40 |
 | Reference band or Holm's correction for modification indices | Would a reference band by rank in `modification_plot()` detect misspecified models more often than Holm's correction? Not reliably; a step-down test of the maximum gains a little in every cell. | `modification-band/` (with its own `README.md`) | 50 |
@@ -267,9 +267,28 @@ limitations. In short:
   statistic changes its verdict on the misfitting item in .20 of the datasets if the plausible values are drawn again.
   With a factor of skewness 1, .21 of the items that follow the model are rejected by the current statistic and .39 to .47
   by the new ones.
-- **Decision:** two candidates for a new test (`dev/decisions.md`, entry 101); `item-fit-confirm/` decides between them and the
+- **Decision:** two candidates for a new test (`dev/decisions.md`, entry 101); `item-fit-confirm/` compares them with the
   current one.
 - **Workflow:** the same as above, with `study=item-fit-statistics`.
+
+## Choosing the statistic for the fit of single items
+
+`item-fit-confirm/README.md` describes the fast p-value, the pilot, the design, the rules, the results and the limitations. In
+short:
+
+- **Question:** which of `max20`, `chi_post` and the current statistic should `item_fit()` use, can its p-value do without the
+  second fit of the model, and should the test be adjusted for the skewness of the factor?
+- **Design:** one factor with 4, 6 or 12 items and three factors with 4 items each, continuous or with two, three or five
+  categories whose thresholds differ between items, N = 200 to 1000. Four kinds of misfit of the same size (.05, .10 and .15 SD).
+  Four parts: level, power, map of the power, skewed factor; 240,560 datasets.
+- **Main results** (`rules.csv`, `results_part*/rates.csv`, `after_*.csv`): all tests with the fast p-value keep the level in all 32
+  situations (at most .061). With misfits of .10 SD and N = 500 `chi_post` finds the misfitting item in .242 of the datasets,
+  `max20` in .225 and the current test in .137; by the rules a difference below .02 speaks for `max20`. After Holm's correction,
+  however, `max20` needs p-values of another kind, with which the difference is .024. With a factor of skewness 1 the candidates
+  reject .38 and .32 of the items that follow the model, with an adjustment .07 and .08, but up to .28 in the worst cell, so the
+  rules leave the adjustment out.
+- **Decision:** `chi_post` by default, `max20` on request, no adjustment but a warning (`dev/decisions.md`, entry 105).
+- **Workflow:** the same as above, with `study=item-fit-confirm`, one run per part.
 
 ## item_fit() with missing data
 
