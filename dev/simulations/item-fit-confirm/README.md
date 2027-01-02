@@ -2,7 +2,7 @@
 
 Developer material, not part of the built package (`dev/` is in `.Rbuildignore`).
 
-**Status: finished and decided (`dev/decisions.md`, entry 105), but not implemented yet.** On 2027-01-01 the maintainer agreed to
+**Status: finished, decided (`dev/decisions.md`, entry 105) and built into `item_fit()` (entry 108).** On 2027-01-01 the maintainer agreed to
 compare `max20` and `chi_post` with the present test and to try a faster p-value, approved the design below and set the two
 limits of rule 1. The study ran on GitHub on the same day. The studies planned after this one are in `../item-fit-plan.md`.
 
@@ -357,7 +357,11 @@ for the p-values per row that gives the level of .05 in part A.
 
 **Decided by the maintainer on 2027-01-02** (`dev/decisions.md`, entry 105): `chi_post` is the default and `max20` a choice; the
 result shows one test only. The band of `item_fit_plot()` is the one of `max20`. A skewed factor leads to a warning and not to an
-adjustment. The present test stays only for the models that the new one cannot handle yet. None of this is implemented yet.
+adjustment. The present test stays only for the models that the new one cannot handle yet.
+
+Since 2027-01-02 this is how `item_fit()` works (entry 108). The study of the finished function, `../item-fit-function/`, changed
+two details: bins in which the model is almost certain of the answer are joined, and `chi_post` takes its p-values from drawn sums
+in groups of at most 500 cases.
 
 The decision rests on the following.
 
@@ -383,9 +387,9 @@ that stop at the end of the scale; inference), that it needs the simplest p-valu
 situations of part A. Its price: the band of `item_fit_plot()` belongs to the largest deviation, so the plot can differ from the
 test for some items, as it does now (`dev/decisions.md`, entry 64).
 
-Before a release the new test has to be programmed for the models that are left out here (see "Limits") and checked there:
-studies 3 and 4 of `../item-fit-plan.md`. The help page has to say what the test finds with how many cases (part C), and that it
-flags many items that follow the model if the factor is skewed.
+The function also takes groups, missing values, mixed items and factors with three items, which are left out here (see "Limits").
+`../item-fit-function/` checked the level there; studies 3 and 4 of `../item-fit-plan.md` go on. The help page says what the test
+finds with how many cases (part C), and that it flags many items that follow the model if the factor is skewed.
 
 **What neither candidate solves is the skewed factor.** Both are more sensitive to it than the present test: with skewness
 1 they flag .36 (`chi_post`) and .33 (`max20`) of the items that follow the model, the present test .19

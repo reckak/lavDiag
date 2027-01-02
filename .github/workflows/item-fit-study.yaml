@@ -1,7 +1,8 @@
 # Runs a simulation study on GitHub, started by hand only: dev/simulations/item-fit-reference
 # (default), dev/simulations/item-fit-missing, dev/simulations/hopper-power,
 # dev/simulations/person-fit, dev/simulations/person-fit-function,
-# dev/simulations/item-fit-statistics or dev/simulations/item-fit-confirm, input `study`. The last six ignore
+# dev/simulations/item-fit-statistics, dev/simulations/item-fit-confirm or dev/simulations/item-fit-function,
+# input `study`. The last seven ignore
 # the inputs `reference` and `ml` and are run with `lavaan` = cran. In person-fit, "datasets" are the blocks of part 1 and the
 # datasets of parts 2 to 4: every cell gets its own number of them, but at most `datasets`;
 # `datasets_misfit` is ignored. Part 1 is run with `cells` = ^p1_, parts 2 to 4 with `cells` =
@@ -13,7 +14,8 @@
 # run. item-fit-confirm is run once for each of its parts A to D, with `cells` = ^A_ and `out` =
 # results_partA etc., always with `datasets` = 1000 (at most so many per condition) and `chunk` = auto
 # (jobs of at most about 45 minutes); it ignores `datasets_misfit`. Its rules.R is run by hand, when
-# the tables of all parts are there. A job may take 6
+# the tables of all parts are there. item-fit-function checks the finished item_fit(): all of it is run with `cells` = .,
+# `datasets` = 1000 and `chunk` = auto (65 jobs of at most 75 minutes); it ignores `datasets_misfit`. A job may take 6
 # hours at most, so the cells are divided into chunks of datasets: `plan` lists them, `run`
 # computes one chunk per job, `merge` puts them together and summarises them. See "Running on
 # GitHub Actions" in the README of the study. Inputs reach the scripts through environment
@@ -32,6 +34,7 @@ on:
           - person-fit-function
           - item-fit-statistics
           - item-fit-confirm
+          - item-fit-function
         default: item-fit-reference
       cells:
         description: Regular expression, cells whose id matches it
@@ -46,7 +49,7 @@ on:
         type: string
         default: '150'
       chunk:
-        description: Datasets per job (person-fit - blocks in part 1, 300 for parts 2 to 4; item-fit-confirm - auto)
+        description: Datasets per job (person-fit - blocks in part 1, 300 for parts 2 to 4; item-fit-confirm, item-fit-function - auto)
         type: string
         default: '100'
       reference:

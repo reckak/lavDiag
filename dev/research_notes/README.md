@@ -49,7 +49,7 @@ mindmap
 
 | Topic | What we want to know | Functions | Works (section of the map) | Document | State |
 |---|---|---|---|---|---|
-| Fit of single items | Which statistic finds an item that does not follow the model, with which reference, and which one suits which situation? | `item_fit()`, `item_fit_plot()` | 63 (D4) | [item_fit.md](item_fit.md) | literature worked through; after a [simulation study](../simulations/item-fit-confirm/README.md) `chi_post` is the new test and `max20` a choice (entry 105), not implemented yet |
+| Fit of single items | Which statistic finds an item that does not follow the model, with which reference, and which one suits which situation? | `item_fit()`, `item_fit_plot()` | 63 (D4) | [item_fit.md](item_fit.md) | literature worked through; after a [simulation study](../simulations/item-fit-confirm/README.md) `chi_post` is the test of `item_fit()` and `max20` a choice (entries 105 and 108) |
 | Simulated references, envelopes, many tests at once | How many simulated datasets does a test need, how is a band built, and how are many tests corrected? | `resid_reference()`, `resid_qq()`, all tests | 24 (E1, E2) | – | not started |
 | Residual correlations and local dependence | Which residuals show where a model misfits, and when is a residual large? | `hopper_plot()`, `resid_cor()` | 31 (D1, D2) | older notes on one question, whether our band is new: [folder](Novost%20p%C3%A1su%20pro%20rezidu%C3%A1ln%C3%AD%20korelace/) | not started |
 | Cumulated and generalized residuals | Can residuals be tested without forming groups? | `hopper_plot()`, `item_plot()`, `item_fit()` | 12 (D3) | – | not started |

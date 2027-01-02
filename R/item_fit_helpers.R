@@ -1,36 +1,13 @@
-# Internal helpers of item_fit(), some of them shared with person_fit() (the argument `fun` names
-# the function in the messages): checks of the model, refitting a lavaan model to
-# other data, simulating data from a fit, the binned statistics of an item and the
-# replicates of the reference.
+# Internal helpers of item_fit() that do not depend on the test, some of them shared with person_fit() (the
+# argument `fun` names the function in the messages): checks of the model, refitting a lavaan model to
+# other data, simulating data from a fit, and the table of item_fit(). The tests are in
+# item_fit_projection.R ("sum", "max") and item_fit_q1.R (Q1).
 #
-# The method is that of dev/simulations/item-fit-reference/ (dev/decisions.md, entries
-# 44 to 46). For item j in a group and one draw of plausible values eta,
-#   r_i = y_ij - E(y_j | eta_i),  v_i = Var(y_j | eta_i),
-# with the expectation and variance of the fitted model. The cases are ordered by
-# E(y_j | eta_i) and divided into bins b of about equal size n_b; with the mean residual
-# d_b of a bin and N = sum(n_b)
-#   RMSD = sqrt(sum_b (n_b / N) d_b^2),
-#   Q1   = sum_b z_b^2,  z_b = d_b / sqrt(sum_{i in b} v_i / n_b^2).
 # The parameters, their notation and the sampler are those of plausible_values()
 # (plausible_values_helpers.R); a group is described by `.pv_group_params()`.
 
-# Reasons why a simulated dataset cannot be used and is drawn again, and the number of
-# datasets that are tried for one replicate
-.item_fit_reasons      <- c("missing category", "fit error", "not converged", "improper solution")
-.item_fit_max_attempts <- 100L
-
-# Settings of the Gibbs sampler: the defaults of plausible_values()
-.item_fit_burnin <- 100L
-.item_fit_thin   <- 30L
-
-#' Default number of replicates of item_fit()
-#'
-#' At least 99, and enough for Holm's correction for `n_items` tests to reject at the level 0.05:
-#' with 20 n_items replicates, the smallest possible p-value, 1 / (n_sim + 1), times n_items is
-#' below 0.05, so that `p_adjusted < 0.05` can hold. One replicate fewer would give exactly 0.05.
-#' @noRd
-#' @keywords internal
-.item_fit_n_sim <- function(n_items) max(99L, 20L * as.integer(n_items))
+# Reasons why a simulated dataset cannot be used
+.item_fit_reasons <- c("missing category", "fit error", "not converged", "improper solution")
 
 # Checks of the model and data ----------------------------------------------------
 
@@ -49,13 +26,8 @@
 #' @noRd
 #' @keywords internal
 .item_fit_check_model <- function(fit, info, fun = "item_fit", refit = TRUE) {
-  simulates <- fun == "item_fit"                              # refits to simulated datasets
-  if (inherits(fit, "blavaan")) {
-    rlang::abort(paste0(
-      fun, "() does not support blavaan models",
-      if (simulates) ": the reference refits the model with lavaan to every simulated dataset", "."
-    ))
-  }
+  simulates <- fun == "item_fit"                              # its reference is made of simulated cases
+  if (inherits(fit, "blavaan")) rlang::abort(paste0(fun, "() does not support blavaan models."))
   .pv_check_model(fit, info, .pv_est_list(fit), fun = fun)
 
   opt <- lavaan::lavInspect(fit, "options")
@@ -69,14 +41,14 @@
     if (isTRUE(opt$.sampling.weights) || isTRUE(opt$.sampling.weights.cluster)) {
       rlang::abort(paste0(
         call, " does not support models fitted with sampling weights: ",
-        if (simulates) "the simulated datasets of the reference have none."
+        if (simulates) "the simulated cases of the reference have none."
         else "the model would be fitted again without them."
       ))
     }
     if (isTRUE(opt$.clustered) || length(info$cluster_var)) {
       rlang::abort(paste0(
         call, " does not support models fitted with `cluster`: ",
-        if (simulates) "the simulated datasets of the reference have independent cases."
+        if (simulates) "the simulated cases of the reference are independent."
         else "the model would be fitted again without it."
       ))
     }
@@ -314,206 +286,48 @@
   }, par, data)
 }
 
-# Statistics -------------------------------------------------------------------------
+# Table ------------------------------------------------------------------------------
 
-#' Expected value and variance of an item given the latent variables
+#' Table of item_fit(), without its attributes
 #'
-#' As in augment(): ordinal items on the values of their categories.
-#'
-#' @param par Parameters of the group.
-#' @param j Number of the item.
-#' @param eta Matrix of latent values, columns in the order of `par$L`.
-#' @param scores Category values of an ordinal item.
-#' @return `list(mean, var)`, one value per row of `eta`.
+#' @param info `model_info()` of the fit.
+#' @param n,n_bins,rmsd,statistic,p_value Columns: the items of group 1, of group 2, ...
+#' @param test Name of the test.
+#' @param p_adjust Method of the correction within a group.
 #' @noRd
 #' @keywords internal
-.item_fit_moments <- function(par, j, eta, scores) {
-  if (!par$ord[j]) {
-    return(list(mean = par$nu[j] + drop(eta %*% par$L[j, ]), var = rep(par$Theta[j, j], nrow(eta))))
-  }
-  item <- list(tau = par$tau[[j]], nu = par$nu[j], sigma = sqrt(par$Theta[j, j]),
-               lambda = stats::setNames(par$L[j, ], colnames(par$L)))
-  colnames(eta) <- colnames(par$L)
-  p <- .ordinal_predict(item, eta, scores = scores)
-  # Sum of squares, never negative by rounding
-  list(mean = p$mu, var = rowSums(p$probs * (rep(scores, each = nrow(eta)) - p$mu)^2))
-}
-
-#' Mean residuals of one item in bins of cases, for one draw of plausible values
-#'
-#' @param resid Observed minus expected value of the cases.
-#' @param expected Expected value of the cases, which orders them. Equal values share a bin.
-#' @param var Var(y | eta) of the cases.
-#' @param n_bins Number of bins.
-#' @return Matrix with one row per bin that has cases, in increasing order: `bin` (its number, 1 to
-#'   `n_bins`), `n` (cases), `expected` and `resid` (means) and `var` (variance of the mean
-#'   residual given eta).
-#' @noRd
-#' @keywords internal
-.item_fit_bins <- function(resid, expected, var, n_bins) {
-  bin <- ceiling(n_bins * rank(expected, ties.method = "max") / length(resid))
-  s   <- unname(rowsum(cbind(1, expected, resid, var), bin))
-  cbind(bin = sort(unique(bin)), n = s[, 1L], expected = s[, 2L] / s[, 1L],
-        resid = s[, 3L] / s[, 1L], var = s[, 4L] / s[, 1L]^2)
-}
-
-#' Statistics of the bins of one draw
-#' @param b Result of `.item_fit_bins()`.
-#' @return Named vector: number of bins with cases, squared RMSD, Q1.
-#' @noRd
-#' @keywords internal
-.item_fit_summary <- function(b) {
-  d2 <- b[, "resid"]^2
-  c(n_bins = nrow(b), msd = sum(b[, "n"] / sum(b[, "n"]) * d2), q1 = sum(d2 / b[, "var"]))
-}
-
-#' Average of a column of the bins over the draws of plausible values
-#'
-#' @param b Bins of one item and group, all draws: a matrix or data frame with the column `bin`.
-#' @param what Name of the column.
-#' @param n_bins Number of bins.
-#' @return Vector of the length `n_bins`: the mean over the draws in which the bin has cases, `NA`
-#'   for a bin that is empty in all draws.
-#' @noRd
-#' @keywords internal
-.item_fit_curve <- function(b, what, n_bins) {
-  bin <- factor(b[, "bin", drop = TRUE], levels = seq_len(n_bins))
-  as.vector(tapply(b[, what, drop = TRUE], bin, mean))
-}
-
-#' Statistics of all items of a dataset, pooled over the draws of plausible values
-#'
-#' @param data Data of the groups.
-#' @param par Parameters of the model fitted to `data`.
-#' @param scores Category values of the ordinal items (named list).
-#' @param n_draws,n_bins See item_fit().
-#' @return List with one element per item and group (items of group 1, group 2, ...) in each of:
-#'   `n` (cases with the item observed), `n_bins` (fewest bins over the draws), `rmsd` (root of
-#'   the mean squared RMSD), `q1` (mean), and the list `bins`, from which the last three are
-#'   computed: the rows of `.item_fit_bins()` of all draws, with the column `draw`.
-#' @noRd
-#' @keywords internal
-.item_fit_statistics <- function(data, par, scores, n_draws, n_bins) {
-  out <- Map(function(y, p) {
-    draws <- .pv_group_draws(y, p, n_draws = n_draws, burnin = .item_fit_burnin,
-                             thin = .item_fit_thin, chain = length(scores) > 0L)
-    # One matrix for all draws: the cases of draw 1, of draw 2, ...
-    eta <- matrix(aperm(draws, c(1L, 3L, 2L)), ncol = dim(draws)[2L])
-    lapply(seq_len(ncol(y)), function(j) {
-      sc    <- scores[[colnames(y)[j]]]
-      seen  <- which(!is.na(y[, j]))
-      n     <- length(seen)
-      rows  <- rep((seq_len(n_draws) - 1L) * nrow(y), each = n) + seen
-      m     <- .item_fit_moments(p, j, eta[rows, , drop = FALSE], sc)
-      resid <- (if (p$ord[j]) sc[y[seen, j]] else y[seen, j]) - m$mean
-      bins  <- lapply(seq_len(n_draws), function(d) {
-        i <- (d - 1L) * n + seq_len(n)
-        cbind(draw = d, .item_fit_bins(resid[i], m$mean[i], m$var[i], n_bins))
-      })
-      s <- vapply(bins, .item_fit_summary, numeric(3L))
-      list(n = n, n_bins = as.integer(min(s["n_bins", ])), rmsd = sqrt(mean(s["msd", ])),
-           q1 = mean(s["q1", ]), bins = do.call(rbind, bins))
-    })
-  }, data, par)
-  out <- unlist(unname(out), recursive = FALSE)
-  pick <- function(what, type) vapply(out, `[[`, type, what)
-  list(n = pick("n", 1L), n_bins = pick("n_bins", 1L), rmsd = pick("rmsd", 1), q1 = pick("q1", 1),
-       bins = lapply(out, `[[`, "bins"))
-}
-
-#' Bins for the attribute `lavdiag_item_fit_bins`
-#'
-#' @param observed Result of `.item_fit_statistics()` for the observed data.
-#' @param curves List of the matrices `curves` of the replicates, see `.item_fit_replicate()`.
-#' @param gid,item Group number and item of the rows of the table of item_fit().
-#' @return `list(observed, simulated)`, described in the documentation of item_fit().
-#' @noRd
-#' @keywords internal
-.item_fit_bin_data <- function(observed, curves, gid, item) {
-  b    <- do.call(rbind, observed$bins)
-  rows <- rep(seq_along(gid), vapply(observed$bins, nrow, 1L))
-  list(
-    observed = tibble::tibble(
-      .gid     = gid[rows],
-      item     = item[rows],
-      .draw    = as.integer(b[, "draw"]),
-      bin      = as.integer(b[, "bin"]),
-      n        = as.integer(b[, "n"]),
-      expected = b[, "expected"],
-      resid    = b[, "resid"],
-      se       = sqrt(b[, "var"])
-    ),
-    # from bins x units x replicates
-    simulated = aperm(
-      array(unlist(curves), c(dim(curves[[1L]]), length(curves)),
-            list(bin = NULL, unit = .item_fit_unit(gid, item), sim = NULL)),
-      c(3L, 1L, 2L)
-    )
+.item_fit_table <- function(info, n, n_bins, rmsd, test, statistic, p_value, p_adjust) {
+  items <- info$observed_variables
+  gid   <- rep(seq_len(info$n_groups), each = length(items))
+  tibble::tibble(
+    .gid       = gid,
+    .group     = .item_fit_group_label(gid, info),
+    item       = rep(items, info$n_groups),
+    n          = n,
+    n_bins     = n_bins,
+    rmsd       = rmsd,
+    test       = test,
+    statistic  = statistic,
+    p_value    = p_value,
+    p_adjusted = .p_adjust_by_group(p_value, gid, p_adjust)
   )
 }
 
-#' Name of an item in a group, in the third dimension of the simulated curves
+#' Labels of groups, `NA` for a model with one group
+#' @noRd
+#' @keywords internal
+.item_fit_group_label <- function(gid, info) {
+  if (info$n_groups > 1L) info$group_labels[gid] else rep(NA_character_, length(gid))
+}
+
+#' Names of items or latent variables for messages, with the group in multi-group models
+#' @noRd
+#' @keywords internal
+.item_fit_name_in_group <- function(name, gid, info) {
+  if (info$n_groups > 1L) paste0(name, " (group ", info$group_labels[gid], ")") else name
+}
+
+#' Name of an item in a group, in the attribute `lavdiag_item_fit_bins`
 #' @noRd
 #' @keywords internal
 .item_fit_unit <- function(gid, item) paste0(gid, ":", item)
-
-# Reference --------------------------------------------------------------------------
-
-#' One replicate of the reference
-#'
-#' Simulates a dataset, fits the model to it and computes the statistics from this fit. A
-#' dataset that cannot be used is replaced by another one. Runs in the workers of item_fit().
-#'
-#' @param r Number of the replicate (not used; the argument of future_map()).
-#' @param job List of `par`, `data`, `spec`, `info`, `scores`, `n_draws`, `n_bins`.
-#' @return `list(q1, curves, redrawn)`: Q1 of the items; their mean residuals per bin, averaged
-#'   over the draws (matrix, bins in rows, items in columns); and the number of discarded datasets
-#'   per reason.
-#' @noRd
-#' @keywords internal
-.item_fit_replicate <- function(r, job) {
-  redrawn <- stats::setNames(integer(length(.item_fit_reasons)), .item_fit_reasons)
-  message <- NULL
-  for (attempt in seq_len(.item_fit_max_attempts)) {
-    y   <- .item_fit_simulate(job$par, job$data)
-    new <- .item_fit_try(y, job$par, job$spec, job$info)
-    if (!is.null(new$par)) {
-      s <- .item_fit_statistics(y, new$par, job$scores, job$n_draws, job$n_bins)
-      curves <- vapply(s$bins, .item_fit_curve, numeric(job$n_bins), what = "resid",
-                       n_bins = job$n_bins)
-      return(list(q1 = s$q1, curves = curves, redrawn = redrawn))
-    }
-    redrawn[new$reason] <- redrawn[new$reason] + 1L
-    message <- new$message %||% message
-  }
-  rlang::abort(paste0(
-    "item_fit(): ", .item_fit_max_attempts, " simulated datasets in a row could not be used (",
-    .item_fit_count_text(redrawn), ")", if (!is.null(message)) paste0("; last message: ", message),
-    ". The model may be too unstable at this sample size for a reference by simulation."
-  ))
-}
-
-#' Counts of discarded datasets as text, e.g. "3 not converged, 1 improper solution"
-#' @noRd
-#' @keywords internal
-.item_fit_count_text <- function(x) {
-  x <- x[x > 0L]
-  paste(x, names(x), collapse = ", ")
-}
-
-#' p-values from the statistics of the replicates
-#'
-#' (1 + number of replicates with Q1 at least as large as the observed one) / (n_sim + 1). A
-#' replicate whose Q1 is not finite counts as at least as large.
-#'
-#' @param observed Observed Q1 of the items.
-#' @param reference Matrix, replicates in rows, items in columns.
-#' @return p-values; `NA` for an observed value that is not a number.
-#' @noRd
-#' @keywords internal
-.item_fit_p_values <- function(observed, reference) {
-  larger <- !is.finite(reference) | reference >= rep(observed, each = nrow(reference))
-  p <- (1 + colSums(larger)) / (nrow(reference) + 1)
-  p[is.na(observed)] <- NA_real_
-  unname(p)
-}

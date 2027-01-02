@@ -40,26 +40,29 @@
 ### Fit of single items: `item_fit()`
 
 * New function `item_fit()`. It tests for every item, and in multi-group models for every
-  group, whether the responses follow the item curve of the model. The residuals of the item
-  given plausible values are averaged in bins of cases; the statistic Q1 summarizes them, and
-  the RMSD shows the size of the misfit on the scale of the item.
-* The p-values come from datasets that are simulated from the fitted model and to which the
-  model is fitted again. They are corrected for multiple testing (Holm by default, within each
-  group). `n_sim`, the number of datasets, defaults to 99 for up to 4 items and to 20 per item
-  for more, which is just enough for Holm's correction to reject at the level 0.05.
-* In simulations with complete data the test kept its level. It has little power for short
-  ordinal scales, almost none for short scales of items with two categories, and it does not
-  detect an omitted cross-loading. With missing data it also kept its level, except for ordinal
-  items fitted with `missing = "pairwise"` and values missing at random, where it rejected about 8%
-  of the items of correct models with 1000 cases; missing values reduce the power. See the help
-  page.
+  group, whether the responses follow the item curve of the model. The observed and expected values of
+  the item are compared in bins of its latent variable, given the answers of every case to all items of this
+  latent variable. The p-values are corrected for multiple testing (Holm by default, within each group).
+* `test = "sum"` (default) adds up the squared residuals of the bins. `test = "max"` takes the largest standardized
+  residual and always agrees with the band of `item_fit_plot()`. Neither needs to fit the model again, so the result is
+  there within seconds.
+* In simulations both tests kept their level, also with two groups, equality constraints, missing values, and continuous and ordinal
+  items together. With 200 cases they find little. The help page has a table with the power by size and shape of the misfit.
+* Items that nearly all cases are expected to answer alike are not tested (`NA`, with a warning).
+* A skewed latent variable lets the test flag many items that follow the model. `item_fit()` tests the skewness of every
+  latent variable and warns with the estimate; all results are in the attribute `lavdiag_item_fit_skewness`.
+* The column `rmsd` contains the distance between the observed and the model curve in the units of the item. It serves to compare
+  items of the same kind within one model and sample. It is smaller than the true distance, is above 0 also for items that
+  follow the model, and has no cutoff.
+* Models with cross-loadings, with correlated residuals of items of the same latent variable, or with fewer than three items of a
+  latent variable still get an older test, with a message: the statistic Q1 with datasets that are simulated from the
+  model and to which the model is fitted again. This is temporary. The arguments `n_sim`, `n_bins`, `n_draws`, `plan`, `workers`,
+  `cluster` and `progress` are only used for these models.
 * New function `item_fit_plot()`. It shows where an item deviates: the mean residuals of the item in
-  the bins of cases, one panel per item and group, with the p-values above. The band comes from the
-  simulated datasets of `item_fit()`, so nothing is computed again. By default it covers all bins of a
-  panel at once (`band = "simultaneous"`); `band = "pointwise"` covers one bin at a time. The band and the
-  p-value are different tests and can disagree. `common_x = TRUE` gives all panels the same x axis, for
-  items with the same response scale. The result of `item_fit()` keeps the mean residuals in the
-  attribute `lavdiag_item_fit_bins`.
+  the bins, one panel per item and group, with the p-values above. By default the band covers all bins of a
+  panel at once (`band = "simultaneous"`); `band = "pointwise"` covers one bin at a time. With `test = "sum"` the band and the
+  p-value can disagree. `common_x = TRUE` gives all panels the same x axis, for
+  items with the same response scale.
 
 ### Fit of single persons: `person_fit()`
 

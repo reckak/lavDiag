@@ -40,9 +40,9 @@ models, returning tidy `tibble` outputs ready for plotting or downstream analysi
   (`scores = "pv"`, pooled over the draws).
 
 * 🔹 **Fit of single items**
-  `item_fit()` — a test for every item of whether its responses follow the item curve of the model,
-  with p-values from simulated datasets to which the model is fitted again, and the RMSD as the size
-  of the misfit. `item_fit_plot()` shows where an item deviates, with a band from the same datasets.
+  `item_fit()` — a test for every item of whether its responses follow the item curve of the model. It
+  takes seconds, because the model is not fitted again, and warns if a latent variable is skewed.
+  `item_fit_plot()` shows where an item deviates, with a band for a correct model.
 
 * 🔹 **Fit of single persons**
   `person_fit()` — a test for every person of whether their answers contradict each other according to the
@@ -144,7 +144,7 @@ aug <- augment(fit)
 it <- item_data(fit)
 item_plot(it)
 
-# Test the fit of single items (simulates datasets and fits the model to each of them)
+# Test the fit of single items, and show where they deviate
 fit_items <- item_fit(fit, seed = 1)
 fit_items
 item_fit_plot(fit_items)
@@ -172,7 +172,7 @@ resid_reference(fit, seed = 1)
 
 ## Parallelization
 
-`item_data()`, `item_fit()`, `person_fit()` and `prepare()` use [`future`](https://cran.r-project.org/package=future)
+`item_data()`, `item_fit()` (for some models), `person_fit()` and `prepare()` use [`future`](https://cran.r-project.org/package=future)
 and [`furrr`](https://cran.r-project.org/package=furrr) backends; choose the backend with their
 `plan` and `workers` arguments or with `future::plan()`. `factor_scores()` uses the parallel
 scoring built into `lavaan::lavPredict()` and has a `workers` argument. No function starts more
