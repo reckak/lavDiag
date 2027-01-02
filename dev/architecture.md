@@ -242,7 +242,7 @@ Two patterns recur everywhere:
 | `resid_reference()` | `resid_reference.R` | `resid_reference_helpers.R` (`.hopper_reference()`), `.is_single_group()` | tibble | `test-resid_reference.R`, `test-resid_reference_helpers.R` |
 | `parameter_estimates()` | `parameter_estimates.R` | | data frame in the style of `lavaan::parameterEstimates()` | `test-parameter_estimates.R` |
 | `compare_fit()` | `compare_fit.R` | `compare_fit_helpers.R`, `.assert_lavaan_fit()`, `resid_cor()`, `.resid_cor_table()` | tibble | `test-compare_fit.R` |
-| `plot_cfa()` | `plot_cfa.R` | `parameter_estimates()`, `.fnum()`, `.ci()`, `.rescale()`, `compute_xy.R`, `plot_cfa_helpers.R`, `plot_cfa_attached.R`, `plot_cfa_edit.R`, `plot_cfa_edited_values.R`, `plot_cfa_ends.R`, `plot_cfa_nodes.R`, `plot_cfa_override.R`, `plot_cfa_style.R`, `plot_cfa_text.R`, `plot_cfa_annotations.R`, `plot_cfa_text_boxes.R`, `plot_cfa_arrows.R`, `plot_cfa_values.R`, `plot_cfa_export.R`, `plot_cfa_svg.R`, `plot_cfa_tabs.R`, `.generate_node_labels()`, `.vis_network()` | list of visNetwork widgets, one per group, or one for all groups (`groups = "tabs"`) | `test-plot_cfa.R` |
+| `plot_cfa()` | `plot_cfa.R` | `parameter_estimates()`, `.fnum()`, `.ci()`, `.rescale()`, `compute_xy.R`, `plot_cfa_helpers.R`, `plot_cfa_attached.R`, `plot_cfa_edit.R`, `plot_cfa_edited_values.R`, `plot_cfa_ends.R`, `plot_cfa_nodes.R`, `plot_cfa_override.R`, `plot_cfa_style.R`, `plot_cfa_text.R`, `plot_cfa_annotations.R`, `plot_cfa_text_boxes.R`, `plot_cfa_arrows.R`, `plot_cfa_places.R`, `plot_cfa_values.R`, `plot_cfa_export.R`, `plot_cfa_svg.R`, `plot_cfa_tabs.R`, `.generate_node_labels()`, `.vis_network()` | list of visNetwork widgets, one per group, or one for all groups (`groups = "tabs"`) | `test-plot_cfa.R` |
 | `plot_cfa_mi()` | `plot_cfa_mi.R` | `modification_indices()`, `.mi_check_rows()`, `.plot_cfa()`, `plot_cfa_mi_helpers.R`, `plot_cfa_mi_constraints.R`, `.ct_tests()`, `.ct_plot_test()`, `.ct_plot_epv()`, `.mi_tooltip()`, `.ct_tooltip()`, `.tooltip_glossary()`, `.plot_significant()`, `.plot_points_caption()` | as `plot_cfa()` | `test-plot_cfa_mi.R` |
 
 Shared internal helpers:
@@ -1982,7 +1982,9 @@ assume that latent variables are circles or that nodes have a certain size.
   - `.js_text_boxes()` and `.js_arrows()` return objects with the same functions (`make`, `first`, `row`, `lookOf`, `sync`, `draw`,
     `isHit`, ...). Another kind of annotation needs such an object, its fields in `shown` of the panel, and its table in R.
   - Lines of text are broken only in `wrap()` in the browser. R knows no widths, and the R code has the text without these breaks.
-  - The node of an arrow is at its start; `dx` and `dy` lead to its end. Its handles have their own listeners, which come before all
+  - The node of an arrow is at its start; `dx` and `dy` lead to its end. An arrow that is linked with a text box (`link` in `store`,
+    `from_text` in R, entry 109) has its node at its tip, and `lineOf()` computes its start at every use from the box, so a box that
+    changes needs no update. `remove()` deletes the arrows of a deleted box. Its handles have their own listeners, which come before all
     others and take what they need from `net.lavDiagCurves` of `.js_edit_edges()`.
   - New code that goes through all nodes must leave out annotations if it means variables: `net.lavDiagIsAnnotation(id)`. These do:
     the places of values (`shownNodes()` in `.js_edit_edges()`), the change of the group in `.js_tabs()`, *Select all nodes*, and `code()` in
@@ -1992,6 +1994,11 @@ assume that latent variables are circles or that nodes have a certain size.
 - **Lining up** (`lineUpNodes()` in the panel, entry 107) moves nodes as a drag does, with what is attached to them, and emits
   `lavDiagMoved`, after which the places of the values are computed again. `net.lavDiagSelectAll()` makes the same state as a selection
   with Shift.
+- **Resetting places** (`plot_cfa_places.R`, entry 109). `.js_places()` is called in `.js_override()` before the looks are applied and keeps
+  the drawn arrangement: places, and the form of the lines (`smooth`, `skew`, `label`, `angle`, `from_angle`, `to_angle` of
+  `net.lavDiagEdits`; a new name of this kind must be added there). The button *Reset layout* of `.js_export()` and the one of the panel ask
+  `net.lavDiagLayout` after every drawing whether there is anything to reset. Residuals and intercepts are kept as distances from their
+  variable, compared with `net.lavDiagHome` by the rule of the R code. `net.lavDiagShowAll()` of `.js_center()` changes the view only if something is outside.
 - **Cursor.** `setHover()` of `.js_edit_edges()` sets it for lines and nodes, `.js_arrows()` only while a handle is dragged.
 - **When the panel opens.** At every click on an element, and after a selection with Shift: `mark()` of `.js_edit_nodes()`
   emits `lavDiagMarked`, and the panel waits until the key is released. A drag emits nothing. Only an open panel has

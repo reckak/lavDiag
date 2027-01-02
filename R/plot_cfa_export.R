@@ -8,7 +8,8 @@
 #          plot_cfa_edited_values.R
 #   texts  data frame: text, x, y, and any of the columns for the look of a text box (`.text_columns`). See
 #          plot_cfa_text_boxes.R
-#   arrows data frame: from_x, from_y, to_x, to_y, and any of `.arrow_columns`. See plot_cfa_arrows.R
+#   arrows data frame: from_x and from_y, or from_text (a row of texts), to_x, to_y, and any of `.arrow_columns`. See
+#          plot_cfa_arrows.R
 # Parameters have their names in lavaan syntax: "x1 ~~ x2", "f =~ x1", "y ~ x", "x1 ~1". In `nodes`,
 # "x1 ~~ x1" is the residual and "x1 ~1" the intercept of x1. In plot_cfa_mi(), `edges` can also name
 # lines of the modification indices. A parameter that is in the model, e.g. with a fixed value, can
@@ -88,7 +89,7 @@
                   needed = character(), limits = list(label = c(0, 1))),
     values = .check_layout_values(layout[["values"]]),
     texts  = .check_layout_texts(layout[["texts"]]),
-    arrows = .check_layout_arrows(layout[["arrows"]])
+    arrows = .check_layout_arrows(layout[["arrows"]], NROW(layout[["texts"]]))
   )
 }
 
@@ -247,7 +248,7 @@
   })
 }
 
-#' JavaScript for the buttons: text boxes, arrows, selection, grid, diagram as SVG, layout as R code
+#' JavaScript for the buttons: text boxes, arrows, selection, places, grid, diagram as SVG, layout as R code
 #'
 #' The grid itself is part of `.js_edit_nodes()`. It is off at first.
 #'
@@ -379,7 +380,7 @@
                                            'font_style', 'border_width', 'border', 'fill'], texts)));
       }
       if (arrows.length) {
-        parts.push(table('arrows', columns(['from_x', 'from_y', 'to_x', 'to_y', 'curvature', 'color', 'width', 'opacity', 'line_type',
+        parts.push(table('arrows', columns(['from_text', 'from_x', 'from_y', 'to_x', 'to_y', 'curvature', 'color', 'width', 'opacity', 'line_type',
                                             'heads'], arrows)));
       }
       return '# Use it with: ' + (data.both ? 'plot_cfa_mi' : 'plot_cfa') +
@@ -401,7 +402,7 @@
       return out;
     }
     var bar = el.querySelector('.lavdiag-buttons'),
-        add = button('Add text'), arrow = button('Add arrow'), all = button('Select all nodes'), grid = button('Show grid: off'), save = button('SVG'), open = button('R code'),
+        add = button('Add text'), arrow = button('Add arrow'), all = button('Select all nodes'), places = button('Reset layout'), grid = button('Show grid: off'), save = button('SVG'), open = button('R code'),
         panel = make('div', 'display: none; position: absolute; right: 4px; z-index: 11; ' +
           'box-sizing: border-box; width: min(680px, calc(100% - 8px)); padding: 10px; background: #fff; ' +
           'border: 1px solid #999; border-radius: 4px; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3); ' +
@@ -425,7 +426,7 @@
     [copy, close, status].forEach(function(item) { row.appendChild(item); });
     panel.appendChild(text);
     panel.appendChild(row);
-    [add, arrow, all, grid, save, open].forEach(function(item) { bar.appendChild(item); });
+    [add, arrow, all, places, grid, save, open].forEach(function(item) { bar.appendChild(item); });
     el.appendChild(panel);
 
     function toggle(show, keepsFocus) {
@@ -462,6 +463,19 @@
     add.addEventListener('click', function() { net.lavDiagAdd('text'); });
     arrow.addEventListener('click', function() { net.lavDiagAdd('arrow'); });
     all.addEventListener('click', function() { net.lavDiagSelectAll(); });
+    places.addEventListener('click', function() { net.lavDiagLayout.toggle(); });
+    // The longer text
+    if (places.offsetWidth) places.style.minWidth = places.offsetWidth + 'px';
+    function showPlaces() {
+      var state = net.lavDiagLayout.state(), text = state === 'undo' ? 'Undo reset' : 'Reset layout';
+      places.disabled = state === 'same';
+      if (places.textContent === text && places.title) return;
+      places.textContent = text;
+      places.title = state === 'undo' ? 'Back to the arrangement before the reset' :
+        'Variables and lines back to the arrangement in which the diagram was drawn; looks, edited values, text boxes and arrows stay';
+    }
+    showPlaces();
+    net.on('afterDrawing', function() { if (!net.lavDiagSaving) showPlaces(); });
     grid.addEventListener('click', function() {
       net.lavDiagGrid = !net.lavDiagGrid;
       grid.textContent = 'Show grid: ' + (net.lavDiagGrid ? 'on' : 'off');

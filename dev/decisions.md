@@ -2268,7 +2268,7 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
   code when drawn from their R code. The scripts are not in the repository. Other browsers were not tried.
 - **Decided by:** the maintainer asked for it on 2027-01-01 and approved the scope, without justified text; names and details were chosen by
   Claude; the implementer (details).
-- **See also:** entries 55, 95, 97, 98, 102 and 107 (arrows, which lie below the boxes).
+- **See also:** entries 55, 95, 97, 98, 102, 107 (arrows, which lie below the boxes) and 109 (arrows that are linked with a box).
 
 ### 107. `plot_cfa()`, `plot_cfa_mi()`: arrows as annotations, lining up nodes, select all, hand cursor
 
@@ -2303,7 +2303,42 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
   intercept, these can be 1 unit beside their place before, because vis.js cuts decimals; a drag did so already. The scripts are not in the
   repository. Other browsers were not tried.
 - **Decided by:** the maintainer asked for all four on 2027-01-02; names and details were chosen by Claude; the implementer (details).
-- **See also:** entries 55, 95, 97, 98 and 103.
+- **See also:** entries 55, 95, 97, 98, 103 and 109 (the start of an arrow can be linked with a text box).
+
+### 109. `plot_cfa()`, `plot_cfa_mi()`: resetting places, and arrows linked with text boxes
+
+- **Date:** 2027-01-02.
+- **Decision:**
+  - The button *Reset layout* brings back the arrangement in which the diagram was drawn, which can come from `layout`: places of all nodes in
+    all groups, and curvature, skew, ends, angles of loops and places of values. Looks, edited values and annotations stay. The button then
+    reads *Undo reset* until the next change of a place or line. It is inactive if nothing was changed.
+  - The button *Reset position* in the panel does this for the places of selected nodes. Residuals and intercepts go along with their variable; a
+    selected one goes back to its place beside the variable. *Reset* changes only looks, as before.
+  - The start of an arrow can be linked with a text box. It is then at the border of the box, in the direction of the arrow, and the tip stays if the box
+    moves or changes. The panel of a box has the buttons *Add arrow* and *Delete arrow*. Dragging the start of an arrow onto a box links it,
+    dragging it away releases it. Deleting a box deletes its arrows.
+  - `layout$arrows` gets the column `from_text`, a row of `texts`, instead of `from_x` and `from_y`.
+- **Why:** a wrong move could only be corrected by hand or by drawing the diagram again, which loses all other changes. A note
+  often needs an arrow to what it is about, and had to be moved together with it.
+- **Alternatives:** a question before the reset: not chosen, undo does not interrupt. A full history of changes: not asked for. Both ends linked: left
+  out, a tip at a text box is rarely needed. Ends linked with variables: still not possible, for the reasons in entry 107. An `id` for text
+  boxes in `layout`: not chosen, the number of the row needs no further column.
+- **Details of the implementation**, chosen by the implementer:
+  - A change of a look does not end *Undo reset*, although it can move residuals with the border of their variable.
+  - The view changes only if something would be outside the window.
+  - Both `from_text` and `from_x` or `from_y` for the same arrow are an error, and so is a number that is no row of `texts`.
+  - The line runs from the center of the box, where `curvature` is measured, and is cut where it leaves the box for the last time, so it never runs
+    through the text. If the tip is inside the box, nothing is drawn. An arrow that is released keeps its visible form approximately.
+  - The first arrow points to the closest variable that the box does not cover, further ones are beside it, 30 degrees apart. The buttons are there
+    for one selected box only.
+  - A linked arrow that is moved as a whole moves its tip. Box and arrow can be moved together.
+- **Evidence:** `test-plot_cfa.R` checks the table and its errors. The data of 322 calls without annotations were identical to those before.
+  In headless Chrome, with real mouse and keyboard input, seven diagrams (values in nodes, tree to the right, tabs, separate groups, `plot_cfa_mi()`, and one
+  from a `layout` with moved nodes, lines and looks, also with tabs) had the same places, R code and SVG after *Reset layout* as when they were drawn, and after
+  *Undo reset* the same as before the reset. Six diagrams with linked arrows had the same SVG and R code when drawn from their R code. The scripts
+  are not in the repository. Other browsers were not tried.
+- **Decided by:** the maintainer asked for the three on 2027-01-02; names and details were chosen by Claude; the implementer (details).
+- **See also:** entries 55, 98, 103 and 107.
 
 ## Modification indices
 

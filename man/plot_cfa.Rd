@@ -75,8 +75,8 @@ regressions and covariances. Any color of R (see \code{\link[grDevices:colors]{g
 transparency is ignored, because it shows the size of the estimate. Default
 \code{c("black", "black")}.}
 
-\item{export}{Logical; add buttons that insert text boxes and arrows, select all nodes, show a grid and save the diagram, with all changes
-made with the mouse, as an SVG file and its layout as R code? Default \code{TRUE}. The button \emph{Center} does not depend
+\item{export}{Logical; add buttons that insert text boxes and arrows, select all nodes, reset the layout, show a grid and save the diagram,
+with all changes made with the mouse, as an SVG file and its layout as R code? Default \code{TRUE}. The button \emph{Center} does not depend
 on it. See \emph{Buttons, and saving an edited diagram}.}
 
 \item{scale_lines}{How the lines show the size of the estimates: \code{"both"} (default, width and opacity),
@@ -283,6 +283,11 @@ All selected nodes move together. With two or more, the panel has two more butto
 The common place is the middle between the outermost of them, or the closest line of the grid if it is shown. The distances
 in the other direction do not change, so nodes can overlap afterwards. Residuals and intercepts follow their variables. They are lined up
 themselves only if their variable is not selected. Text boxes are lined up too, but arrows stay where they are.
+
+The button \emph{Reset position} of the panel moves the selected nodes, also a single one, back to the place where they were drawn.
+Residuals and intercepts go along with their variable. One that is selected itself goes back to its place beside the variable, wherever
+the variable is now. The look does not change, just as \emph{Reset} does not change the place. The button \emph{Reset layout} above the
+diagram does this for everything, see \emph{Buttons, and saving an edited diagram}.
 }
 
 \section{Editing the values}{
@@ -321,9 +326,14 @@ the border is enough to draw it; \emph{none} beside the color takes the fill awa
 
 The button \emph{Add arrow} inserts an arrow. Drag its ends, or the whole arrow at any other place. The small circle in the middle of a selected
 arrow, or beside a short one, changes its curvature. The ends are not attached to variables: they stay if you move a
-variable, unless you select the arrow too. An arrow can start below a text box with a fill, so that it seems to
-start at its border. The panel changes color, width, opacity, the type of the line, and which ends have a head. Explain in the caption
+variable, unless you select the arrow too. The panel changes color, width, opacity, the type of the line, and which ends have a head. Explain in the caption
 of a figure what such arrows mean, because they look similar to the paths of the model.
+
+The start of an arrow can be linked with a text box. It then always is at the border of the box, in the direction of the arrow, also if you move or change
+the box, and its tip stays where it is. The panel of a text box has the buttons \emph{Add arrow} for a linked arrow, as often as you need it, and \emph{Delete
+arrow} for the last one. As long as the box is selected, the tips of its arrows have small circles that can be dragged. You can also drag the start of any arrow
+onto a text box to link it, which a thick outline shows, and away from it to release it. If a linked arrow is moved as a whole, only its tip
+moves. Deleting a text box deletes its arrows.
 
 With \code{groups = "tabs"}, all tabs show the same annotations, and so do all views of \code{\link[=plot_cfa_mi]{plot_cfa_mi()}}. Of separate diagrams, each has
 its own new ones, and all show those in \code{layout}. With \code{export = FALSE}, annotations in \code{layout} are drawn, but cannot be
@@ -340,6 +350,11 @@ The other buttons are left out with \code{export = FALSE}.
 
 \emph{Add text} and \emph{Add arrow} insert an annotation, see \emph{Text boxes and arrows}. \emph{Select all nodes} selects the nodes of the model,
 see \emph{Lining up several nodes}.
+
+\emph{Reset layout} brings back the arrangement in which the diagram was drawn, also if it comes from \code{layout}: the places of the
+variables, residuals and intercepts in all groups, and curvature, ends, loops and the places of values of all lines. Looks, edited
+values, text boxes and arrows stay. The button then reads \emph{Undo reset} and restores the arrangement before, until you
+move something again. It cannot be used if nothing was moved.
 
 \emph{Show grid} turns a grid behind the diagram on and off. By default, its lines are 25 units apart, every
 fourth one darker; the argument \code{grid} changes both. Lines that would be too close to each other at a low zoom are
@@ -410,7 +425,8 @@ line or in a node. \code{NA} stands for the estimate.
 \code{shape}, \code{width}, \code{height}, \code{font_size}, \code{font_color}, \code{font_style}, \code{border_width}, \code{border} and \code{fill} as in \code{nodes}.
 Later boxes lie above earlier ones.
 \item \code{arrows}: a data frame with arrows that are no part of the model: \code{from_x}, \code{from_y}, \code{to_x} and \code{to_y}, the places of both ends in the
-units of \code{nodes}, and any of these columns, where \code{NA} stands for the usual look: \code{curvature}, \code{color}, \code{width} and \code{opacity} as in
+units of \code{nodes}, or \code{from_text} instead of \code{from_x} and \code{from_y} for an arrow that starts at a text box: the number of its row in \code{texts}
+(\code{NA} for all other arrows). Any of these columns can be added, where \code{NA} stands for the usual look: \code{curvature}, \code{color}, \code{width} and \code{opacity} as in
 \code{edges}, \code{line_type} (\code{"solid"}, \code{"dashed"} or \code{"dotted"}) and \code{heads} (\code{"end"}, \code{"both"}, \code{"start"} or \code{"none"}).
 }
 
@@ -658,7 +674,7 @@ plot_cfa(fit, layout = my_layout)
 my_layout <- list(
   texts = data.frame(text = "**Note.** The items *x7* to *x9* are speed tests.", x = 450, y = 110,
                      width = 230, align = "center", border = "gray"),
-  arrows = data.frame(from_x = 450, from_y = 80, to_x = 450, to_y = 25, line_type = "dashed")
+  arrows = data.frame(from_text = 1, to_x = 450, to_y = 25, line_type = "dashed")
 )
 plot_cfa(fit, layout = my_layout)
 

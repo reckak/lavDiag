@@ -65,6 +65,9 @@
   switch(
     column,
     border_width = stop_for(given & !(is.finite(value) & value >= 0), "finite numbers from 0"),
+    from_text    = stop_for(given & !(is.finite(value) & value >= 1 & value == round(value)), "numbers of rows"),
+    from_x       = ,
+    from_y       = ,
     curvature    = stop_for(given & !is.finite(value), "finite numbers"),
     opacity      = ,
     background   = stop_for(given & !(value >= 0 & value <= 1), "numbers from 0 to 1"),
@@ -592,6 +595,7 @@
 
     // Changes that are given in R
     data.nodes.forEach(function(item) { if (item.attached_to) home[item.id] = exact[item.id] = offsetOf(item); });
+    (", .js_places(), ")(net, graph, home);
     start.looks.forEach(function(given) {
       looks[given.id] = Object.assign({}, given);
       delete looks[given.id].id;
@@ -713,7 +717,8 @@
         grid = make('div', 'lavdiag-fields'), note = make('div', 'lavdiag-note'),
         status = make('div', 'lavdiag-status'), row = make('div', 'lavdiag-row'), reset = button('Reset'), close = button('Close'),
         erase = button('Delete'), lineUp = make('div', 'lavdiag-row'), lineUpX = button('Line up vertically'),
-        lineUpY = button('Line up horizontally');
+        lineUpY = button('Line up horizontally'), back = button('Reset position'),
+        arrows = make('div', 'lavdiag-row'), addArrow = button('Add arrow'), dropArrow = button('Delete arrow');
     style.textContent = '.lavdiag-panel {position: absolute; z-index: 11; display: none; box-sizing: border-box; ' +
       'width: 226px; max-width: calc(100% - 8px); overflow: auto; padding: 8px; background: #fff; border: 1px solid #999; ' +
       'border-radius: 4px; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3); font: 13px/1.3 sans-serif; color: #333;} ' +
@@ -745,9 +750,13 @@
     erase.title = 'Delete the selected text boxes and arrows (or the Delete key)';
     lineUpX.title = 'One below the other: the centers get the same horizontal position';
     lineUpY.title = 'Side by side: the centers get the same vertical position';
-    [lineUpX, lineUpY].forEach(function(item) { lineUp.appendChild(item); });
+    back.title = 'Back to the place where it was drawn; its look stays. Residuals and intercepts go back to their place beside the variable';
+    addArrow.title = 'Add an arrow that starts at this text box and follows it';
+    dropArrow.title = 'Delete the last arrow of this text box';
+    [lineUpX, lineUpY, back].forEach(function(item) { lineUp.appendChild(item); });
+    [addArrow, dropArrow].forEach(function(item) { arrows.appendChild(item); });
     [reset, erase, close].forEach(function(item) { row.appendChild(item); });
-    [title, about, grid, note, status, lineUp, row].forEach(function(item) { panel.appendChild(item); });
+    [title, about, grid, note, status, arrows, lineUp, row].forEach(function(item) { panel.appendChild(item); });
     [style, panel].forEach(function(item) { el.appendChild(item); });
 
     // Colors as #rrggbb, or null for a text that is no color. The browser knows its names
@@ -1015,6 +1024,19 @@
       net.body.emitter.emit('lavDiagMoved');
       net.redraw();
     }
+    // Buttons about places and linked arrows
+    function setButtons() {
+      var isBox = chosen.nodes.length === 1 && notes.kind(chosen.nodes[0]) === 'text', hasNodes = !chosen.nodes.every(notes.has);
+      lineUpX.style.display = lineUpY.style.display = counted().length > 1 ? '' : 'none';
+      back.style.display = hasNodes ? '' : 'none';
+      back.disabled = !net.lavDiagLayout.isMoved(chosen.nodes);
+      lineUp.style.display = hasNodes || counted().length > 1 ? '' : 'none';
+      arrows.style.display = isBox ? '' : 'none';
+      dropArrow.disabled = !isBox || !notes.arrowsOf(chosen.nodes[0]).length;
+    }
+    back.addEventListener('click', function() { net.lavDiagLayout.reset(chosen.nodes); });
+    addArrow.addEventListener('click', function() { notes.addArrowTo(chosen.nodes[0]); });
+    dropArrow.addEventListener('click', function() { notes.remove(notes.arrowsOf(chosen.nodes[0]).slice(-1)); });
     lineUpX.addEventListener('click', function() { lineUpNodes('x'); });
     lineUpY.addEventListener('click', function() { lineUpNodes('y'); });
 
@@ -1047,10 +1069,10 @@
       }
       title.textContent = !isAllNotes() ? 'Override global settings' : kinds.every(function(kind) { return kind === kinds[0]; }) ?
         {text: 'Text box', arrow: 'Arrow'}[kinds[0]] : 'Annotations';
-      reset.title = isAllNotes() ? 'Back to the usual look; text, place and form stay' : 'Back to the global settings';
+      reset.title = isAllNotes() ? 'Back to the usual look; text, place and form stay' : 'Back to the global settings; the place stays';
       reset.style.display = keys.length ? '' : 'none';
       erase.style.display = chosen.nodes.some(notes.has) ? '' : 'none';
-      lineUp.style.display = counted().length > 1 ? '' : 'none';
+      setButtons();
       about.textContent = names;
       status.textContent = '';
       grid.textContent = '';
@@ -1154,6 +1176,7 @@
         return rectOf(node.x - w, node.y - h, node.x + w, node.y + h, 6);
       });
       function add(space) { return function(p) { out.push(rectOf(p.x, p.y, p.x, p.y, space)); }; }
+      chosen.nodes.forEach(function(id) { if (notes.kind(id) === 'text') arrows = arrows.concat(notes.arrowsOf(id)); });
       arrows.forEach(function(id) { notes.pointsOf(id).forEach(add(10)); });
       if (line) {
         line.handles.concat(line.at).forEach(add(10));
@@ -1304,6 +1327,7 @@
       }
       if (isOpen && signature() !== built) build();
       if (isOpen && isDirty) refresh(false);
+      if (isOpen) setButtons();
     });
 
     // The tooltip of the element would cover the panel
