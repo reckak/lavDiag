@@ -1,6 +1,6 @@
 # Internal helpers of item_fit(): the tests "sum" and "max", whose p-values need no second fit of
 # the model. They are `chi_post` and `max20` of dev/simulations/item-fit-confirm/ (dev/decisions.md,
-# entries 105 and 107).
+# entries 105 and 108).
 #
 # Every latent variable of a group is looked at by itself, as a one-factor model of its own items with
 # the parameters of the full model. It is standardized: x ~ N(0, 1). Everything that depends on x is

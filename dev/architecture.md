@@ -253,7 +253,7 @@ Two patterns recur everywhere:
 | `resid_reference()` | `resid_reference.R` | `resid_reference_helpers.R` (`.hopper_reference()`), `.is_single_group()` | tibble | `test-resid_reference.R`, `test-resid_reference_helpers.R` |
 | `parameter_estimates()` | `parameter_estimates.R` | | data frame in the style of `lavaan::parameterEstimates()` | `test-parameter_estimates.R` |
 | `compare_fit()` | `compare_fit.R` | `compare_fit_helpers.R`, `.assert_lavaan_fit()`, `resid_cor()`, `.resid_cor_table()` | tibble | `test-compare_fit.R` |
-| `plot_cfa()` | `plot_cfa.R` | `parameter_estimates()`, `.fnum()`, `.ci()`, `.rescale()`, `compute_xy.R`, `plot_cfa_helpers.R`, `plot_cfa_attached.R`, `plot_cfa_edit.R`, `plot_cfa_edited_values.R`, `plot_cfa_ends.R`, `plot_cfa_nodes.R`, `plot_cfa_override.R`, `plot_cfa_style.R`, `plot_cfa_text.R`, `plot_cfa_text_boxes.R`, `plot_cfa_values.R`, `plot_cfa_export.R`, `plot_cfa_svg.R`, `plot_cfa_tabs.R`, `.generate_node_labels()`, `.vis_network()` | list of visNetwork widgets, one per group, or one for all groups (`groups = "tabs"`) | `test-plot_cfa.R` |
+| `plot_cfa()` | `plot_cfa.R` | `parameter_estimates()`, `.fnum()`, `.ci()`, `.rescale()`, `compute_xy.R`, `plot_cfa_helpers.R`, `plot_cfa_attached.R`, `plot_cfa_edit.R`, `plot_cfa_edited_values.R`, `plot_cfa_ends.R`, `plot_cfa_nodes.R`, `plot_cfa_override.R`, `plot_cfa_style.R`, `plot_cfa_text.R`, `plot_cfa_annotations.R`, `plot_cfa_text_boxes.R`, `plot_cfa_arrows.R`, `plot_cfa_values.R`, `plot_cfa_export.R`, `plot_cfa_svg.R`, `plot_cfa_tabs.R`, `.generate_node_labels()`, `.vis_network()` | list of visNetwork widgets, one per group, or one for all groups (`groups = "tabs"`) | `test-plot_cfa.R` |
 | `plot_cfa_mi()` | `plot_cfa_mi.R` | `modification_indices()`, `.mi_check_rows()`, `.plot_cfa()`, `plot_cfa_mi_helpers.R`, `plot_cfa_mi_constraints.R`, `.ct_tests()`, `.ct_plot_test()`, `.ct_plot_epv()`, `.mi_tooltip()`, `.ct_tooltip()`, `.tooltip_glossary()`, `.plot_significant()`, `.plot_points_caption()` | as `plot_cfa()` | `test-plot_cfa_mi.R` |
 
 Shared internal helpers:
@@ -850,7 +850,7 @@ separate check).
 ## Fit of single items (`item_fit()`)
 
 The method and its evidence: `dev/simulations/item-fit-confirm/README.md` and, for the finished function,
-`dev/simulations/item-fit-function/README.md`; decisions: `dev/decisions.md`, entries 105 and 107. For the plot see also entry 64.
+`dev/simulations/item-fit-function/README.md`; decisions: `dev/decisions.md`, entries 105 and 108. For the plot see also entry 64.
 
 | File | Content |
 |---|---|
@@ -2046,18 +2046,28 @@ assume that latent variables are circles or that nodes have a certain size.
   of such a text are drawn before all letters (vis.js alternates, so an outline would cover the block before it). The note and the marks of *Show which* are drawn by
   `.js_edited_values()`, without changing the data; the marks are left out while `net.lavDiagSaving`. Without texts, neither the
   data nor the page change.
-- **Text boxes** (`plot_cfa_text_boxes.R`, entry 103). `layout$texts` is checked by `.check_layout_texts()` and goes to the browser as `boxes` of
-  `.override_data()`, only if there are any. R does nothing else with them. `.js_text_boxes()` is called in `.js_override()` and
-  makes a node of vis.js of each box, with `is_text` in its data, so that selecting, dragging, the grid, the outlines and the
-  fit of the view work as for other nodes. The text and the look are in the closure, not in the data. The methods `draw()`, `resize()`,
-  `updateBoundingBox()`, `isOverlappingWith()` and `distanceToBorder()` of the node are replaced; the box is drawn in
-  `afterDrawing`, above all values and arrowheads, and with the same commands into the SVG.
-  - Lines are broken only in `wrap()` in the browser. R knows no widths, and the R code has the text without these breaks.
-  - New code that goes through all nodes must leave out text boxes if it means variables: `net.lavDiagIsText(id)`. These do: the places of
-    values (`shownNodes()` in `.js_edit_edges()`), the change of the group in `.js_tabs()`, and `code()` in `.js_export()`. Code
-    for nodes with `attached_to` needs nothing.
-  - With `export = FALSE`, `isOverlappingWith()` is always false, so that the mouse reaches what is under a box.
+- **Annotations**: text boxes and arrows (`plot_cfa_annotations.R` for what they have in common, `plot_cfa_text_boxes.R`,
+  `plot_cfa_arrows.R`; entries 103 and 107). `layout$texts` and `layout$arrows` are checked by `.check_annotations()` and go to the
+  browser as `boxes` and `arrows` of `.override_data()`, only if there are any. R does nothing else with them. `.js_annotations()` is
+  called in `.js_override()` and makes a node of vis.js of each, with `annotation` (`"text"` or `"arrow"`) in its data, so that
+  selecting, dragging, the grid and the fit of the view work as for other nodes. Content and look are in its `store`, not in the
+  data. The methods `draw()`, `resize()`, `updateBoundingBox()`, `isOverlappingWith()` and `distanceToBorder()` of the node are
+  replaced; everything is drawn in `afterDrawing`, above all values and arrowheads, arrows before text boxes, and with the same
+  commands into the SVG.
+  - `.js_text_boxes()` and `.js_arrows()` return objects with the same functions (`make`, `first`, `row`, `lookOf`, `sync`, `draw`,
+    `isHit`, ...). Another kind of annotation needs such an object, its fields in `shown` of the panel, and its table in R.
+  - Lines of text are broken only in `wrap()` in the browser. R knows no widths, and the R code has the text without these breaks.
+  - The node of an arrow is at its start; `dx` and `dy` lead to its end. Its handles have their own listeners, which come before all
+    others and take what they need from `net.lavDiagCurves` of `.js_edit_edges()`.
+  - New code that goes through all nodes must leave out annotations if it means variables: `net.lavDiagIsAnnotation(id)`. These do:
+    the places of values (`shownNodes()` in `.js_edit_edges()`), the change of the group in `.js_tabs()`, *Select all nodes*, and `code()` in
+    `.js_export()`. Code for nodes with `attached_to` needs nothing.
+  - With `export = FALSE`, `isOverlappingWith()` is always false, so that the mouse reaches what is under an annotation.
   - Boxes without a text are removed by `purge()` when the panel closes or shows something else.
+- **Lining up** (`lineUpNodes()` in the panel, entry 107) moves nodes as a drag does, with what is attached to them, and emits
+  `lavDiagMoved`, after which the places of the values are computed again. `net.lavDiagSelectAll()` makes the same state as a selection
+  with Shift.
+- **Cursor.** `setHover()` of `.js_edit_edges()` sets it for lines and nodes, `.js_arrows()` only while a handle is dragged.
 - **When the panel opens.** At every click on an element, and after a selection with Shift: `mark()` of `.js_edit_nodes()`
   emits `lavDiagMarked`, and the panel waits until the key is released. A drag emits nothing. Only an open panel has
   chosen elements. For 300 ms, as long as vis.js waits for the second click of a double click, the panel lets

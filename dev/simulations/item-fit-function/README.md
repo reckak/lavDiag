@@ -5,7 +5,7 @@ Developer material, not part of the built package (`dev/` is in `.Rbuildignore`)
 **Status:** finished, run on GitHub on 2027-01-02. Both tests of `item_fit()` keep their level in all 36 situations with a correct
 model: they flag .041 to .061 (`"sum"`) and .045 to .065 (`"max"`) of the items that follow the model. Two parts of the method
 changed because of this study: bins with rare answers are joined, and `"sum"` takes its reference from sums of drawn cases in
-groups of at most 500 cases (`dev/decisions.md`, entry 107).
+groups of at most 500 cases (`dev/decisions.md`, entry 108).
 
 ## Questions
 
@@ -217,7 +217,7 @@ warning together with one flagged item points to the item, not to the factor.
 ## What follows
 
 - `item_fit()` joins bins with rare answers, and `"sum"` takes its reference from sums of drawn cases in groups of at most 500
-  cases (entry 107).
+  cases (entry 108).
 - The help page says for which models the level was checked, that violated equality constraints are not seen, and that items with
   very rare answers are not tested.
 - Studies 3 and 4 can take the level of these models as known and look at the power, at more factors, at stronger forms of missing

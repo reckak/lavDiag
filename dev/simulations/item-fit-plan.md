@@ -3,7 +3,7 @@
 Developer material, not part of the built package (`dev/` is in `.Rbuildignore`).
 
 **Status:** proposals of 2027-01-01, written at the maintainer's request. Study 1 has run; its results are in
-`item-fit-confirm/README.md`, and what follows from them are entries 105 and 107 of `dev/decisions.md`. The finished function was
+`item-fit-confirm/README.md`, and what follows from them are entries 105 and 108 of `dev/decisions.md`. The finished function was
 checked in `item-fit-function/`. The others get a directory and a full design when it is their turn. The gaps are those of our own
 studies; those of the literature are in `../research_notes/item_fit.md`, "What no work answers".
 
@@ -48,7 +48,7 @@ there and hardly at the power.
 both with the fast p-value. A skewed factor leads to a warning, not to an adjustment. The present test stays only for the models that
 the new one cannot handle yet, and goes after studies 3 and 4.
 
-**The finished function** (`item-fit-function/README.md`, entry 107) keeps its level in all 36 correct models, among them two
+**The finished function** (`item-fit-function/README.md`, entry 108) keeps its level in all 36 correct models, among them two
 groups, missing values, mixed items and factors with three items. So question 2 of study 3 and the first half of question 1 of
 study 4 are answered for these models. Two things were changed on the way: bins with rare answers are joined, and `chi_post` takes
 its p-values from drawn sums in small groups.

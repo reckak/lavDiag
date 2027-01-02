@@ -18,7 +18,7 @@
 #' Check one column with changes of the look in a list given as `layout`
 #'
 #' @param value The column; `NA` stands for the global setting.
-#' @param column,part Its name and `"nodes"`, `"edges"` or `"texts"`.
+#' @param column,part Its name and `"nodes"`, `"edges"`, `"texts"` or `"arrows"`.
 #' @param rows Names of the rows for the error.
 #' @return `value`: colors as hexadecimal codes, `TRUE` in the column `value` as `NA`, angles of values as texts.
 #' @noRd
@@ -44,13 +44,14 @@
              "numbers from -180 to 180, \"along\"")
     return(text)
   }
-  if (column %in% c("label", "shape", "align", "font_style", "font_color", "fill", "border", "color")) {
-    is_color <- !column %in% c("label", "shape", "align", "font_style")
+  if (column %in% c("label", "shape", "align", "line_type", "heads", "font_style", "font_color", "fill", "border", "color")) {
+    is_color <- !column %in% c("label", "shape", "align", "line_type", "heads", "font_style")
     stop_for(given & !is.character(value), if (is_color) "colors" else "texts")
     value <- as.character(value)
     if (column == "label") return(gsub("\r\n?", "\n", value))
     if (!is_color) {
-      choices <- switch(column, shape = c("circle", "ellipse", "box"), align = c("left", "center", "right"), .font_styles)
+      choices <- switch(column, shape = c("circle", "ellipse", "box"), align = c("left", "center", "right"),
+                        line_type = c("solid", "dashed", "dotted"), heads = c("end", "both", "start", "none"), .font_styles)
       stop_for(given & !value %in% choices, paste0("\"", choices, "\"", collapse = ", "))
       return(value)
     }
@@ -64,6 +65,7 @@
   switch(
     column,
     border_width = stop_for(given & !(is.finite(value) & value >= 0), "finite numbers from 0"),
+    curvature    = stop_for(given & !is.finite(value), "finite numbers"),
     opacity      = ,
     background   = stop_for(given & !(value >= 0 & value <= 1), "numbers from 0 to 1"),
     stop_for(given & !(is.finite(value) & value > 0), "finite numbers larger than 0")
@@ -179,15 +181,15 @@
 #' @param own,style,place,digits See `.override_shifts()`.
 #' @param panel Can the user open the panel?
 #' @param texts Tibble from `.shown_texts()`, or `NULL`.
-#' @param boxes Tibble from `.check_layout_texts()`, or `NULL`.
+#' @param annotations List with the tibbles `texts` and `arrows` of `.check_layout_list()`, or `NULL`.
 #' @return List with `defaults` and `characters`, the sizes and widths of characters that the browser needs to find the
 #'   size of a node as in R; `labels`, which of `"residual"` and `"intercept"` have a label and not their value; `own` and `styles`, what `node_labels` and `node_style` have set; `looks`, one list
 #'   per changed node; `panel`; and with other decimal places than two `number`, a text as long as usual values;
-#'   and `texts` and `boxes`, as far as there are any.
+#'   and `texts`, `boxes` and `arrows`, as far as there are any.
 #' @noRd
 #' @keywords internal
 .override_data <- function(overrides, nodes, own, style, place, panel = TRUE, digits = 2L,
-                           texts = NULL, boxes = NULL) {
+                           texts = NULL, annotations = NULL) {
   looks <- list()
   if (!is.null(overrides)) {
     owner <- if ("attached_to" %in% names(nodes)) dplyr::coalesce(nodes$attached_to, nodes$id) else nodes$id
@@ -207,7 +209,8 @@
     own = I(as.character(own)), styles = if (length(styles) > 0L) styles else list(), looks = looks, panel = panel
   ), if (digits != 2L) list(number = .fnum(0, digits)),
   if (NROW(texts) > 0L) list(texts = lapply(seq_len(nrow(texts)), function(i) as.list(texts[i, ]))),
-  if (NROW(boxes) > 0L) list(boxes = lapply(seq_len(nrow(boxes)), function(i) Filter(Negate(is.na), as.list(boxes[i, ])))))
+  if (NROW(annotations$texts) > 0L) list(boxes = .annotation_data(annotations$texts)),
+  if (NROW(annotations$arrows) > 0L) list(arrows = .annotation_data(annotations$arrows)))
 }
 
 #' Is a circle given two sizes?
@@ -357,13 +360,13 @@
     net.lavDiagParse = parse;
     // Is the text of a residual or an intercept a label, and not its value?
     net.lavDiagHasLabel = function(item) { return start.labels.indexOf(kindOf(item)) >= 0; };
-    var boxes = (", .js_text_boxes(), ")(net, start, parse),
+    var notes = (", .js_annotations(), ")(net, start, parse),
         values = (", .js_edited_values(), ")(el, net, start, {hasValue: hasValue, kindOf: kindOf, baseOf: baseOf});
 
     // Nodes
     function kindOf(item) {
-      return item.is_text ? 'text' : item.attached_to ? item.shape === 'triangle' ? 'intercept' : 'residual' :
-        item.latent ? 'latent' : 'observed';
+      return item.annotation || (item.attached_to ? item.shape === 'triangle' ? 'intercept' : 'residual' :
+        item.latent ? 'latent' : 'observed');
     }
     function orNull(value) { return value === undefined ? null : value; }
     // The global look of a node in the data
@@ -568,7 +571,7 @@
     // Text of the nodes. The names of a group that is not shown are drawn later
     Object.values(net.body.nodes).forEach(function(node) {
       var item = data.nodes.get(node.id);
-      if (item.is_text) return;
+      if (item.annotation) return;
       placeText(node);
       // A node that belongs only to other groups has no shape yet
       function hasLabel() {
@@ -613,7 +616,7 @@
 
     if (start.panel) (", .js_override_panel(), ")(el, net, {
       looks: looks, setLook: setLook, kindOf: kindOf, baseOf: baseOf, shapeOf: shapeOf, hasValue: hasValue, values: values,
-      boxes: boxes
+      notes: notes
     });
   }")
 }
@@ -650,7 +653,7 @@
   "function(el, net, tools) {
     var data = net.body.data, graph = document.getElementById('graph' + el.id), canvas = net.canvas.frame.canvas,
         looks = tools.looks, edits = net.lavDiagEdits,
-        values = tools.values, boxes = tools.boxes, chosen = {nodes: [], line: null}, built = '', isOpen = false, isDirty = false, isShift = false, isWaiting = false,
+        values = tools.values, notes = tools.notes, chosen = {nodes: [], line: null}, built = '', isOpen = false, isDirty = false, isShift = false, isWaiting = false,
         clicked = null, passing = null, corner = null,
         size = {step: 5, min: 1, max: 2000}, font = {step: 1, min: 1, max: 500}, stroke = {step: 0.5, min: 0, max: 50},
         shapes = ['circle', 'ellipse', 'box'], fontStyles = ['plain', 'bold', 'italic', 'bold.italic'],
@@ -678,6 +681,8 @@
                        about: 'Opacity of the white background of the value: 0 is no background, 1 is opaque'},
           value_angle: {text: 'Angle', type: 'angle', limit: {step: 5, min: -180, max: 180},
                         about: 'Degrees, counterclockwise; 0 is horizontal'},
+          line_type: {text: 'Line type', type: 'choice', choices: ['solid', 'dashed', 'dotted']},
+          heads: {text: 'Heads', type: 'choice', choices: ['end', 'both', 'start', 'none']},
           value: {text: 'Show the value', type: 'check'},
           text: {text: 'Value', type: 'lines',
                  about: 'Replaces the estimate; empty: the estimate. *italic*, **bold**, ~subscript~, ^superscript^'}
@@ -688,6 +693,7 @@
                      'fill'],
           text: ['box_text', 'align', 'shape', 'width', 'height', 'font_size', 'font_style', 'font_color', 'border_width',
                  'border', 'fill'],
+          arrow: ['color', 'line_width', 'opacity', 'line_type', 'heads'],
           intercept: ['label', 'text', 'width', 'font_size', 'font_style', 'font_color', 'border_width', 'border', 'fill']
         };
 
@@ -706,7 +712,8 @@
         title = make('div', 'lavdiag-title', 'Override global settings'), about = make('div', 'lavdiag-about'),
         grid = make('div', 'lavdiag-fields'), note = make('div', 'lavdiag-note'),
         status = make('div', 'lavdiag-status'), row = make('div', 'lavdiag-row'), reset = button('Reset'), close = button('Close'),
-        erase = button('Delete');
+        erase = button('Delete'), lineUp = make('div', 'lavdiag-row'), lineUpX = button('Line up vertically'),
+        lineUpY = button('Line up horizontally');
     style.textContent = '.lavdiag-panel {position: absolute; z-index: 11; display: none; box-sizing: border-box; ' +
       'width: 226px; max-width: calc(100% - 8px); overflow: auto; padding: 8px; background: #fff; border: 1px solid #999; ' +
       'border-radius: 4px; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3); font: 13px/1.3 sans-serif; color: #333;} ' +
@@ -727,7 +734,7 @@
       '.lavdiag-panel :focus-visible {outline: 2px solid #2b7ce9; outline-offset: 1px;} ' +
       '.lavdiag-pair {display: flex; gap: 4px;} .lavdiag-warning {grid-column: 1 / -1; display: none; padding: 6px; ' +
       'font-size: 12px; background: #fff4e5; border: 1px solid #b35c00; border-radius: 3px;} .lavdiag-note {margin-top: 6px; font-size: 12px;} ' +
-      '.lavdiag-status {font-size: 12px; color: #a00;} .lavdiag-row {display: flex; gap: 6px; margin-top: 8px;}';
+      '.lavdiag-status {font-size: 12px; color: #a00;} .lavdiag-row {display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px;}';
     title.id = el.id + '-override-title';
     about.id = el.id + '-override-about';
     // Not a dialog, which would have to take the focus
@@ -735,9 +742,12 @@
     panel.setAttribute('aria-labelledby', title.id);
     panel.setAttribute('aria-describedby', about.id);
     status.setAttribute('role', 'status');
-    erase.title = 'Delete the text box (or the Delete key)';
+    erase.title = 'Delete the selected text boxes and arrows (or the Delete key)';
+    lineUpX.title = 'One below the other: the centers get the same horizontal position';
+    lineUpY.title = 'Side by side: the centers get the same vertical position';
+    [lineUpX, lineUpY].forEach(function(item) { lineUp.appendChild(item); });
     [reset, erase, close].forEach(function(item) { row.appendChild(item); });
-    [title, about, grid, note, status, row].forEach(function(item) { panel.appendChild(item); });
+    [title, about, grid, note, status, lineUp, row].forEach(function(item) { panel.appendChild(item); });
     [style, panel].forEach(function(item) { el.appendChild(item); });
 
     // Colors as #rrggbb, or null for a text that is no color. The browser knows its names
@@ -790,7 +800,7 @@
         return [{given: field.key === 'text' ? values.textOf(item) : given[field.name], now: now[field.key]}];
       }
       return chosen.nodes.map(function(id) {
-        if (boxes.isText(id)) return {given: boxes.given(id)[field.name], now: boxes.now(id)[field.name]};
+        if (notes.has(id)) return {given: notes.given(id)[field.name], now: notes.now(id)[field.name]};
         var item = data.nodes.get(id), node = net.body.nodes[id], base = tools.baseOf(item), look = looks[id] || {},
             now;
         node.distanceToBorder(net.canvas.getContext(), 0);
@@ -830,9 +840,9 @@
     }
     // null instead of `changes` resets the look
     function apply(ids, changes) {
-      var texts = ids.filter(boxes.isText), others = ids.filter(function(id) { return !boxes.isText(id); });
+      var own = ids.filter(notes.has), others = ids.filter(function(id) { return !notes.has(id); });
       if (others.length) tools.setLook(others, changes);
-      if (texts.length) if (changes) boxes.set(texts, changes); else boxes.reset(texts);
+      if (own.length) if (changes) notes.set(own, changes); else notes.reset(own);
     }
 
     // Fields
@@ -981,7 +991,32 @@
     // What the fields depend on, besides the chosen elements
     function signature() { return JSON.stringify([net.lavDiagGroupNow(), hasResults()]); }
 
-    function isAllText() { return chosen.nodes.length > 0 && chosen.nodes.every(boxes.isText); }
+    function isAllNotes() { return chosen.nodes.length > 0 && chosen.nodes.every(notes.has); }
+
+    // Lining up. What moves with its variable does not count, and arrows have no center
+    function counted() {
+      return chosen.nodes.filter(function(id) {
+        return notes.kind(id) !== 'arrow' && chosen.nodes.indexOf(data.nodes.get(id).attached_to) < 0;
+      });
+    }
+    function lineUpNodes(axis) {
+      var ids = counted(), nodes = net.body.nodes, step = net.lavDiagGrid ? net.lavDiagGridStep : 1,
+          places = ids.map(function(id) { return nodes[id][axis]; }),
+          goal = Math.round((Math.min.apply(null, places) + Math.max.apply(null, places)) / 2 / step) * step;
+      function move(id, by) {
+        net.moveNode(id, nodes[id].x + (axis === 'x' ? by : 0), nodes[id].y + (axis === 'y' ? by : 0));
+      }
+      // As when a variable is dragged
+      data.nodes.forEach(function(item) {
+        var i = ids.indexOf(item.attached_to);
+        if (i >= 0 && ids.indexOf(item.id) < 0) move(item.id, goal - places[i]);
+      });
+      ids.forEach(function(id, i) { move(id, goal - places[i]); });
+      net.body.emitter.emit('lavDiagMoved');
+      net.redraw();
+    }
+    lineUpX.addEventListener('click', function() { lineUpNodes('x'); });
+    lineUpY.addEventListener('click', function() { lineUpNodes('y'); });
 
     // The fields of the chosen elements
     function build() {
@@ -1006,13 +1041,16 @@
             (key !== 'text' || kinds.length === 1 && !net.lavDiagHasLabel(item) && !hasResults());
         });
         names = kinds.length > 1 ? kinds.length + ' selected elements' :
-          kinds[0] === 'text' ? 'An annotation, not a part of the model' + (net.lavDiagHasTabs ? '; in all groups' : '') :
+          notes.has(item.id) ? 'An annotation, not a part of the model' + (net.lavDiagHasTabs ? '; in all groups' : '') :
           {variable: 'Variable: ', residual: 'Residual of ', intercept: 'Intercept of '}[kinds[0]] +
           (item.attached_to || item.id);
       }
-      title.textContent = isAllText() ? 'Text box' : 'Override global settings';
-      reset.title = isAllText() ? 'Back to the usual look; the text and its place stay' : 'Back to the global settings';
-      erase.style.display = chosen.nodes.some(boxes.isText) ? '' : 'none';
+      title.textContent = !isAllNotes() ? 'Override global settings' : kinds.every(function(kind) { return kind === kinds[0]; }) ?
+        {text: 'Text box', arrow: 'Arrow'}[kinds[0]] : 'Annotations';
+      reset.title = isAllNotes() ? 'Back to the usual look; text, place and form stay' : 'Back to the global settings';
+      reset.style.display = keys.length ? '' : 'none';
+      erase.style.display = chosen.nodes.some(notes.has) ? '' : 'none';
+      lineUp.style.display = counted().length > 1 ? '' : 'none';
       about.textContent = names;
       status.textContent = '';
       grid.textContent = '';
@@ -1051,7 +1089,7 @@
         if (field.type === 'check') {
           input.checked = given !== false;
         } else if (field.type === 'choice') {
-          input.options[0].textContent = (isAllText() ? 'Default' : 'Global') + (now ? ' (' + now.replace('.', ' ') + ')' : '');
+          input.options[0].textContent = (isAllNotes() ? 'Default' : 'Global') + (now ? ' (' + now.replace('.', ' ') + ')' : '');
           input.value = given || '';
           if (isDifferent) input.selectedIndex = -1;
         } else {
@@ -1065,7 +1103,7 @@
           }
           if (typeof now === 'number') now = Math.round(now * 100) / 100;
           // Boxes without these have no fill and the size of their text
-          if (isAllText() && /^(fill|width|height)$/.test(key) && !now) now = key === 'fill' ? 'none' : 'auto';
+          if (isAllNotes() && /^(fill|width|height)$/.test(key) && !now) now = key === 'fill' ? 'none' : 'auto';
           input.placeholder = isDifferent || now === undefined ? 'different' : now;
           if (isNew || document.activeElement !== input) {
             // The estimate is there to be changed
@@ -1073,7 +1111,7 @@
             input.setAttribute('aria-invalid', 'false');
           }
           if (field.swatch) field.swatch.value = (given || (now === 'none' ? '#ffffff' : now) || '#000000').toLowerCase();
-          if (field.none) field.none.style.display = isAllText() && given ? '' : 'none';
+          if (field.none) field.none.style.display = isAllNotes() && given ? '' : 'none';
         }
       });
       item = chosen.line && lineItem();
@@ -1109,11 +1147,14 @@
     // What the panel should not cover: the chosen nodes; the handles, the value and the way of the chosen line; the
     // place of the click, where the second one of a double click will be
     function scene() {
-      var line = chosen.line && net.lavDiagLineAt(chosen.line), out = chosen.nodes.map(function(id) {
+      var line = chosen.line && net.lavDiagLineAt(chosen.line), arrows = chosen.nodes.filter(function(id) {
+            return notes.kind(id) === 'arrow';
+          }), out = chosen.nodes.filter(function(id) { return arrows.indexOf(id) < 0; }).map(function(id) {
         var node = net.body.nodes[id], w = node.shape.width / 2, h = node.shape.height / 2;
         return rectOf(node.x - w, node.y - h, node.x + w, node.y + h, 6);
       });
       function add(space) { return function(p) { out.push(rectOf(p.x, p.y, p.x, p.y, space)); }; }
+      arrows.forEach(function(id) { notes.pointsOf(id).forEach(add(10)); });
       if (line) {
         line.handles.concat(line.at).forEach(add(10));
         line.points.forEach(add(6));
@@ -1157,7 +1198,7 @@
       isOpen = net.lavDiagIsEditing = false;
       chosen = {nodes: [], line: null};
       panel.style.display = 'none';
-      boxes.purge([]);
+      notes.purge([]);
       net.redraw();
     }
     // Opens the panel for these nodes or this line, or closes it if there are none. `point` is the place of a click
@@ -1166,7 +1207,7 @@
       if (!nodes.length && line === null) return hide();
       if (!isOpen && net.lavDiagHideCode) net.lavDiagHideCode();
       chosen = {nodes: nodes, line: nodes.length ? null : line};
-      boxes.purge(nodes);
+      notes.purge(nodes);
       clicked = point || null;
       isWaiting = false;
       isOpen = net.lavDiagIsEditing = true;
@@ -1189,32 +1230,45 @@
       fields.box_text.input.focus();
       fields.box_text.input.select();
     }
-    net.lavDiagAddText = function() {
+    net.lavDiagAdd = function(kind) {
       var id;
       net.lavDiagCalm();
       net.lavDiagDropLine();
-      boxes.purge([]);
-      id = boxes.add();
+      notes.purge([]);
+      id = notes.add(kind);
       net.selectNodes([id], false);
       show([id], null);
-      focusText();
+      if (kind === 'text') focusText();
+    };
+    // All nodes of the model that are shown, as with Shift; if they are selected already, none. Without annotations, which
+    // the Delete key would remove
+    net.lavDiagSelectAll = function() {
+      var ids = net.body.nodeIndices.filter(function(id) { return isShown(id) && !notes.has(id); }),
+          selected = net.getSelectedNodes(), isAll = net.lavDiagIsMarked() && selected.length === ids.length &&
+            ids.every(function(id) { return selected.indexOf(id) >= 0; });
+      hide();
+      net.lavDiagCalm();
+      net.lavDiagDropLine();
+      if (isAll) return net.lavDiagMark(false);
+      net.selectNodes(ids, false);
+      show(ids, null);
     };
     net.on('doubleClick', function(event) {
-      if (isOpen && chosen.nodes.length === 1 && boxes.isText(chosen.nodes[0]) &&
+      if (isOpen && chosen.nodes.length === 1 && notes.kind(chosen.nodes[0]) === 'text' &&
           String(event.nodes) === String(chosen.nodes)) focusText();
     });
     // Never a node of the model
-    function removeTexts() {
-      var others = chosen.nodes.filter(function(id) { return !boxes.isText(id); });
-      boxes.remove(chosen.nodes.filter(boxes.isText));
+    function removeNotes() {
+      var others = chosen.nodes.filter(function(id) { return !notes.has(id); });
+      notes.remove(chosen.nodes.filter(notes.has));
       show(others, null);
     }
     function onDelete(event) {
       if (!isOpen || !/^(Delete|Backspace)$/.test(event.key) || event.ctrlKey || event.metaKey || event.altKey) return;
       if (event.target.closest && event.target.closest('input, textarea, select, [contenteditable]')) return;
-      if (!chosen.nodes.some(boxes.isText)) return;
+      if (!chosen.nodes.some(notes.has)) return;
       event.preventDefault();
-      removeTexts();
+      removeNotes();
     }
 
     // What is clicked and dragged. This runs after the handlers of visNetwork and .js_edit_edges()
@@ -1258,7 +1312,7 @@
       net.body.emitter.emit('hidePopup');
     });
     close.addEventListener('click', hide);
-    erase.addEventListener('click', removeTexts);
+    erase.addEventListener('click', removeNotes);
     reset.addEventListener('click', function() {
       if (chosen.line) net.lavDiagRestyle(chosen.line, null); else apply(chosen.nodes, null);
       status.textContent = '';

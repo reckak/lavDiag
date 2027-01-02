@@ -2,7 +2,7 @@
 
 Developer material, not part of the built package (`dev/` is in `.Rbuildignore`).
 
-**Status: finished, decided (`dev/decisions.md`, entry 105) and built into `item_fit()` (entry 107).** On 2027-01-01 the maintainer agreed to
+**Status: finished, decided (`dev/decisions.md`, entry 105) and built into `item_fit()` (entry 108).** On 2027-01-01 the maintainer agreed to
 compare `max20` and `chi_post` with the present test and to try a faster p-value, approved the design below and set the two
 limits of rule 1. The study ran on GitHub on the same day. The studies planned after this one are in `../item-fit-plan.md`.
 
@@ -359,7 +359,7 @@ for the p-values per row that gives the level of .05 in part A.
 result shows one test only. The band of `item_fit_plot()` is the one of `max20`. A skewed factor leads to a warning and not to an
 adjustment. The present test stays only for the models that the new one cannot handle yet.
 
-Since 2027-01-02 this is how `item_fit()` works (entry 107). The study of the finished function, `../item-fit-function/`, changed
+Since 2027-01-02 this is how `item_fit()` works (entry 108). The study of the finished function, `../item-fit-function/`, changed
 two details: bins in which the model is almost certain of the answer are joined, and `chi_post` takes its p-values from drawn sums
 in groups of at most 500 cases.
 

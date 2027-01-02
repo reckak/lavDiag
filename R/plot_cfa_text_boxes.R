@@ -1,8 +1,5 @@
-# Text boxes of plot_cfa(): annotations that the user adds with the button *Add text* or with `layout$texts`.
-#
-# They are no part of the model. R only checks them and passes them on; no layout, line or value depends on them. In the
-# browser, each box is a node of vis.js with `is_text` in its data, so that it is chosen, moved and deleted like a
-# node, but its text and look are not in the data, and it is drawn here. Lines are broken only in the browser.
+# Text boxes of plot_cfa() that the user adds with the button *Add text* or with `layout$texts`. What they have in common with
+# arrows is in plot_cfa_annotations.R. Lines are broken only in the browser.
 
 # Columns of `layout$texts` besides `text`, `x` and `y`. Those that `layout$nodes` has too mean the same
 .text_columns <- c("align", "shape", "width", "height", "font_size", "font_color", "font_style", "border_width", "border",
@@ -15,70 +12,32 @@
 #' @noRd
 #' @keywords internal
 .check_layout_texts <- function(d) {
-  if (is.null(d)) d <- data.frame()
-  if (!is.data.frame(d)) rlang::abort("`layout$texts` must be a data frame.")
-  needed  <- c("text", "x", "y")
-  absent  <- if (ncol(d) > 0L) setdiff(needed, names(d))
-  unknown <- setdiff(names(d), c(needed, .text_columns))
-  if (length(absent) > 0L || length(unknown) > 0L) {
-    rlang::abort(paste0(
-      "`layout$texts` must have the columns ", toString(needed), " and can have ", toString(.text_columns), ".",
-      if (length(absent) > 0L) paste0(" Missing: ", toString(absent), "."),
-      if (length(unknown) > 0L) paste0(" Unknown: ", toString(unknown), ".")
-    ))
-  }
-  rows <- paste("row", seq_len(nrow(d)))
-  text <- if (is.factor(d$text)) as.character(d$text) else d$text
-  if (nrow(d) > 0L && (!is.character(text) || anyNA(text) || !all(nzchar(trimws(text))))) {
-    rlang::abort("The column text of `layout$texts` must contain texts that are not empty.")
-  }
-  for (column in c("x", "y")) {
-    if (nrow(d) > 0L && (!is.numeric(d[[column]]) || !all(is.finite(d[[column]])))) {
-      rlang::abort(paste0("The column ", column, " of `layout$texts` must contain finite numbers."))
-    }
-  }
-  out <- tibble::tibble(text = gsub("\r\n?", "\n", as.character(text)), x = as.numeric(d$x), y = as.numeric(d$y))
-  for (column in .text_columns) {
-    value <- if (column %in% names(d)) d[[column]] else rep(NA, nrow(d))
-    out[[column]] <- .check_override(value, column, "texts", rows)
-  }
+  out   <- .check_annotations(d, "texts", "text", c("x", "y"), .text_columns)
   wrong <- out$shape %in% "circle" & (out$width != out$height) %in% TRUE
   if (any(wrong)) {
     rlang::abort(paste0("A circle has one size, but width and height in `layout$texts` are different for: ",
-                        toString(rows[wrong]), ". Use the shape \"ellipse\"."))
+                        toString(paste("row", which(wrong))), ". Use the shape \"ellipse\"."))
   }
   out
 }
 
 #' JavaScript for the text boxes
 #'
-#' A function of the network, the data of `.override_data()` and `.js_parse_label()`. `start.boxes` are those of
-#' `layout$texts`. It returns the functions that the panel of `.js_override()` uses. `net.lavDiagTextBoxes()` gives the boxes
-#' with their places for the R code.
+#' A function of the network, the annotations of `.js_annotations()` and `.js_parse_label()`. It returns the functions of this
+#' kind.
 #'
-#' - **Data.** `store` has the text and the look of each box by its id. The data of vis.js have only the id, the shape, the
-#'   place and `is_text`. What goes through all nodes either does not apply to them, because they have no edges and no
-#'   `attached_to`, or leaves them out by `is_text` (`net.lavDiagIsText()`): the values of lines, which move out of the way of nodes, the
-#'   tabs, which hide the nodes of other groups, and the R code of `nodes`.
-#' - **Drawing.** vis.js draws arrowheads and many values above all nodes. The boxes are therefore drawn after everything
-#'   else, in `afterDrawing`, and the node itself draws nothing. It only knows its size (`sync()`), for the view, the outlines
-#'   and the mouse. `net.lavDiagSVG()` and *Center* use the same drawing.
 #' - **Lines of text.** `wrap()` breaks the text at spaces, and words that are too long between two characters. Own line breaks
 #'   stay. Widths are measured with the font on a canvas of its own, so they do not depend on the zoom, and the SVG has
 #'   the same lines. If a font is loaded later, everything is measured again.
 #' - **Sizes.** Without a width, a box is as wide as its longest line. A given height is the lowest one: the box grows if the
 #'   text needs more. So does a circle, whose width is its height. In ellipses and circles, all corners of the block of lines
 #'   are inside. `candidates()` tries blocks of different widths, those without broken words first.
-#' - **Mouse.** The box that is drawn last wins, above all variables. Without fill and border, the whole rectangle counts.
-#'   With `export = FALSE`, a box cannot be hit, and clicks reach what is under it.
+#' - **Mouse.** Without fill and border, the whole rectangle counts.
 #' @noRd
 #' @keywords internal
 .js_text_boxes <- function() {
-  paste0("function(net, start, parse) {
-    var store = {}, data = net.body.data, paper = document.createElement('canvas').getContext('2d'), widths = {}, count = 0,
-        padding = 5, columns = ['align', 'shape', 'width', 'height', 'font_size', 'font_color', 'font_style',
-                                'border_width', 'border', 'fill'];
-    net.lavDiagIsText = function(id) { return Object.prototype.hasOwnProperty.call(store, id); };
+  paste0("function(net, store, parse) {
+    var paper = document.createElement('canvas').getContext('2d'), widths = {}, padding = 5;
 
     function lookOf(id) {
       var own = store[id].look;
@@ -224,32 +183,10 @@
       shape.top = node.y - y;
       shape.boundingBox = {left: node.x - x, right: node.x + x, top: node.y - y, bottom: node.y + y};
     }
-    function isHit(id, box) {
-      var node = net.body.nodes[id], form = formOf(id), look = form.look, x = form.width / 2, y = form.height / 2,
-          dx = Math.max(box.left - node.x, 0, node.x - box.right) / x, dy = Math.max(box.top - node.y, 0, node.y - box.bottom) / y;
-      if (!start.panel) return false;
+    function isHit(id, point) {
+      var node = net.body.nodes[id], form = formOf(id), look = form.look,
+          dx = Math.abs(point.x - node.x) / form.width * 2, dy = Math.abs(point.y - node.y) / form.height * 2;
       return look.shape !== 'box' && (look.fill || look.border_width > 0) ? Math.hypot(dx, dy) < 1 : dx < 1 && dy < 1;
-    }
-    function insert(given) {
-      var id, node, look = {};
-      do { id = 'text:' + ++count; } while (data.nodes.get(id));
-      columns.forEach(function(name) { if (given[name] !== undefined && given[name] !== null) look[name] = given[name]; });
-      store[id] = {text: given.text, look: look};
-      data.nodes.add({id: id, x: given.x, y: given.y, shape: look.shape || 'box', is_text: true, physics: false});
-      node = net.body.nodes[id];
-      node.draw = function() {
-        sync(id);
-        return {};
-      };
-      node.updateBoundingBox = function() { sync(id); };
-      node.resize = function() { sync(id); };
-      node.isOverlappingWith = function(box) { return isHit(id, box); };
-      node.distanceToBorder = function(ctx, angle) {
-        var form = formOf(id);
-        return Math.min(form.width / 2 / Math.abs(Math.cos(angle)), form.height / 2 / Math.abs(Math.sin(angle)));
-      };
-      sync(id);
-      return id;
     }
 
     function outline(ctx, shape, x, y, w, h) {
@@ -264,113 +201,63 @@
       ctx.bezierCurveTo(x - k * w, y + h, x - w, y + k * h, x - w, y);
       ctx.closePath();
     }
-    net.on('afterDrawing', function(ctx) {
-      Object.keys(store).forEach(function(id) {
-        var node = net.body.nodes[id], form = formOf(id), look = form.look, block = form.block,
-            // Lines are aligned in the box, or in the block in the middle of a round shape
-            room = look.shape === 'box' ? form.width - 2 * padding : block.width;
-        ctx.save();
-        ctx.setLineDash([]);
-        outline(ctx, look.shape, node.x, node.y, form.width / 2, form.height / 2);
-        if (look.fill) {
-          ctx.fillStyle = look.fill;
-          ctx.fill();
-        }
-        if (look.border_width > 0) {
-          // As wide on the screen at every zoom as all borders
-          ctx.lineWidth = look.border_width / net.body.view.scale;
-          ctx.strokeStyle = look.border;
-          ctx.stroke();
-        }
-        ctx.fillStyle = look.font_color;
-        ctx.textAlign = 'left';
-        ctx.textBaseline = 'middle';
-        block.lines.forEach(function(line, i) {
-          var x = node.x - room / 2 + {left: 0, center: 0.5, right: 1}[look.align] * (room - line.width),
-              y = node.y - block.height / 2 + (i + 0.5) * 1.2 * look.font_size;
-          line.runs.forEach(function(run) {
-            ctx.font = run.font;
-            ctx.fillText(run.text, x, y + run.y);
-            x += run.width;
-          });
+    function draw(ctx, id) {
+      var node = net.body.nodes[id], form = formOf(id), look = form.look, block = form.block,
+          // Lines are aligned in the box, or in the block in the middle of a round shape
+          room = look.shape === 'box' ? form.width - 2 * padding : block.width;
+      outline(ctx, look.shape, node.x, node.y, form.width / 2, form.height / 2);
+      if (look.fill) {
+        ctx.fillStyle = look.fill;
+        ctx.fill();
+      }
+      if (look.border_width > 0) {
+        // As wide on the screen at every zoom as all borders
+        ctx.lineWidth = look.border_width / net.body.view.scale;
+        ctx.strokeStyle = look.border;
+        ctx.stroke();
+      }
+      ctx.fillStyle = look.font_color;
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      block.lines.forEach(function(line, i) {
+        var x = node.x - room / 2 + {left: 0, center: 0.5, right: 1}[look.align] * (room - line.width),
+            y = node.y - block.height / 2 + (i + 0.5) * 1.2 * look.font_size;
+        line.runs.forEach(function(run) {
+          ctx.font = run.font;
+          ctx.fillText(run.text, x, y + run.y);
+          x += run.width;
         });
-        ctx.restore();
       });
-    });
-    function renew() {
-      widths = {};
-      Object.keys(store).forEach(function(id) {
-        store[id].form = null;
-        sync(id);
-      });
-      if (Object.keys(store).length) net.redraw();
     }
-    if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', renew);
 
-    // Changes: `undefined` is the usual look
-    function set(ids, changes) {
-      ids.forEach(function(id) {
-        var look = Object.assign({}, store[id].look, changes);
-        if ('text' in changes) store[id].text = changes.text || '';
+    return {
+      columns: ['align', 'shape', 'width', 'height', 'font_size', 'font_color', 'font_style', 'border_width', 'border', 'fill'],
+      make: function(given) { return {x: given.x, y: given.y, content: {text: given.text}}; },
+      first: function(at) { return {text: '', x: at.x, y: at.y}; },
+      row: function(id) {
+        var node = net.body.nodes[id];
+        return {text: store[id].text, x: Math.round(node.x), y: Math.round(node.y)};
+      },
+      isEmpty: function(id) { return store[id].text.trim() === ''; },
+      change: function(item, look) {
+        if ('text' in look) item.text = look.text || '';
         delete look.text;
         // A circle has one size
         if (look.shape === 'circle' && look.height !== undefined) {
           if (look.width === undefined) look.width = look.height;
           look.height = undefined;
         }
-        Object.keys(look).forEach(function(name) { if (look[name] === undefined) delete look[name]; });
-        store[id].look = look;
-        data.nodes.update({id: id, shape: look.shape || 'box'});
-        sync(id);
-      });
-      net.redraw();
-    }
-    function reset(ids) {
-      ids.forEach(function(id) { store[id].look = {}; });
-      set(ids, {});
-    }
-    function remove(ids) {
-      var selection = net.selectionHandler;
-      ids.forEach(function(id) {
-        // vis.js would keep it among the selected nodes
-        selection.deselectObject(net.body.nodes[id]);
-        delete store[id];
-      });
-      selection._selectionAccumulator.commit();
-      data.nodes.remove(ids);
-      net.redraw();
-    }
-    // A new box in the middle of the view, beside one that is there already
-    function add() {
-      var at = net.getViewPosition(), step = net.lavDiagGrid ? net.lavDiagGridStep : 1, by = Math.max(step, 20), nodes = net.body.nodes;
-      function snap(value) { return Math.round(value / step) * step; }
-      at = {x: snap(at.x), y: snap(at.y)};
-      while (Object.keys(store).some(function(id) {
-        return Math.hypot(nodes[id].x - at.x, nodes[id].y - at.y) < by;
-      })) at = {x: at.x + by, y: at.y + by};
-      return insert({text: '', x: at.x, y: at.y});
-    }
-
-    (start.boxes || []).forEach(insert);
-    if (start.boxes) setTimeout(function() {
-      net.redraw();
-      net.fit();
-    }, 0);
-    net.lavDiagTextBoxes = function() {
-      return Object.keys(store).filter(function(id) { return store[id].text.trim() !== ''; }).map(function(id) {
-        var node = net.body.nodes[id];
-        return Object.assign({text: store[id].text, x: Math.round(node.x), y: Math.round(node.y)}, store[id].look);
-      });
-    };
-    return {
-      add: add, set: set, reset: reset, remove: remove, isText: net.lavDiagIsText,
-      // Boxes without a text, except these
-      purge: function(ids) {
-        var empty = Object.keys(store).filter(function(id) { return store[id].text.trim() === '' && ids.indexOf(id) < 0; });
-        if (empty.length) remove(empty);
       },
-      given: function(id) { return Object.assign({text: store[id].text}, store[id].look); },
-      now: function(id) { return Object.assign(lookOf(id), {text: ''}); }
+      // A font was loaded
+      forget: function() {
+        widths = {};
+        Object.keys(store).forEach(function(id) { store[id].form = null; });
+      },
+      distanceToBorder: function(id, angle) {
+        var form = formOf(id);
+        return Math.min(form.width / 2 / Math.abs(Math.cos(angle)), form.height / 2 / Math.abs(Math.sin(angle)));
+      },
+      lookOf: lookOf, sync: sync, draw: draw, isHit: isHit
     };
   }")
 }

@@ -92,7 +92,7 @@
       nodes.getIds().forEach(function(id) { place[id] = {x: at[id].x, y: at[id].y}; });
       edges.clear();
       // With what was changed by hand and the state of the controls of .js_mi()
-      net.lavDiagSetNodes(nodes.getIds().filter(function(id) { return !net.lavDiagIsText(id); }).map(function(id) {
+      net.lavDiagSetNodes(nodes.getIds().filter(function(id) { return !net.lavDiagIsAnnotation(id); }).map(function(id) {
         return Object.assign({}, net.lavDiagNode(group.nodes[id] || {id: id}), place[id], {hidden: !group.nodes[id]});
       }));
       edges.add(group.edges.map(net.lavDiagLine));
