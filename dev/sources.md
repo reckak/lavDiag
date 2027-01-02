@@ -1,7 +1,7 @@
 # lavDiag reference sources
 
 Map of methodological articles, textbooks, and technical documentation stored
-in subfolders of `sources/` (231 indexed PDFs). The `sources/` directory is listed in
+in subfolders of `sources/` (232 indexed PDFs). The `sources/` directory is listed in
 `.gitignore` and `.Rbuildignore`, so copyrighted PDFs and large books stay out
 of Git and out of built package tarballs, while this index stays tracked in the
 repository.
@@ -78,7 +78,7 @@ section; the quick lookup below names it under every topic.
 | CFA–IRT equivalence (2PL / GRM conversions, scaling constant $D = 1.702$, limited- vs. full-information estimation) | Kamata & Bauer (2008), Forero & Maydeu-Olivares (2009), Muthén & Asparouhov (2002), Chalmers (2012, `mirt`) |
 | Factor scores (ML/Bartlett, Regression, MAP/EBM, posterior $p(\eta_i \mid y_i)$, SE caveats, missing data, indeterminacy): `factor_scores()`, `plausible_values()` | Muthén (1998–2004, App. 11), Estabrook & Neale (2013), Grice (2001), Skrondal & Laake (2001) |
 | Plausible values: meaning, combining results over the sets, drawing them for ordinal items: `plausible_values()`, `item_data(scores = "pv")` | von Davier et al. (2009), Albert & Chib (1993, data augmentation), Chalmers & Ng (2017, statistics of item fit) |
-| Precision of factor scores and sum scores at a value of the factor: information, conditional standard error, conditional reliability; reliability of sum scores of ordinal items (`score_precision()`, `score_precision_plot()`) | Samejima (1969), Lord (1980, ch. 5), Nicewander (2018, 2019), Green & Yang (2009), Wang et al. (2000), Thissen et al. (1995), Raju et al. (2007), Kim (2012), Sung & Liu (2026), Cheng & Yuan (2010); document: `dev/research_notes/score_precision.md` |
+| Precision of factor scores and sum scores at a value of the factor: information, conditional standard error, conditional reliability; reliability of sum scores of ordinal items (`score_precision()`, `score_precision_plot()`) | Samejima (1969), Lord (1980, ch. 5), Nicewander (2018, 2019), Green & Yang (2009), Wang et al. (2000), Thissen et al. (1995), Raju et al. (2007), Kim (2012), Sung & Liu (2026), Cheng & Yuan (2010), Liu & Pek (2026); document: `dev/research_notes/score_precision.md` |
 | Correlation-/moment-preserving factor scores (`factor_scores(transform = TRUE)`) | ten Berge et al. (1999), Grice (2001) |
 | Regression with estimated factor scores (attenuation, consistency, nonlinear/GLM caution): `item_data()` | Skrondal & Laake (2001), Estabrook & Neale (2013) |
 | Empirical GAM curves (`mgcv::gam`, thin-plate splines, basis dimension `k`, `edf`, REML/LAML, link-scale SEs & Bayesian CIs): `item_data()`, `item_plot()` | Wood (2017, 2nd ed.), Wood (2006, 1st ed.), Wood, Pya & Säfken (2016) |
@@ -484,6 +484,14 @@ Folder: `sources/factor_scores/`
 - **Type & length:** Preprint with supplement; 51 PDF pages.
 - **Used in:** background of `score_precision()`, not implemented.
 - **Breakdown:** [score_precision.md](research_notes/score_precision.md#sung--liu-2026)
+
+### [x] Liu & Pek (2026) — Sum scores and factor scores with sampling error and model error
+- **Relevance:** core: what estimated parameters and misfit change in the comparison of factor scores and sum scores.
+- **File:** `sources/factor_scores/liu_2026_summed_versus_estimated_factor_scores.pdf`
+- **Citation:** Liu, Y., & Pek, J. (2026). Summed versus estimated factor scores: Considering uncertainties when using observed scores. *Psychological Methods, 31*(5), 825–843. https://doi.org/10.1037/met0000644. Published online in 2024 and often cited with that year.
+- **Type & length:** Journal article; 19 PDF pages (printed page = PDF page + 824). The online supplement is not in `sources/`.
+- **Used in:** `score_precision()`: limits of the comparison of both scores.
+- **Breakdown:** [score_precision.md](research_notes/score_precision.md#liu--pek-2026)
 
 ---
 
