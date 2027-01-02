@@ -189,6 +189,13 @@
       return look.shape !== 'box' && (look.fill || look.border_width > 0) ? Math.hypot(dx, dy) < 1 : dx < 1 && dy < 1;
     }
 
+    // Is a point inside the shape of a box, or not further than `margin` from it?
+    function contains(id, point, margin) {
+      var node = net.body.nodes[id], form = formOf(id), dx = Math.abs(point.x - node.x) / (form.width / 2 + margin),
+          dy = Math.abs(point.y - node.y) / (form.height / 2 + margin);
+      return form.look.shape === 'box' ? dx < 1 && dy < 1 : Math.hypot(dx, dy) < 1;
+    }
+
     function outline(ctx, shape, x, y, w, h) {
       var k = 0.5522847498;
       ctx.beginPath();
@@ -254,10 +261,10 @@
         Object.keys(store).forEach(function(id) { store[id].form = null; });
       },
       distanceToBorder: function(id, angle) {
-        var form = formOf(id);
-        return Math.min(form.width / 2 / Math.abs(Math.cos(angle)), form.height / 2 / Math.abs(Math.sin(angle)));
+        var form = formOf(id), dx = Math.abs(Math.cos(angle)) / (form.width / 2), dy = Math.abs(Math.sin(angle)) / (form.height / 2);
+        return 1 / (form.look.shape === 'box' ? Math.max(dx, dy) : Math.hypot(dx, dy));
       },
-      lookOf: lookOf, sync: sync, draw: draw, isHit: isHit
+      lookOf: lookOf, sync: sync, draw: draw, isHit: isHit, contains: contains
     };
   }")
 }

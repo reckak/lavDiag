@@ -27,7 +27,8 @@
       'border-bottom: 1px solid #999;} .lavdiag-top .lavdiag-tabs {border: none; margin: 0;} ' +
       '.lavdiag-top .lavdiag-buttons {align-self: center;} ' +
       '.lavdiag-button {font: 13px sans-serif; color: #333; background: #f2f2f2; border: 1px solid #999; ' +
-      'border-radius: 4px; padding: 4px 10px; cursor: pointer; white-space: nowrap;}';
+      'border-radius: 4px; padding: 4px 10px; cursor: pointer; white-space: nowrap;} ' +
+      '.lavdiag-button:disabled {color: #999; border-color: #ccc; cursor: default;}';
     bar.appendChild(style);
     button.type = 'button';
     button.className = 'lavdiag-button';
@@ -79,5 +80,11 @@
       });
     }
     button.addEventListener('click', function() { net.lavDiagCenter(center); });
+    // Only if something is outside the window
+    net.lavDiagShowAll = function() {
+      var canvas = net.canvas.frame.canvas, box = net.lavDiagExtent(), a = net.canvas.DOMtoCanvas({x: 0, y: 0}),
+          b = net.canvas.DOMtoCanvas({x: canvas.clientWidth, y: canvas.clientHeight});
+      if (box.x < a.x || box.y < a.y || box.x + box.width > b.x || box.y + box.height > b.y) net.lavDiagCenter(center);
+    };
   }"
 }

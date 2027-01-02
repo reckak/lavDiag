@@ -622,6 +622,17 @@ test_that("text boxes and arrows of a list reach the browser without a change of
   expect_error(arrow(to_y = 5, heads = "left"), "heads .*\"start\"")
   expect_error(arrow(to_y = 5, curvature = -Inf), "curvature .* finite")
   expect_error(arrow(to_y = 5, x = 1), "Unknown: x")
+  # An arrow starts at a text box or at a place
+  link <- function(...) plot_cfa(fit, layout = list(texts = data.frame(text = "a", x = 0, y = 0),
+                                                    arrows = data.frame(to_x = 5, to_y = 9, ...)))
+  expect_equal(pc_override(link(from_text = 1)[[1]])$arrows, list(list(to_x = 5, to_y = 9, from_text = 1)))
+  expect_equal(pc_override(link(from_text = c(1, NA), from_x = c(NA, 1), from_y = c(NA, 2))[[1]])$arrows[[2]],
+               list(from_x = 1, from_y = 2, to_x = 5, to_y = 9))
+  expect_error(link(from_text = 2), "no such row for .*row 1")
+  expect_error(link(from_text = 1.5), "from_text .* numbers of rows")
+  expect_error(link(from_text = 1, from_x = 0), "not both.*row 1")
+  expect_error(link(from_text = c(1, NA), from_x = c(NA, 1)), "needed without from_text.*row 2")
+  expect_error(link(from_x = 1), "Missing: from_y")
 })
 
 test_that("wrong changes of the look are errors, and those that do not apply are ignored with a warning", {

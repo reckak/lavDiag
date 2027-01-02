@@ -93,7 +93,7 @@
       });
       return found;
     }
-    kinds.arrow = (", .js_arrows(), ")(net, store, topAt, start.panel);
+    kinds.arrow = (", .js_arrows(), ")(net, store, topAt, start.panel, kinds.text, ids);
 
     function insert(kind, given) {
       var id, node, look = {}, item = kinds[kind].make(given);
@@ -132,7 +132,7 @@
     });
     function renew() {
       kinds.text.forget();
-      ids('text').forEach(function(id) { kinds.text.sync(id); });
+      order.slice().reverse().forEach(function(kind) { ids(kind).forEach(kinds[kind].sync); });
       if (ids('text').length) net.redraw();
     }
     if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', renew);
@@ -153,15 +153,20 @@
       ids.forEach(function(id) { store[id].look = {}; });
       set(ids, {});
     }
-    function remove(ids) {
-      var selection = net.selectionHandler;
-      ids.forEach(function(id) {
+    function arrowsOf(box) { return ids('arrow').filter(function(id) { return store[id].link === box; }); }
+    // With the arrows of text boxes
+    function remove(chosen) {
+      var selection = net.selectionHandler, all = chosen.slice();
+      chosen.forEach(function(box) {
+        arrowsOf(box).forEach(function(id) { if (all.indexOf(id) < 0) all.push(id); });
+      });
+      all.forEach(function(id) {
         // vis.js would keep it among the selected nodes
         selection.deselectObject(net.body.nodes[id]);
         delete store[id];
       });
       selection._selectionAccumulator.commit();
-      data.nodes.remove(ids);
+      data.nodes.remove(all);
       net.canvas.frame.canvas.style.cursor = '';
       net.redraw();
     }
@@ -178,20 +183,28 @@
       return insert(kind, first);
     }
 
-    (start.boxes || []).forEach(function(given) { insert('text', given); });
-    (start.arrows || []).forEach(function(given) { insert('arrow', given); });
+    var boxes = (start.boxes || []).map(function(given) { return insert('text', given); });
+    (start.arrows || []).forEach(function(given) {
+      insert('arrow', Object.assign({}, given, {link: boxes[given.from_text - 1]}));
+    });
     if (start.boxes || start.arrows) setTimeout(function() {
       net.redraw();
       net.fit();
     }, 0);
     function isEmpty(id) { return !!kindOf(id).isEmpty && kindOf(id).isEmpty(id); }
     net.lavDiagAnnotations = function(kind) {
-      return ids(kind).filter(function(id) { return !isEmpty(id); }).map(function(id) {
-        return Object.assign(kinds[kind].row(id), store[id].look);
-      });
+      var boxes = ids('text').filter(function(id) { return !isEmpty(id); });
+      return (kind === 'text' ? boxes : ids(kind).filter(function(id) {
+        return !store[id].link || boxes.indexOf(store[id].link) >= 0;
+      })).map(function(id) { return Object.assign(kinds[kind].row(id, boxes), store[id].look); });
     };
     return {
       add: add, set: set, reset: reset, remove: remove, has: net.lavDiagIsAnnotation,
+      arrowsOf: arrowsOf,
+      addArrowTo: function(box) {
+        insert('arrow', kinds.arrow.next(box, arrowsOf(box)));
+        net.redraw();
+      },
       kind: function(id) { return store[id] && store[id].kind; },
       // Those without a content, except these
       purge: function(kept) {

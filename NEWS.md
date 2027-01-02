@@ -329,6 +329,8 @@
 * New argument `export`. `TRUE`, the default, adds buttons for editing the diagram and saving it with all
   changes made with the mouse (`FALSE` was the default in earlier development versions):
   * *Add text* and *Add arrow* insert annotations, and *Select all nodes* selects all variables, residuals and intercepts, see below.
+  * *Reset layout* brings back the arrangement in which the diagram was drawn; *Undo reset* takes this back. Looks, edited values and
+    annotations stay.
   * *Show grid* turns a grid on and off to which variables, curves, the ends of lines and values snap when they are
     moved. The grid is not saved. The new argument `grid` sets its units: `c(step = 10, major = 5)` are lines every 10
     units (25 by default), every fifth one darker (every fourth by default).
@@ -346,8 +348,10 @@
 * Arrows that are no part of the model can be added with the button *Add arrow*. Their ends and curvature can be dragged, and color, width,
   opacity, type of the line and heads can be changed. The element `arrows` of a list for `layout` saves them, e.g.
   `layout = list(arrows = data.frame(from_x = 0, from_y = 100, to_x = 0, to_y = 30))`.
+* Arrows can be linked with a text box, with the button *Add arrow* in its panel or by dragging their start onto it. They then start
+  at the border of the box and follow it. In `layout`, the column `from_text` has the row of the text box.
 * Several nodes that are selected with Shift or with the button *Select all nodes* can be lined up one below the other or side by side with
-  two buttons in the panel.
+  two buttons in the panel. The button *Reset position* moves selected nodes back to the place where they were drawn.
 * The pointer is a hand over everything that can be moved, also over variables, residuals and intercepts.
 * **The coordinates are now reproducible.** They were random and differed between two calls with the
   same model. `set.seed()` therefore no longer changes them, and `plot_cfa()` no longer uses random

@@ -119,6 +119,11 @@
 #' in the other direction do not change, so nodes can overlap afterwards. Residuals and intercepts follow their variables. They are lined up
 #' themselves only if their variable is not selected. Text boxes are lined up too, but arrows stay where they are.
 #'
+#' The button *Reset position* of the panel moves the selected nodes, also a single one, back to the place where they were drawn.
+#' Residuals and intercepts go along with their variable. One that is selected itself goes back to its place beside the variable, wherever
+#' the variable is now. The look does not change, just as *Reset* does not change the place. The button *Reset layout* above the
+#' diagram does this for everything, see *Buttons, and saving an edited diagram*.
+#'
 #' @section Editing the values:
 #' The field *Value* of the panel shows the value as it is in the diagram, with its stars and interval, and you can replace it by any
 #' text, also with several lines and the marks of Markdown that labels have (*Look of the variables*). At the first
@@ -150,9 +155,14 @@
 #'
 #' The button *Add arrow* inserts an arrow. Drag its ends, or the whole arrow at any other place. The small circle in the middle of a selected
 #' arrow, or beside a short one, changes its curvature. The ends are not attached to variables: they stay if you move a
-#' variable, unless you select the arrow too. An arrow can start below a text box with a fill, so that it seems to
-#' start at its border. The panel changes color, width, opacity, the type of the line, and which ends have a head. Explain in the caption
+#' variable, unless you select the arrow too. The panel changes color, width, opacity, the type of the line, and which ends have a head. Explain in the caption
 #' of a figure what such arrows mean, because they look similar to the paths of the model.
+#'
+#' The start of an arrow can be linked with a text box. It then always is at the border of the box, in the direction of the arrow, also if you move or change
+#' the box, and its tip stays where it is. The panel of a text box has the buttons *Add arrow* for a linked arrow, as often as you need it, and *Delete
+#' arrow* for the last one. As long as the box is selected, the tips of its arrows have small circles that can be dragged. You can also drag the start of any arrow
+#' onto a text box to link it, which a thick outline shows, and away from it to release it. If a linked arrow is moved as a whole, only its tip
+#' moves. Deleting a text box deletes its arrows.
 #'
 #' With `groups = "tabs"`, all tabs show the same annotations, and so do all views of [plot_cfa_mi()]. Of separate diagrams, each has
 #' its own new ones, and all show those in `layout`. With `export = FALSE`, annotations in `layout` are drawn, but cannot be
@@ -167,6 +177,11 @@
 #'
 #' *Add text* and *Add arrow* insert an annotation, see *Text boxes and arrows*. *Select all nodes* selects the nodes of the model,
 #' see *Lining up several nodes*.
+#'
+#' *Reset layout* brings back the arrangement in which the diagram was drawn, also if it comes from `layout`: the places of the
+#' variables, residuals and intercepts in all groups, and curvature, ends, loops and the places of values of all lines. Looks, edited
+#' values, text boxes and arrows stay. The button then reads *Undo reset* and restores the arrangement before, until you
+#' move something again. It cannot be used if nothing was moved.
 #'
 #' *Show grid* turns a grid behind the diagram on and off. By default, its lines are 25 units apart, every
 #' fourth one darker; the argument `grid` changes both. Lines that would be too close to each other at a low zoom are
@@ -232,7 +247,8 @@
 #'   `shape`, `width`, `height`, `font_size`, `font_color`, `font_style`, `border_width`, `border` and `fill` as in `nodes`.
 #'   Later boxes lie above earlier ones.
 #' * `arrows`: a data frame with arrows that are no part of the model: `from_x`, `from_y`, `to_x` and `to_y`, the places of both ends in the
-#'   units of `nodes`, and any of these columns, where `NA` stands for the usual look: `curvature`, `color`, `width` and `opacity` as in
+#'   units of `nodes`, or `from_text` instead of `from_x` and `from_y` for an arrow that starts at a text box: the number of its row in `texts`
+#'   (`NA` for all other arrows). Any of these columns can be added, where `NA` stands for the usual look: `curvature`, `color`, `width` and `opacity` as in
 #'   `edges`, `line_type` (`"solid"`, `"dashed"` or `"dotted"`) and `heads` (`"end"`, `"both"`, `"start"` or `"none"`).
 #'
 #' The list can be written or changed by hand, and used for a similar model: names and groups that the model
@@ -430,8 +446,8 @@
 #'   regressions and covariances. Any color of R (see [grDevices::colors()]) or hexadecimal code;
 #'   transparency is ignored, because it shows the size of the estimate. Default
 #'   `c("black", "black")`.
-#' @param export Logical; add buttons that insert text boxes and arrows, select all nodes, show a grid and save the diagram, with all changes
-#'   made with the mouse, as an SVG file and its layout as R code? Default `TRUE`. The button *Center* does not depend
+#' @param export Logical; add buttons that insert text boxes and arrows, select all nodes, reset the layout, show a grid and save the diagram,
+#'   with all changes made with the mouse, as an SVG file and its layout as R code? Default `TRUE`. The button *Center* does not depend
 #'   on it. See *Buttons, and saving an edited diagram*.
 #' @param scale_lines How the lines show the size of the estimates: `"both"` (default, width and opacity),
 #'   `"width"`, `"opacity"` or `"none"`. One value for all lines, or a vector with the operators `"=~"`,
@@ -547,7 +563,7 @@
 #' my_layout <- list(
 #'   texts = data.frame(text = "**Note.** The items *x7* to *x9* are speed tests.", x = 450, y = 110,
 #'                      width = 230, align = "center", border = "gray"),
-#'   arrows = data.frame(from_x = 450, from_y = 80, to_x = 450, to_y = 25, line_type = "dashed")
+#'   arrows = data.frame(from_text = 1, to_x = 450, to_y = 25, line_type = "dashed")
 #' )
 #' plot_cfa(fit, layout = my_layout)
 #'
