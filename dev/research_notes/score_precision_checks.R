@@ -1,6 +1,6 @@
 # Checks behind dev/research_notes/score_precision.md: published values computed again, and the relations between the
 # definitions. Run from the root of the repository: Rscript dev/research_notes/score_precision_checks.R
-# Every check stops with an error if it fails. Takes a few seconds.
+# Every check stops with an error if it fails. Takes about ten seconds.
 
 q <- seq(-6, 6, length.out = 481)
 w <- dnorm(q)
@@ -133,3 +133,40 @@ table1 <- sapply(list(low = rep(c(.2, .3, .4), 2), high = rep(c(.6, .7, .8), 2),
 })
 stopifnot(abs(table1 - c(.72, .73, .77, .93, .94, .94, .85, .90, .91)) < .0051)
 cat("7. Liu & Pek, Table 1: reproduced\n")
+
+# 8. Ferrando & Lorenzo-Seva (2021), eqs. 5 and 6, p. 210: correlation of the sum of ordinal items with the factor. As printed,
+# eq. 6 adds the correlations of the items with the factor; it needs their covariances
+set.seed(8)
+lambda <- c(.5, .6, .7, .8)
+tau <- list(c(-1, 0, 1), c(0, .6, 1.2), c(-.5, .5, 1.5), c(-2, -1, 0))
+eta <- rnorm(5e5)
+x <- sapply(1:4, function(j) findInterval(lambda[j] * eta + rnorm(5e5, sd = sqrt(1 - lambda[j]^2)), tau[[j]]))
+covariance <- sapply(1:4, function(j) lambda[j] * sum(dnorm(tau[[j]])))
+printed <- sum(covariance / apply(x, 2, sd)) / sd(rowSums(x))
+corrected <- sum(covariance) / sd(rowSums(x))
+stopifnot(abs(corrected - cor(rowSums(x), eta)) < .005, abs(printed - corrected) > .05)
+cat(sprintf("8. Ferrando & Lorenzo-Seva, eq. 6: simulated %.3f, with covariances %.3f, as printed %.3f\n",
+            cor(rowSums(x), eta), corrected, printed))
+
+# 9. Rhemtulla & Savalei (2025, p. 611): N = 250, loadings .05 to .40. Their mean correlations with the factor, .20 for
+# factor scores and .47 for the sum, depend on samples in which the factor got the opposite sign
+set.seed(9)
+l <- c(.05, .15, .25, .35, .40)
+res <- NULL
+for (i in 1:60) {
+  eta <- rnorm(250)
+  y <- outer(eta, l) + sapply(l, function(a) rnorm(250, sd = sqrt(1 - a^2)))
+  colnames(y) <- paste0("y", 1:5)
+  fit <- suppressWarnings(try(lavaan::cfa("f =~ y1 + y2 + y3 + y4 + y5", as.data.frame(y), std.lv = TRUE, se = "none",
+                                          test = "none", baseline = FALSE, h1 = FALSE,
+                                          control = list(iter.max = 150)), silent = TRUE))
+  if (inherits(fit, "try-error") || !lavaan::lavInspect(fit, "converged")) next
+  est <- lavaan::lavInspect(fit, "est")
+  if (any(diag(est$theta) <= 0)) next
+  f <- drop(y %*% (est$lambda / diag(est$theta)))
+  res <- rbind(res, c(f = cor(f, eta), aligned = cor(f, eta) * sign(cor(f, rowSums(y))), sum = cor(rowSums(y), eta)))
+}
+m <- colMeans(res)
+stopifnot(m["f"] < m["aligned"] - .1, abs(m["aligned"] - m["sum"]) < .06)
+cat(sprintf("9. Weak loadings, %d samples: factor scores %.2f, with the sign set right %.2f, sum %.2f\n", nrow(res), m["f"],
+            m["aligned"], m["sum"]))
