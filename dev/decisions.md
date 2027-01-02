@@ -3830,9 +3830,10 @@ are:
 Open about `score_precision()` (entry 104; literature in `dev/research_notes/score_precision.md`) are:
 
 - **How much precision do factor scores lose because their weights are estimates?** The curves take the parameters as known, which favors
-  factor scores over sum scores in small samples. Two things come first: reading Liu & Pek (2024), *Summed versus estimated factor
-  scores: Considering uncertainties when using observed scores* (https://doi.org/10.1037/met0000644), which is not in `sources/` yet,
-  and a simulation study.
+  factor scores over sum scores in small samples. Liu & Pek (2026), *Summed versus estimated factor scores: Considering uncertainties when
+  using observed scores*, show by simulation that sum scores can be the better ones with 30 and 60 persons, but give no formula for a correction,
+  and nothing for ordinal items or single values of the factor. A possible correction is described in
+  `dev/research_notes/score_precision.md`, "What no work answers". It needs a simulation study.
 - **What if the model is wrong?** The precision refers to the common factor. Reliable content that only one item has counts as error. How the
   comparison of the two scores changes with misfit has not been studied.
 - **Should there be a table that gives the factor score and its SD for every sum score** (Thissen et al., 1995)? Postponed, as a function of

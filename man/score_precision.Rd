@@ -130,7 +130,9 @@ measured less precisely.
 \itemize{
 \item The curves take the model as right and its parameters as known. The weights of factor scores are estimated, which
 costs some precision that the curves do not show. Sum scores have fixed weights. The comparison
-therefore favors factor scores somewhat, most of all in small samples.
+therefore favors factor scores, most of all in small samples. In a simulation with six continuous items
+per factor and low loadings, sum scores sorted persons better than factor scores with 30 and 60 persons, and
+equally well with 400 (Liu & Pek, 2026).
 \item What an item measures apart from the factor counts as error, although it may be reliable.
 \item \eqn{1 / \sqrt{I}} is an approximation for maximum likelihood scores. It is too small at the ends of the scale
 (Cheng & Yuan, 2010).
@@ -173,6 +175,9 @@ Cheng, Y., & Yuan, K.-H. (2010). The impact of fallible item parameter estimates
 
 Green, S. B., & Yang, Y. (2009). Reliability of summed item scores using structural equation modeling: An
 alternative to coefficient alpha. \emph{Psychometrika, 74}(1), 155-167. \doi{10.1007/s11336-008-9099-3}
+
+Liu, Y., & Pek, J. (2026). Summed versus estimated factor scores: Considering uncertainties when using observed
+scores. \emph{Psychological Methods, 31}(5), 825-843. \doi{10.1037/met0000644}
 
 Lord, F. M. (1980). \emph{Applications of item response theory to practical testing problems}. Lawrence Erlbaum.
 

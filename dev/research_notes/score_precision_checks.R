@@ -120,3 +120,16 @@ info <- drop(t(est$lambda) %*% solve(est$theta) %*% est$lambda)
 se <- unlist(attr(lavaan::lavPredict(fit, method = "Bartlett", se = "standard"), "se"))[1]
 stopifnot(abs(se - 1 / sqrt(info)) < 1e-6)
 cat(sprintf("6. Continuous items: SE of lavaan %.4f = 1 / sqrt(information) %.4f\n", se, 1 / sqrt(info)))
+
+# 7. Liu & Pek (2026), Table 1: reliability of sum scores, Bartlett scores and regression scores (mean of three factors) by their eq. 13
+Phi <- matrix(c(1, .3, .21, .3, 1, .7, .21, .7, 1), 3)
+table1 <- sapply(list(low = rep(c(.2, .3, .4), 2), high = rep(c(.6, .7, .8), 2), wide = c(.2, .32, .44, .56, .68, .8)), function(h) {
+  L <- kronecker(diag(3), sqrt(h))
+  Theta <- diag(rep(1 - h, 3))
+  true <- L %*% Phi %*% t(L)
+  rel <- function(W) mean(diag(W %*% true %*% t(W)) / diag(W %*% (true + Theta) %*% t(W)))
+  G <- t(L) %*% solve(Theta)
+  c(sum = rel(t(1 * (L > 0))), bartlett = rel(solve(G %*% L, G)), regression = rel(solve(G %*% L + solve(Phi), G)))
+})
+stopifnot(abs(table1 - c(.72, .73, .77, .93, .94, .94, .85, .90, .91)) < .0051)
+cat("7. Liu & Pek, Table 1: reproduced\n")
