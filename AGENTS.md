@@ -176,6 +176,11 @@ These follow the existing code; match the surrounding file when in doubt.
   table. Tables of level and power are read twice, independently.
 - **Never invent** citations, DOIs, equation or page numbers. Mark your own
   conclusions "(inference)" and say what was not or could not be read.
+- **Ask for missing sources:** the maintainer is glad to get papers and books. Ask
+  at any time, and before you design, recommend or decide something that rests on
+  a work you know only from its abstract, a citation or memory. Give the full
+  title, authors, year and DOI, and say what you need it for. Go on with the
+  parts that do not depend on it, and mark what does as not verified.
 - **Contradictions** are resolved in the PDFs (design, version of the statistic,
   level kept or not). What stays unexplained is listed as unexplained.
 - **From literature to a decision:** fix the criteria before you compare methods.
