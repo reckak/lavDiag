@@ -588,7 +588,7 @@ test_that("a list changes the look of single nodes and lines", {
   expect_error(draw(values[c(1, 1), ]), "more than one row for: visual =~ x2 (group", fixed = TRUE)
 })
 
-test_that("text boxes of a list reach the browser without a change of the model", {
+test_that("text boxes and arrows of a list reach the browser without a change of the model", {
   skip_on_cran()
   fit  <- pc_fit("groups")
   text <- "  \"a\" \\* \u017e\n**b** "
@@ -596,12 +596,15 @@ test_that("text boxes of a list reach the browser without a change of the model"
   for (groups in c("separate", "tabs")) {
     plain <- plot_cfa(fit, groups = groups, variances = "nodes")
     texts <- data.frame(text = c(text, "c"), x = 1:2, y = 0, align = c(NA, "right"), fill = c("red", NA), width = c(80, NA))
-    w <- plot_cfa(fit, groups = groups, variances = "nodes", layout = list(texts = texts))
+    arrows <- data.frame(from_x = 0, from_y = 1:2, to_x = 5, to_y = 9, curvature = c(NA, -2), heads = c("both", NA))
+    w <- plot_cfa(fit, groups = groups, variances = "nodes", layout = list(texts = texts, arrows = arrows))
     expect_identical(lapply(w, function(w) w$x[c("nodes", "edges")]), lapply(plain, function(w) w$x[c("nodes", "edges")]))
     expect_null(pc_override(plain[[1]])$boxes)
     for (one in w) {
       expect_equal(pc_override(one)$boxes, list(list(text = text, x = 1, y = 0, width = 80, fill = "#FF0000"),
                                                 list(text = "c", x = 2, y = 0, align = "right")))
+      expect_equal(pc_override(one)$arrows, list(list(from_x = 0, from_y = 1, to_x = 5, to_y = 9, heads = "both"),
+                                                 list(from_x = 0, from_y = 2, to_x = 5, to_y = 9, curvature = -2)))
     }
   }
   expect_equal(plot_cfa(fit, layout = list(texts = data.frame())), plot_cfa(fit))
@@ -612,6 +615,13 @@ test_that("text boxes of a list reach the browser without a change of the model"
   expect_error(plot_cfa(fit, layout = list(texts = data.frame(text = "a", x = 1))), "Missing: y")
   expect_error(plot_cfa(fit, layout = list(texts = data.frame(text = " ", x = 1, y = 1))), "not empty")
   expect_error(plot_cfa(fit, layout = list(texts = data.frame(text = "a", x = NA, y = 1))), "column x .* finite")
+  arrow <- function(..., to_y = 3) plot_cfa(fit, layout = list(arrows = data.frame(from_x = 1, from_y = 3, to_x = 1:2, to_y = to_y, ...)))
+  expect_error(arrow(), "same place: row 1")
+  expect_error(arrow(to_y = Inf), "column to_y .* finite")
+  expect_error(arrow(to_y = 5, line_type = "dash"), "line_type .*\"dotted\".* row 1")
+  expect_error(arrow(to_y = 5, heads = "left"), "heads .*\"start\"")
+  expect_error(arrow(to_y = 5, curvature = -Inf), "curvature .* finite")
+  expect_error(arrow(to_y = 5, x = 1), "Unknown: x")
 })
 
 test_that("wrong changes of the look are errors, and those that do not apply are ignored with a warning", {
@@ -665,7 +675,7 @@ test_that("a list can be incomplete, and unknown names are left out with a warni
   expect_no_warning(plot_cfa(fit, layout = list(edges = data.frame(edge = "c1 ~~ c1", angle = 5))))
 
   edge <- function(...) list(edges = data.frame(...))
-  expect_error(plot_cfa(fit, layout = list(1)), "elements type, nodes, edges, values and texts")
+  expect_error(plot_cfa(fit, layout = list(1)), "elements type, nodes, edges, values, texts and arrows")
   expect_error(plot_cfa(fit, layout = list(type = "star")), "layout$type", fixed = TRUE)
   values <- data.frame(edge = "F2 =~ c1", text = "a")
   expect_error(plot_cfa(fit, layout = list(values = "a")), "must be a data frame")

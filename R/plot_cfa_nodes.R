@@ -7,7 +7,8 @@
 #'   empty place selects the nodes in a rectangle, which vis.js can do itself. All selected nodes
 #'   move with the one that is dragged (also by vis.js), and `.js_drag_attached()` moves what is
 #'   attached to them. The diagram has no other sign of selected nodes, so they get an outline here,
-#'   but only after Shift was used: a node that was only clicked or dragged looks as before.
+#'   but only after Shift was used or while the panel marks them: a node that was only dragged looks as before. vis.js keeps it
+#'   selected. A selection with Shift starts from what the user can see, so it drops such a node first (`dropUnseen()`).
 #' - With `net.lavDiagGrid`, which the button of `.js_export()` switches, a grid is drawn behind the
 #'   diagram and a dragged node moves from line to line. Several nodes keep their distances: the
 #'   place of the dragged one counts. `.js_edit_edges()` does the same for lines, their ends and values.
@@ -23,7 +24,7 @@
     var graph = document.getElementById('graph' + el.id), net = graph.chart,
         handler = net.interactionHandler, selection = net.selectionHandler,
         listeners = net.body.eventListeners, box = net.body.selectionBox,
-        minor = net.lavDiagGridStep, major = net.lavDiagGridMajor * minor, marked = false;
+        minor = net.lavDiagGridStep, major = net.lavDiagGridMajor * minor, marked = false, isClicked = false;
     net.lavDiagGrid = false;
     graph.style.outline = '1px solid #cccccc';
     graph.style.outlineOffset = '-1px';
@@ -66,6 +67,7 @@
       ctx.strokeStyle = '#2B7CE9';
       ctx.lineWidth = 2 / scale;
       selection.getSelectedNodes().forEach(function(node) {
+        if (node.lavDiagOutline) return node.lavDiagOutline(ctx);
         // Clear of a wide border, half of which is outside the shape
         var out = (4 + Math.max(0, node.options.borderWidth - 1.5) / 2) / scale,
             w = node.shape.width / 2 + out, h = node.shape.height / 2 + out;
@@ -92,11 +94,15 @@
       marked = isMarked;
       net.body.emitter.emit('_requestRedraw');
     };
+    net.lavDiagIsMarked = function() { return marked; };
     // After a selection with Shift, for the panel of .js_override()
     function mark() {
       net.lavDiagMark(true);
       net.body.emitter.emit('lavDiagMarked');
     }
+    // Selected nodes without an outline: those of a click are seen, because visNetwork makes the others pale if there is
+    // no panel, but not one that was only dragged
+    function dropUnseen() { if (!marked && !isClicked) net.unselectAll(); }
     function withShift(event, value) {
       return Object.assign({}, event, {srcEvent: {shiftKey: value}});
     }
@@ -108,10 +114,12 @@
     replace('onTap', function(event, original) {
       if (!event.srcEvent.shiftKey) {
         marked = false;
+        isClicked = true;
         return original(event);
       }
       var pointer = handler.getPointer(event.center), node = selection.getNodeAt(pointer);
       if (!node) return;
+      dropUnseen();
       if (node.isSelected()) selection.deselectObject(node); else selection.selectObject(node, false);
       selection.commitAndEmit(pointer, event);
       mark();
@@ -119,9 +127,10 @@
     replace('onDragStart', function(event, original) {
       var pointer = handler.drag.pointer || handler.getPointer(event.center),
           node = selection.getNodeAt(pointer);
+      if (event.srcEvent.shiftKey) dropUnseen();
       if (!node) return original(event);
       if (!event.srcEvent.shiftKey) {
-        if (!node.isSelected()) marked = false;
+        if (!node.isSelected()) marked = isClicked = false;
         return original(event);
       }
       // A node that is dragged with Shift joins the others; vis.js would also draw a rectangle
@@ -152,7 +161,14 @@
     replace('onDragEnd', function(event, original) {
       var selected = box.show;
       original(event);
-      if (selected) mark();
+      if (!selected) return;
+      if (net.lavDiagHasFixedAnnotations) {
+        selection.getSelectedNodes().forEach(function(node) {
+          if (net.lavDiagIsAnnotation(node.id)) selection.deselectObject(node);
+        });
+        selection.commitAndEmit(handler.getPointer(event.center), event);
+      }
+      mark();
     });
 
     // With the corrections of .js_edit_edges()

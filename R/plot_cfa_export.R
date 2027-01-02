@@ -8,6 +8,7 @@
 #          plot_cfa_edited_values.R
 #   texts  data frame: text, x, y, and any of the columns for the look of a text box (`.text_columns`). See
 #          plot_cfa_text_boxes.R
+#   arrows data frame: from_x, from_y, to_x, to_y, and any of `.arrow_columns`. See plot_cfa_arrows.R
 # Parameters have their names in lavaan syntax: "x1 ~~ x2", "f =~ x1", "y ~ x", "x1 ~1". In `nodes`,
 # "x1 ~~ x1" is the residual and "x1 ~1" the intercept of x1. In plot_cfa_mi(), `edges` can also name
 # lines of the modification indices. A parameter that is in the model, e.g. with a fixed value, can
@@ -16,13 +17,13 @@
 #' Check a list given as `layout` of plot_cfa()
 #'
 #' Checks only the form; whether the names are in the model is checked by `.match_layout()`.
-#' @return List with `type` (or `NULL`), `nodes`, `edges`, `values` and `texts` (tibbles with all columns).
+#' @return List with `type` (or `NULL`), `nodes`, `edges`, `values`, `texts` and `arrows` (tibbles with all columns).
 #' @noRd
 #' @keywords internal
 .check_layout_list <- function(layout) {
-  parts <- c("type", "nodes", "edges", "values", "texts")
+  parts <- c("type", "nodes", "edges", "values", "texts", "arrows")
   if (length(layout) > 0L && (is.null(names(layout)) || !all(names(layout) %in% parts))) {
-    rlang::abort("A list given as `layout` can only have the elements type, nodes, edges, values and texts.")
+    rlang::abort("A list given as `layout` can only have the elements type, nodes, edges, values, texts and arrows.")
   }
   type <- layout[["type"]]
   if (!is.null(type) &&
@@ -86,7 +87,8 @@
     edges = table("edges", "edge", c("curvature", "skew", "label", "angle", "from_angle", "to_angle"),
                   needed = character(), limits = list(label = c(0, 1))),
     values = .check_layout_values(layout[["values"]]),
-    texts  = .check_layout_texts(layout[["texts"]])
+    texts  = .check_layout_texts(layout[["texts"]]),
+    arrows = .check_layout_arrows(layout[["arrows"]])
   )
 }
 
@@ -245,14 +247,14 @@
   })
 }
 
-#' JavaScript for the buttons: text boxes, grid, diagram as SVG, layout as R code
+#' JavaScript for the buttons: text boxes, arrows, selection, grid, diagram as SVG, layout as R code
 #'
 #' The grid itself is part of `.js_edit_nodes()`. It is off at first.
 #'
 #' The code contains the type of the layout, the positions of all variables (also those of other
 #' groups), attached nodes that are not at their default place next to the variable (`net.lavDiagHome` of
 #' `.js_override()`), the looks that were changed by hand, the edges that were edited, and the texts that replace
-#' values (`net.lavDiagTexts`), with a column for the group if there are several, and the text boxes (`net.lavDiagTextBoxes()`). The third argument in
+#' values (`net.lavDiagTexts`), with a column for the group if there are several, and the annotations (`net.lavDiagAnnotations()`). The third argument in
 #' JavaScript has `type`, `placed`, the names of the
 #' attached nodes whose place came from the argument `layout`, and `label`, the label of the group for
 #' the name of the SVG file and the texts of edited values (empty with one group; with tabs, it is that of the shown group). In
@@ -313,10 +315,10 @@
     }
 
     function code() {
-      var nodes = [], edges = [], values = [], texts = net.lavDiagTextBoxes(), edits = net.lavDiagEdits,
+      var nodes = [], edges = [], values = [], texts = net.lavDiagAnnotations('text'), arrows = net.lavDiagAnnotations('arrow'), edits = net.lavDiagEdits,
           looks = ['color', 'width', 'opacity', 'font_size', 'font_style', 'background', 'value_angle', 'value'];
       net.body.data.nodes.forEach(function(node) {
-        if (node.is_text) return;
+        if (node.annotation) return;
         var at = net.body.nodes[node.id], now = node.attached_to && offset(node), look = net.lavDiagLooks[node.id],
             isMoved = !now || data.placed.indexOf(attached(node)) >= 0 ||
               // More than what is rounded before a drawing
@@ -376,6 +378,10 @@
         parts.push(table('texts', columns(['text', 'x', 'y', 'align', 'shape', 'width', 'height', 'font_size', 'font_color',
                                            'font_style', 'border_width', 'border', 'fill'], texts)));
       }
+      if (arrows.length) {
+        parts.push(table('arrows', columns(['from_x', 'from_y', 'to_x', 'to_y', 'curvature', 'color', 'width', 'opacity', 'line_type',
+                                            'heads'], arrows)));
+      }
       return '# Use it with: ' + (data.both ? 'plot_cfa_mi' : 'plot_cfa') +
         '(..., layout = my_layout)\\n' +
         'my_layout <- list(\\n' + parts.join(',\\n') + '\\n)\\n';
@@ -395,7 +401,7 @@
       return out;
     }
     var bar = el.querySelector('.lavdiag-buttons'),
-        add = button('Add text'), grid = button('Show grid: off'), save = button('SVG'), open = button('R code'),
+        add = button('Add text'), arrow = button('Add arrow'), all = button('Select all nodes'), grid = button('Show grid: off'), save = button('SVG'), open = button('R code'),
         panel = make('div', 'display: none; position: absolute; right: 4px; z-index: 11; ' +
           'box-sizing: border-box; width: min(680px, calc(100% - 8px)); padding: 10px; background: #fff; ' +
           'border: 1px solid #999; border-radius: 4px; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3); ' +
@@ -405,6 +411,8 @@
         row = make('div', 'display: flex; gap: 8px; align-items: center; font: 13px sans-serif;'),
         copy = button('Copy'), close = button('Close'), status = make('span', 'color: #333;');
     add.title = 'Insert a text box';
+    arrow.title = 'Insert an arrow that is not a part of the model';
+    all.title = 'Select all variables, residuals and intercepts, to move, change or line them up together; a second click selects none';
     grid.title = 'Show a grid to which variables, lines, their ends and values snap when you move them; it is not saved';
     save.title = 'Save the diagram as an SVG file';
     open.title = 'Show the current layout as R code';
@@ -417,7 +425,7 @@
     [copy, close, status].forEach(function(item) { row.appendChild(item); });
     panel.appendChild(text);
     panel.appendChild(row);
-    [add, grid, save, open].forEach(function(item) { bar.appendChild(item); });
+    [add, arrow, all, grid, save, open].forEach(function(item) { bar.appendChild(item); });
     el.appendChild(panel);
 
     function toggle(show, keepsFocus) {
@@ -451,7 +459,9 @@
         report(false);
       }
     }
-    add.addEventListener('click', function() { net.lavDiagAddText(); });
+    add.addEventListener('click', function() { net.lavDiagAdd('text'); });
+    arrow.addEventListener('click', function() { net.lavDiagAdd('arrow'); });
+    all.addEventListener('click', function() { net.lavDiagSelectAll(); });
     grid.addEventListener('click', function() {
       net.lavDiagGrid = !net.lavDiagGrid;
       grid.textContent = 'Show grid: ' + (net.lavDiagGrid ? 'on' : 'off');

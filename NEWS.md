@@ -321,9 +321,9 @@
 * New button *Center* in both functions. It centers the diagram and zooms so that everything that is shown just
   fits into the window, also after changes with the mouse. The diagram then follows changes of the window size until
   you move or zoom it.
-* New argument `export`. `TRUE`, the default, adds four buttons for editing the diagram and saving it with all
+* New argument `export`. `TRUE`, the default, adds buttons for editing the diagram and saving it with all
   changes made with the mouse (`FALSE` was the default in earlier development versions):
-  * *Add text* inserts a text box, see below.
+  * *Add text* and *Add arrow* insert annotations, and *Select all nodes* selects all variables, residuals and intercepts, see below.
   * *Show grid* turns a grid on and off to which variables, curves, the ends of lines and values snap when they are
     moved. The grid is not saved. The new argument `grid` sets its units: `c(step = 10, major = 5)` are lines every 10
     units (25 by default), every fifth one darker (every fourth by default).
@@ -338,6 +338,12 @@
 * Text boxes can be added to the diagram with the button *Add text* and edited like variables: text with Markdown,
   alignment, size (the text is broken into lines at a given width), shape, font, border and fill. They are in the SVG, and the
   element `texts` of a list for `layout` saves them, e.g. `layout = list(texts = data.frame(text = "A *note*", x = 0, y = 100))`.
+* Arrows that are no part of the model can be added with the button *Add arrow*. Their ends and curvature can be dragged, and color, width,
+  opacity, type of the line and heads can be changed. The element `arrows` of a list for `layout` saves them, e.g.
+  `layout = list(arrows = data.frame(from_x = 0, from_y = 100, to_x = 0, to_y = 30))`.
+* Several nodes that are selected with Shift or with the button *Select all nodes* can be lined up one below the other or side by side with
+  two buttons in the panel.
+* The pointer is a hand over everything that can be moved, also over variables, residuals and intercepts.
 * **The coordinates are now reproducible.** They were random and differed between two calls with the
   same model. `set.seed()` therefore no longer changes them, and `plot_cfa()` no longer uses random
   numbers of the session.

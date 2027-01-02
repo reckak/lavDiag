@@ -103,7 +103,7 @@
     };
     // Until .js_override() knows them
     net.lavDiagTextAt = function() { return undefined; };
-    net.lavDiagIsText = function() { return false; };
+    net.lavDiagIsAnnotation = function() { return false; };
     net.lavDiagGridStep = start.grid.step;
     // How many of these units are between two dark lines
     net.lavDiagGridMajor = start.grid.major;
@@ -400,8 +400,8 @@
       dy /= node.shape.height / 2;
       return isRound ? Math.hypot(dx, dy) < 1 : dx < 1 && dy < 1;
     }
-    // Without text boxes, which can lie on everything
-    function shownNodes() { return net.body.nodeIndices.filter(function(id) { return !net.lavDiagIsText(id); }); }
+    // Without annotations, which can lie on everything
+    function shownNodes() { return net.body.nodeIndices.filter(function(id) { return !net.lavDiagIsAnnotation(id); }); }
     function isOnNode(edge, p, angle) {
       return shownNodes().some(function(id) { return covers(edge, p, net.body.nodes[id], 0, angle); });
     }
@@ -507,6 +507,7 @@
     data.edges.on('*', function() { isStale = true; });
     data.nodes.on('*', function() { isStale = true; });
     net.on('dragEnd', function() { isStale = true; });
+    net.body.emitter.on('lavDiagMoved', function() { isStale = true; });
     // What is known about an edge from its data, and its value at another place
     function describe(edge) {
       if (edge.lavDiagKey) return;
@@ -757,6 +758,10 @@
       };
     };
 
+    // For .js_arrows()
+    net.lavDiagCurves = {smoothOf: smoothOf, bendFor: bendFor, relativeTo: relativeTo, closestTo: closestTo, leave: leave,
+                         pointOf: pointOf};
+
     // Highlighting
     net.on('afterDrawing', function(ctx) {
       // Not in the SVG
@@ -821,8 +826,9 @@
       });
       ctx.restore();
     });
-    function setHover(target) {
-      var next = target ? {key: target.edge.lavDiagKey, part: target.part} : null, cursor = '';
+    // `node` is what would be moved instead of a line
+    function setHover(target, node) {
+      var next = target ? {key: target.edge.lavDiagKey, part: target.part} : null, cursor = node ? 'grab' : '';
       if (target) {
         var a = target.edge.edgeType.from, b = target.edge.edgeType.to,
             dx = Math.abs(b.x - a.x), dy = Math.abs(b.y - a.y);
@@ -1006,7 +1012,9 @@
       if (target && event.pointerType === 'touch' && target.edge.lavDiagKey !== selected) target = null;
       if (!target) {
         setHover(null);
-        return original(event);
+        original(event);
+        if (handler.drag.dragging && handler.drag.nodeId !== undefined) canvas.style.cursor = 'grabbing';
+        return;
       }
       net.body.emitter.emit('hidePopup');
       grab(target, point);
@@ -1024,11 +1032,15 @@
       if (drag) move(pointOf(event)); else original(event);
     });
     replace('onDragEnd', function(event, original) {
-      if (!drag) return original(event);
-      drag = null;
-      isStale = true;
-      setHover(event.pointerType === 'touch' ? null : pick(pointOf(event)));
-      redraw();
+      var point = pointOf(event), wasLine = !!drag;
+      if (wasLine) {
+        drag = null;
+        isStale = true;
+      } else {
+        original(event);
+      }
+      if (event.pointerType === 'touch') setHover(null); else setHover(pick(point), net.lavDiagNodeAt(point));
+      if (wasLine) redraw();
     });
     replace('onMouseMove', function(event, original) {
       if (drag) return;
@@ -1041,9 +1053,9 @@
         clearInterval(handler.popupTimer);
         net.body.emitter.emit('hidePopup');
       }
-      setHover(target);
+      setHover(target, net.lavDiagNodeAt(point));
     });
-    canvas.addEventListener('mouseleave', function() { if (!drag) setHover(null); });
+    canvas.addEventListener('mouseleave', function() { if (!drag && !handler.drag.dragging) setHover(null); });
 
     net.on('click', function(event) {
       var target = pick(event.pointer.canvas), key = target ? target.edge.lavDiagKey : null;
