@@ -1,6 +1,6 @@
 # Checks behind dev/research_notes/score_precision.md: published values computed again, and the relations between the
 # definitions. Run from the root of the repository: Rscript dev/research_notes/score_precision_checks.R
-# Every check stops with an error if it fails. Takes about ten seconds.
+# Every check stops with an error if it fails. Takes about 20 seconds. Check 10 loads the package.
 
 q <- seq(-6, 6, length.out = 481)
 w <- dnorm(q)
@@ -170,3 +170,54 @@ m <- colMeans(res)
 stopifnot(m["f"] < m["aligned"] - .1, abs(m["aligned"] - m["sum"]) < .06)
 cat(sprintf("9. Weak loadings, %d samples: factor scores %.2f, with the sign set right %.2f, sum %.2f\n", nrow(res), m["f"],
             m["aligned"], m["sum"]))
+
+# 10. `r2_all_items` of score_precision(): squared correlation of EAP scores from all items with each factor, by the sum over
+# all patterns and a grid of all factors, against the simulation in the package. Equal loadings `l` and thresholds `tau` for
+# the items of a factor; a factor without thresholds has continuous items, whose sufficient statistic is cut into small steps
+suppressMessages(devtools::load_all(quiet = TRUE))
+compare <- function(name, R, l, n_items, tau) {
+  n_f <- ncol(R)
+  x <- seq(-6, 6, length.out = if (n_f == 2) 401 else 121)
+  P <- lapply(seq_len(n_f), function(k) {
+    if (is.null(tau[[k]])) {
+      se <- sqrt((1 - l[k]^2) / (n_items * l[k]^2))
+      return(outer(x, seq(-6 - 6 * se, 6 + 6 * se, by = se / 10), function(x, y) dnorm(y, x, se) * se / 10))
+    }
+    Reduce(function(P, it) do.call(cbind, lapply(seq_len(ncol(it$p)), function(c) P * it$p[, c])),
+           probit_items(x, rep(l[k], n_items), tau[[k]]), matrix(1, length(x), 1))
+  })
+  eta <- as.matrix(expand.grid(rep(list(x), n_f)))
+  W <- exp(-rowSums((eta %*% solve(R)) * eta) / 2)
+  W <- W / sum(W)
+  over_patterns <- function(A) {
+    for (k in seq_len(n_f)) A <- t(crossprod(P[[k]], matrix(A, length(x))))
+    as.vector(A)
+  }
+  prob  <- over_patterns(W)
+  exact <- sapply(seq_len(n_f), function(k) sum(ifelse(prob > 0, over_patterns(W * eta[, k])^2 / prob, 0)))
+
+  f     <- rep(seq_len(n_f), each = n_items)
+  items <- paste0("y", seq_along(f))
+  lv    <- paste0("f", seq_len(n_f))
+  L     <- matrix(0, length(f), n_f, dimnames = list(items, lv))
+  L[cbind(seq_along(f), f)] <- l[f]
+  p <- list(L = L, Phi = `dimnames<-`(R, list(lv, lv)), nu = setNames(numeric(length(f)), items),
+            Theta = `dimnames<-`(diag(1 - l[f]^2), list(items, items)),
+            ord = setNames(!sapply(tau[f], is.null), items), tau = setNames(tau[f], items))
+  own <- sapply(setNames(seq_len(n_f), lv), function(k) {
+    .score_precision_factor_r2(.score_precision_site(p, items[f == k], l[f][f == k], 1))
+  })
+  all <- .score_precision_all_items(p, own)$r2
+  stopifnot(abs(all - exact) < .003)
+  cat(sprintf("10. %-42s own items %s, all items %s, largest error %.4f\n", name, paste(sprintf("%.3f", own), collapse = " "),
+              paste(sprintf("%.3f", exact), collapse = " "), max(abs(all - exact))))
+}
+equal <- function(n_f, r) diag(1 - r, n_f) + r
+five <- c(-1.5, -.5, .5, 1.5)
+rare <- c(1.5, 2.3, 3)
+compare("2 x 4 items, loading .7, r .5", equal(2, .5), c(.7, .7), 4, list(five, five))
+compare("2 x 3 binary items, loading .95, r .8", equal(2, .8), c(.95, .95), 3, list(0, 0))
+compare("2 x 4 items, rare categories, .95, r .9", equal(2, .9), c(.95, .95), 4, list(rare, rare))
+compare("4 ordinal (rare) and 4 continuous, r .8", equal(2, .8), c(.8, .7), 4, list(rare, NULL))
+compare("3 x 3 items, loading .7, r .5", equal(3, .5), rep(.7, 3), 3, list(five, five, five))
+compare("3 x 3 items, rare categories, .8, r .9", equal(3, .9), rep(.8, 3), 3, rep(list(c(1.5, 2)), 3))

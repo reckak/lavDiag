@@ -58,8 +58,9 @@ for factor scores;
 
 The attribute \code{lavdiag_score_precision_total}, read with \code{attr(x, "lavdiag_score_precision_total")}, is a tibble with
 the precision of the scores as a whole, which is also printed above the table. It has one row per group, factor and
-score with the columns \code{.gid}, \code{.group}, \code{factor}, \code{score}, \code{n_items}, \code{r2_factor} and \code{reliability} (\code{NA} for
-factor scores).
+score with the columns \code{.gid}, \code{.group}, \code{factor}, \code{score}, \code{n_items}, \code{r2_factor}, \code{r2_all_items} (\code{NA} for sum
+scores) and \code{reliability} (\code{NA} for factor scores). \code{print()} shows \code{r2_all_items} only if it differs from
+\code{r2_factor}.
 
 The attribute \code{lavdiag_score_precision_meta} is a list with \code{points}, \code{groups} (a tibble with the mean and the
 standard deviation \code{sd} of every factor in every group), \code{items} (the items of every factor), \code{reversed} (the
@@ -73,9 +74,9 @@ precision of both scores as a whole. \code{\link[=score_precision_plot]{score_pr
 }
 \section{Method}{
 
-Each factor is treated on its own, with the items that load on it. Let \eqn{\eta} be the factor with the variance
-\eqn{\phi}, \eqn{P_{jk}(\eta)} the probability of category \eqn{k} of item \eqn{j}, \eqn{s_{jk}} the value of
-this category, and a prime a derivative with respect to \eqn{\eta}.
+Each factor is treated on its own, with the items that load on it; only \code{r2_all_items} (below) uses all items.
+Let \eqn{\eta} be the factor with the variance \eqn{\phi}, \eqn{P_{jk}(\eta)} the probability of category \eqn{k} of
+item \eqn{j}, \eqn{s_{jk}} the value of this category, and a prime a derivative with respect to \eqn{\eta}.
 \itemize{
 \item \strong{Factor scores} use all that the answers say about the factor. Their information is
 \eqn{I(\eta) = \sum_j \sum_k P'_{jk}(\eta)^2 / P_{jk}(\eta)} for ordinal items (Samejima, 1969, eq. 6-8).
@@ -103,10 +104,37 @@ normal distribution:
 continuous items it is \eqn{\phi I / (\phi I + 1)}. With ordinal items, it is that of the mean of the posterior
 distribution (EAP score), computed with simulated persons. The seed is fixed: the result is
 always the same, and the random numbers of your session do not change.
+\item \code{r2_all_items} is the same for factor scores that use \strong{all items of the model}. If factors are correlated, the
+items of the other factors tell something about this factor, too. With continuous items only, it is the diagonal of
+\eqn{\Phi \Lambda' \Sigma^{-1} \Lambda \Phi}, divided by the variances of the factors, with the covariance
+matrix of the factors \eqn{\Phi}, all loadings \eqn{\Lambda} and the model-implied covariance matrix of the items
+\eqn{\Sigma}. With ordinal items, it is that of the EAP score: one minus the mean variance of the posterior
+distribution as a share of \eqn{\phi}, computed with simulated persons and a fixed seed. If the other items say
+nothing about the factor, it equals \code{r2_factor}.
 \item \code{reliability} is the share of the variance of the sum score that is not error (Green & Yang, 2009,
 eq. 21; Wang et al., 2000, eq. 10). It is never lower than \code{r2_factor}; the two are equal if the
 expected sum is a straight line over the factor, as it is for continuous items.
 }
+}
+
+\section{Own items or all items}{
+
+Which value describes the scores of \code{\link[=factor_scores]{factor_scores()}} depends on their \code{method}:
+\itemize{
+\item \strong{Own items:} \code{"ml"} and \code{"Bartlett"}. If every item loads on one factor only, the scores of a factor depend on
+its own items only. The curves and \code{r2_factor} are for such scores. For ordinal items, \code{r2_factor} is the value of
+the EAP score from these items, because ML scores do not exist for persons with only lowest or only highest answers
+(\code{factor_scores()} gives them EBM scores by default).
+\item \strong{All items:} \code{"regression"} and \code{"EBM"}. They also use the correlations of the factors, and \code{r2_all_items} is for
+such scores. With ordinal items, \code{"EBM"} gives the mode of the posterior distribution instead of its mean, so the
+value is an approximation for them.
+}
+
+\code{r2_factor} says how well the scale itself measures, and it can be compared with the sum of the same items.
+\code{r2_all_items} also contains what is known from the other scales.
+
+There are no curves for scores from all items. At a given value of the factor, such scores are pulled toward the
+value that the other factors predict, so their precision there also depends on the values of the other factors.
 }
 
 \section{Reading the result}{
@@ -128,7 +156,8 @@ measured less precisely.
 \section{Limits}{
 
 \itemize{
-\item The curves take the model as right and its parameters as known. The weights of factor scores are estimated, which
+\item The results take the model as right and its parameters as known, for \code{r2_all_items} also the estimated
+correlations of the factors. The weights of factor scores are estimated, which
 costs some precision that the curves do not show. Sum scores have fixed weights. The comparison
 therefore favors factor scores, most of all in small samples. In a simulation with six continuous items
 per factor and low loadings, sum scores sorted persons better than factor scores with 30 and 60 persons, and
@@ -151,7 +180,10 @@ of the same factor are taken into account;
 \item multilevel models, models with observed covariates, and models fitted to summary statistics.
 }
 
-If only some factors have such a problem, select the others with \code{factors}. Factors without items of their own,
+If only some factors have such a problem, select the others with \code{factors}. The items of the other factors count for
+\code{r2_all_items}. Cross-loadings and, between continuous items, residual covariances are no problem there. The value is
+\code{NA}, with a message, if the factor is related to ordinal items with residual covariances or without residual
+variance. Factors without items of their own,
 such as second-order factors, are left out.
 }
 

@@ -3627,7 +3627,28 @@ Limits of this evidence: three-factor single-group models with 9 and 30 indicato
   compares with the standard errors of Bartlett scores in lavaan and with Table 1 of Green & Yang (2009).
 - **Decided by:** the maintainer (scope, axis on the right, approval of the interface); names, units of the axes, limit of the y axis
   and other details were proposed by Claude.
-- **See also:** "Open questions".
+- **See also:** "Open questions"; entry 106 for scores from all items of the model.
+
+### 106. `score_precision()`: a second value, `r2_all_items`, for factor scores from all items of the model
+
+- **Date:** 2027-01-02.
+- **Decision:** the precision of the scores as a whole gets the column `r2_all_items`, the squared correlation with the factor of the score from
+  all items of the model. `r2_factor` and the curves stay as they are, for the items of the factor.
+  - It is `NA` for sum scores, and equal to `r2_factor` if the other items say nothing about the factor.
+  - `print()` shows it only if it differs from `r2_factor`.
+  - Where it cannot be computed (residual covariances of ordinal items, or ordinal items without residual variance, among the related
+    items), it is `NA` and a message gives the reason. The other results do not depend on it.
+- **Why:** the function treated every factor alone. That is right for ML and Bartlett scores if every item loads on one factor. Regression
+  and EBM scores of correlated factors also use the items of the other factors, so `r2_factor` is too low for them.
+- **Alternatives:** replacing `r2_factor`, rejected: it says how well the scale itself measures, and it can be compared with the sum
+  of the same items. Curves for scores from all items, not done: at a given value of the factor these scores are pulled toward what the other
+  factors predict, so their precision depends on the values of these factors, too. Only the approximation that gives the proposal of
+  the importance sampling, without the sampling: not accurate enough (`dev/architecture.md`, "Precision of scores").
+- **Evidence:** check 10 in `dev/research_notes/score_precision_checks.R` compares with sums over all patterns: the largest error
+  in six models is .0023. `test-score_precision.R` compares with the regression scores of lavaan and with two ordinal factors.
+- **Decided by:** the maintainer, 2027-01-02; the name of the column, the method of computation and the rule for printing were proposed by
+  Claude.
+- **See also:** entry 104.
 
 ## Comparison of models
 

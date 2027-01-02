@@ -337,10 +337,6 @@
 #' over persons simulated from the model, whose values of the factor are the quantiles of its distribution. The
 #' seed is fixed, so that the result is always the same.
 #'
-#' The posterior distribution is computed on a grid whose steps are shorter than the standard deviation of
-#' the narrowest posterior distribution. For a normal distribution and steps of one standard deviation, the error of
-#' such a sum is far below the error of the simulation.
-#'
 #' @param one List of the factor.
 #' @param n Number of simulated persons.
 #' @return Single number.
@@ -350,44 +346,103 @@
   info_con <- .score_precision_continuous(one)
   if (!any(one$ord)) return(one$phi * info_con / (one$phi * info_con + 1))
 
-  sd <- sqrt(one$phi)
-  # The information is highest near thresholds, and the peaks of steep items are narrow
-  peaks <- unlist(lapply(which(one$ord & one$lambda != 0), function(j) (one$tau[[j]] - one$nu[j]) / one$lambda[j]))
-  peaks <- peaks[abs(peaks - one$alpha) < .score_precision_width * sd]
-  info  <- max(.score_precision_at(one, c(.score_precision_grid(one)$eta, peaks))$info)
-  step  <- 0.8 / sqrt(one$phi * info + 1)
-  grid  <- .score_precision_grid(one, n = max(61L, ceiling(2 * .score_precision_width / step) + 1L))
-
-  # Logarithm of the prior and of the probability of each category, one column per value of the grid. The limit
-  # replaces -Inf, for which the product of matrices below would not be a number
-  prior <- log(grid$weight) - info_con * (grid$eta - one$alpha)^2 / 2
-  log_p <- lapply(which(one$ord), function(j) t(pmax(log(.score_precision_categories(one, j, grid$eta)$p), -1e4)))
-  first <- cumsum(c(0L, vapply(log_p, nrow, 1L)))
-  log_p <- do.call(rbind, log_p)
-
-  eta <- stats::qnorm((seq_len(n) - 0.5) / n, one$alpha, sd)
-  sim <- withr::with_seed(.score_precision_seed, {
+  eta <- stats::qnorm((seq_len(n) - 0.5) / n, one$alpha, sqrt(one$phi))
+  sim <- .score_precision_with_seed(
     list(answer = vapply(which(one$ord), function(j) {
       y <- one$nu[j] + one$lambda[j] * eta + sqrt(one$Theta[j, j]) * stats::rnorm(n)
       findInterval(y, one$tau[[j]], left.open = TRUE) + 1L
     }, integer(n)),
-    # lambda' Theta^-1 (y - nu - lambda alpha), which holds all that the continuous items say about the factor
     con = info_con * (eta - one$alpha) + sqrt(info_con) * stats::rnorm(n))
-  }, .rng_kind = "Mersenne-Twister", .rng_normal_kind = "Inversion", .rng_sample_kind = "Rejection")
+  )
+  1 - mean(.score_precision_posterior_var(one, sim$answer, sim$con)) / one$phi
+}
 
+#' Evaluate an expression with the fixed seed and fixed kinds of random number generators
+#'
+#' The random numbers of the session are restored afterwards.
+#'
+#' @param code Expression.
+#' @return Its value.
+#' @noRd
+#' @keywords internal
+.score_precision_with_seed <- function(code) {
+  withr::with_seed(.score_precision_seed, code, .rng_kind = "Mersenne-Twister", .rng_normal_kind = "Inversion",
+                   .rng_sample_kind = "Rejection")
+}
+
+#' Variance of the posterior distribution of the factor, given the answers to its items
+#'
+#' The posterior distribution is computed on a grid whose steps are shorter than the standard deviation of
+#' the narrowest posterior distribution. For a normal distribution and steps of one standard deviation, the error of
+#' such a sum is far below the error of the simulation.
+#'
+#' @param one List of the factor.
+#' @param answer Integer matrix with the categories that the persons (rows) chose for the ordinal items (columns).
+#' @param con lambda' Theta^-1 (y - nu - lambda alpha) of the persons, which holds all that the continuous items say
+#'   about the factor.
+#' @return Vector with a value per person.
+#' @noRd
+#' @keywords internal
+.score_precision_posterior_var <- function(one, answer, con) {
+  info_con <- .score_precision_continuous(one)
+  if (!any(one$ord)) return(rep(one$phi / (one$phi * info_con + 1), length(con)))
+  grid  <- .score_precision_fine_grid(one, step = 0.8)
+  log_p <- .score_precision_log_p(one, grid$eta)
+  prior <- log(grid$weight) - info_con * (grid$eta - one$alpha)^2 / 2
   # At most 4 million numbers in a matrix
   size  <- max(1L, floor(4e6 / length(grid$eta)))
-  parts <- split(seq_len(n), ceiling(seq_len(n) / size))
+  parts <- split(seq_along(con), ceiling(seq_along(con) / size))
   variance <- lapply(parts, function(i) {
-    chosen <- matrix(0, length(i), nrow(log_p))
-    for (j in seq_len(ncol(sim$answer))) chosen[cbind(seq_along(i), first[j] + sim$answer[i, j])] <- 1
-    post <- chosen %*% log_p + outer(sim$con[i], grid$eta - one$alpha) + rep(prior, each = length(i))
+    post <- .score_precision_log_lik(log_p, answer[i, , drop = FALSE]) + outer(con[i], grid$eta - one$alpha) +
+      rep(prior, each = length(i))
     post <- exp(post - post[cbind(seq_along(i), max.col(post, ties.method = "first"))])
     post <- post / rowSums(post)
     mean <- drop(post %*% (grid$eta - one$alpha))
     drop(post %*% (grid$eta - one$alpha)^2) - mean^2
   })
-  1 - mean(unlist(variance)) / one$phi
+  unlist(variance, use.names = FALSE)
+}
+
+#' Values of the factor that are close enough for its posterior distributions
+#'
+#' @param one List of the factor.
+#' @param step Largest distance of two values, in standard deviations of the narrowest posterior distribution.
+#' @return As from `.score_precision_grid()`.
+#' @noRd
+#' @keywords internal
+.score_precision_fine_grid <- function(one, step) {
+  # The information is highest near thresholds, and the peaks of steep items are narrow
+  peaks <- unlist(lapply(which(one$ord & one$lambda != 0), function(j) (one$tau[[j]] - one$nu[j]) / one$lambda[j]))
+  peaks <- peaks[abs(peaks - one$alpha) < .score_precision_width * sqrt(one$phi)]
+  info  <- max(.score_precision_at(one, c(.score_precision_grid(one)$eta, peaks))$info)
+  step  <- step / sqrt(one$phi * info + 1)
+  .score_precision_grid(one, n = max(61L, ceiling(2 * .score_precision_width / step) + 1L))
+}
+
+#' Logarithms of the probabilities of all categories of the ordinal items
+#'
+#' @param one List of the factor.
+#' @param eta Values of the factor.
+#' @return List with a matrix per ordinal item: categories in rows, values of the factor in columns. A limit
+#'   replaces -Inf, for which the product of matrices in `.score_precision_log_lik()` would not be a number.
+#' @noRd
+#' @keywords internal
+.score_precision_log_p <- function(one, eta) {
+  lapply(which(one$ord), function(j) t(pmax(log(.score_precision_categories(one, j, eta)$p), -1e4)))
+}
+
+#' Logarithm of the likelihood of the chosen categories
+#'
+#' @param log_p Result of `.score_precision_log_p()`.
+#' @param answer Integer matrix with a row per person and a column per ordinal item.
+#' @return Matrix with a row per person and a column per value of the factor.
+#' @noRd
+#' @keywords internal
+.score_precision_log_lik <- function(log_p, answer) {
+  first  <- cumsum(c(0L, vapply(log_p, nrow, 1L)))
+  chosen <- matrix(0, nrow(answer), first[length(first)])
+  for (j in seq_along(log_p)) chosen[cbind(seq_len(nrow(answer)), first[j] + answer[, j])] <- 1
+  chosen %*% do.call(rbind, log_p)
 }
 
 # Printing ---------------------------------------------------------------------------
@@ -411,12 +466,22 @@
 
   text  <- function(name, values) format(c(name, values))
   right <- function(name, values) format(c(name, ifelse(is.na(values), "-", .fnum(values, 3L))), justify = "right")
+  # Objects of older versions do not have the column
+  all_items <- "r2_all_items" %in% names(shown) && any(abs(shown$r2_all_items - shown$r2_factor) > 1e-8, na.rm = TRUE)
   lines <- paste0(
     "#   ",
     if (!all(is.na(total$.group))) paste0(text("group", shown$.group), "  "),
     text("factor", shown$factor), "  ", text("score", shown$score), "  ",
-    right("r2_factor", shown$r2_factor), "  ", right("reliability", shown$reliability)
+    right("r2_factor", shown$r2_factor), "  ",
+    if (all_items) paste0(right("r2_all_items", shown$r2_all_items), "  "),
+    right("reliability", shown$reliability)
   )
-  c("# Scores as a whole (r2_factor = squared correlation with the factor):", lines,
+  head <- if (all_items) {
+    c("# Scores as a whole (squared correlation with the factor; r2_factor: score from the items of",
+      "# the factor, r2_all_items: score from all items of the model, as for regression and EBM scores):")
+  } else {
+    "# Scores as a whole (r2_factor = squared correlation with the factor):"
+  }
+  c(head, lines,
     if (more) paste0("#   ... and ", more, " more in attr(x, \"lavdiag_score_precision_total\")"))
 }
