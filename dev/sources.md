@@ -1,7 +1,7 @@
 # lavDiag reference sources
 
 Map of methodological articles, textbooks, and technical documentation stored
-in subfolders of `sources/` (232 indexed PDFs). The `sources/` directory is listed in
+in subfolders of `sources/` (249 indexed PDFs). The `sources/` directory is listed in
 `.gitignore` and `.Rbuildignore`, so copyrighted PDFs and large books stay out
 of Git and out of built package tarballs, while this index stays tracked in the
 repository.
@@ -35,6 +35,8 @@ section; the quick lookup below names it under every topic.
   `wood_2017_generalized_additive_models_2ed.pdf`). The year is the one printed in the journal or book, not that of a
   download or preprint; `_<n>ed` marks the edition of a book. Surnames are transliterated (`muthen`, `myllymaki`,
   `ten_berge`, `maydeu_olivares`). In PowerShell use `-LiteralPath` for raw file names, which may contain `[` or `]`.
+- **Supplements:** An online supplement or the code of a work keeps its format and gets the name of the PDF with `_supplement` or
+  `_code` added. It is named in the entry of the work and has no entry of its own.
 - **One copy:** Store a file once, in the folder of the section that fits best. Look for duplicates by DOI and title: copies
   downloaded at different times differ in their hashes because of watermarks.
 - **Relevance:** The first line of an entry grades the work for the topic of its section: core, context or not relevant, the
@@ -60,6 +62,7 @@ section; the quick lookup below names it under every topic.
   map <- readLines("dev/sources.md", encoding = "UTF-8")
   map <- sub(".*`sources/([a-z0-9_/]+\\.pdf)`.*", "\\1", grep("^- \\*\\*File:\\*\\* `sources/[a-z0-9_]+/[a-z0-9_]+\\.pdf`", map, value = TRUE))
   pdf <- list.files("sources", recursive = TRUE)
+  pdf <- pdf[!grepl("^[a-z0-9_]+/[a-z0-9_]+_(supplement|code)\\.[a-z]+$", pdf)]  # supplements have no entry
   setdiff(pdf, map)                                      # not in the map
   setdiff(map, pdf)                                      # broken path
   pdf[!grepl("^[a-z0-9_]+/[a-z0-9_]+\\.pdf$", pdf)]       # wrong name or folder
@@ -79,6 +82,7 @@ section; the quick lookup below names it under every topic.
 | Factor scores (ML/Bartlett, Regression, MAP/EBM, posterior $p(\eta_i \mid y_i)$, SE caveats, missing data, indeterminacy): `factor_scores()`, `plausible_values()` | Muthén (1998–2004, App. 11), Estabrook & Neale (2013), Grice (2001), Skrondal & Laake (2001) |
 | Plausible values: meaning, combining results over the sets, drawing them for ordinal items: `plausible_values()`, `item_data(scores = "pv")` | von Davier et al. (2009), Albert & Chib (1993, data augmentation), Chalmers & Ng (2017, statistics of item fit) |
 | Precision of factor scores and sum scores at a value of the factor: information, conditional standard error, conditional reliability; reliability of sum scores of ordinal items (`score_precision()`, `score_precision_plot()`) | Samejima (1969), Lord (1980, ch. 5), Nicewander (2018, 2019), Green & Yang (2009), Wang et al. (2000), Thissen et al. (1995), Raju et al. (2007), Kim (2012), Sung & Liu (2026), Cheng & Yuan (2010), Liu & Pek (2026); document: `dev/research_notes/score_precision.md` |
+| Factor scores with estimated weights in small samples: bias of determinacy and maximal reliability, value reached with the weights of a sample, corrections by formulas and bootstrap, sum scores as the better choice (`score_precision()`) | Aguirre-Urreta et al. (2019), Liu & Pek (2026), Rhemtulla & Savalei (2025), Strauss (2026), Nguyen (2025), Budescu (1983), Beauducel et al. (2023), Beauducel & Hilger (2022), Browne (1975), Drasgow et al. (1979), Rosset & Tibshirani (2020), Prasad & Rao (1990), Das et al. (2004), Hall & Maiti (2006), Kubokawa & Nagashima (2011), Penev & Raykov (2010), Ferrando & Lorenzo-Seva (2021), Liu et al. (2025); document: `dev/research_notes/score_precision.md`, "Estimated weights" |
 | Correlation-/moment-preserving factor scores (`factor_scores(transform = TRUE)`) | ten Berge et al. (1999), Grice (2001) |
 | Regression with estimated factor scores (attenuation, consistency, nonlinear/GLM caution): `item_data()` | Skrondal & Laake (2001), Estabrook & Neale (2013) |
 | Empirical GAM curves (`mgcv::gam`, thin-plate splines, basis dimension `k`, `edf`, REML/LAML, link-scale SEs & Bayesian CIs): `item_data()`, `item_plot()` | Wood (2017, 2nd ed.), Wood (2006, 1st ed.), Wood, Pya & Säfken (2016) |
@@ -492,6 +496,142 @@ Folder: `sources/factor_scores/`
 - **Type & length:** Journal article; 19 PDF pages (printed page = PDF page + 824). The online supplement is not in `sources/`.
 - **Used in:** `score_precision()`: limits of the comparison of both scores.
 - **Breakdown:** [score_precision.md](research_notes/score_precision.md#liu--pek-2026)
+
+### [x] Aguirre-Urreta, Rönkkö & McIntosh (2019) — Maximal reliability in small samples
+- **Relevance:** core: both errors of estimated weights, measured.
+- **File:** `sources/factor_scores/aguirre_urreta_2019_finite_sample_maximal_reliability.pdf`
+- **Citation:** Aguirre-Urreta, M. I., Rönkkö, M., & McIntosh, C. N. (2019). A cautionary note on the finite sample behavior of maximal reliability. *Psychological Methods, 24*(2), 236–252. https://doi.org/10.1037/met0000176.
+- **Type & length:** Journal article; 17 PDF pages (printed page = PDF page + 235). Supplement (appendices A to F) and R code of the simulation: same name with `_supplement.docx` and `_code.txt`. Appendix G, the trial of corrections that the article cites, is not in the supplement of the publisher, nor in the free manuscript at https://jyx.jyu.fi (handle 123456789/59103).
+- **Used in:** limits of `score_precision()` and a possible correction for estimated weights, not implemented.
+- **Breakdown:** [score_precision.md](research_notes/score_precision.md#aguirre-urreta-rönkkö--mcintosh-2019)
+
+### [x] Budescu (1983) — Bias of the determinacy coefficient
+- **Relevance:** core: the only correction made for factor scores.
+- **File:** `sources/factor_scores/budescu_1983_estimation_factor_indeterminacy.pdf`
+- **Citation:** Budescu, D. V. (1983). The estimation of factor indeterminacy. *Educational and Psychological Measurement, 43*(4), 971–976. https://doi.org/10.1177/001316448304300404. Sometimes cited with 1982.
+- **Type & length:** Journal article; 6 PDF pages (printed page = PDF page + 970). Scan without a text layer.
+- **Used in:** limits of `score_precision()` and a possible correction for estimated weights, not implemented.
+- **Breakdown:** [score_precision.md](research_notes/score_precision.md#budescu-1983)
+
+### [x] Browne (1975) — Validity reached with estimated regression weights
+- **Relevance:** core: formula for the value reached, for regression.
+- **File:** `sources/factor_scores/browne_1975_predictive_validity_regression.pdf`
+- **Citation:** Browne, M. W. (1975). Predictive validity of a linear regression equation. *British Journal of Mathematical and Statistical Psychology, 28*(1), 79–87. https://doi.org/10.1111/j.2044-8317.1975.tb00550.x.
+- **Type & length:** Journal article; 9 PDF pages (printed page = PDF page + 78).
+- **Used in:** limits of `score_precision()` and a possible correction for estimated weights, not implemented.
+- **Breakdown:** [score_precision.md](research_notes/score_precision.md#browne-1975)
+
+### [x] Prasad & Rao (1990) — Error of predicted random effects with estimated variances
+- **Relevance:** core: origin of the correction that counts the loss twice.
+- **File:** `sources/factor_scores/prasad_1990_mean_squared_error_small_area.pdf`
+- **Citation:** Prasad, N. G. N., & Rao, J. N. K. (1990). The estimation of the mean squared error of small-area estimators. *Journal of the American Statistical Association, 85*(409), 163–171. https://doi.org/10.1080/01621459.1990.10475320.
+- **Type & length:** Journal article; 10 PDF pages (page 1 is a cover; printed page = PDF page + 161).
+- **Used in:** limits of `score_precision()` and a possible correction for estimated weights, not implemented.
+- **Breakdown:** [score_precision.md](research_notes/score_precision.md#prasad--rao-1990)
+
+### [x] Hall & Maiti (2006) — Double bootstrap for the error of predicted random effects
+- **Relevance:** core: the same correction by simulation, without derivatives.
+- **File:** `sources/factor_scores/hall_2006_parametric_bootstrap_small_area.pdf`
+- **Citation:** Hall, P., & Maiti, T. (2006). On parametric bootstrap methods for small area prediction. *Journal of the Royal Statistical Society: Series B, 68*(2), 221–238. https://doi.org/10.1111/j.1467-9868.2006.00541.x.
+- **Type & length:** Journal article; 19 PDF pages (page 1 is a cover; printed page = PDF page + 219).
+- **Used in:** limits of `score_precision()` and a possible correction for estimated weights, not implemented.
+- **Breakdown:** [score_precision.md](research_notes/score_precision.md#hall--maiti-2006)
+
+### [x] Kubokawa & Nagashima (2011) — Parametric bootstrap for bias correction in mixed models
+- **Relevance:** core: single bootstrap with the same effect.
+- **File:** `sources/factor_scores/kubokawa_2011_parametric_bootstrap_bias_correction.pdf`
+- **Citation:** Kubokawa, T., & Nagashima, B. (2011). *Parametric bootstrap methods for bias correction in linear mixed models* (Discussion Paper CIRJE-F-801). University of Tokyo. https://www.cirje.e.u-tokyo.ac.jp/research/dp/2011/2011cf801.pdf. No DOI.
+- **Type & length:** Discussion paper; 30 PDF pages. Free.
+- **Used in:** limits of `score_precision()` and a possible correction for estimated weights, not implemented.
+- **Breakdown:** [score_precision.md](research_notes/score_precision.md#kubokawa--nagashima-2011)
+
+### [x] Das, Jiang & Rao (2004) — Error of empirical predictors in mixed models
+- **Relevance:** context: general form of the result of Prasad & Rao.
+- **File:** `sources/factor_scores/das_2004_mean_squared_error_empirical_predictor.pdf`
+- **Citation:** Das, K., Jiang, J., & Rao, J. N. K. (2004). Mean squared error of empirical predictor. *The Annals of Statistics, 32*(2), 818–840. https://doi.org/10.1214/009053604000000201. The PDF is arXiv:math/0406455.
+- **Type & length:** Journal article as on arXiv; 24 PDF pages. Free.
+- **Used in:** background of `score_precision()`, not implemented.
+- **Breakdown:** [score_precision.md](research_notes/score_precision.md#das-jiang--rao-2004)
+
+### [x] Beauducel, Hilger & Weide (2023) — Bias of determinacy with categorical items
+- **Relevance:** core: the correction of Budescu with ordinal items.
+- **File:** `sources/factor_scores/beauducel_2023_bias_determinacy_categorical.pdf`
+- **Citation:** Beauducel, A., Hilger, N., & Weide, A. (2023). *Bias of determinacy coefficients in confirmatory factor analysis based on categorical variables*. arXiv:2305.06903. https://doi.org/10.48550/arXiv.2305.06903.
+- **Type & length:** Preprint; 25 PDF pages. Free.
+- **Used in:** limits of `score_precision()` and a possible correction for estimated weights, not implemented.
+- **Breakdown:** [score_precision.md](research_notes/score_precision.md#beauducel-hilger--weide-2023)
+
+### [x] Beauducel & Hilger (2022) — Determinacy of mean plausible values
+- **Relevance:** context: the correction of Budescu with continuous items.
+- **File:** `sources/factor_scores/beauducel_2022_determinacy_mean_plausible_values.pdf`
+- **Citation:** Beauducel, A., & Hilger, N. (2022). Coefficients of factor score determinacy for mean plausible values of Bayesian factor analysis. *Educational and Psychological Measurement, 82*(6), 1069–1086. https://doi.org/10.1177/00131644221078960. The PDF is the preprint, arXiv:2109.09494.
+- **Type & length:** Preprint; 11 PDF pages. Free.
+- **Used in:** background of `score_precision()`, not implemented.
+- **Breakdown:** [score_precision.md](research_notes/score_precision.md#beauducel--hilger-2022)
+
+### [x] Nguyen (2025) — Determinacy of sum scores and factor scores
+- **Relevance:** core: scores of new persons, categorical items.
+- **File:** `sources/factor_scores/nguyen_2025_factor_score_indeterminacy_sum_scores.pdf`
+- **Citation:** Nguyen, H. V. (2025). *A comparison of factor score indeterminacy when using sum score and common factor score estimators* [Doctoral dissertation, University of Minnesota]. https://conservancy.umn.edu/bitstreams/3dfcf90f-b1c4-43f6-b796-c2af2ea4b234/download. No DOI.
+- **Type & length:** Dissertation; 427 PDF pages (printed page = PDF page − 12 in the main text). Free.
+- **Used in:** limits of `score_precision()` and a possible correction for estimated weights, not implemented.
+- **Breakdown:** [score_precision.md](research_notes/score_precision.md#nguyen-2025)
+
+### [x] Rhemtulla & Savalei (2025) — Estimated factor scores are not true ones
+- **Relevance:** core: when sum scores beat factor scores.
+- **File:** `sources/factor_scores/rhemtulla_2025_estimated_factor_scores.pdf`
+- **Citation:** Rhemtulla, M., & Savalei, V. (2025). Estimated factor scores are not true factor scores. *Multivariate Behavioral Research, 60*(3), 598–619. https://doi.org/10.1080/00273171.2024.2444943.
+- **Type & length:** Journal article; 22 PDF pages (printed page = PDF page + 597). Free (CC BY).
+- **Used in:** limits of `score_precision()` and a possible correction for estimated weights, not implemented.
+- **Breakdown:** [score_precision.md](research_notes/score_precision.md#rhemtulla--savalei-2025)
+
+### [x] Strauss (2026) — Factor scores in small samples
+- **Relevance:** core: sum scores and factor scores with 30 to 200 persons, and factor scores with equal loadings.
+- **File:** `sources/factor_scores/strauss_2026_factor_scores_small_samples.pdf`
+- **Citation:** Strauss, C. L. L. (2026). Factor scores in small samples: Recommendations and solutions. *Educational and Psychological Measurement*. Advance online publication. https://doi.org/10.1177/00131644261441852
+- **Type & length:** Journal article, online first; 25 PDF pages, numbered 1 to 25. Free.
+- **Used in:** limits of `score_precision()` and a possible correction for estimated weights, not implemented.
+- **Breakdown:** [score_precision.md](research_notes/score_precision.md#strauss-2026)
+
+### [x] Ferrando & Lorenzo-Seva (2021) — Sum scores as estimates of factor scores, ordinal items
+- **Relevance:** context: correlation of the sum of ordinal items with a factor.
+- **File:** `sources/factor_scores/ferrando_2021_sum_scores_ordered_categorical.pdf`
+- **Citation:** Ferrando, P. J., & Lorenzo-Seva, U. (2021). The appropriateness of sum scores as estimates of factor scores in the multiple factor analysis of ordered-categorical responses. *Educational and Psychological Measurement, 81*(2), 205–228. https://doi.org/10.1177/0013164420938108.
+- **Type & length:** Journal article; 24 PDF pages (printed page = PDF page + 204).
+- **Used in:** background of `score_precision()`, not implemented.
+- **Breakdown:** [score_precision.md](research_notes/score_precision.md#ferrando--lorenzo-seva-2021)
+
+### [x] Penev & Raykov (2010) — Bias correction of maximal reliability, binary items
+- **Relevance:** context: a correction that leaves the estimated weights out.
+- **File:** `sources/factor_scores/penev_2010_bias_correction_maximal_reliability.pdf`
+- **Citation:** Penev, S., & Raykov, T. (2010). A method of bias correction for maximal reliability with dichotomous measures. *British Journal of Mathematical and Statistical Psychology, 63*(1), 163–175. https://doi.org/10.1348/000711009X429494.
+- **Type & length:** Journal article; 13 PDF pages (printed page = PDF page + 162).
+- **Used in:** background of `score_precision()`, not implemented.
+- **Breakdown:** [score_precision.md](research_notes/score_precision.md#penev--raykov-2010)
+
+### [x] Drasgow, Dorans & Tucker (1979) — Estimators of the squared cross-validity
+- **Relevance:** context: trial of the formula of Browne.
+- **File:** `sources/factor_scores/drasgow_1979_squared_cross_validity_coefficient.pdf`
+- **Citation:** Drasgow, F., Dorans, N. J., & Tucker, L. R. (1979). Estimators of the squared cross-validity coefficient: A Monte Carlo investigation. *Applied Psychological Measurement, 3*(3), 387–399. https://doi.org/10.1177/014662167900300310.
+- **Type & length:** Journal article; 13 PDF pages (printed page = PDF page + 386). Free. The tables of the scan are hardly legible.
+- **Used in:** background of `score_precision()`, not implemented.
+- **Breakdown:** [score_precision.md](research_notes/score_precision.md#drasgow-dorans--tucker-1979)
+
+### [x] Rosset & Tibshirani (2020) — Prediction error with random predictors
+- **Relevance:** context: when doubling is only approximate.
+- **File:** `sources/factor_scores/rosset_2020_fixed_x_random_x_regression.pdf`
+- **Citation:** Rosset, S., & Tibshirani, R. J. (2020). From fixed-X to random-X regression: Bias-variance decompositions, covariance penalties, and prediction error estimation. *Journal of the American Statistical Association, 115*(529), 138–151. https://doi.org/10.1080/01621459.2018.1424632. The PDF is the preprint, arXiv:1704.08160.
+- **Type & length:** Preprint; 27 PDF pages. Free.
+- **Used in:** background of `score_precision()`, not implemented.
+- **Breakdown:** [score_precision.md](research_notes/score_precision.md#rosset--tibshirani-2020)
+
+### [x] Liu, Pek & Maydeu-Olivares (2025) — Measurement precision as regression
+- **Relevance:** context: frame for the two kinds of reliability, known parameters.
+- **File:** `sources/factor_scores/liu_2025_measurement_precision_regression_perspective.pdf`
+- **Citation:** Liu, Y., Pek, J., & Maydeu-Olivares, A. (2025). Understanding measurement precision from a regression perspective. *Psychological Methods*. Advance online publication. https://doi.org/10.1037/met0000763. The PDF is the preprint, arXiv:2404.16709v3.
+- **Type & length:** Preprint; 57 PDF pages. Free.
+- **Used in:** background of `score_precision()`, not implemented.
+- **Breakdown:** [score_precision.md](research_notes/score_precision.md#liu-pek--maydeu-olivares-2025)
 
 ---
 
@@ -3042,13 +3182,12 @@ reasons rest on titles, abstracts and the citing works. References checked with 
 - **Köhler, C., & Hartig, J. (2017).** Practical significance of item misfit in educational assessments. *Applied Psychological Measurement, 41*(5), 388–400. https://doi.org/10.1177/0146621617692978. Free.
 - **Liu, Y., & Sriutaisuk, S. (2020).** Evaluation of model fit in structural equation models with ordinal missing data: An examination of the D₂ method. *Structural Equation Modeling, 27*(4), 561–583. https://doi.org/10.1080/10705511.2019.1662307. *(Multiple imputation instead of pairwise WLSMV.)*
 
-**On the precision of scores.** None has been read; checked with Crossref on 2027-01-02. Needed only for the extensions named in
+**On the precision of scores.** None is in `sources/`; checked with Crossref on 2027-01-02. Needed only for the extensions named in
 `dev/research_notes/score_precision.md`, "What no work answers".
 
 - **Mellenbergh, G. J. (1996).** Measurement precision in test score and item response models. *Psychological Methods, 1*(3), 293–299. https://doi.org/10.1037/1082-989X.1.3.293. *(Precision at a value and in a population; by its title perhaps also for continuous items.)*
 - **Cheng, Y., Yuan, K.-H., & Liu, C. (2012).** Comparison of reliability measures under factor analysis and item response theory. *Educational and Psychological Measurement, 72*(1), 52–67. https://doi.org/10.1177/0013164411407315. *(Connects the reliability of continuous and ordinal items.)*
 - **Yang, J. S., Hansen, M., & Cai, L. (2012).** Characterizing sources of uncertainty in item response theory scale scores. *Educational and Psychological Measurement, 72*(2), 264–290. https://doi.org/10.1177/0013164411410056. *(Uncertainty of the item parameters in the scores.)*
-- **Liu, Y., Pek, J., & Maydeu-Olivares, A. (2025).** Understanding measurement precision from a regression perspective. *Psychological Methods*. Advance online publication. https://doi.org/10.1037/met0000763. *(The frame for both kinds of reliability that Sung & Liu, 2026, use.)*
 
 Candidates on person fit, with reasons and priorities: `dev/research_notes/person_fit.md`,
 "Works not yet in `sources/`".
