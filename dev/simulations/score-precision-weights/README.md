@@ -52,16 +52,29 @@ scores from a model with equal loadings (Strauss, 2026); and a 90% interval for 
 
 ## Design
 
-One factor, a correct model, a normal factor, complete data. `design.R` writes the cells and their population values to `cells.csv`.
+A correct model, normal factors, complete data. `design.R` writes the cells and their population values to `cells.csv`.
+
+**Part A, one factor:**
 
 | Factor | Levels |
 |---|---|
-| Items | 4, 6, 12 |
+| Items per factor | 4, 6, 12 |
 | Type | `cont` (ML), `ord2` and `ord5` (two and five categories, WLSMV) |
-| Communalities | `low` (.2 to .4), `equal` (.36), `wide` (.2 to .8) |
+| Communalities | `low` (.2 to .4), `equal` (.36), `mid` (.25 to .64, i.e. loadings from .5 to .8), `wide` (.2 to .8) |
 | N | 50, 100, 200, 500 |
 
-- All combinations except 12 items with five categories, whose 244 million patterns cannot be enumerated: **96 cells**.
+All combinations except 12 items with five categories, whose 244 million patterns cannot be enumerated: 128 cells.
+
+**Part B, three factors** that correlate .5, with 4 items each: the three types, `low` and `mid`, the four N: 24 cells. Every factor has the items and
+thresholds of the cells with one factor and 4 items in part A.
+
+**Why mostly one factor?** `score_precision()` treats every factor on its own, with its own items. The population values are therefore the same with one
+factor and with three. What can differ is the error of the estimates: with correlated factors the other items help to estimate the loadings of a factor, but
+there are more parameters, and small samples have an admissible solution less often. Part B tests whether the corrections work there as well. The
+results of the three factors of a dataset are averaged. For `browne`, the number of predictors is that of the items of the factor.
+
+Together **152 cells**.
+
 - The thresholds are those of `../item-fit-confirm/`, shifted by -.5, 0 and .5 for successive items. The rarest category of `ord5` has a probability
   of .037, so that it is often missing with N = 50. lavaan then fits fewer categories, and a person in the population with such an answer
   is scored as if it were the nearest category that was observed.
@@ -76,10 +89,12 @@ One factor, a correct model, a normal factor, complete data. `design.R` writes t
 |---|---|---|---|
 | low | .729, .716 | .572, .562 | .698, .685 |
 | equal | .771, .771 | .621, .620 | .743, .742 |
+| mid | .828, .803 | .669, .650 | .797, .773 |
 | wide | .899, .851 | .732, .700 | .867, .823 |
 
 Over all cells the best factor score is ahead of the sum by 0 to .075. With equal communalities the sum is as good as the best factor score, so
-that every clear advantage that the function shows there is an error.
+that every clear advantage that the function shows there is an error. `mid` is closest to usual scales (our judgement): the advantage of .015 to .035 is real, but small
+enough to be lost in a small sample.
 
 ## Results to report
 
@@ -94,7 +109,7 @@ for N = 200 (factor score, continuous items). It should be smaller for the diffe
 
 ## Rules, to be fixed before the run
 
-1. **Bias:** a correction passes for a type of items if the bias of the difference is at most .01 in size in every cell with N of 100 and more, and at most
+1. **Bias:** a correction passes for a type of items if the bias of the difference is at most .01 in size in every cell of parts A and B with N of 100 and more, and at most
    .02 with N = 50. Up to twice as much is tolerated: the correction passes, and the cells are named with the result.
 2. **Noise:** averaged over the cells of the type, its RMSE of the difference is not larger than that of `none`.
 3. **Choice:** among those that pass for all three types, the one with the smallest mean size of the bias. If they differ by less than .003, the
@@ -102,6 +117,7 @@ for N = 200 (factor score, continuous items). It should be smaller for the diffe
 4. **If none passes for a type,** the function gets no correction for it, only a warning.
 5. **Warning:** the smallest N from which the bias of `none` is at most .01 in every cell of the type is the limit for a message, also if a
    correction is added later. If it is not reached at N = 500, this is reported.
+6. **Several factors:** if a correction passes in part A and fails only in part B, it is proposed for models with one factor only, and the maintainer decides.
 
 In the pilot the bias of the difference without a correction was .061 with N = 60, .033 with N = 100 and .016 with N = 200 (6 continuous items, `low`).
 The limits therefore ask for a clear improvement.
@@ -122,16 +138,18 @@ How a correction would appear in the function (argument, default, columns) is a 
 
 1. **Code and checks**, then a trial of 10 datasets in each cell with N = 50 and N = 500 for the times and for the limits of inadmissible solutions. The
    rules are not changed after it.
-2. **Run on GitHub Actions** with the workflow `item-fit-study.yaml`, where the study has to be added to the list. Expected time: about 115 processor hours,
-   which is two to three hours with 20 jobs of 4 processors. It rests on the times of earlier studies: 0.05 to 0.11 seconds per fit with continuous items, 0.10 to
-   0.16 with 4 or 6 ordinal ones and 0.29 to 0.37 with 12 (`../item-fit-reference/README.md`; `../item-fit-statistics/results_part2/timing.csv`). The time for
+2. **Run on GitHub Actions** with the workflow `item-fit-study.yaml`, where the study has to be added to the list. Expected time: about 195 processor hours,
+   which is three to four hours with 20 jobs of 4 processors. It rests on the times of earlier studies: 0.05 to 0.11 seconds per fit with continuous items, 0.10 to
+   0.16 with 4 or 6 ordinal ones and 0.29 to 0.37 with 12 (three factors with 9 items: 0.17 to 0.29) (`../item-fit-reference/README.md`; `../item-fit-statistics/results_part2/timing.csv`). The time for
    scoring the patterns is a guess, above all for the 15,625 patterns of 6 items with five categories.
 3. **Results, decision and documentation** in one pull request.
 
 ## What the study leaves out
 
 - **Precision at single values of the factor.** The curves of the function stay uncorrected, whatever the result. They are the next step if a correction passes.
-- Several factors, which share information if they correlate; mixed items.
+- Factor scores that also use the items of other, correlated factors, as regression and EAP scores of a model with several factors do. The function does not describe
+  them either.
+- More than three factors, other correlations, cross-loadings; mixed items.
 - A wrong model, a skewed factor, missing data. All corrections assume that the model is right.
 - Groups, and 12 items with five categories.
 

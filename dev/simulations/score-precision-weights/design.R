@@ -9,11 +9,13 @@ dir <- "dev/simulations/score-precision-weights"
 communalities <- list(
   low   = list(`4` = c(.2, .3, .4, .3), `6` = c(.2, .3, .4, .4, .3, .2)),
   equal = list(`4` = rep(.36, 4), `6` = rep(.36, 6)),
+  # Loadings of ../item-fit-confirm/
+  mid   = list(`4` = c(.7, .5, .8, .6)^2, `6` = c(.7, .5, .8, .6, .65, .55)^2),
   wide  = list(`4` = c(.2, .4, .6, .8), `6` = c(.2, .32, .44, .56, .68, .8))
 )
 communalities <- lapply(communalities, function(x) c(x, list(`12` = rep(x[["6"]], 2))))
 
-# Thresholds of the items 1, 2, 3, ... as in ../item-fit-confirm/: two equally frequent categories, or 10 / 20 / 40 / 20 /
+# Thresholds of the items 1, 2, 3, ... of a factor, as in ../item-fit-confirm/: two equally frequent categories, or 10 / 20 / 40 / 20 /
 # 10%, shifted by -.5, 0 and .5 for successive items
 thresholds <- function(type, j) {
   base <- switch(type, ord2 = 0, ord5 = qnorm(c(.1, .3, .7, .9)))
@@ -71,14 +73,20 @@ values <- t(mapply(function(items, type, pattern) {
 models <- cbind(models, round(values, 4), difference = round(values[, 1] - values[, 2], 4))
 cells <- merge(models, cells)
 cells <- cells[order(cells$items, cells$type, match(cells$pattern, names(communalities)), cells$n), ]
-cells$id <- sprintf("i%02d_%s_%s_N%d", cells$items, cells$type, cells$pattern, cells$n)
+cells$factors <- 1
+# Three factors with the same items each. score_precision() treats every factor on its own, so that the population values
+# are those of the model with one factor
+three <- cells[cells$items == 4 & cells$pattern %in% c("low", "mid"), ]
+three$factors <- 3
+cells <- rbind(cells, three)
+cells$id <- sprintf("f%d_i%02d_%s_%s_N%d", cells$factors, cells$items, cells$type, cells$pattern, cells$n)
 rownames(cells) <- NULL
 
 # The best factor score is never worse than the sum, and with equal items the sum of continuous items is the best score
 stopifnot(all(cells$difference >= 0), all(cells$difference[cells$type == "cont" & cells$pattern == "equal"] == 0))
-write.csv(cells[c("id", "items", "type", "pattern", "n", "factor", "sum", "difference")], file.path(dir, "cells.csv"),
+write.csv(cells[c("id", "factors", "items", "type", "pattern", "n", "factor", "sum", "difference")], file.path(dir, "cells.csv"),
           row.names = FALSE)
-cat(nrow(cells), "cells\n")
+cat(nrow(cells), "cells,", sum(cells$factors == 3), "of them with three factors\n")
 print(models[order(models$items, models$type), ], row.names = FALSE)
 
 # Smallest expected frequency of a category
