@@ -156,7 +156,8 @@ such as second-order factors, are left out.
 \examples{
 # Ordinal items: the items of the Holzinger and Swineford data in four categories
 items  <- paste0("x", 1:6)
-hs_ord <- as.data.frame(lapply(lavaan::HolzingerSwineford1939[items], cut, breaks = 4, labels = FALSE))
+hs_ord <- lapply(lavaan::HolzingerSwineford1939[items], cut, breaks = 4, labels = FALSE) |>
+  as.data.frame()
 fit <- lavaan::cfa("visual =~ x1 + x2 + x3
                     textual =~ x4 + x5 + x6", data = hs_ord, ordered = TRUE)
 res <- score_precision(fit)
