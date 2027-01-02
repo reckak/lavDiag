@@ -123,6 +123,8 @@ fitted lavaan model (fit)
 |     +-- .score_precision_one()     parameters of one factor in one group
 |     |     +-- .score_precision_rows()     rows of the table: .score_precision_at() on the grid
 |     |     +-- .score_precision_total()    precision of the scores as a whole
+|     +-- .score_precision_add_all_items()  column r2_all_items: scores from all items of the model
+|     |                                          (score_precision_all_items_helpers.R)
 |     +-- score_precision_plot(x) ............. standard errors over the factor; reads the attributes, too
 |                                              (score_precision_plot_helpers.R)
 |
@@ -238,7 +240,7 @@ Two patterns recur everywhere:
 | `person_fit()` | `person_fit.R` | `person_fit_distance.R`, `person_fit_extreme.R`, `person_fit_helpers.R`, `item_fit_helpers.R` (checks, data, parameters, simulation, refit), `.set_future_plan()`, `.p_adjust_by_group()` | tibble; attributes `lavdiag_person_fit_meta`, `lavdiag_person_fit_model` | `test-person_fit.R` |
 | `person_fit_plot()` | `person_fit_plot.R` | `person_fit_plot_helpers.R`, `person_fit_plot_scatter.R`, `person_fit_expected.R`, `person_fit_distance.R` (model, nodes, mode), `plot_interactive.R`, `plot_caption.R`, `.fnum()`, `.p_adjust_name()`, `.mi_check_share()`, `.check_flag()` | ggplot, or `girafe` widget with `interactive = TRUE` | `test-person_fit_plot.R`, `test-person_fit_plot_scatter.R` |
 | `item_fit_plot()` | `item_fit_plot.R` | `item_fit_plot_helpers.R`, `.item_fit_unit()`; for Q1 `item_fit_q1.R` (`.item_fit_plot_panel_q1()`) and `.global_envelope()`; `plot_caption.R`, `.fnum()`, `.tooltip_p()`, `.p_adjust_name()`, `.mi_check_share()` | ggplot | `test-item_fit_plot.R` |
-| `score_precision()` | `score_precision.R` | `score_precision_helpers.R`, `item_fit_helpers.R` (checks, data), `.person_fit_params()`, `.ordinal_predict()`, `.ordinal_scores()` | tibble of class `lavdiag_score_precision`; attributes `lavdiag_score_precision_total`, `lavdiag_score_precision_meta` | `test-score_precision.R` |
+| `score_precision()` | `score_precision.R` | `score_precision_helpers.R`, `score_precision_all_items_helpers.R`, `item_fit_helpers.R` (checks, data), `.person_fit_params()`, `.ordinal_predict()`, `.ordinal_scores()` | tibble of class `lavdiag_score_precision`; attributes `lavdiag_score_precision_total`, `lavdiag_score_precision_meta` | `test-score_precision.R` |
 | `score_precision_plot()` | `score_precision_plot.R` | `score_precision_plot_helpers.R`, `plot_caption.R`, `.fnum()` | ggplot | `test-score_precision_plot.R` |
 | `resid_cor()` | `resid_cor.R` | `.resid_type()`, `.resid_cor_table()`, `.resid_cor_p_values()` | tibble | `test-resid_cor.R` |
 | `modification_indices()` | `modification_indices.R` | `.mi_epc_se()`, `.mi_power()`, `.mi_decision()`, `.score_not_chisq()`, `.warn_score_not_chisq()`, `.p_adjust_by_group()`, `.mi_check_*()` | tibble | `test-modification_indices.R` |
@@ -478,7 +480,8 @@ are in snake_case without dots. `item_fit()` has the anchor columns `.gid` and `
 
 - `score_precision()` returns a tibble of class `lavdiag_score_precision`, one row per group, factor, score (`"factor"`,
   `"sum"`) and value of the factor. The attribute `lavdiag_score_precision_total` is a tibble with one row per group, factor
-  and score (`.gid`, `.group`, `factor`, `score`, `n_items`, `r2_factor`, `reliability`), which `print()` shows above the table. The
+  and score (`.gid`, `.group`, `factor`, `score`, `n_items`, `r2_factor`, `r2_all_items`, `reliability`), which `print()` shows above the table,
+  `r2_all_items` only if it differs from `r2_factor` in a row shown. The
   attribute `lavdiag_score_precision_meta` is a list with `points`, `groups` (mean and SD of every factor in every group),
   `items`, `reversed` and `range`. `[` and `dplyr::filter()` keep both unchanged, so readers match by `.gid`, `factor`
   and `score`.
@@ -1019,9 +1022,9 @@ extreme the factor scores are in `person_fit_extreme.R`, everything else in `per
 
 ## Precision of scores (`score_precision()`)
 
-Formulas and sources are in `dev/research_notes/score_precision.md`, the decisions in `dev/decisions.md`, entry 104.
+Formulas and sources are in `dev/research_notes/score_precision.md`, the decisions in `dev/decisions.md`, entries 104 and 106.
 
-- **One factor at a time.** `.score_precision_one()` takes the items of a factor out of the parameters of a group. Everything after it
+- **One factor at a time, except for `r2_all_items`.** `.score_precision_one()` takes the items of a factor out of the parameters of a group. Everything after it
   depends on one factor only. This is why items with cross-loadings and residual covariances with other items are
   errors. Continuous items may have residual covariances within the factor.
 - **Factor score.** Ordinal items: `sum(P'^2 / P)` over the categories. Continuous items: `lambda' Theta^-1 lambda`, whose
@@ -1034,6 +1037,26 @@ Formulas and sources are in `dev/research_notes/score_precision.md`, the decisio
   `.score_precision_factor_r2()` simulates 20,000 persons with a fixed seed and computes their posterior variances on a grid whose
   steps depend on the highest information. `withr::with_seed()` also fixes the kind of the random number generator, and restores the
   state of the user. A comparison with the sum over all patterns is in the tests.
+- **Scores from all items (`r2_all_items`).** `.score_precision_related()` finds the factors and items that are related to a factor;
+  if these are only its own items, the value is `r2_factor` itself. The estimates come from `lavInspect(fit, "est")` without
+  the data and without checks of items that are not related, because a problem there must not stop a call for other factors
+  (`.score_precision_all_problem()` gives the reason for an `NA`, which ends up in one message).
+  - Continuous items only: exact, from the regression of the factors on the items.
+  - Ordinal or mixed items: `r2_factor` plus the mean difference of the posterior variances with the own and with all items, for the same
+    5000 simulated persons. Most of the error of the simulation cancels in the difference.
+  - Continuous items are first folded into the normal distribution of the factors, exactly and without the inverse of Theta, so
+    continuous items without residual variance are allowed. What is left is rotated to the dimensions that the ordinal items
+    depend on.
+  - The posterior variances come from importance sampling with 512 points per person. The proposal is a normal distribution with the
+    moments of an approximation (one pass after the other over the items), with standard deviations 1.5 times as large. The approximation alone is not
+    enough: for steep items with rare categories its variances were too small by up to 0.10 of the variance of the factor. With a
+    factor of 1.1, the tails of skewed distributions got too few points.
+  - The same points are applied to the normal approximation, whose variances are known, and the error found there is subtracted. For items
+    with several categories the posterior distributions are nearly normal, and almost nothing of the error is left.
+  - Items of one factor share a table of their log likelihood, so the time grows with the factors rather than with the items: about 1 s for 3
+    factors, 4 to 5 s for 10 factors with 4 items each.
+  - Accuracy: errors below .003 in the models of check 10 in `dev/research_notes/score_precision_checks.R`. With 10 factors, loadings of .9
+    and rare categories, the values of single factors vary more: with an SD of about .003 over seeds.
 - **Right axis of the plot.** It is an identity axis whose ticks are at the standard errors that belong to round values of the
   reliability or information. A transformed axis would not work, because both are infinite or flat at a standard error of 0.
   The ticks are a function of the limits, so they follow a later `coord_cartesian()`.

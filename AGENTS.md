@@ -164,6 +164,9 @@ These follow the existing code; match the surrounding file when in doubt.
 - **New PDFs:** identify them by their first pages, look for duplicates by DOI and
   title, rename and move them, add them to the map and run the consistency check,
   all in one task. Then read them by the protocol and update the topic document.
+- **Open-access works** may be downloaded into `sources/` and catalogued without
+  asking: from the publisher, a repository or an author's page, never around a login,
+  a paywall or a CAPTCHA. Ask the maintainer for everything else.
 - **Screen before reading in depth.** Each work gets a relevance for its topic:
   core (full breakdown, numbers), context (a few lines on what we need from it) or
   not relevant (one line why, no breakdown, left out of the review). The file

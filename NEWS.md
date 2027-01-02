@@ -113,7 +113,9 @@
   it also gives the expected points and their standard error. It works for continuous, ordinal and mixed items and for
   several groups.
 * The precision of the scores as a whole is printed above the table: the squared correlation of each score with the
-  factor, and the reliability of the sum score (Green & Yang, 2009).
+  factor, and the reliability of the sum score (Green & Yang, 2009). If factors are correlated, regression and EBM
+  scores also use the items of the other factors. Their squared correlation with the factor is in a column of its own,
+  `r2_all_items`. The curves and `r2_factor` are for the items of the factor, as in ML and Bartlett scores.
 * New function `score_precision_plot()`. It shows the standard errors of both scores over the factor.
   `secondary = "reliability"` or `"information"` adds an axis on the right that reads the same curves on that scale.
 * The curves take the model as right and its parameters as known, which favors factor scores somewhat, most of
