@@ -70,6 +70,14 @@ test_that("continuous items: standard errors equal those of Bartlett scores in l
       expect_equal(total$reliability, c(NA, phi * b^2 / (phi * b^2 + v)), tolerance = 1e-6)
       expect_identical(total$n_items, rep(length(own), 2))
     }
+    # Scores from all items: the weights of the regression scores in lavaan, and the moments that the model implies
+    y     <- lavaan::lavInspect(fit, "data")[[g]]
+    score <- lavaan::lavPredict(fit, method = "regression")[[g]]
+    w     <- qr.coef(qr(cbind(1, y)), score)[-1, ]
+    sigma <- lavaan::lavInspect(fit, "sigma")[[g]]
+    both  <- diag(t(w) %*% est[[g]]$lambda %*% est[[g]]$psi)^2 / (diag(t(w) %*% sigma %*% w) * diag(est[[g]]$psi))
+    total <- sp_total(res)[sp_total(res)$.gid == g, ]
+    expect_equal(total$r2_all_items, as.vector(rbind(both, NA)), tolerance = 1e-6)
   }
 })
 
@@ -159,6 +167,78 @@ test_that("factor scores as a whole: simulated persons agree with the sum over a
   expect_equal(.score_precision_factor_r2(one), 4 / 5, tolerance = 0.002)
 })
 
+# Parameters of one group as in R/score_precision_all_items_helpers.R
+sp_params <- function(L, r, tau) {
+  items <- paste0("y", seq_len(nrow(L)))
+  both  <- c("a", "b")
+  phi   <- matrix(c(1, r, r, 1), 2, dimnames = list(both, both))
+  dimnames(L) <- list(items, both)
+  list(L = L, Phi = phi, nu = stats::setNames(numeric(nrow(L)), items),
+       Theta = `dimnames<-`(diag(1 - rowSums((L %*% phi) * L)), list(items, items)),
+       ord = stats::setNames(!vapply(tau, is.null, NA), items), tau = stats::setNames(tau, items))
+}
+
+# Variances of the posterior means by the sum over all patterns and a grid of both factors. The values of a continuous
+# item are cut into small steps
+sp_exact <- function(p) {
+  g     <- seq(-5, 5, length.out = 71)
+  eta   <- as.matrix(expand.grid(g, g))
+  w     <- exp(-rowSums((eta %*% solve(p$Phi)) * eta) / 2)
+  joint <- matrix(w / sum(w), ncol = 1)
+  for (j in names(p$ord)) {
+    m    <- drop(eta %*% p$L[j, ])
+    sd   <- sqrt(p$Theta[j, j])
+    prob <- if (p$ord[[j]]) {
+      above <- cbind(1, outer(m, p$tau[[j]], function(m, tau) pnorm((m - tau) / sd)), 0)
+      above[, -ncol(above)] - above[, -1]
+    } else {
+      outer(m, seq(-4.5, 4.5, by = 0.3), function(m, y) 0.3 * dnorm(y, m, sd))
+    }
+    joint <- do.call(cbind, lapply(seq_len(ncol(prob)), function(k) joint * prob[, k]))
+  }
+  drop(crossprod(eta, joint)^2 %*% (1 / colSums(joint)))
+}
+
+test_that("factor scores from all items: simulated persons agree with the sum over all patterns", {
+  skip_on_cran()
+  # Steep items, a rare category and a continuous item
+  tau <- list(c(-0.5, 1), c(1.8, 2.4), 0, c(0, 1), NULL)
+  p   <- sp_params(cbind(c(0.95, 0.8, 0, 0, 0), c(0, 0, 0.5, 0.7, 0.6)), 0.7, tau)
+  r2  <- vapply(c(a = "a", b = "b"), function(k) {
+    own <- rownames(p$L)[p$L[, k] != 0]
+    .score_precision_factor_r2(.score_precision_site(p, own, p$L[own, k], 1))
+  }, 0)
+  res <- .score_precision_all_items(p, r2)$r2
+  expect_lt(max(abs(res - sp_exact(p))), 0.003)
+  expect_gt(min(res - r2), 0.01)
+  # An item that loads on both factors
+  p   <- sp_params(cbind(c(0.95, 0.8, 0.4, 0, 0), c(0, 0, 0.4, 0.7, 0.6)), 0.7, tau)
+  all <- .score_precision_with_seed(
+    .score_precision_all_variance(p, .score_precision_all_simulate(p, 5000), c("a", "b"))
+  )
+  # Without the difference to the own items, the error of the simulation is larger
+  expect_lt(max(abs(1 - colMeans(all) - sp_exact(p))), 0.01)
+})
+
+test_that("factor scores from all items: nothing to gain, and values that cannot be computed", {
+  skip_on_cran()
+  tau <- rep(list(c(-1, 1)), 4)
+  L   <- cbind(c(0.8, 0.7, 0, 0), c(0, 0, 0.6, 0.5))
+  r2  <- c(a = 0.123, b = 0.456)
+  expect_identical(.score_precision_all_items(sp_params(L, 0, tau), r2)$r2, r2)
+  p <- sp_params(L, 0.5, tau)
+  p$Theta["y4", "y4"] <- 0
+  expect_identical(unique(.score_precision_all_items(p, r2)$why), "ordinal items without residual variance (y4)")
+
+  # One message, and the chosen factor keeps all other results
+  fit <- .fit_hs_ord("a =~ x1 + x2 + x3\n b =~ x4 + x5 + x6 + x7\n x4 ~~ x7")
+  expect_message(res <- score_precision(fit, factors = "a", length.out = 2),
+                 "r2_all_items is NA\\) for a, because of residual covariances of ordinal items \\(x4 ~~ x7\\)")
+  expect_identical(sp_total(res)$r2_all_items, c(NA_real_, NA_real_))
+  expect_false(anyNA(sp_total(res)$r2_factor))
+  expect_no_message(score_precision(fit, factors = "a", scores = "sum", length.out = 2))
+})
+
 test_that("the simulation does not depend on the random numbers of the session or change them", {
   skip_on_cran()
   fit <- sp_fit("ord")
@@ -240,15 +320,20 @@ test_that("the precision as a whole is printed above the table for the rows that
   res <- score_precision(sp_fit("cont"), length.out = 2)
   out <- function(x) grep("^#   ", utils::capture.output(print(x)), value = TRUE)
   expect_length(out(res), 9)
-  expect_match(out(res)[1], "group +factor +score +r2_factor +reliability")
+  expect_match(out(res)[1], "group +factor +score +r2_factor +r2_all_items +reliability")
   one <- dplyr::filter(res, .data$.gid == 2, .data$factor == "speed", .data$score == "sum")
   expect_length(out(one), 2)
+  # Scores from all items only if there are some that differ
+  expect_match(out(one)[1], "r2_factor +reliability")
   r2 <- sp_total(res)$r2_factor[8]
   expect_match(out(one)[2], paste0("Grant-White +speed +sum +", .fnum(r2, 3)))
   # More rows than the limit
-  expect_match(.score_precision_note(res, max_rows = 4)[6], "and 5 more")
+  expect_match(.score_precision_note(res, max_rows = 4)[7], "and 5 more")
   # Without the columns or the attributes
   expect_output(print(dplyr::select(res, "eta")), "tibble")
+  # An object from before the column existed
+  attr(res, "lavdiag_score_precision_total")$r2_all_items <- NULL
+  expect_match(out(res)[1], "r2_factor +reliability")
   attr(res, "lavdiag_score_precision_total") <- NULL
   expect_length(out(res), 0)
 })
