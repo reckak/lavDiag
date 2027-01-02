@@ -1,7 +1,7 @@
 # lavDiag reference sources
 
 Map of methodological articles, textbooks, and technical documentation stored
-in subfolders of `sources/` (249 indexed PDFs). The `sources/` directory is listed in
+in subfolders of `sources/` (250 indexed PDFs). The `sources/` directory is listed in
 `.gitignore` and `.Rbuildignore`, so copyrighted PDFs and large books stay out
 of Git and out of built package tarballs, while this index stays tracked in the
 repository.
@@ -100,7 +100,7 @@ section; the quick lookup below names it under every topic.
 | Fit of single items: score (LM) tests, smooth tests, information matrix test, S-X², posterior predictive checks: `item_fit()` | Glas (1999), Glas & Suárez Falcón (2003), Louis (1982), Rayner et al. (2009, smooth tests), Ranger & Kuhn (2012, few degrees of freedom, 5 items), Ranger & Much (2020, Hausman test), Orlando & Thissen (2000, 2003), Han et al. (2023), Kang & Chen (2008, 2011, ordinal items), Ranger & Brauer (2022, ordinal items), Sinharay (2006, posterior predictive) |
 | Fit of single items: items that fit flagged next to items with misfit, stepwise removal, several factors, missing data: `item_fit()` | Several items: Glas & Suárez Falcón (2003), Ranger & Kuhn (2012), Köhler et al. (2020), Sinharay (2006), Su et al. (2021), Orlando & Thissen (2003, does the worst item come first?), Johansson (2025, Rasch models). Several factors: Zhang & Stone (2008), Li & Rupp (2011, bifactor), Zhang et al. (2018, second-order factor), Su et al. (2021, ordinal items). Missing data: Zhang & Wang (2022), Lee & Jung (2026), Kondratek (2022) |
 | Statistics without bins: processes of cumulated residuals, kernel tests of predicted category probabilities: ideas for `item_fit()` | Stute et al. (1998), Lin et al. (2002), Holst (2015), Widmann et al. (2019) |
-| Non-normal factor: what it does to tests of single items, tests of its distribution, skewed factor against curved items: `item_fit()` | Stone (2003), Liang et al. (2014), Monroe (2021), Li & Cai (2018), Smits et al. (2016), Molenaar et al. (2010), Kang & Chen (2011, uniform factor). Models that estimate the distribution: Woods & Thissen (2006, also a skewed factor for simulations), Smits et al. (2020), Wall et al. (2012) |
+| Non-normal factor: what it does to tests of single items, tests of its distribution, skewed factor against curved items: `item_fit()` | Stone (2003), Liang et al. (2014), Monroe (2021), Li & Cai (2018), Smits et al. (2016), Molenaar et al. (2010), Kang & Chen (2011, uniform factor). Models that estimate the distribution: Woods & Thissen (2006, also a skewed factor for simulations), Smits et al. (2020), Wall et al. (2012). Statistics that do not depend on it: Ma & Genton (2010) |
 | Practical significance of misfit | Sinharay & Haberman (2014), Fährmann et al. (2022), Sinharay & Monroe (2025) |
 | Curved relations: what a linear model and its global test do not show, how a curve can be told from a skewed factor: `item_fit()`, `item_plot()` | Bauer (2005, items), Ferrando (2004, smoothed curves of continuous items), Yalcin & Amemiya (2001, nonlinear factor analysis), Pek et al. (2009, latent variables), Molenaar et al. (2010), Smits et al. (2016) |
 | Residual variance of a continuous item that changes with the factor | Hessen & Dolan (2009), Molenaar et al. (2010) |
@@ -1711,6 +1711,14 @@ reviews.
 - **Used in:** `item_fit()`: the constants of the skewed factor that Monroe (2021) uses, for our own simulations.
 - **Breakdown:** [item_fit.md](research_notes/item_fit.md#woods--thissen-2006)
 
+### [x] Ma & Genton (2010) — Estimating equations that do not depend on the distribution of the factor
+- **Relevance:** context: how a statistic can be made independent of the distribution of the factor without estimating it.
+- **File:** `sources/item_fit/ma_2010_semiparametric_latent_variable_models.pdf`
+- **Citation:** Ma, Y., & Genton, M. G. (2010). Explicit estimating equations for semiparametric generalized linear latent variable models. *Journal of the Royal Statistical Society: Series B, 72*(4), 475–495. https://doi.org/10.1111/j.1467-9868.2010.00741.x. Free on the page of the second author, https://marcgenton.github.io/2010.MG.JRSSB.pdf.
+- **Type & length:** Journal article (theory, simulations, a data example); 21 PDF pages (printed page = PDF page + 474).
+- **Used in:** planned for `item_fit()`: residuals whose mean is 0 whatever the distribution of the factor is (`dev/simulations/item-fit-robustness/`).
+- **Breakdown:** [item_fit.md](research_notes/item_fit.md#ma--genton-2010)
+
 ### [x] Molenaar, Dolan & Verhelst (2010) — Non-normality within the one-factor model
 - **Relevance:** context: skewed factor against curved items.
 - **File:** `sources/item_fit/molenaar_2010_non_normality_one_factor_model.pdf`
@@ -3162,6 +3170,8 @@ reasons rest on titles, abstracts and the citing works. References checked with 
 - **Woods, C. M. (2006).** Ramsay-curve item response theory (RC-IRT) to detect and correct for nonnormal latent variables. *Psychological Methods, 11*(3), 253–270. https://doi.org/10.1037/1082-989X.11.3.253. *(Density of the latent variable estimated with the item parameters; needed if a statistic is to allow for a factor that is not normal.)*
 - **Woods, C. M. (2007).** Empirical histograms in item response theory with ordinal data. *Educational and Psychological Measurement, 67*(1), 73–87. https://doi.org/10.1177/0013164406288163. *(The same with a histogram, ordinal items.)*
 - **Woods, C. M., & Lin, N. (2009).** Item response theory with estimation of the latent density using Davidian curves. *Applied Psychological Measurement, 33*(2), 102–117. https://doi.org/10.1177/0146621608319512. *(The same with a smooth density.)*
+
+- **Tsiatis, A. A., & Ma, Y. (2004).** Locally efficient semiparametric estimators for functional measurement error models. *Biometrika, 91*(4), 835–848. https://doi.org/10.1093/biomet/91.4.835. *(Source of the equation with which Ma & Genton, 2010, remove the distribution of the factor. Only needed if our numerical solution turns out to be unstable. Checked with Crossref on 2027-01-02; no free copy found.)*
 
 *Statistics and references:*
 

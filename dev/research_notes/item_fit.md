@@ -1,7 +1,7 @@
 # Item fit: what the literature says for `item_fit()`
 
 Which statistic finds an item that does not follow a fitted lavaan model, with which reference, and which one suits which
-situation? The answer rests on 55 works (31 core, 24 context) and on our own simulation studies. Files and citations of the works
+situation? The answer rests on 56 works (31 core, 25 context) and on our own simulation studies. Files and citations of the works
 are in `dev/sources.md`, section D4, the decisions about `item_fit()` in `dev/decisions.md`, entries 44 to 46 and 64 and "Open
 questions". "Our study" is [`item-fit-statistics`](../simulations/item-fit-statistics/README.md); the other own studies are named.
 
@@ -354,8 +354,10 @@ slopes of binary items are too low by .14 to .24 and the thresholds of easy item
   .06 (`chi_post`) and from .32 to .07 (`max20`) on average, if no item misfits, and costs .02 of power with a normal factor. But
   with continuous items and N = 1,000 the rate is still up to .11 and .20, and up to .26 and .28 if another item has a ceiling.
   With a skewness of 1.57 it does not suffice (.29 and .35 on average). So the rules of the study leave it out.
-- What remains is to estimate the distribution of the factor, as the works above do, before the residuals are computed. This is
-  question 1 of study 2 in [item-fit-plan.md](../simulations/item-fit-plan.md).
+- What remains is a test that does not assume a normal factor. One way is to estimate its distribution, as the works above do. A
+  simpler one is to remove everything from the residuals that depends on this distribution (Ma & Genton, 2010, p. 480, for the estimation
+  of parameters; its use for residuals is our inference). By [exact calculation](../simulations/item-fit-robustness/README.md) this
+  keeps the level even with a skewness of 2. A simulation is planned there.
 
 **Factor or items?** In a factor model a skewed factor cannot be told from the same curvature in all items (Molenaar et al., 2010;
 Smits et al., 2016). Woods & Thissen (2006, p. 281) say the same of binary items. If all items of a factor deviate in the same
@@ -508,8 +510,8 @@ This is what our simulations have to fill in. Which planned study answers what i
 
 1. **Several factors with 3 to 5 items each**, the usual model of our users. Three factors with 4 items each are done; other
    numbers, cross-loadings and correlated errors are not.
-2. **A skewed factor:** does an estimated distribution of the factor keep the level? With the mixture of Woods & Thissen (2006, p.
-   288) the results can be compared with those of Monroe (2021).
+2. **A skewed factor:** does a test that does not assume a normal factor keep its level, and what does it cost? With the mixture of Woods &
+   Thissen (2006, p. 288) the results can be compared with those of Monroe (2021).
 3. **Several misfitting items** and the advice to handle one at a time.
 4. **Missing data and groups** with the new statistics.
 5. **Models with continuous and ordinal items together.**
@@ -766,7 +768,7 @@ The grades are explained in [README.md](README.md); files and citations are in `
 | [Sinharay (2006)](#sinharay-2006) | Bayesian item fit analysis for unidimensional item response theory models | Reference without refitting |
 | [Monroe (2021)](#monroe-2021) | Testing latent variable distribution fit in IRT using posterior residuals | Factor that is not normal |
 
-### Context (24)
+### Context (25)
 
 | Work | Title | What we need from it |
 |---|---|---|
@@ -785,6 +787,7 @@ The grades are explained in [README.md](README.md); files and citations are in `
 | [Smits, Öğreden, Garnier-Villarreal, Terwee & Chalmers (2020)](#smits-öğreden-garnier-villarreal-terwee--chalmers-2020) | A study of alternative approaches to non-normal latent trait distributions in item response theory models used for health outcome measurement | Estimating the distribution of the factor; ordinal items |
 | [Wall, Guo & Amemiya (2012)](#wall-guo--amemiya-2012) | Mixture factor analysis for approximating a nonnormally distributed continuous latent factor with continuous and dichotomous observed variables | Estimating the distribution of the factor; continuous and binary items |
 | [Woods & Thissen (2006)](#woods--thissen-2006) | Item response theory with estimation of the latent population distribution using spline-based densities | A skewed factor for simulations, and what the assumption of a normal one does to binary items |
+| [Ma & Genton (2010)](#ma--genton-2010) | Explicit estimating equations for semiparametric generalized linear latent variable models | Statistics that do not depend on the distribution of the factor |
 | [Molenaar, Dolan & Verhelst (2010)](#molenaar-dolan--verhelst-2010) | Testing and modelling non-normality within the one-factor model | Skewed factor against curved items |
 | [Smits, Timmerman & Stegeman (2016)](#smits-timmerman--stegeman-2016) | Modelling non-normal data: The relationship between the skew-normal factor model and the quadratic factor model | Skewed factor against curved items |
 | [Bauer (2005)](#bauer-2005) | The role of nonlinear factor-to-indicator relationships in tests of measurement equivalence | Curved continuous items |
@@ -1850,6 +1853,7 @@ The form of a breakdown is described in [README.md](README.md). The works stand 
   - The text on p. 388 gives .13 (M₂) and .41 (S-X²) for 20 items, N = 2,000; Table 3 has .124 and .381.
 - **For lavDiag:**
   - (inference) With a skewed factor and short scales, a flag by S-X² need not mean that the item's curve family is wrong. The risk grows with N and falls with the number of items.
+  - (inference) Summed over bins of the factor, the posterior residuals can serve as a first test that decides whether the test of an item may assume a normal factor. This is the variant `checked` in [item-fit-robustness](../simulations/item-fit-robustness/README.md).
   - (inference) Tests of single items in short scales need a check of the factor distribution beside them, or a reference that does not assume a normal factor.
   - (inference) The test of the distribution also reacts to wrong item curves, so neither test alone says which part of the model is wrong.
   - (inference) With fewer than 10 items the paper gives no evidence.
@@ -1928,6 +1932,32 @@ The form of a breakdown is described in [README.md](README.md). The works stand 
   - (inference) The skewed mixture can be used as printed in our simulation (skew about 1.57, stronger than our skewness 1).
   - (inference) Skew biases slopes and low thresholds under ML with a normal factor, so curves can look wrong in all items although the curves are logistic. This says nothing about the level of an item test.
 - **Checked:** 2027-01-01, Tables 1 to 3, the constants of the mixtures (p. 288, moments recomputed) and the text of pp. 285–298.
+
+#### Ma & Genton (2010)
+
+- **Title:** Explicit estimating equations for semiparametric generalized linear latent variable models.
+- **What we need:** how a statistic can be made independent of the distribution of the factor, without estimating this distribution.
+  - Model: continuous (normal) and binary (logistic) items, one or several latent variables with any density (Eq. 1, p. 476).
+  - The scores for an unknown density are the expectations E{h(Z)|X} of all functions h of the latent variable Z, given the answers X. A
+    statistic g(X) is free of the density if E{g(X)|Z} = 0 at every value of Z (p. 480; derivation in Appendix A.3, pp. 493–494).
+  - To get such a statistic, they subtract E*{a(Z)|X} from the score, with the function a that solves
+    E{S*(X)|Z} = E[E*{a(Z)|X}|Z] (Eq. 3, p. 480). The asterisk means: calculated with an assumed density, for example the normal one. The result has
+    mean 0 even if this density is wrong, because the condition holds at every value of Z (p. 481).
+  - Solving Eq. 3 is not easy and sometimes unstable, they say with reference to Tsiatis & Ma (2004) (p. 481). In their models there is a
+    sufficient and complete statistic W for Z (Theorem 1, pp. 481–482), and the part to subtract is simply E(S*|W) (p. 483). In other models the
+    way over Eq. 3 is still valid (p. 492).
+  - Simulation: three continuous and two binary items, n = 500, 1,000 datasets (pp. 488–489). ML with a normal factor is right for the continuous
+    items whatever the density is, but biased for the binary ones: with a gamma density their slopes are 1.11 and 1.43 instead of 1.4 and 2,
+    and the 95% intervals of their parameters cover in .598 to .815 of the datasets. With a mixture and a t distribution it is .749 to .867. The
+    intervals of the new estimator cover in .937 to .969 with all four densities (Tables 2 and 3). With a normal factor both are almost equally precise.
+- **Limits:** no ordinal items with more than two categories, no probit curves. A test of fit is not proposed; the authors call it important and very
+  challenging (p. 488). They study their own estimator.
+- **For lavDiag:**
+  - (inference) The same subtraction makes the residuals of an item independent of the distribution of its factor. This is the variant `free` in
+    [item-fit-robustness](../simulations/item-fit-robustness/README.md). For continuous items the Bartlett score is the sufficient statistic. For probit
+    curves there is none, so Eq. 3 is solved numerically.
+  - (inference) The estimates of WLSMV rest on a normal factor as those of ML do here, so the parameters of ordinal items need a correction, too.
+- **Checked:** 2027-01-02, the text of pp. 475–494 with Eq. 3, Theorem 1 and Appendix A.3, and Tables 2 and 3.
 
 ### Several items with misfit
 

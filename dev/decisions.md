@@ -3913,8 +3913,9 @@ to be answered for the new test.
 
 - **Can the test keep its level if the factor is not normal?** With a factor of skewness 1, .38 of the items that follow the
   model are rejected by `chi_post` and .32 by `max20` (`dev/simulations/item-fit-confirm/rules.csv`). `item_fit()` only
-  warns, because an adjustment for the skewness did not pass the rules of the study (entry 105). Open: whether the residuals
-  should be computed with an estimated distribution of the factor (`dev/simulations/item-fit-plan.md`, study 2).
+  warns, because an adjustment for the skewness did not pass the rules of the study (entry 105). Open: whether a test that assumes
+  nothing about the distribution of the factor keeps its level, and how much power it costs
+  (`dev/simulations/item-fit-robustness/`, designed, not run).
 - **Are more replicates worthwhile?** The default of `item_fit()` is just enough for `p_adjusted < 0.05`
   with Holm's correction (entry 46), 99 to 240 for 4 to 12 items. For 5 or more items, a rejection after
   the correction then needs an item whose observed Q1 is above all simulated ones. The variation of
@@ -3931,8 +3932,8 @@ to be answered for the new test.
   Open: whether another estimator or another way to give missing cells to the replicates keeps the level,
   and whether `item_fit()` should warn. The new tests keep their level there: with five categories, a quarter of the values missing at
   random and N = 300 and 1000 they reject .045 to .060 of these items (`dev/simulations/item-fit-function/results/rates.csv`). Stronger forms of
-  missing values are a question of study 4 (`dev/simulations/item-fit-plan.md`). Not studied:
-  values missing depending on the unobserved response itself (MNAR), listwise deletion, more than one factor or group, and other numbers of categories.
+  missing values, listwise deletion, values missing depending on the unobserved response itself (MNAR), three factors and three categories are
+  in part E of `dev/simulations/item-fit-robustness/` (designed, not run). Not studied: missing values in several groups.
 - **Do ties of the ordering variable need a tolerance?** Ties are defined by exact equality. ML
   scores of ordinal items that differ by 5e-11 or less make single p-values depend on the machine
   (`compare_platform.csv`, `compare_platform_ties.csv`) and may explain part of the dependence on
