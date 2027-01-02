@@ -11,7 +11,7 @@ The 17 works on estimated weights came on 2027-01-02 from three searches (one of
 commissioned by the maintainer). Subagents read nine of them in full or in the parts named in the breakdowns, and the relevant parts of the
 others; the main session compared with the PDF what the lines "Checked" name.
 [`score_precision_checks.R`](score_precision_checks.R) computes published values again and tests the relations between the
-definitions; "check 1" to "check 9" are its parts. "(inference)" marks what no work states.
+definitions; "check 1" to "check 10" are its parts. "(inference)" marks what no work states.
 
 ## In short
 
@@ -59,6 +59,25 @@ at every value of the factor. It adds $`\lambda`$ to the slope and $`\theta`$ to
 residual covariances, the information of all items is $`\lambda'\Theta^{-1}\lambda`$, whose inverse root is the standard
 error that lavaan gives for Bartlett scores (check 6). Precision is then a flat line, and a plot is worthwhile for ordinal
 and mixed models only.
+
+### Scores from all items of the model
+
+Regression and EAP scores of correlated factors also use the items of the other factors; ML and Bartlett scores do not if every item loads on
+one factor. None of the works gives the precision of such scores for the models of lavDiag. What `score_precision()` computes as
+`r2_all_items` is our own derivation (inference):
+
+- **Continuous items:** the regression scores are $`\Phi\Lambda'\Sigma^{-1}(y-\mu)`$. Their covariance matrix and their covariances with the
+  factors are both $`\Phi\Lambda'\Sigma^{-1}\Lambda\Phi`$, so the squared correlation of a score with its factor is the element on
+  the diagonal divided by the variance of the factor.
+- **Ordinal and mixed items:** for the mean of the posterior distribution, the variance of the scores divided by $`\phi`$ is one minus the mean
+  posterior variance divided by $`\phi`$, as with one factor. The squared correlation as a ratio of these variances is in Liu et al.
+  (2025, eq. 32).
+- **The gain is never negative.** It is large for short or coarse scales with highly correlated factors: from .33 to .47 for three factors with
+  three items of rare categories each and correlations of .9, but from .763 to .776 for two factors with four items of five categories, loadings of .7
+  and a correlation of .5 (check 10).
+- **At a given value of the factor** such scores are pulled toward the value that the other factors predict. Their precision there
+  depends on the values of all factors, so one curve per factor does not describe it.
+- The correlations of the factors count as known, like all other parameters.
 
 ## Two definitions of the information of a sum score
 
