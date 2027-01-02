@@ -1,5 +1,6 @@
-# Cells of the study in this directory and their exact population values (README.md, "Design"). Nothing is simulated here.
-# Run from the root of the repository, takes a few seconds:
+# Cells of the study in this directory and their population values (README.md, "Design"). All are exact except `factor_all`
+# of the cells with five categories, for which persons are simulated from the true model. No dataset is simulated or fitted.
+# Run from the root of the repository, takes about half a minute:
 #   Rscript dev/simulations/score-precision-weights/design.R
 # Writes cells.csv next to this file.
 
@@ -62,6 +63,62 @@ precision <- function(loadings, type) {
   c(factor = r2(eap), sum = r2(x$total))
 }
 
+# Squared correlation with the factor of the best score from the items of all three factors, which correlate .5
+correlation <- matrix(.5, 3, 3) + diag(.5, 3)
+precision_all <- function(loadings, type, persons = 100000, size = 41) {
+  if (type == "cont") {
+    lambda <- kronecker(diag(3), loadings)
+    covariance <- lambda %*% correlation
+    sigma <- covariance %*% t(lambda) + diag(rep(1 - loadings^2, 3))
+    return((t(covariance) %*% solve(sigma, covariance))[1, 1])
+  }
+  x <- seq(-5, 5, length.out = size)
+  points <- as.matrix(expand.grid(x, x, x))
+  prior <- exp(-rowSums((points %*% solve(correlation)) * points) / 2)
+  prior <- prior / sum(prior)
+  likelihood <- function(j) {
+    z <- outer(x, c(-Inf, thresholds(type, j), Inf), function(x, t) (t - loadings[j] * x) / sqrt(1 - loadings[j]^2))
+    upper <- z[, -1] > 0 & z[, -ncol(z)] > 0
+    p <- pnorm(z[, -1]) - pnorm(z[, -ncol(z)])
+    p[upper] <- (pnorm(-z[, -ncol(z)]) - pnorm(-z[, -1]))[upper]
+    p
+  }
+  items <- lapply(seq_along(loadings), likelihood)
+  k <- ncol(items[[1]])
+  patterns <- as.matrix(expand.grid(rep(list(seq_len(k)), length(loadings))))
+  # Probability of the patterns of one factor (columns) at its values (rows)
+  one <- Reduce(`*`, lapply(seq_along(loadings), function(j) items[[j]][, patterns[, j]]))
+  if (type == "ord2") {
+    w <- matrix(prior, size^2) %*% one
+    w <- array(w, c(size, size, ncol(one)))
+    total <- 0
+    for (b in seq_len(ncol(one))) {
+      joint <- w[, , b] %*% one
+      p <- t(one) %*% joint
+      total <- total + sum((t(one * x) %*% joint)^2 / p)
+    }
+    return(total)
+  }
+  # Persons: 1 - mean variance of their posterior distributions
+  set.seed(1)
+  eta <- matrix(rnorm(persons * 3), persons) %*% chol(correlation)
+  answer <- matrix(0L, persons, 3)
+  for (f in 1:3) for (j in seq_along(loadings)) {
+    y <- loadings[j] * eta[, f] + rnorm(persons, sd = sqrt(1 - loadings[j]^2))
+    answer[, f] <- answer[, f] + findInterval(y, thresholds(type, j)) * k^(j - 1)
+  }
+  answer <- answer + 1L
+  variance <- 0
+  for (b in unique(answer[, 3])) {
+    i <- which(answer[, 3] == b)
+    w <- matrix(matrix(prior, size^2) %*% one[, b], size)
+    post <- one[, answer[i, 1], drop = FALSE] * (w %*% one[, answer[i, 2], drop = FALSE])
+    p <- colSums(post)
+    variance <- variance + sum(colSums(post * x^2) / p - (colSums(post * x) / p)^2)
+  }
+  1 - variance / persons
+}
+
 cells <- expand.grid(n = c(50, 100, 200, 500), pattern = names(communalities), type = c("cont", "ord2", "ord5"),
                      items = c(4, 6, 12), stringsAsFactors = FALSE)
 # 5^12 patterns cannot be enumerated
@@ -74,20 +131,27 @@ models <- cbind(models, round(values, 4), difference = round(values[, 1] - value
 cells <- merge(models, cells)
 cells <- cells[order(cells$items, cells$type, match(cells$pattern, names(communalities)), cells$n), ]
 cells$factors <- 1
-# Three factors with the same items each. score_precision() treats every factor on its own, so that the population values
-# are those of the model with one factor
+# Three factors with the same items each. The values of the scores from the items of one factor (`factor`, `sum`) are those of
+# the model with one factor
 three <- cells[cells$items == 4 & cells$pattern %in% c("low", "mid"), ]
 three$factors <- 3
+cells$factor_all <- NA
+for (i in which(!duplicated(three[c("type", "pattern")]))) {
+  same <- three$type == three$type[i] & three$pattern == three$pattern[i]
+  three$factor_all[same] <- round(precision_all(sqrt(communalities[[three$pattern[i]]]$`4`), three$type[i]), 4)
+}
 cells <- rbind(cells, three)
 cells$id <- sprintf("f%d_i%02d_%s_%s_N%d", cells$factors, cells$items, cells$type, cells$pattern, cells$n)
 rownames(cells) <- NULL
 
 # The best factor score is never worse than the sum, and with equal items the sum of continuous items is the best score
-stopifnot(all(cells$difference >= 0), all(cells$difference[cells$type == "cont" & cells$pattern == "equal"] == 0))
-write.csv(cells[c("id", "factors", "items", "type", "pattern", "n", "factor", "sum", "difference")], file.path(dir, "cells.csv"),
+stopifnot(all(three$factor_all > three$factor), all(cells$difference >= 0), all(cells$difference[cells$type == "cont" & cells$pattern == "equal"] == 0))
+write.csv(cells[c("id", "factors", "items", "type", "pattern", "n", "factor", "sum", "difference", "factor_all")], file.path(dir, "cells.csv"),
           row.names = FALSE)
 cat(nrow(cells), "cells,", sum(cells$factors == 3), "of them with three factors\n")
 print(models[order(models$items, models$type), ], row.names = FALSE)
+
+print(unique(three[c("type", "pattern", "factor", "sum", "factor_all")]), row.names = FALSE)
 
 # Smallest expected frequency of a category
 cat(sprintf("Rarest category of ord5: %.1f%%, of ord2: %.1f%%\n", 100 * pnorm(qnorm(.1) - .5), 100 * pnorm(-.5)))
