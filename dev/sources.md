@@ -1,7 +1,7 @@
 # lavDiag reference sources
 
 Map of methodological articles, textbooks, and technical documentation stored
-in subfolders of `sources/` (248 indexed PDFs). The `sources/` directory is listed in
+in subfolders of `sources/` (249 indexed PDFs). The `sources/` directory is listed in
 `.gitignore` and `.Rbuildignore`, so copyrighted PDFs and large books stay out
 of Git and out of built package tarballs, while this index stays tracked in the
 repository.
@@ -35,6 +35,8 @@ section; the quick lookup below names it under every topic.
   `wood_2017_generalized_additive_models_2ed.pdf`). The year is the one printed in the journal or book, not that of a
   download or preprint; `_<n>ed` marks the edition of a book. Surnames are transliterated (`muthen`, `myllymaki`,
   `ten_berge`, `maydeu_olivares`). In PowerShell use `-LiteralPath` for raw file names, which may contain `[` or `]`.
+- **Supplements:** An online supplement or the code of a work keeps its format and gets the name of the PDF with `_supplement` or
+  `_code` added. It is named in the entry of the work and has no entry of its own.
 - **One copy:** Store a file once, in the folder of the section that fits best. Look for duplicates by DOI and title: copies
   downloaded at different times differ in their hashes because of watermarks.
 - **Relevance:** The first line of an entry grades the work for the topic of its section: core, context or not relevant, the
@@ -60,6 +62,7 @@ section; the quick lookup below names it under every topic.
   map <- readLines("dev/sources.md", encoding = "UTF-8")
   map <- sub(".*`sources/([a-z0-9_/]+\\.pdf)`.*", "\\1", grep("^- \\*\\*File:\\*\\* `sources/[a-z0-9_]+/[a-z0-9_]+\\.pdf`", map, value = TRUE))
   pdf <- list.files("sources", recursive = TRUE)
+  pdf <- pdf[!grepl("^[a-z0-9_]+/[a-z0-9_]+_(supplement|code)\\.[a-z]+$", pdf)]  # supplements have no entry
   setdiff(pdf, map)                                      # not in the map
   setdiff(map, pdf)                                      # broken path
   pdf[!grepl("^[a-z0-9_]+/[a-z0-9_]+\\.pdf$", pdf)]       # wrong name or folder
@@ -79,7 +82,7 @@ section; the quick lookup below names it under every topic.
 | Factor scores (ML/Bartlett, Regression, MAP/EBM, posterior $p(\eta_i \mid y_i)$, SE caveats, missing data, indeterminacy): `factor_scores()`, `plausible_values()` | Muthén (1998–2004, App. 11), Estabrook & Neale (2013), Grice (2001), Skrondal & Laake (2001) |
 | Plausible values: meaning, combining results over the sets, drawing them for ordinal items: `plausible_values()`, `item_data(scores = "pv")` | von Davier et al. (2009), Albert & Chib (1993, data augmentation), Chalmers & Ng (2017, statistics of item fit) |
 | Precision of factor scores and sum scores at a value of the factor: information, conditional standard error, conditional reliability; reliability of sum scores of ordinal items (`score_precision()`, `score_precision_plot()`) | Samejima (1969), Lord (1980, ch. 5), Nicewander (2018, 2019), Green & Yang (2009), Wang et al. (2000), Thissen et al. (1995), Raju et al. (2007), Kim (2012), Sung & Liu (2026), Cheng & Yuan (2010), Liu & Pek (2026); document: `dev/research_notes/score_precision.md` |
-| Factor scores with estimated weights in small samples: bias of determinacy and maximal reliability, value reached with the weights of a sample, corrections by formulas and bootstrap, sum scores as the better choice (`score_precision()`) | Aguirre-Urreta et al. (2019), Liu & Pek (2026), Rhemtulla & Savalei (2025), Nguyen (2025), Budescu (1983), Beauducel et al. (2023), Beauducel & Hilger (2022), Browne (1975), Drasgow et al. (1979), Rosset & Tibshirani (2020), Prasad & Rao (1990), Das et al. (2004), Hall & Maiti (2006), Kubokawa & Nagashima (2011), Penev & Raykov (2010), Ferrando & Lorenzo-Seva (2021), Liu et al. (2025); document: `dev/research_notes/score_precision.md`, "Estimated weights" |
+| Factor scores with estimated weights in small samples: bias of determinacy and maximal reliability, value reached with the weights of a sample, corrections by formulas and bootstrap, sum scores as the better choice (`score_precision()`) | Aguirre-Urreta et al. (2019), Liu & Pek (2026), Rhemtulla & Savalei (2025), Strauss (2026), Nguyen (2025), Budescu (1983), Beauducel et al. (2023), Beauducel & Hilger (2022), Browne (1975), Drasgow et al. (1979), Rosset & Tibshirani (2020), Prasad & Rao (1990), Das et al. (2004), Hall & Maiti (2006), Kubokawa & Nagashima (2011), Penev & Raykov (2010), Ferrando & Lorenzo-Seva (2021), Liu et al. (2025); document: `dev/research_notes/score_precision.md`, "Estimated weights" |
 | Correlation-/moment-preserving factor scores (`factor_scores(transform = TRUE)`) | ten Berge et al. (1999), Grice (2001) |
 | Regression with estimated factor scores (attenuation, consistency, nonlinear/GLM caution): `item_data()` | Skrondal & Laake (2001), Estabrook & Neale (2013) |
 | Empirical GAM curves (`mgcv::gam`, thin-plate splines, basis dimension `k`, `edf`, REML/LAML, link-scale SEs & Bayesian CIs): `item_data()`, `item_plot()` | Wood (2017, 2nd ed.), Wood (2006, 1st ed.), Wood, Pya & Säfken (2016) |
@@ -498,7 +501,7 @@ Folder: `sources/factor_scores/`
 - **Relevance:** core: both errors of estimated weights, measured.
 - **File:** `sources/factor_scores/aguirre_urreta_2019_finite_sample_maximal_reliability.pdf`
 - **Citation:** Aguirre-Urreta, M. I., Rönkkö, M., & McIntosh, C. N. (2019). A cautionary note on the finite sample behavior of maximal reliability. *Psychological Methods, 24*(2), 236–252. https://doi.org/10.1037/met0000176.
-- **Type & length:** Journal article; 17 PDF pages (printed page = PDF page + 235). The accepted manuscript with appendices A to F is free at https://jyx.jyu.fi (handle 123456789/59103); appendix G, the trial of corrections, is not in it.
+- **Type & length:** Journal article; 17 PDF pages (printed page = PDF page + 235). Supplement (appendices A to F) and R code of the simulation: same name with `_supplement.docx` and `_code.txt`. Appendix G, the trial of corrections that the article cites, is not in the supplement of the publisher, nor in the free manuscript at https://jyx.jyu.fi (handle 123456789/59103).
 - **Used in:** limits of `score_precision()` and a possible correction for estimated weights, not implemented.
 - **Breakdown:** [score_precision.md](research_notes/score_precision.md#aguirre-urreta-rönkkö--mcintosh-2019)
 
@@ -581,6 +584,14 @@ Folder: `sources/factor_scores/`
 - **Type & length:** Journal article; 22 PDF pages (printed page = PDF page + 597). Free (CC BY).
 - **Used in:** limits of `score_precision()` and a possible correction for estimated weights, not implemented.
 - **Breakdown:** [score_precision.md](research_notes/score_precision.md#rhemtulla--savalei-2025)
+
+### [x] Strauss (2026) — Factor scores in small samples
+- **Relevance:** core: sum scores and factor scores with 30 to 200 persons, and factor scores with equal loadings.
+- **File:** `sources/factor_scores/strauss_2026_factor_scores_small_samples.pdf`
+- **Citation:** Strauss, C. L. L. (2026). Factor scores in small samples: Recommendations and solutions. *Educational and Psychological Measurement*. Advance online publication. https://doi.org/10.1177/00131644261441852
+- **Type & length:** Journal article, online first; 25 PDF pages, numbered 1 to 25. Free.
+- **Used in:** limits of `score_precision()` and a possible correction for estimated weights, not implemented.
+- **Breakdown:** [score_precision.md](research_notes/score_precision.md#strauss-2026)
 
 ### [x] Ferrando & Lorenzo-Seva (2021) — Sum scores as estimates of factor scores, ordinal items
 - **Relevance:** context: correlation of the sum of ordinal items with a factor.
@@ -3130,7 +3141,7 @@ Folder: `sources/simulation_studies/`
 
 ## Optional / not yet downloaded
 
-Except for Strauss (2026), none of the works below has been read beyond its abstract. The first one has not been checked against a database.
+None of the works below has been read, except for abstracts. The first one has not been checked against a database.
 
 - **Bollen, K. A. (1989).** *Structural Equations with Latent Variables.* Wiley. *(Classic reference for LISREL matrix algebra, residual definitions, and delta-method derivations.)*
 - **Morris, T. P., White, I. R., & Crowther, M. J. (2019).** Using simulation studies to evaluate statistical methods. *Statistics in Medicine, 38*(11), 2074–2102. https://doi.org/10.1002/sim.8086 (open access). *(Origin of ADEMP and of the formulas in Siepe et al., 2024, who refer to it for more measures, p. 6. Only needed for a measure that Siepe et al. do not cover.)*
@@ -3177,7 +3188,6 @@ reasons rest on titles, abstracts and the citing works. References checked with 
 - **Mellenbergh, G. J. (1996).** Measurement precision in test score and item response models. *Psychological Methods, 1*(3), 293–299. https://doi.org/10.1037/1082-989X.1.3.293. *(Precision at a value and in a population; by its title perhaps also for continuous items.)*
 - **Cheng, Y., Yuan, K.-H., & Liu, C. (2012).** Comparison of reliability measures under factor analysis and item response theory. *Educational and Psychological Measurement, 72*(1), 52–67. https://doi.org/10.1177/0013164411407315. *(Connects the reliability of continuous and ordinal items.)*
 - **Yang, J. S., Hansen, M., & Cai, L. (2012).** Characterizing sources of uncertainty in item response theory scale scores. *Educational and Psychological Measurement, 72*(2), 264–290. https://doi.org/10.1177/0013164411410056. *(Uncertainty of the item parameters in the scores.)*
-- **Strauss, C. L. L. (2026).** Factor scores in small samples: Recommendations and solutions. *Educational and Psychological Measurement*. Advance online publication. https://doi.org/10.1177/00131644261441852. Free, but a script cannot download the PDF. *(Sum scores, factor scores and factor scores with equal loadings, 30 to 200 persons, continuous items. Its text was read online on 2027-01-02.)*
 
 Candidates on person fit, with reasons and priorities: `dev/research_notes/person_fit.md`,
 "Works not yet in `sources/`".

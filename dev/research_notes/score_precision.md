@@ -7,7 +7,7 @@ works are in `dev/sources.md`, section B. Nothing here is a decision.
 **How far this is checked.** Nine works were read by subagents by the protocol in [README.md](README.md), the monograph of
 Samejima (1969) and chapter 5 of Lord (1980) by the main session. Every equation in "Formulas" and every number in this
 document was compared with the page of the PDF or computed again, except where a line says so.
-The 16 works on estimated weights came on 2027-01-02 from three searches (one of our own, one by Gemini, one by ChatGPT, all
+The 17 works on estimated weights came on 2027-01-02 from three searches (one of our own, one by Gemini, one by ChatGPT, all
 commissioned by the maintainer). Subagents read nine of them in full or in the parts named in the breakdowns, and the relevant parts of the
 others; the main session compared with the PDF what the lines "Checked" name.
 [`score_precision_checks.R`](score_precision_checks.R) computes published values again and tests the relations between the
@@ -149,11 +149,20 @@ is 4.4% above the population value and the value reached 5.0% below it; with 25 
 the two differ from the population value by 4.9% at most (Aguirre-Urreta et al., 2019, Tables 3 and 4, p. 242). Maximal reliability is the squared
 correlation of regression factor scores with one factor.
 
+**Samples without an admissible solution make it worse.** The numbers above leave them out. With such samples fitted again under the
+constraint of positive residual variances, the two errors for 25 persons and three items are 28.4% and 14.1%; with five items and 50 persons hardly
+anything changes (4.5% and 5.0%; supplement, Table E1). Factor scores from a model whose negative residual variance was fixed to zero correlated .69 with
+the factor, the sum .79 (Strauss, 2026, p. 16). A correction judged on admissible samples only looks better than it is.
+
 **When the sum score wins.** If the loadings are low, close to each other or the sample is small (Liu & Pek, 2026; Aguirre-Urreta et al., 2019;
 Rhemtulla & Savalei, 2025, p. 611). With 250 persons and loadings of .40 to .85 factor scores were better (.89 and .87 on the same page). Their
 second example, loadings of .05 to .40 with .20 for factor scores and .47 for the sum, does not show a loss of this size: most of it comes from
 samples in which the factor got the opposite sign. With the sign set right the two are about equal (inference, check 9). Among admissible solutions
-with 30 to 200 persons the means differed by .03 at most (Strauss, 2026).
+with 30 to 200 persons the means differed by .03 at most (Strauss, 2026, pp. 13 and 20).
+
+**A way in between.** Factor scores from a model with equal loadings but free residual variances reach about the same correlation as those with free
+loadings, and the model nearly always has an admissible solution (Strauss, 2026, pp. 10 and 18). lavaan can fit it, so that it needs nothing new in
+lavDiag.
 
 **The same persons or new ones?** With weights from a model it hardly matters: with 250 persons and more, the correlation with the factor was
 practically the same in the sample that gave the weights and in another one (Nguyen, 2025, Figure 11, p. 79). So studies that judge the
@@ -212,7 +221,8 @@ communalities all of them stay too high.
 **What only a simulation can answer.**
 
 - Does the correction work with ordinal and mixed items, at single values of the factor, and with several correlated factors?
-- Does it work with fewer than 100 persons, where estimates are often inadmissible? What happens to such samples in the bootstrap?
+- Does it work with fewer than 100 persons, where estimates are often inadmissible? What happens to such samples, in the study and in the bootstrap?
+- Do factor scores from a model with equal loadings need the correction at all?
 - How often does it name the better of the two scores, and how uncertain is the difference?
 - Is it robust to a wrong model, items that are not normal, and missing data?
 - Which version is best: fitting again, draws of the parameters, or Browne for continuous items?
@@ -246,7 +256,7 @@ All of it is inference from the works and the checks.
 | Work | Relevance |
 |---|---|
 | Samejima (1969), Lord (1980, ch. 5), Nicewander (2018), Nicewander (2019), Green & Yang (2009), Wang, Kolen & Harris (2000), Liu & Pek (2026) | core |
-| On estimated weights: Aguirre-Urreta et al. (2019), Budescu (1983), Browne (1975), Prasad & Rao (1990), Hall & Maiti (2006), Kubokawa & Nagashima (2011), Beauducel et al. (2023), Nguyen (2025), Rhemtulla & Savalei (2025) | core |
+| On estimated weights: Aguirre-Urreta et al. (2019), Budescu (1983), Browne (1975), Prasad & Rao (1990), Hall & Maiti (2006), Kubokawa & Nagashima (2011), Beauducel et al. (2023), Nguyen (2025), Rhemtulla & Savalei (2025), Strauss (2026) | core |
 | Thissen et al. (1995), Raju et al. (2007), Kim (2012), Sung & Liu (2026), Cheng & Yuan (2010) | context |
 | On estimated weights: Das et al. (2004), Beauducel & Hilger (2022), Ferrando & Lorenzo-Seva (2021), Penev & Raykov (2010), Drasgow et al. (1979), Rosset & Tibshirani (2020), Liu et al. (2025) | context |
 
@@ -380,11 +390,12 @@ All of it is inference from the works and the checks.
 - **Formulas:** weights and estimated maximal reliability, eqs. 12 and 13, p. 239. It equals the squared multiple correlation of the factor with
   the items, which is why it is biased upwards.
 - **Design:** one factor; 3 to 9 normal items; loadings around .6, .7 or .8, equal or not; N = 25 to 1,000; maximum likelihood in lavaan; 10,000
-  replications; inadmissible solutions left out. The value reached is the squared correlation with the factor in the same sample.
+  replications. Inadmissible solutions are left out in the article and fitted again with a constraint in the supplement (Tables E1 and E2). The value reached is the squared correlation with the factor in the same sample.
 - **Results:** Tables 3 and 4, p. 242, see "Estimated weights". Shrinkage formulas of Shieh (2008) and their bootstrapped versions
   helped little, sometimes overcorrected, and do not address the value reached (p. 250).
-- **Limits:** one factor, continuous items, right model. The appendix with the trial of corrections was not seen.
-- **Checked:** pp. 239 and 242 on the images, p. 250 in the text.
+- **Limits:** one factor, continuous items, right model. Appendix G with the trial of corrections is missing in the supplement of the publisher, which ends with
+  appendix F. So we know its result from one paragraph only.
+- **Checked:** pp. 239 and 242 on the images, p. 250, Table E1 and the code in the text.
 
 #### Budescu (1983)
 
@@ -461,6 +472,19 @@ All of it is inference from the works and the checks.
 - **Limits:** the spread of the 1,000 datasets mixes sampling error with different populations. The low value for weak loadings is mostly a matter of
   signs, see "Estimated weights".
 - **Checked:** pp. 606 and 611 on the images.
+
+#### Strauss (2026)
+
+- **Title:** Factor scores in small samples: Recommendations and solutions.
+- **Design:** two factors with correlations of .2 to .6 and 5 or 10 normal items each; loadings of .8, .6 and .8, or .4 to .8; residual variances tied to the
+  loadings or not; N = 30 to 200; 1,000 samples (pp. 6 and 7). Regression scores with free and with equal loadings, and sum scores, judged by the
+  correlation with the factor in the same sample.
+- **Results:** differences of .03 at most among admissible solutions, in favor of factor scores if the loadings range from .4 to .8 and determine the
+  residual variances; in several other conditions the sum was slightly ahead at N = 30 (pp. 10 to 13). In one condition with N = 30, 76% of the
+  models with free loadings had an admissible solution and 99% of those with equal ones (p. 10). Residual variances fixed to zero: see
+  "Estimated weights".
+- **Limits:** no coefficient computed from the model, and no correction. Ordinal items are left to later work (p. 21).
+- **Checked:** pp. 6 to 21 in the text; the figures were not read.
 
 #### Das, Jiang & Rao (2004)
 
